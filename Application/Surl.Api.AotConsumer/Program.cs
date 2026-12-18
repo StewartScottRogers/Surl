@@ -14,7 +14,7 @@ options.Files["hello.txt"] = System.Text.Encoding.UTF8.GetBytes(seededBody);
 await using var server = await SurlServer.StartAsync(options);
 using var client = new HttpClient { BaseAddress = server.BoundUrl };
 
-await ExpectAsync("seeded file", "hello.txt", System.Net.HttpStatusCode.OK, seededBody);
+await ExpectAsync("seeded file", "hello.txt", System.Net.HttpStatusCode.OK, seededBody); // debug-line
 
 await server.Files.PutAsync("/put.txt", System.Text.Encoding.UTF8.GetBytes(putBody));
 await ExpectAsync("file put through the store", "put.txt", System.Net.HttpStatusCode.OK, putBody);

@@ -21,6 +21,9 @@
       5. one native file   - no *.dll beside the executable, and its symbol file exists.
       6. native symbols    - Test-NativeSymbols.ps1 on the executable and its symbol file exits 0
                              (symbol identity match and disassembly).
+      7. debugger session  - Test-NativeDebugSession.ps1 stops a batch gdb, lldb or cdb at the
+                             "// debug-line" line of Program.cs. No debugger installed prints
+                             "skipped" (never a pass); -RequireDebugger makes that a failure.
 
     The script writes only to the feed folder, the consumer's bin and obj, the global-packages
     folder's surly.surl.api/<Version> and a temporary publish directory it removes at the end.
@@ -36,6 +39,9 @@
 .PARAMETER RuntimeIdentifier
     The runtime identifier to publish for, e.g. win-x64.
 
+.PARAMETER RequireDebugger
+    Makes a skipped debugger session (step 7) a failure.
+
 .PARAMETER SelfTest
     Runs the publish-log filter and the output check over fixed fixtures and exits 0 or 1.
 
@@ -50,6 +56,7 @@ param(
     [Parameter(Mandatory, ParameterSetName = 'Check')] [string] $PackageDirectory,
     [Parameter(Mandatory, ParameterSetName = 'Check')] [string] $Version,
     [Parameter(Mandatory, ParameterSetName = 'Check')] [string] $RuntimeIdentifier,
+    [Parameter(ParameterSetName = 'Check')] [switch] $RequireDebugger,
     [Parameter(Mandatory, ParameterSetName = 'SelfTest')] [switch] $SelfTest
 )
 
@@ -230,6 +237,29 @@ function Test-NativeSymbolsOfConsumer([string] $executable, [string] $symbols) {
     Write-Passed $step ($log | Select-Object -Last 1)
 }
 
+# Test-NativeDebugSession.ps1: a batch gdb, lldb or cdb session that stops at the consumer's
+# "// debug-line" line. Exit 2 from it is a skip, printed as "skipped", never counted as a pass;
+# -RequireDebugger makes it a failure.
+function Test-DebuggerSession([string] $executable, [string] $symbols) {
+    $step = 'Step 7 (debugger session)'
+    $script = Join-Path $RepositoryRoot 'Test-NativeDebugSession.ps1'
+    $sourceFile = Join-Path $ConsumerDirectory 'Program.cs'
+    $sessionArguments = @('-NoProfile', '-File', $script, '-Binary', $executable, '-SymbolFile', $symbols, '-SourceFile', $sourceFile)
+    if ($RequireDebugger) { $sessionArguments += '-RequireDebugger' }
+    $log = @(& (Join-Path $PSHOME 'pwsh') @sessionArguments 2>&1 | ForEach-Object { "$_" })
+    $exitCode = $LASTEXITCODE
+    if ($exitCode -eq 2) {
+        Write-Host "skipped $step - $($log | Select-Object -Last 1)"
+        return 'skipped'
+    }
+    if ($exitCode -ne 0) {
+        Fail $step "Test-NativeDebugSession.ps1 exited $exitCode.$([Environment]::NewLine)$($log -join [Environment]::NewLine)"
+    }
+    Write-Host ($log -join [Environment]::NewLine)
+    Write-Passed $step ($log | Select-Object -Last 1)
+    return 'ran'
+}
+
 try {
     if ($SelfTest) { Invoke-SelfTest }
 
@@ -242,10 +272,12 @@ try {
         Test-ExecutableRuns $executable
         $symbols = Test-OneNativeFile $outputDirectory
         Test-NativeSymbolsOfConsumer $executable $symbols
+        $debuggerSession = Test-DebuggerSession $executable $symbols
     } finally {
         if (Test-Path -LiteralPath $outputDirectory) { Remove-Item -LiteralPath $outputDirectory -Recurse -Force -ErrorAction SilentlyContinue }
     }
-    Write-Output 'aot consumer ok'
+    if ($debuggerSession -eq 'skipped') { Write-Output 'aot consumer ok (debugger session skipped: no debugger installed)' }
+    else { Write-Output 'aot consumer ok' }
     exit 0
 } catch {
     Write-Output "FAIL $($_.Exception.Message)"

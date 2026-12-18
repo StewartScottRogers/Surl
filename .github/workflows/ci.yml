@@ -26,6 +26,13 @@ on:
           macOS runner and run Test-NativeSymbols.ps1 against them) and skip every other job.
         type: boolean
         default: false
+      debug_session:
+        description: >-
+          BL-2933: run only the native-debug-session job (pack Surly.Surl.Api, publish the AOT consumer and run
+          Test-AotConsumer.ps1, whose last step is a batch gdb, lldb or cdb session, on six runner images) and
+          skip every other job.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -41,7 +48,7 @@ jobs:
   # attempt number (clamped to 20); Windows still runs once.
   plan-test-matrix:
     name: Plan the test matrix
-    if: ${{ !inputs.native_symbols }}
+    if: ${{ !inputs.native_symbols && !inputs.debug_session }}
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
@@ -154,7 +161,7 @@ jobs:
   # is installed. The suite has 20 minutes of the job's 30.
   upstream-test-cases:
     name: Upstream test cases (${{ matrix.os }})
-    if: ${{ !inputs.native_symbols }}
+    if: ${{ !inputs.native_symbols && !inputs.debug_session }}
     strategy:
       fail-fast: false
       matrix:
@@ -216,7 +223,7 @@ jobs:
   # verbosity is detailed so a passing test's TestContext lines reach the log.
   vm-socket-integration:
     name: VM socket integration tests (ubuntu-latest)
-    if: ${{ !inputs.native_symbols }}
+    if: ${{ !inputs.native_symbols && !inputs.debug_session }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -350,3 +357,90 @@ jobs:
         run: |
           if [ "${{ runner.os }}" = "Linux" ]; then symbols=publish-mcp/surl-mcp.dbg; else symbols=publish-mcp/surl-mcp.dSYM; fi
           pwsh -NoProfile -File ./Test-NativeSymbols.ps1 -Binary publish-mcp/surl-mcp -SymbolFile "$symbols"
+
+  # BL-2933: dispatched with debug_session=true only. Probes which debuggers each runner image has,
+  # packs Surly.Surl.Api, then Test-AotConsumer.ps1 publishes the consumer native and its last step
+  # (Test-NativeDebugSession.ps1) runs gdb, lldb or cdb in batch mode. Linux and macOS require the
+  # debugger (a skip fails); Windows does not, so its probe result is recorded either way.
+  native-debug-session:
+    name: Native debug session ${{ matrix.rid }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.debug_session }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: win-x64,     runner: windows-latest,  require: false }
+          - { rid: win-arm64,   runner: windows-11-arm,  require: false }
+          - { rid: linux-x64,   runner: ubuntu-22.04,    require: true }
+          - { rid: linux-arm64, runner: ubuntu-22.04-arm, require: true }
+          - { rid: osx-x64,     runner: macos-15-intel,  require: true }
+          - { rid: osx-arm64,   runner: macos-latest,    require: true }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      # What the image carries before anything is installed (the measurement the Log of BL-2933 records).
+      - name: Which debuggers the image has
+        shell: bash
+        run: |
+          for tool in gdb lldb cdb; do
+            path=$(command -v "$tool" || true)
+            echo "PROBE ${{ matrix.runner }} $tool: ${path:-absent}"
+            echo "| ${{ matrix.runner }} | $tool | ${path:-absent} |" >> "$GITHUB_STEP_SUMMARY"
+          done
+          gdb --version 2>&1 | head -1 || true
+          lldb --version 2>&1 | head -1 || true
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            ls "C:/Program Files (x86)/Windows Kits/10/Debuggers" 2>&1 || echo "PROBE no Windows Kits Debuggers folder"
+            ls "C:/Program Files (x86)/Windows Kits/10/Debuggers/x64/cdb.exe" "C:/Program Files (x86)/Windows Kits/10/Debuggers/arm64/cdb.exe" 2>&1 || true
+          fi
+
+      - name: Install the native toolchain
+        if: runner.os == 'Linux'
+        run: |
+          if ! command -v clang >/dev/null || [ ! -f /usr/include/zlib.h ]; then
+            sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
+          fi
+
+      # gdb is the image package manager's own (ADR-0229 decision 3, BL-2933).
+      - name: Install gdb when the image lacks it
+        if: runner.os == 'Linux'
+        run: |
+          if ! command -v gdb >/dev/null; then
+            sudo apt-get update && sudo apt-get install -y gdb
+            echo "PROBE installed gdb from apt"
+          fi
+          gdb --version | head -1
+
+      - name: Make sure PowerShell 7 is there
+        shell: bash
+        run: |
+          if ! command -v pwsh >/dev/null; then
+            dotnet tool install --global PowerShell
+            echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+          fi
+
+      - name: Self-tests
+        shell: bash
+        run: |
+          pwsh -NoProfile -File ./Test-NativeDebugSession.ps1 -SelfTest
+          pwsh -NoProfile -File ./Test-AotConsumer.ps1 -SelfTest
+
+      - name: Pack Surly.Surl.Api
+        shell: bash
+        run: dotnet pack Application/Surl.Api -c Release -p:Version=0.0.0-consumer -p:BundledProjectReferencesPrivateAssets=all -o artifacts/pack
+
+      - name: Test-AotConsumer (ends with the debugger session)
+        shell: bash
+        env:
+          RID: ${{ matrix.rid }}
+          REQUIRE: ${{ matrix.require }}
+        run: |
+          extra=""
+          if [ "$REQUIRE" = "true" ]; then extra="-RequireDebugger"; fi
+          pwsh -NoProfile -File ./Test-AotConsumer.ps1 -PackageDirectory artifacts/pack -Version 0.0.0-consumer -RuntimeIdentifier "$RID" $extra
