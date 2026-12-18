@@ -31,3 +31,4 @@ ADR-0229 decision 4 and requirement item 4. Today `Test-PublishedSurl.ps1` allow
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing.
