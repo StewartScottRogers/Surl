@@ -8,7 +8,7 @@ depends-on: []
 touches: [Foundation/Surl.Networking.UnitLibrary, Foundation/Surl.Networking.UnitTests]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-2947 — Cover Surl.Networking's socket error arms through a seam instead of excluding them
 
@@ -54,3 +54,4 @@ The approach: give the throwing operation a narrow internal seam, such as a dele
   - VsockSocketFactory.Create(): `VsockCreate_OnAnyPlatform_MakesASocketOrIsRefusedWithASocketException` (a socket on Linux with vsock, a SocketException elsewhere; both accepted).
   - Kept: NativeSocketCall (whole class). Its success branch (descriptor >= 0) and the errno read exist only on Linux, and DllNotFound versus a real libc differ by OS, so no platform-neutral fast test covers both branches; confirmed.
   - Measure-CodeQuality.ps1 -Library Surl.Networking.UnitLibrary (2026-12-17 23:16): line 100%, branch 100%, 426 members, 0 failing, worst CRAP 7; complexity gated at 10 by the build (warnaserror clean).
+- 2026-12-17: Doing -> Done. Eight of nine exclusions removed via seams and AcceptedSocketReadingTests; NativeSocketCall kept
