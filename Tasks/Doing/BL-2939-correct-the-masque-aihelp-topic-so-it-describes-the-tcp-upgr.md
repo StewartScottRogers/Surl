@@ -30,3 +30,4 @@ completed:
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing.

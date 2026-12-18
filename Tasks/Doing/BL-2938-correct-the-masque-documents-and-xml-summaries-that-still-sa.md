@@ -42,3 +42,4 @@ BL-2940 (rename) depends on this task because both edit the Masque `CLAUDE.md` a
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing.
