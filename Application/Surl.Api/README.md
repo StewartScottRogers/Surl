@@ -612,3 +612,47 @@ var added = server.FindEvents(new SurlEventQuery { StoreName = calendar, Change 
 
 `Surl.Composition`'s public types, which this package carries, are not a supported programming
 interface and may change in any release.
+
+## Using Surl.Api from a Native AOT app
+
+`Surly.Surl.Api` is a managed package: it holds .NET assemblies, not native code. An app that references it
+publishes native itself, with `PublishAot`; Surl never does that for you. The package reference and the
+publish setting are the whole of it:
+
+```xml
+<PropertyGroup>
+  <PublishAot>true</PublishAot>
+</PropertyGroup>
+<ItemGroup>
+  <PackageReference Include="Surly.Surl.Api" Version="x.y.z" />
+</ItemGroup>
+```
+
+`dotnet publish -r <runtime identifier>` then ends with a native executable and no AOT or trim warning from Surl's
+assemblies: every release proves it by publishing `Application/Surl.Api.AotConsumer`, an app that references the
+packed package and nothing else, on six runtime identifiers with warnings as errors, running it and opening a debugger
+on it (`Test-AotConsumer.ps1`). The code below is that app's, cut short:
+
+```csharp
+using Surl.Api;
+
+var options = new SurlServerOptions { RecordExchanges = true };
+options.ListenUrls.Add("http://127.0.0.1:0/");
+options.Files["hello.txt"] = System.Text.Encoding.UTF8.GetBytes("hello from the seeded file");
+
+await using var server = await SurlServer.StartAsync(options);
+using var client = new HttpClient { BaseAddress = server.BoundUrl };
+
+using var response = await client.GetAsync("hello.txt");
+Console.WriteLine(await response.Content.ReadAsStringAsync());   // hello from the seeded file
+
+await server.Files.PutAsync("/put.txt", System.Text.Encoding.UTF8.GetBytes("put through the file store"));
+await server.ResetAsync();   // put.txt is gone, hello.txt is back
+await server.StopAsync();
+```
+
+What Native AOT rules out applies to your own code around the package: no `Assembly.Load` of plug-ins (register your
+[protocol server](#your-own-protocol-server) or [store](#your-own-store) as an object compiled into the app), no
+`Reflection.Emit`, and `System.Text.Json` only with a source-generated context. The package's `.snupkg`, the native symbol
+archives and how to debug both are in the repository's wiki page
+[Native AOT, managed debugging and native debugging](https://github.com/StewartScottRogers/Surl/blob/master/Documentation/Wiki/Native-AOT-And-Debugging.md).

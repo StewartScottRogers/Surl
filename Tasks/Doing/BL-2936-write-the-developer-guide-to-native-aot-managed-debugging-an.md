@@ -22,14 +22,17 @@ ADR-0229 and requirement item 9 ("Native AOT limitations documented"), and the d
 
 ## Acceptance criteria
 
-- [ ] `Documentation/Wiki/Native-AOT-And-Debugging.md` exists with the sections above; every script, project and job it names exists at the path it gives (check with `Test-Path` and `Select-String` over the repository; the command and result in the Log).
-- [ ] The guide has a table "Checked by machine in CI / Checked by hand" with one row per requirement item 1 to 9 and the check that covers it, and the manual rows name BL-2937.
-- [ ] Every command in the guide was run by you or is copied from a script's own usage text, and the Log says which.
-- [ ] `Documentation/Wiki/Home.md` links the page; `Application/Surl.Api/README.md` has the Native AOT section with a consumer snippet that matches `Application/Surl.Api.AotConsumer/Program.cs`.
-- [ ] NFR-021 reads Enforced and names its enforcers exactly as they exist on the board.
-- [ ] `dotnet build Surl.slnx -warnaserror` is clean (the README ships in the package; `Surl.Api.UnitTests` still pass).
+- [x] `Documentation/Wiki/Native-AOT-And-Debugging.md` exists with the sections above; every script, project and job it names exists at the path it gives (check with `Test-Path` and `Select-String` over the repository; the command and result in the Log).
+- [x] The guide has a table "Checked by machine in CI / Checked by hand" with one row per requirement item 1 to 9 and the check that covers it, and the manual rows name BL-2937.
+- [x] Every command in the guide was run by you or is copied from a script's own usage text, and the Log says which.
+- [x] `Documentation/Wiki/Home.md` links the page; `Application/Surl.Api/README.md` has the Native AOT section with a consumer snippet that matches `Application/Surl.Api.AotConsumer/Program.cs`.
+- [x] NFR-021 reads Enforced and names its enforcers exactly as they exist on the board.
+- [x] `dotnet build Surl.slnx -warnaserror` is clean (the README ships in the package; `Surl.Api.UnitTests` still pass).
 
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing.
+- 2026-12-17: Wrote Documentation/Wiki/Native-AOT-And-Debugging.md, linked it from Wiki/Home.md, added three Glossary rows (symbol package, symbol archive, AOT consumer), added "Using Surl.Api from a Native AOT app" to Application/Surl.Api/README.md (snippet is Application/Surl.Api.AotConsumer/Program.cs cut short; PublishAot and PackageReference as the consumer csproj has them), and ADR-0229 Amendment 1. Checked: a script over every backticked file name in the guide found each at its path (Test-Path or a search for the file name), and the jobs `test`, `native-symbols`, `native-debug-session` (ci.yml) and `publish`, `fast-tests`, `pack`, `aot-consumer`, `release` (release.yml) exist. Commands: the pack commands are release.yml's pack steps with the version swapped; the script commands are copied from each script's own .EXAMPLE or parameter help; the debugger commands (gdb, lldb, WinDbg) are BL-2937's checklist and were not run by this lane.
+- 2026-12-17: Findings in earlier docs, now corrected or stated: ADR-0229 decision 2 said the consumer's nuget.config clears the sources (BL-2933 added nuget.org with source mapping); decision 5 said one failure blocks both the GitHub release and the nuget.org push, but the -FetchOne step runs after the release exists and so blocks only the push. The task text named ci.yml jobs native_symbols and debug_session; those are the dispatch inputs, the jobs are native-symbols and native-debug-session.
+- 2026-12-17: NFR-021 status: Enforced by (script and job names listed in Requirements.md), with the three steps no workflow has run (nuget.org .snupkg push, Checksums with .snupkg, -FetchOne step; BL-2934 Log) written into the row as not yet proved until the next real release. Enforced is true of the measured figures (0 warnings, 0 mismatched ids, Source Link JSON at the commit, a symbol archive per binary), each proved by a release.yml dry run; it is not claimed that the publishing steps are proved. Interactive stepping stays BL-2937.

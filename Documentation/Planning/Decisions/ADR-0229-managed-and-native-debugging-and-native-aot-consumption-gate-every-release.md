@@ -143,3 +143,17 @@ tool the SDK lacks), it stops and files a task assigned to Stewart rather than a
   `surl-<rid>.<ext>` by exact name, which BL-2930 confirms before it adds the files.
 - Linux and macOS native checks cannot run on Stewart's Windows machine; they are proved by the `release.yml` legs, so BL-2929 and
   BL-2930 go through a dry run of `release.yml` on `factory/phase-1`.
+
+## Amendment 1 (2026-12-17, BL-2936): what the code does after BL-2933 and BL-2934
+
+Decided by Claude under Stewart's delegation. Two statements above are no longer true of the repository and are corrected here;
+nothing is decided differently.
+
+- Decision 2 says the consumer's `nuget.config` clears the sources and names one local feed. Since BL-2933 it clears the defaults and lists
+  `packages-local` and nuget.org, with source mapping: `Surly.*` comes only from `packages-local`, everything else (the ILCompiler and runtime
+  packs a clean runner must restore) from nuget.org. The consumer still proves the packed package, because no other source can supply `Surly.Surl.Api`.
+- Decision 5 says one failure blocks both the GitHub release and the nuget.org push. That holds for `publish`, `pack` and `aot-consumer`, which the
+  `release` job `needs`. The `-FetchOne` Source Link check runs inside the `release` job after the GitHub release exists, so a failure there stops the
+  nuget.org push but leaves the GitHub release as it is.
+- NFR-021 is `Enforced by` its scripts and jobs, with the three release-job steps no workflow has yet run listed as not yet proved (guide:
+  `Documentation/Wiki/Native-AOT-And-Debugging.md`).

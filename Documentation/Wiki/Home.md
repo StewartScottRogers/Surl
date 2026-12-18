@@ -8,4 +8,5 @@ as the code it describes.
 | --- | --- |
 | [Dark factory recipes](Dark-Factory-Recipes.md) | Retired: describes the `RunDarkFactory.cmd` shift script, not used since 2026-12-03 (Claude Code subagents work the board now). |
 | [Surl as a stand-in for tests](Surl-As-A-Stand-In.md) | Using Surl in place of a real server in integration tests: embedding, shared stores, observing, seeding, faults, hooks, the control endpoint, `Surl.Mcp` and the recipes. |
+| [Native AOT, managed debugging and native debugging](Native-AOT-And-Debugging.md) | Building, packing, debugging and validating Surl for Native AOT: the `.snupkg` and Source Link of the packages, the native symbol archives, the scripts and CI jobs that check them, what stays a manual walk-through, and the Native AOT limits. |
 | [Glossary](Glossary.md) | One term, one meaning, one name in code. Includes "Shared stores and the configuration command line": message bus, canonical topic, share, share access, mail domain, mail alias, catch-all, shared folder, account group and config file. |
