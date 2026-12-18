@@ -8,7 +8,7 @@ depends-on: [BL-2919]
 touches: [Foundation/Surl.Protocol.Abstractions.UnitTests/AotPolicyTests.cs]
 requirement: NFR-021
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-2925 — Add AotPolicyTests, which fail on PublishAot in a library and on runtime code generation or unbounded loading in production code
 
@@ -43,3 +43,4 @@ Run the scan first and report the hit count in the Log. Fix hits in production c
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing.
 - 2026-12-17: Added AotPolicyTests.cs (project rules: PublishAot only in Surl.Console and Surl.Mcp, IsAotCompatible never set to anything but true, Directory.Build.props names no PublishAot; six source-rule families, each with planted-violation cases and a pass case over the real tree; Application/Surl.Api.AotConsumer excluded by name in the file enumeration, per BL-2919). Scan result before and after: 0 real hits found, 0 fixed, 0 in KnownHits, no follow-up tasks needed. Filtered run: 42 passed; build -warnaserror clean.
+- 2026-12-17: Doing -> Done. AotPolicyTests added: project rules and six source-rule families, 0 real hits
