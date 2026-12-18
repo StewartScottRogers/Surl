@@ -41,3 +41,4 @@ Run the scan first and report the hit count in the Log. Fix hits in production c
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing.

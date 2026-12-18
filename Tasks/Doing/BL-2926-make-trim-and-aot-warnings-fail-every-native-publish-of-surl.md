@@ -31,3 +31,4 @@ ADR-0229, requirement items 1, 6 and 8 ("AOT and trim warnings block a release")
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing.

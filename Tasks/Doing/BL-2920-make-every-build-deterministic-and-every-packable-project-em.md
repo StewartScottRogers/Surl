@@ -36,3 +36,4 @@ Shared file: `Directory.Build.props` is touched by few tasks; keep the diff to t
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing.
