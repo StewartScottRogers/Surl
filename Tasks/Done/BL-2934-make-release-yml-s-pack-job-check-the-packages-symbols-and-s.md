@@ -8,7 +8,7 @@ depends-on: [BL-2922, BL-2923, BL-2924, BL-2930]
 touches: [.github/workflows/release.yml, DOWNLOAD.md]
 requirement: NFR-021
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-2934 — Make release.yml's pack job check the packages' symbols and Source Link, attach the .snupkg files and push them to nuget.org
 
@@ -37,3 +37,4 @@ ADR-0229 decisions 3 and 5; requirement items 2, 5 and 8. Edit `.github/workflow
 - 2026-12-17: Deliberate failures by local reproduction with a pack: Console packed with the old .none switch, Test-NuGetSymbolPackages.ps1 exit 1 "every Surl DLL has a PDB: ...Surl.Authentication.UnitLibrary.dll in Surly.Surl.Console has no ...pdb in the .snupkg."; Test-SourceLinkInPackages.ps1 -Commit cccc... exit 1 "the .nuspec <repository> commit is 'd54beaeec...', not cccc...". Each step is its own pwsh step, so exit 1 fails the job before upload.
 - 2026-12-17: nuget.org push. Microsoft Learn, "symbol-packages-snupkg": "You can also push both primary and symbol packages at the same time using the below command. Both .nupkg and .snupkg files need to be present in the current folder. nuget push MyPackage.nupkg ... MyPackage.nupkg will be published first, followed by MyPackage.snupkg." So the .nupkg push sends the sibling .snupkg. The loop also pushes each .snupkg by name with --skip-duplicate and lists both files first, so the log shows the symbol push (a duplicate of the automatic one, or the only one when a rerun skipped the .nupkg). NOT proven by the dry run (it publishes nothing and the release and push steps do not run): the real nuget.org symbol push, the Checksums step with the .snupkg, the -FetchOne step in the release job and the release job's checkout need the next real release to confirm; check that its push step output shows both .snupkg pushes and that symbols appear on nuget.org.
 - 2026-12-17: DOWNLOAD.md says what the .snupkg files are and that Visual Studio and dotnet find them on nuget.org's symbol server. Build -warnaserror clean; fast suite 106 projects Passed, none Failed.
+- 2026-12-17: Doing -> Done. release.yml pack job checks package symbols and Source Link, attaches and pushes .snupkg files; dry run 50209836313 green
