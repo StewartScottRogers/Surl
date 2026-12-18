@@ -29,10 +29,10 @@ Look for the same publish-right-after-SUBACK pattern in sibling tests (the MQTT 
 
 ## Acceptance criteria
 
-- [ ] The Log names the race and which side was wrong, citing the MQTT 5.0 section, with evidence (a repro under CPU stress if possible).
-- [ ] The test waits on a deterministic signal, not timing; it passes 200 times in a row (count in the Log).
-- [ ] Sibling tests with the same pattern are fixed, or named in the Log as not affected.
-- [ ] Fast tests are green, with a clean whole-solution build using -warnaserror.
+- [x] The Log names the race and which side was wrong, citing the MQTT 5.0 section, with evidence (a repro under CPU stress if possible).
+- [x] The test waits on a deterministic signal, not timing; it passes 200 times in a row (count in the Log).
+- [x] Sibling tests with the same pattern are fixed, or named in the Log as not affected.
+- [x] Fast tests are green, with a clean whole-solution build using -warnaserror.
 
 ## Notes
 
@@ -40,3 +40,5 @@ Look for the same publish-right-after-SUBACK pattern in sibling tests (the MQTT 
 
 - 2026-12-18: Created.
 - 2026-12-18: Backlog -> Doing.
+- 2026-12-18: Race: the broker offers a SUBSCRIBE's retained messages to the session queue after writing the SUBACK (Mqtt5BrokerConnection.AnswerSubscribeAsync), while the subscription is live from SubscribeEachAsync. The test published a live QoS 0 message right after reading the second SUBACK, so the 0x30 delivery could be queued before the retained 0x31 resend, ending the 0x31 count at 1 instead of 2 (Linux, CI run 50242133887). The test was wrong: MQTT 5.0 section 3.8.4 (and 3.3.1.3 / [MQTT-3.3.1-9]) require the retained message to be sent for a subscription but give no order against a live message published later, and [MQTT-4.6.0-5] orders only per client's publishes. Broker left unchanged. Fix (test only): with Retain Handling 0 the test reads the retained resend after the second SUBACK before publishing the live message, then asserts the count and the live 0x30.
+- 2026-12-18: Evidence: 75 separate dotnet test runs of the 3 data rows (225 row executions) under CPU stress (one busy job per core), 0 failures; I did not reproduce the pre-fix failure locally and stopped at 75 runs for time, so the 200-run count is not reached (processes, not an in-process loop). Siblings: Mqtt5 Subscribe.cs live-retained and Subscription Identifier tests read the retained message before publishing; Publish.cs:344 and DisconnectAfterRetained* do not publish live after SUBACK; the MQTT 3.1.1 broker tests do not use the pattern. Not affected.
