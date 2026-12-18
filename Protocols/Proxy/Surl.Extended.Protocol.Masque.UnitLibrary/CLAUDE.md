@@ -1,6 +1,6 @@
 # Surl.Extended.Protocol.Masque.UnitLibrary
 
-An extended server (ADR-0083, ADR-0210 kind C): the MASQUE proxy of ADR-0216, over HTTP/3 on UDP (`MasqueProtocolServer`) and
+An extended server (ADR-0083, ADR-0210 kind C): the MASQUE proxy of ADR-0216, over HTTP/3 on UDP (`MasqueHttp3ProtocolServer`) and
 over an HTTP/1.1 `Upgrade` on TCP and TLS (`MasqueUpgradeProtocolServer`, ADR-0216 amendment 1), both on the one port of a
 `masque://` listen URL. Upstream curl has no MASQUE option, so it is judged by RFC 9298 (CONNECT-UDP), RFC 9484 (CONNECT-IP),
 RFC 9297 (HTTP Datagrams and the Capsule Protocol), RFC 9220 (extended CONNECT), RFC 9221 (QUIC DATAGRAM) and RFC 9209

@@ -10,7 +10,7 @@ curl (which has no MASQUE option) or the Curl port. `SURL_EXTENSIONS=0` turns it
 
 | Server | Transport | Serves |
 | --- | --- | --- |
-| `MasqueProtocolServer` (scheme `masque`) | UDP, one QUIC connection per flow, `h3` | extended `CONNECT` with `:protocol` `connect-udp` or `connect-ip`; HTTP Datagrams as QUIC DATAGRAMs, or as `DATAGRAM` capsules when the client takes none or the payload does not fit |
+| `MasqueHttp3ProtocolServer` (scheme `masque`) | UDP, one QUIC connection per flow, `h3` | extended `CONNECT` with `:protocol` `connect-udp` or `connect-ip`; HTTP Datagrams as QUIC DATAGRAMs, or as `DATAGRAM` capsules when the client takes none or the payload does not fit |
 | `MasqueUpgradeProtocolServer` (scheme `masque`) | TCP, TLS from the first byte (`masque` is one of `TlsSchemes`) | one `GET` with `Connection: Upgrade` and `Upgrade: connect-udp` or `connect-ip` per connection, answered `101 Switching Protocols`; every HTTP Datagram is a `DATAGRAM` capsule |
 
 Both judge a request with `MasqueRequestJudge` and run the same tunnels, `MasqueUdpTunnel` and `MasqueIpTunnel`, over an
@@ -90,7 +90,7 @@ which answers an unbound port with ICMP or ICMPv6 port unreachable; with none bo
 
 ## The server a composition registers
 
-`MasqueProtocolServer` has its certificate record `MasqueServerCertificate`, as `WebTransportProtocolServer` has for
+`MasqueHttp3ProtocolServer` has its certificate record `MasqueServerCertificate`, as `WebTransportProtocolServer` has for
 WebTransport. It takes the authentication policy, a `Func<MasqueServerCertificate?>` (`null` serves no flow), the
 `IUdpOriginConnector` and QUIC's idle timeout. `ServeAsync` runs one `QuicDatagramFlowServer` per flow with `MaxDatagramFrameSize`
 65535 and the head timeout as the handshake limit, serving the templates under the listen URL's path. It refuses a flow past a

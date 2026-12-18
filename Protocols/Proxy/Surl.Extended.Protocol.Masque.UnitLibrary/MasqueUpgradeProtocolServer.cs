@@ -6,7 +6,7 @@ namespace Surl.Extended.Protocol.Masque;
 /// <summary>
 /// Serves the MASQUE proxy (ADR-0216, amendment for BL-2914) to clients that reach it over TCP and TLS with an HTTP/1.1
 /// <c>Upgrade</c> (RFC 9298 section 3.3 for <c>connect-udp</c>, RFC 9484 section 4 for <c>connect-ip</c>), on the port the
-/// <see cref="MasqueProtocolServer"/> serves HTTP/3 on UDP. The connection is TLS from the first byte
+/// <see cref="MasqueHttp3ProtocolServer"/> serves HTTP/3 on UDP. The connection is TLS from the first byte
 /// (<see cref="TlsSchemes"/>); each connection carries one request, which is judged as <see cref="MasqueRequestJudge"/> judges an
 /// extended <c>CONNECT</c>, and a tunnel is answered <c>101 Switching Protocols</c> and relayed by the same tunnels the HTTP/3
 /// path runs, publishing the same <see cref="MasqueTunnelEvent"/> events.
@@ -43,7 +43,7 @@ public sealed class MasqueUpgradeProtocolServer : IConnectionProtocolServer, IEx
     }
 
     /// <inheritdoc/>
-    public IReadOnlyList<string> Schemes { get; } = Array.AsReadOnly([MasqueProtocolServer.Scheme]);
+    public IReadOnlyList<string> Schemes { get; } = Array.AsReadOnly([MasqueHttp3ProtocolServer.Scheme]);
 
     /// <summary>
     /// Creates the redactor of the decrypted request heads of one connection: it withholds the value of every field in

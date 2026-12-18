@@ -258,7 +258,7 @@ RFC 9298 section 3.3 and RFC 9484 let a client reach a MASQUE proxy over HTTP/1.
 connection, and the Curl port's `--masque` does so. Decision 1 served HTTP/3 on UDP only, so that client was refused at the TCP connect.
 
 - A `masque` listen URL now binds TCP and UDP on one port, as `https` does with `--http3` (ADR-0082 decision 6): `MasqueUpgradeProtocolServer`
-  is an `IConnectionProtocolServer` for the scheme beside `MasqueProtocolServer`'s datagram server. `masque` joined `TlsSchemes`, so the
+  is an `IConnectionProtocolServer` for the scheme beside `MasqueHttp3ProtocolServer`'s datagram server. `masque` joined `TlsSchemes`, so the
   engine runs the TLS handshake from the first byte (no ALPN); the certificate rule is the one QUIC already imposed.
 - Each connection carries one `GET` with `Connection: Upgrade` and an `Upgrade` naming `connect-udp` or `connect-ip`. The request is
   judged by the same `MasqueRequestJudge` as an extended `CONNECT` (scheme `https`, authority from `Host`, or from an absolute-form
@@ -315,3 +315,9 @@ Costs and caveats:
 Decided by Claude under Stewart's delegation.
 
 Amendment 1 made the title and Status incomplete, and two passages spoke of built work as future. Corrected in place: the title and Status name both transports; the `Surl.TunnelIp` sentence in the Context says it holds the codecs (BL-2708 to BL-2711 built it); and the Consequences bullet on CONNECT-IP's scope says TCP reaches the instance's own listen URLs on the proxy address, which BL-2800 built. Decision 5's "later" and decision 1's "in BL-2800" record the order of the work; what is built is as that Consequences bullet now says. The fault `drop` of decision 6 item 4 resets the request stream `H3_REQUEST_REJECTED` on HTTP/3 and aborts the connection on the Upgrade path. No behaviour changes.
+
+## Amendment 3 (2026-12-17, BL-2940): the HTTP/3 server is named for what it serves
+
+Decided by Claude under Stewart's delegation.
+
+`MasqueProtocolServer` served only the UDP half (HTTP/3 over QUIC); since amendment 1 the TCP half is `MasqueUpgradeProtocolServer`, so the bare name hid that the proxy has two servers. It is renamed `MasqueHttp3ProtocolServer` (file, tests `MasqueHttp3ProtocolServerTests`, and every reference), the sibling of `MasqueUpgradeProtocolServer`. The mentions of the old name in decision text above are updated to the new one. No behaviour changes: the registered scheme `masque`, every option, event and the wire behaviour stay as they are.

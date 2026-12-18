@@ -61,7 +61,7 @@ public sealed record MasqueTunnelComposition(MasqueIpSettings Settings, MasqueTu
     }
 
     private static bool ServesMasque(SurlCommandLine commandLine) =>
-        commandLine.ListenUrls.Any(listenUrl => listenUrl.Scheme == MasqueProtocolServer.Scheme);
+        commandLine.ListenUrls.Any(listenUrl => listenUrl.Scheme == MasqueHttp3ProtocolServer.Scheme);
 
     // Loopback, then every --proxy-allow-origin range as the proxy's allowed-origin rule reads them; * is every address of both families.
     private static List<(IPAddress Network, int PrefixLength)> AllowedRangesOf(SurlCommandLine commandLine)
