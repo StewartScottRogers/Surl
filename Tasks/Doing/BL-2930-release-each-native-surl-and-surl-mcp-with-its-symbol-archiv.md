@@ -31,3 +31,4 @@ ADR-0229 decision 4; requirement items 4 and 8. Today the `Package` and `Package
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing.

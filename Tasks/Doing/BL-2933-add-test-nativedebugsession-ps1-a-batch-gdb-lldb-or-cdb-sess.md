@@ -31,3 +31,4 @@ ADR-0229 decision 3 says a stepping and breakpoint session is manual unless "a b
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing.
