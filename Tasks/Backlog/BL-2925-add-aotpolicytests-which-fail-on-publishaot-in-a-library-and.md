@@ -34,6 +34,10 @@ Run the scan first and report the hit count in the Log. Fix hits in production c
 - [ ] The test file has no `[TestCategory("Integration")]`, uses only forward slashes in expected paths, and passes on Linux and macOS (no drive letters, no Windows-only text).
 - [ ] `dotnet build Foundation/Surl.Protocol.Abstractions.UnitTests -warnaserror` is clean.
 
+## Notes
+
+- BL-2919 (ADR-0229 decision 2): `Application/Surl.Api.AotConsumer/` (BL-2931) sets `PublishAot=true` and is a third project under `Application` outside `Surl.slnx`, so the criterion "only `Surl.Console` and `Surl.Mcp` may mention `PublishAot`" needs that folder excluded by name, and the project rules must skip its csproj (it is a validation program, not a production library). Decide at build time whether the ordering of BL-2931 requires the exclusion to be added in whichever of the two tasks lands second.
+
 ## Log
 
 - 2026-12-17: Created.

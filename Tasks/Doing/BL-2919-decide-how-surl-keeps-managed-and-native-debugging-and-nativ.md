@@ -36,12 +36,12 @@ Add NFR-021 to the table in `Documentation/Product/Requirements.md` after NFR-02
 
 ## Acceptance criteria
 
-- [ ] `Documentation/Planning/Decisions/ADR-0229-managed-and-native-debugging-and-native-aot-consumption-gate-every-release.md` exists, marked "Decided by Claude under Stewart's delegation", with the six decisions above, each with its reason.
-- [ ] The ADR states that Source Link ships in the SDK (with the two URLs) and that no package is added, and cites no use of the Curl port.
-- [ ] The ADR names the files the later tasks create (the scripts, the consumer folder, the release.yml jobs) by their exact paths, as listed on this board's tasks filed with it.
-- [ ] `Documentation/Planning/Decisions/README.md` lists ADR-0229 in its index in the existing format.
-- [ ] `Documentation/Product/Requirements.md` has an NFR-021 row after NFR-020 stating the rule, its threshold and its enforcement, marked Draft.
-- [ ] `dotnet build -warnaserror` of the solution is clean (docs only; nothing else changes).
+- [x] `Documentation/Planning/Decisions/ADR-0229-managed-and-native-debugging-and-native-aot-consumption-gate-every-release.md` exists, marked "Decided by Claude under Stewart's delegation", with the six decisions above, each with its reason.
+- [x] The ADR states that Source Link ships in the SDK (with the two URLs) and that no package is added, and cites no use of the Curl port.
+- [x] The ADR names the files the later tasks create (the scripts, the consumer folder, the release.yml jobs) by their exact paths, as listed on this board's tasks filed with it.
+- [x] `Documentation/Planning/Decisions/README.md` lists ADR-0229 in its index in the existing format.
+- [x] `Documentation/Product/Requirements.md` has an NFR-021 row after NFR-020 stating the rule, its threshold and its enforcement, marked Draft.
+- [x] `dotnet build -warnaserror` of the solution is clean (docs only; nothing else changes).
 
 ## Notes
 
@@ -51,3 +51,4 @@ Later tasks depend on this one. The ADR's file list is the contract between them
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing.
+- 2026-12-17: ADR-0229 and NFR-021 (Draft) written. Source Link verified in the SDK (10.0.405 satisfies the 10.0.401 pin) by a scratch pack: no package needed, no question for Stewart. Added a Notes line to BL-2925 (the AotConsumer exemption). Unverified here: dotnet nuget push of .snupkg (BL-2934), ILLink warning switches (BL-2926).
