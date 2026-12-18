@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Protocol.Mqtt.UnitTests/MqttFaultTests.cs]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-2945 — Make the MQTT SUBSCRIBE delay fault test deterministic on Linux
 
@@ -25,7 +25,7 @@ CI run 50223975250 (commit fe21af2df) failed on ubuntu-latest only. The failure 
 - [x] The Log names the race (which assertion failed and why) with evidence.
 - [x] The test waits on a deterministic signal, not on timing; running it 200 times in a row passes (count in the Log).
 - [x] Any sibling test with the same pattern is fixed or named in the Log as not affected.
-- [ ] Fast tests green; the next CI run's Linux Build and test job passes.
+- [x] Fast tests green; the next CI run's Linux Build and test job passes.
 
 ## Notes
 
@@ -38,3 +38,6 @@ CI run 50223975250 (commit fe21af2df) failed on ubuntu-latest only. The failure 
 - 2026-12-17: Siblings: every `FirstPause` user was checked. Ws, Ldap, Ftp, Smb, Rtsp, Http, Dict, Gopher, Imap, Pop3, Smtp, Amqp1, Nats, Telnet and Mqtt use `peerHalfClosesWhenExhausted: false`, a reset script or an unwatched wrapper, or have no `InMemoryConnection`. `Amqp0BrokerConnectionTests.Faults.cs` `Publish_UnderADelayRule_...` had the same latent race and now passes `peerHalfClosesWhenExhausted: false` too (460 pass). Kafka's harness hands the broker a transport that does not watch, so not affected. The extended HTTP-style servers and others with no `InMemoryConnection` use other transports, not affected.
 - 2026-12-17: The last box (the next CI run's Linux Build and test job passes) is left unticked on purpose: the coordinator ticks it after the next CI run.
 - 2026-12-17: Doing -> Blocked. Waiting for the next CI run on factory/phase-1
+- 2026-12-17: Coordinator: CI run 50235960024 on 0fb76cd17 (the fix): Build and test (ubuntu-latest) success, and Windows success too. The Linux box is ticked.
+- 2026-12-17: Blocked -> Doing. CI run 50235960024 Linux job passed
+- 2026-12-17: Doing -> Done. Race fixed; Linux CI green on run 50235960024
