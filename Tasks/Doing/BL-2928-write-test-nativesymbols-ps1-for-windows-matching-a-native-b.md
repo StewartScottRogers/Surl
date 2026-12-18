@@ -35,3 +35,9 @@ Create the script at the repository root, PowerShell 7, with the header and fail
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing.
+- 2026-12-17: Wrote `Test-NativeSymbols.ps1 -Binary <exe> [-SymbolFile <pdb>] | -SelfTest [-SkipDisassembly]`. Platform seam: `Get-NativeSymbolsPlatform` and `Invoke-NativeSymbolChecks` (BL-2929 adds a `linux`/`macos` arm and its functions). Real win-x64 publish (release.yml flags, Release, 0.0.0-dev.1) of Surl.Console and Surl.Mcp:
+  - `surl.exe` + `surl.pdb`: exit 0; ok lines for CodeView entry (GUID 0e215244-bc47-46b0-ba3f-d065c51e2788, age 1), MSF 7.00 (228 streams, 4096-byte blocks), GUID equal, age equal, disassembly (173 instruction lines, 8 function labels in the first 200 lines of `dumpbin /disasm:nobytes /section:.text`).
+  - `surl.exe` + `surl-mcp.pdb`: exit 1, `FAIL GUID equal: GUID mismatch: the executable's CodeView GUID is 0e215244-... but the symbol file's is f8cb1bcd-4a7c-4f58-9b27-f22ddb2099e5; this .pdb was not built with this binary.`
+  - No `.pdb` beside the binary: exit 1, `FAIL symbol file exists: symbol file not found ...`. A non-PE file: exit 1, `FAIL binary is a PE file: ... not a PE executable`.
+  - `-SelfTest`: exit 0, 20 checks (CodeView and MSF parsers over in-memory bytes: valid, no debug directory, not a PE, wrong signature, truncated, too few streams, mismatching GUID and age, disassembly line counting, dumpbin found). dumpbin comes from `vswhere -latest -products * -requires ...VC.Tools.x86.x64` (plain `-latest -find` returned SQL Server Management Studio's tree, which has none); no dumpbin means exit 1 "dumpbin not found" (not run live here, as this machine has one).
+  - The PDB age/GUID is read from stream 1 by hand; the PE by `System.Reflection.PortableExecutable`. Notes for BL-2930: `pwsh ./Test-NativeSymbols.ps1 -Binary publish/surl.exe -SymbolFile publish/surl.pdb`.
