@@ -32,3 +32,4 @@ ADR-0229 and requirement item 9 ("Native AOT limitations documented"), and the d
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing.
