@@ -30,3 +30,5 @@ The class that serves `masque` over HTTP/3 and QUIC on UDP is named `MasqueHttp3
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing.
+- 2026-12-17: Coordinator: BL-2938 found that the XML summary in Application/Surl.Composition.UnitLibrary/ExtendedProtocolServers.cs (around line 107) still says the MASQUE proxy answers only over QUIC and HTTP/3 on UDP, though the Upgrade server is registered there too. This task already touches that file, so correct the summary here.
