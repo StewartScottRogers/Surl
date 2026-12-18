@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary/CLAUDE.md, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary/IMasqueTunnelStream.cs, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary/MasqueUdpTunnel.cs, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary/MasqueIpTunnel.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/MasqueTunnelEvent.cs, Application/Surl.Api/CLAUDE.md, Documentation/Planning/Decisions/ADR-0216-the-masque-proxy.md, Documentation/Product/Requirements.md]
 requirement: FR-091
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-2938 — Correct the MASQUE documents and XML summaries that still say HTTP/3 only
 
@@ -43,3 +43,4 @@ BL-2940 (rename) depends on this task because both edit the Masque `CLAUDE.md` a
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing.
+- 2026-12-17: Doing -> Done. MASQUE documents and XML summaries now name HTTP/3 and the HTTP/1.1 Upgrade; README.md added
