@@ -31,3 +31,4 @@ Managed validation, ADR-0229 decision 3 ("Source Link works", requirement 8). Po
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing.

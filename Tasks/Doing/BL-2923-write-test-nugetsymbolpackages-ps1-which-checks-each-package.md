@@ -31,3 +31,4 @@ Managed validation, ADR-0229 decision 3 (Test A's machine-checkable half). Power
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing.
