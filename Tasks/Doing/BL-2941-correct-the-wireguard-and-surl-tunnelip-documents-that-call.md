@@ -28,11 +28,11 @@ No behaviour changes.
 
 ## Acceptance criteria
 
-- [ ] The three places above state the same three-step routing order and match `RouteOf`.
-- [ ] WireGuard `CLAUDE.md` no longer calls the options or composition later work, and keeps the `mode=cookie` statement.
-- [ ] ADR-0219 gains an Amendment 1 (Decided by Claude under Stewart's delegation) saying IPv6, UDP datagram listeners and TLS shipped, with the three task IDs, and the future-tense lines point at it.
-- [ ] `TunnelEndpoint.cs` and `Surl.TunnelIp.UnitLibrary/CLAUDE.md` line 3 are present-tense with no "as far as BL-n builds" wording.
-- [ ] `dotnet build -warnaserror` of the WireGuard and TunnelIp libraries is clean.
+- [x] The three places above state the same three-step routing order and match `RouteOf`.
+- [x] WireGuard `CLAUDE.md` no longer calls the options or composition later work, and keeps the `mode=cookie` statement.
+- [x] ADR-0219 gains an Amendment 1 (Decided by Claude under Stewart's delegation) saying IPv6, UDP datagram listeners and TLS shipped, with the three task IDs, and the future-tense lines point at it.
+- [x] `TunnelEndpoint.cs` and `Surl.TunnelIp.UnitLibrary/CLAUDE.md` line 3 are present-tense with no "as far as BL-n builds" wording.
+- [x] `dotnet build -warnaserror` of the WireGuard and TunnelIp libraries is clean.
 
 ## Log
 
