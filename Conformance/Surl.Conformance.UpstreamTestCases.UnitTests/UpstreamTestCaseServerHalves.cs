@@ -318,7 +318,8 @@ internal sealed class UpstreamTestCaseServerHalves : IAsyncDisposable
         if (await Task.WhenAny(listeners.AllBound, serving) == serving)
         {
             stop.Dispose();
-            throw new InvalidOperationException($"The serving engine ended with {await serving} before every listener bound.");
+            var ended = await serving;
+            throw new InvalidOperationException($"The serving engine ended with {ended} before every listener bound.{listeners.FailureDescription}");
         }
 
         return new UpstreamTestCaseServerHalves(servers, tftp, dns, http3, stop, serving, log, await listeners.AllBound);
@@ -447,21 +448,45 @@ internal sealed class UpstreamTestCaseServerHalves : IAsyncDisposable
         private readonly Dictionary<string, int> ports = new(StringComparer.Ordinal);
         private readonly TaskCompletionSource<IReadOnlyDictionary<string, int>> allBound = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+        private string? failure;
+
         public Task<IReadOnlyDictionary<string, int>> AllBound => allBound.Task;
+
+        /// <summary>What the first listener that could not bind was and why, as a sentence to append to a message; empty when none failed.</summary>
+        public string FailureDescription => failure is null ? string.Empty : " " + failure;
 
         public async ValueTask<IConnectionListener> StartConnectionListenerAsync(ListenUrl listenUrl, CancellationToken cancellationToken)
         {
-            var listener = await inner.StartConnectionListenerAsync(listenUrl, cancellationToken);
-            Record(listenUrl, listener.ListenUrl);
-            return listener;
+            try
+            {
+                var listener = await inner.StartConnectionListenerAsync(listenUrl, cancellationToken);
+                Record(listenUrl, listener.ListenUrl);
+                return listener;
+            }
+            catch (ListenerBindException exception)
+            {
+                NoteBindFailure(exception, isDatagram: false);
+                throw;
+            }
         }
 
         public async ValueTask<IDatagramListener> StartDatagramListenerAsync(ListenUrl listenUrl, CancellationToken cancellationToken)
         {
-            var listener = await inner.StartDatagramListenerAsync(listenUrl, cancellationToken);
-            Record(listenUrl, listener.ListenUrl);
-            return listener;
+            try
+            {
+                var listener = await inner.StartDatagramListenerAsync(listenUrl, cancellationToken);
+                Record(listenUrl, listener.ListenUrl);
+                return listener;
+            }
+            catch (ListenerBindException exception)
+            {
+                NoteBindFailure(exception, isDatagram: true);
+                throw;
+            }
         }
+
+        private void NoteBindFailure(ListenerBindException exception, bool isDatagram) =>
+            Interlocked.CompareExchange(ref failure, UpstreamTestCaseBindFailureDescription.Describe(exception, isDatagram), null);
 
         private void Record(ListenUrl asked, ListenUrl bound)
         {

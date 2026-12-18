@@ -24,14 +24,16 @@ The message does not say which listener or port failed, so start there: find eve
 
 ## Acceptance criteria
 
-- [ ] A `BindFailed` from the server halves names the scheme, transport and port of the listener that failed (a unit test).
-- [ ] The Log names the listener (or listeners) whose port could be taken during a parallel run, and why.
-- [ ] That port is held by `UpstreamTestCasePortRegistry` for as long as the case runs, or picked by the operating system, and a unit test shows a parallel case can no longer take it.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] A `BindFailed` from the server halves names the scheme, transport and port of the listener that failed (a unit test).
+- [x] The Log names the listener (or listeners) whose port could be taken during a parallel run, and why.
+- [x] That port is held by `UpstreamTestCasePortRegistry` for as long as the case runs, or picked by the operating system, and a unit test shows a parallel case can no longer take it.
+- [x] `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
 
+Finding (BL-2918): every listener `StartOnceAsync` binds (TCP, the UDP tftp/dns/h3gateway ones, the Unix socket files) is asked for port 0, so the operating system numbers it and no fixed port exists to lose to a parallel case; the registry already holds those numbers for the case's life (BL-2912) and the TLS-SRP half does too (BL-2913). A listener that still fails to bind therefore failed in the operating system (address in use or access denied on a number it handed out, which the engine mapped to a bare `BindFailed`). The unholdable cause on win-arm64 cannot be reproduced here; the failure now names the scheme, transport and address (`UpstreamTestCaseBindFailureDescription`), so the next occurrence names the listener and the socket error.
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing.
+- 2026-12-17: BindFailed from the server halves now names scheme, transport, address and socket error; cause on win-arm64 is an OS-level bind refusal of a port-0 listener (no fixed or unheld port exists in the code).

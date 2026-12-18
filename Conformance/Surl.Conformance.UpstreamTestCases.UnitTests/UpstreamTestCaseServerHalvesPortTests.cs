@@ -49,6 +49,26 @@ public sealed class UpstreamTestCaseServerHalvesPortTests
         Assert.IsTrue(registry.TryHold([port]));
     }
 
+    [TestMethod]
+    public async Task StartAsync_AListenerCannotBind_TheErrorNamesItsSchemeTransportAndAddress()
+    {
+        var tls = SelfSignedSettings();
+        var occupied = Path.Combine(Path.GetTempPath(), "surl-bl2918-" + Path.GetRandomFileName());
+        await File.WriteAllTextAsync(occupied, string.Empty);
+        try
+        {
+            var failure = await Assert.ThrowsExactlyAsync<InvalidOperationException>(async () =>
+                await UpstreamTestCaseServerHalves.StartAsync(tls, tls, occupied, null, new UpstreamTestCasePortRegistry(), CancellationToken.None));
+
+            StringAssert.Contains(failure.Message, "BindFailed");
+            StringAssert.Contains(failure.Message, "The http listener over Unix socket on " + occupied + " could not bind");
+        }
+        finally
+        {
+            File.Delete(occupied);
+        }
+    }
+
     private static ServerTlsSettings SelfSignedSettings()
     {
         using var key = ECDsa.Create();
