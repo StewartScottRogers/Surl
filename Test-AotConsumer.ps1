@@ -225,9 +225,11 @@ function Test-OneNativeFile([string] $outputDirectory) {
 function Test-NativeSymbolsOfConsumer([string] $executable, [string] $symbols) {
     $step = 'Step 6 (native symbols)'
     # dumpbin is found through vswhere, which Visual Studio keeps in this folder on Windows.
-    $installer = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer'
-    if ($IsWindows -and (Test-Path -LiteralPath $installer) -and ($env:PATH -notlike "*$installer*")) {
-        $env:PATH = "$installer$([System.IO.Path]::PathSeparator)$env:PATH"
+    if ($IsWindows) {
+        $installer = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer'
+        if ((Test-Path -LiteralPath $installer) -and ($env:PATH -notlike "*$installer*")) {
+            $env:PATH = "$installer$([System.IO.Path]::PathSeparator)$env:PATH"
+        }
     }
     $script = Join-Path $RepositoryRoot 'Test-NativeSymbols.ps1'
     $log = @(& (Join-Path $PSHOME 'pwsh') -NoProfile -File $script -Binary $executable -SymbolFile $symbols 2>&1 | ForEach-Object { "$_" })
