@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Proxy/Surl.Extended.Protocol.WireGuard.UnitLibrary/CLAUDE.md, Protocols/Proxy/Surl.Extended.Protocol.WireGuard.UnitLibrary/WireGuardTunnel.cs, Protocols/Proxy/Surl.TunnelIp.UnitLibrary/ITunnelPacketSink.cs, Protocols/Proxy/Surl.TunnelIp.UnitLibrary/CLAUDE.md, Protocols/Proxy/Surl.TunnelIp.UnitLibrary/TunnelEndpoint.cs, Documentation/Planning/Decisions/ADR-0219-the-wireguard-peer.md]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-2941 — Correct the WireGuard and Surl.TunnelIp documents that call finished work later or filed
 
@@ -38,3 +38,4 @@ No behaviour changes.
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing.
+- 2026-12-17: Doing -> Done. WireGuard and TunnelIp documents state the one routing order and no longer track finished work; ADR-0219 Amendment 1
