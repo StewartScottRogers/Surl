@@ -24,6 +24,18 @@
     -->
     <PublishAot Condition=" '$(PublishAot)' == '' And '$(_IsPacking)' != 'true' ">true</PublishAot>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!--
+      A trim or ahead-of-time warning (IL2xxx, IL3xxx) fails a native publish and is listed per
+      assembly, never collapsed into one line (ADR-0229, NFR-021, BL-2926). TreatWarningsAsErrors
+      already feeds both defaults, but the SDK defaults each of these independently, so they are
+      stated here: ILLinkTreatWarningsAsErrors for the IL linker, IlcTreatWarningsAsErrors for
+      ILCompiler (Microsoft.NETCore.Native.targets passes its warn-as-error switch), and TrimmerSingleWarn
+      false (the default is true, which hides per-assembly detail; ILCompiler is not told to collapse warnings).
+      Keep these identical in Surl.Mcp.csproj. They only act on publish, so pack is unchanged.
+    -->
+    <ILLinkTreatWarningsAsErrors>true</ILLinkTreatWarningsAsErrors>
+    <IlcTreatWarningsAsErrors>true</IlcTreatWarningsAsErrors>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
   </PropertyGroup>
 
   <!--
