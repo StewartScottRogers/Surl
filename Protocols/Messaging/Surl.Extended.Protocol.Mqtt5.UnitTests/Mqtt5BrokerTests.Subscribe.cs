@@ -160,13 +160,18 @@ public sealed partial class Mqtt5BrokerTests
 
         subscriber.Send(Subscribe(2, ("t", options)));
         CollectionAssert.AreEqual(new byte[] { 0x90, 0x04, 0x00, 0x02, 0x00, 0x00 }, await subscriber.ReadPacketAsync());
-        state.Bus.Publish(new BusMessage("t", "hi"u8.ToArray()));
-        while ((await subscriber.ReadPacketAsync()) is [0x31, ..])
+        if (options == 0x00)
         {
+            // MQTT 5.0 section 3.8.4 gives no order between a retained message sent for a subscription and a
+            // live one published after its SUBACK, and the broker offers the retained ones after writing the
+            // SUBACK, so wait for the resend before publishing the live message.
+            CollectionAssert.AreEqual(new byte[] { 0x31, 0x06, 0x00, 0x01, 0x74, 0x00, 0x68, 0x69 }, await subscriber.ReadPacketAsync());
             retainedCount++;
         }
 
+        state.Bus.Publish(new BusMessage("t", "hi"u8.ToArray()));
         Assert.AreEqual(expectedRetainedCount, retainedCount);
+        CollectionAssert.AreEqual(PublishHiAtQos0, await subscriber.ReadPacketAsync());
         Assert.IsEmpty(await subscriber.DisconnectAsync());
     }
 
