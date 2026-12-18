@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitTests]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-2918 — Find the upstream test-case server-half listener that failed to bind on win-arm64 in the v0.4.0-preview.25 release run
 
@@ -37,3 +37,4 @@ Finding (BL-2918): every listener `StartOnceAsync` binds (TCP, the UDP tftp/dns/
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing.
 - 2026-12-17: BindFailed from the server halves now names scheme, transport, address and socket error; cause on win-arm64 is an OS-level bind refusal of a port-0 listener (no fixed or unheld port exists in the code).
+- 2026-12-17: Doing -> Done. Bind failures of the upstream test-case server halves now name scheme, transport and address; every listener is OS-numbered (port 0)
