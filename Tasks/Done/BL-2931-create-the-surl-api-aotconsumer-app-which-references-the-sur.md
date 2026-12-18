@@ -8,7 +8,7 @@ depends-on: [BL-2919, BL-2921]
 touches: [Application/Surl.Api.AotConsumer]
 requirement: NFR-021
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-2931 — Create the Surl.Api.AotConsumer app, which references the Surly.Surl.Api package and runs a server
 
@@ -37,3 +37,4 @@ Isolation: the folder carries its own `Directory.Build.props` and `Directory.Pac
 - 2026-12-17: Built. Files: Application/Surl.Api.AotConsumer/{Program.cs, Surl.Api.AotConsumer.csproj, Directory.Build.props, Directory.Build.targets, Directory.Packages.props, nuget.config}; .gitignore gains the packages-local folder. The consumer starts HTTP on 127.0.0.1:0 with one seeded file, GETs it with HttpClient, puts a file through server.Files, ResetAsync (put file gone, seeded file back), checks the recorded exchanges (event stream) saw the request, stops, prints AotConsumer ok.
 - 2026-12-17: Proof. dotnet pack Surl.Api -p:Version=0.0.0-consumer ... made the .nupkg and .snupkg; dotnet publish -r win-x64 -p:PublishAot=true -p:SurlApiVersion=0.0.0-consumer ended "Generating native code" then the publish folder, 0 warnings and 0 errors under TreatWarningsAsErrors. The exe printed "AotConsumer ok", exit 0. With the expected body changed to "wrong text" it printed "AotConsumer: seeded file: expected body 'wrong text', got 'hello from the seeded file'" and exit 1 (reverted). Without -p:SurlApiVersion the build fails: "Pass the version of the packed Surly.Surl.Api package: -p:SurlApiVersion=<version> ...".
 - 2026-12-17: Exemption. PackageDependencyTests (Surl.Protocol.Abstractions.UnitTests) failed on the consumer's Directory.Packages.props and PackageReference; its FilesInProjectFolders now skips Application/Surl.Api.AotConsumer/ by name (AotConsumerFolder). AotPolicyTests (BL-2925) already excludes the same folder name. Surl.slnx unchanged; build -warnaserror clean; fast suite 106 projects passed, 0 failed.
+- 2026-12-17: Doing -> Done. Surl.Api.AotConsumer publishes native from the packed Surly.Surl.Api and prints AotConsumer ok
