@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Wiki/Native-AOT-And-Debugging.md, .github/workflows/release.yml, Documentation/Planning/Decisions/ADR-0229-managed-and-native-debugging-and-native-aot-consumption-gate-every-release.md, Documentation/Product/Requirements.md]
 requirement: NFR-021
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-2942 — Correct the Native AOT guide, the release workflow's path filter and ADR-0229 where they disagree with the scripts
 
@@ -26,12 +26,13 @@ Verified 2026-12-17:
 
 ## Acceptance criteria
 
-- [ ] The guide's `Test-AotConsumer.ps1` sentence says exit 0 with "skipped" and that only `Test-NativeDebugSession.ps1` exits 2; `-RequireDebugger` turns a skip into a failure.
-- [ ] `release.yml` lists `Test-NativeDebugSession.ps1` under `pull_request.paths`; the file still parses as YAML (checked by reading, no workflow is dispatched).
-- [ ] ADR-0229 says NFR-021 is Enforced and names `Directory.Build.targets` in the consumer; Amendment 1 carries both.
-- [ ] The guide and NFR-021's row contain no `Tasks/` link and no "BL-" tracking in "Not yet proved" and the table, yet still name every unproven step.
+- [x] The guide's `Test-AotConsumer.ps1` sentence says exit 0 with "skipped" and that only `Test-NativeDebugSession.ps1` exits 2; `-RequireDebugger` turns a skip into a failure.
+- [x] `release.yml` lists `Test-NativeDebugSession.ps1` under `pull_request.paths`; the file still parses as YAML (checked by reading, no workflow is dispatched).
+- [x] ADR-0229 says NFR-021 is Enforced and names `Directory.Build.targets` in the consumer; Amendment 1 carries both.
+- [x] The guide and NFR-021's row contain no `Tasks/` link and no "BL-" tracking in "Not yet proved" and the table, yet still name every unproven step.
 
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing.
+- 2026-12-17: Doing -> Done. Guide, release.yml path filter, ADR-0229 and NFR-021 row corrected
