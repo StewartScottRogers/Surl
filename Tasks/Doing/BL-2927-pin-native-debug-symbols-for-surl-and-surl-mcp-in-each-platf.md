@@ -22,13 +22,16 @@ ADR-0229 decision 4 and requirement item 4. Today `Test-PublishedSurl.ps1` allow
 
 ## Acceptance criteria
 
-- [ ] `dotnet publish Application/Surl.Console -c Release -r win-x64 -o <temp>` leaves `surl.exe` and `surl.pdb` in `<temp>`; likewise `Application/Surl.Mcp` leaves `surl-mcp.exe` and `surl-mcp.pdb` (directory listings in the Log).
-- [ ] Both csproj files set the properties explicitly with a comment naming the platform formats (.pdb, .dbg, .dSYM) and ADR-0229, and say symbols are never stripped without a separate symbol file.
-- [ ] `Test-PublishedSurl.ps1 -PublishDirectory <temp> -Version <v> -RuntimeIdentifier win-x64` still exits 0 for `surl` (it allows `surl.pdb`).
-- [ ] The Log states that the Linux `.dbg` and macOS `.dSYM` outputs were not verified locally and which later task verifies them (BL-2929, BL-2930).
-- [ ] `dotnet build Surl.slnx -warnaserror` is clean.
+- [x] `dotnet publish Application/Surl.Console -c Release -r win-x64 -o <temp>` leaves `surl.exe` and `surl.pdb` in `<temp>`; likewise `Application/Surl.Mcp` leaves `surl-mcp.exe` and `surl-mcp.pdb` (directory listings in the Log).
+- [x] Both csproj files set the properties explicitly with a comment naming the platform formats (.pdb, .dbg, .dSYM) and ADR-0229, and say symbols are never stripped without a separate symbol file.
+- [x] `Test-PublishedSurl.ps1 -PublishDirectory <temp> -Version <v> -RuntimeIdentifier win-x64` still exits 0 for `surl` (it allows `surl.pdb`).
+- [x] The Log states that the Linux `.dbg` and macOS `.dSYM` outputs were not verified locally and which later task verifies them (BL-2929, BL-2930).
+- [x] `dotnet build Surl.slnx -warnaserror` is clean.
 
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing.
+- 2026-12-17: Set in both csproj, in a Release-only PropertyGroup: DebugType=portable, DebugSymbols=true, NativeDebugSymbols=true, StripSymbols=true. Names read from microsoft.dotnet.ilcompiler 10.0.16 build\Microsoft.NETCore.Native.targets: StripSymbols defaults true off Windows (line 19); NativeDebugSymbols defaults from DebugType (25); symbol ext .pdb/.dSYM/.dbg (76-78); objcopy --only-keep-debug to .dbg, strip, add-gnu-debuglink only when StripSymbols and NativeDebugSymbols (406-411); dsymutil to .dSYM on Apple (413). So strip never happens without NativeDebugSymbols=true, i.e. never without the separate file.
+- 2026-12-17: Windows verified. win-x64 publish with release.yml's flags, Surl.Console: surl.exe 38772224 bytes, surl.pdb 190320640 bytes, nothing else; Test-PublishedSurl.ps1 (pwsh) PASS all 4 checks, exit 0. Surl.Mcp plain publish: surl-mcp.exe 39544832, surl-mcp.pdb 179646464 (plus the per-library .pdb/.xml that release.yml's -p:PublishDocumentationFile=false etc. flags remove; a plain publish without them leaves those, a pre-existing property of the repository, not of this task).
+- 2026-12-17: NOT verified locally: Linux .dbg (stripped binary plus .gnu_debuglink) and macOS .dSYM; proved only by reading the ILCompiler targets above. BL-2929 (Linux) and BL-2930 (release.yml dry run, macOS) verify them in CI.
