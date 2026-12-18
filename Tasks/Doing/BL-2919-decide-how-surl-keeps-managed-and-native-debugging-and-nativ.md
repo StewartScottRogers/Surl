@@ -50,3 +50,4 @@ Later tasks depend on this one. The ADR's file list is the contract between them
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing.
