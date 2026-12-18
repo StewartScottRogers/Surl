@@ -8,7 +8,7 @@ depends-on: [BL-2927, BL-2928, BL-2929]
 touches: [.github/workflows/release.yml, DOWNLOAD.md]
 requirement: NFR-021
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-2930 — Release each native surl and surl-mcp with its symbol archive, after Test-NativeSymbols matches them
 
@@ -37,3 +37,4 @@ ADR-0229 decision 4; requirement items 4 and 8. Today the `Package` and `Package
 - 2026-12-17: -p:AllowedReferenceRelatedFileExtensions=.none does not touch the native symbol files: it filters files related to referenced assemblies (their .pdb/.xml); the ILCompiler copies surl.pdb/.dbg/.dSYM itself. Dry run confirms every leg still found its symbol file with the flag in place, so it was left on the publish steps.
 - 2026-12-17: Dry run release.yml run 50206725233 on factory/bl2930-release-dry-run: all six Publish legs success (win-x64, win-arm64, linux-x64, linux-arm64, osx-x64, osx-arm64). Each ran Test-NativeSymbols.ps1 for surl and surl-mcp: GUID equal (win), build id equal (linux), UUID equal (osx), disassembly produced, "native symbols ok". Twelve symbol archives uploaded, each holding the symbol file and SYMBOLS.txt (win-x64 zip lists surl.pdb 175960064 bytes + SYMBOLS.txt). Archive sizes (bytes): win-x64 31985524/32580613, win-arm64 31423403/32028063, linux-x64 23585726/24002056, linux-arm64 22909107/23320724, osx-x64 20817404/21138916, osx-arm64 19105308/19405690 (surl/surl-mcp). Pack and pass-rate jobs also succeeded; fast-tests and conformance were still queued when the legs finished and are not this task's change.
 - 2026-12-17: DOWNLOAD.md gained a "Symbol archives" section.
+- 2026-12-17: Doing -> Done. Each publish leg checks surl and surl-mcp against their native symbols and releases surl-symbols-<rid> and surl-mcp-symbols-<rid>; release.yml dry run 50206725233 green on all six legs
