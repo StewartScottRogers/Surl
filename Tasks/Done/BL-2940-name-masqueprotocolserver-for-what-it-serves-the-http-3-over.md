@@ -8,7 +8,7 @@ depends-on: [BL-2938]
 touches: [Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary/README.md, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary/MasqueProtocolServer.cs, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary/MasqueServerCertificate.cs, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary/MasqueUpgradeProtocolServer.cs, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary/CLAUDE.md, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests/MasqueProtocolServerTests.cs, Application/Surl.Composition.UnitLibrary/ExtendedProtocolServers.cs, Application/Surl.Composition.UnitLibrary/MasqueTunnelComposition.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md, Application/Surl.Composition.UnitTests/ExtendedProtocolServersTests.cs, Documentation/Planning/Decisions/ADR-0216-the-masque-proxy.md]
 requirement: FR-091
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-2940 — Name MasqueProtocolServer for what it serves, the HTTP/3 over QUIC half, as MasqueHttp3ProtocolServer
 
@@ -32,3 +32,4 @@ The class that serves `masque` over HTTP/3 and QUIC on UDP is named `MasqueHttp3
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing.
 - 2026-12-17: Coordinator: BL-2938 found that the XML summary in Application/Surl.Composition.UnitLibrary/ExtendedProtocolServers.cs (around line 107) still says the MASQUE proxy answers only over QUIC and HTTP/3 on UDP, though the Upgrade server is registered there too. This task already touches that file, so correct the summary here.
+- 2026-12-17: Doing -> Done. Renamed MasqueProtocolServer to MasqueHttp3ProtocolServer; ADR-0216 amendment 3
