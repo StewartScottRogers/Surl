@@ -30,3 +30,4 @@ Every assembly that `Surly.Surl.Api` bundles into `lib/net10.0` has its portable
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing.
