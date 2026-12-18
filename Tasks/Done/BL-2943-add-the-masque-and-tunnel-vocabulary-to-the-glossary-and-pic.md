@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Wiki/Glossary.md]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-2943 — Add the MASQUE and tunnel vocabulary to the glossary and pick one term for a tunnel's own address
 
@@ -35,3 +35,4 @@ Added a "MASQUE and IP tunnels" section to the Glossary (before Authentication) 
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing.
+- 2026-12-17: Doing -> Done. The Glossary defines the MASQUE and tunnel vocabulary; tunnel address is canonical; rename filed as BL-2946
