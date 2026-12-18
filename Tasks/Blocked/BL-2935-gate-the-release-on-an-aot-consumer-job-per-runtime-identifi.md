@@ -32,3 +32,4 @@ ADR-0229 decisions 3 and 5; requirement items 6 and 8. Edit `.github/workflows/r
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing.
+- 2026-12-17: Doing -> Blocked. Waiting for run:50214553136 (release dry run on factory/bl2935-release-dry-run; 4 of 6 aot-consumer legs passed, osx-x64 and osx-arm64 queued for the macOS runner pool)
