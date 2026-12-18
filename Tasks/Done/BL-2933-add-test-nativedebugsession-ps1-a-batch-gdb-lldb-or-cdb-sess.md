@@ -8,7 +8,7 @@ depends-on: [BL-2928, BL-2929, BL-2932]
 touches: [Test-NativeDebugSession.ps1, Test-AotConsumer.ps1]
 requirement: NFR-021
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-2933 — Add Test-NativeDebugSession.ps1, a batch gdb, lldb or cdb session that stops at a source line of the native consumer, and call it from Test-AotConsumer.ps1
 
@@ -36,3 +36,4 @@ ADR-0229 decision 3 says a stepping and breakpoint session is manual unless "a b
 - 2026-12-17: Live proof, ci.yml run 50209496236 (workflow_dispatch debug_session=true on factory/bl2933-debug-session; the aot-consumer job of BL-2935 has not landed, so this ci.yml job packs Surly.Surl.Api and runs Test-AotConsumer.ps1 -RequireDebugger on all six images): win-x64, win-arm64, linux-x64, linux-arm64, osx-x64, osx-arm64 all success. Step 7 stops at Program.cs:17 on each: cdb (win-x64, win-arm64), gdb 12.1 (Linux, frame #0 at .../Program.cs:17), lldb (macOS, frame #0 at Program.cs:17). Runs 50207630243 and 50208451842 found two bugs, both fixed: the consumer's nuget.config cleared all sources so a clean runner could not restore ILCompiler (NU1101; now nuget.org for everything but Surly.*, which maps to packages-local only), and Test-AotConsumer.ps1 step 6 joined a null ProgramFiles(x86) on Linux. BL-2935's aot-consumer job needs both fixes and inherits them.
 - 2026-12-17: Windows skip path: on this machine cdb exists and the session passes; `Test-NativeDebugSession.ps1 -Debugger gdb` (not installed here) prints "skipped: gdb is not installed..." exit 2, and with -RequireDebugger exits 1; Test-AotConsumer prints "skipped Step 7" and "aot consumer ok (debugger session skipped...)" on exit 2. Because cdb is on both Windows images, Test B's debugger step is automated on Windows too; the interactive walk-through stays manual in BL-2937. Program.cs gained a `// debug-line` marker on line 17 (the file is outside this task's touches; the task allows it), nuget.config of the consumer was edited for the restore fix.
 - 2026-12-17: -SelfTest of Test-NativeDebugSession.ps1 runs 13 checks (gdb, lldb, cdb fixtures including wrong file, wrong line and no frame; marker found, absent, doubled).
+- 2026-12-17: Doing -> Done. Test-NativeDebugSession.ps1 stops a batch gdb, lldb or cdb at Program.cs:17 of the native consumer, proved on all six runner images by ci run 50209496236
