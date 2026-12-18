@@ -19,7 +19,12 @@ namespace Surl.Core;
 /// <see langword="true"/> to close each joined connection through its lingering dispose, data
 /// connections before the control connection (ADR-0188, decision 2); <see langword="false"/> to abort them.
 /// </param>
-internal sealed class ExchangeDropBudget(long afterBytes, Action onDropped, bool graceful = false)
+/// <param name="onCloseFailed">
+/// Called with the exception when closing one joined connection fails, so the failure is reported and not
+/// lost; the drop still happens and the other connections still close. <see langword="null"/> to ignore it.
+/// </param>
+internal sealed class ExchangeDropBudget(
+    long afterBytes, Action onDropped, bool graceful = false, Action<Exception>? onCloseFailed = null)
 {
     private readonly Lock gate = new();
     private readonly List<IConnection> joined = [];
@@ -103,6 +108,19 @@ internal sealed class ExchangeDropBudget(long afterBytes, Action onDropped, bool
 
         foreach (var connection in toClose)
         {
+            await CloseAsync(connection);
+        }
+
+        onDropped();
+    }
+
+    // A connection that fails to close (a peer already gone, a TLS stream that cannot shut down) must not
+    // keep the other joined connections open or the drop unreported: BL-2949 found the graceful HTTPS cut
+    // on win-arm64 published no FaultApplied event because a failing dispose skipped onDropped.
+    private async ValueTask CloseAsync(IConnection connection)
+    {
+        try
+        {
             if (graceful)
             {
                 await connection.DisposeAsync();
@@ -112,7 +130,10 @@ internal sealed class ExchangeDropBudget(long afterBytes, Action onDropped, bool
                 connection.Abort();
             }
         }
-
-        onDropped();
+        catch (Exception exception)
+        {
+            // The connection is as closed as it will get; the cut still happened, and the failure is reported.
+            onCloseFailed?.Invoke(exception);
+        }
     }
 }
