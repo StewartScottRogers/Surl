@@ -32,3 +32,4 @@ ADR-0229 decision 3; requirement items 4 and 6. Add Linux and macOS functions to
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing.

@@ -31,3 +31,4 @@ ADR-0229 decision 3; requirement items 6 and 8. PowerShell 7 at the repository r
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing.
