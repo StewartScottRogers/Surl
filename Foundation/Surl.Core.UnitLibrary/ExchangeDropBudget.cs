@@ -19,7 +19,12 @@ namespace Surl.Core;
 /// <see langword="true"/> to close each joined connection through its lingering dispose, data
 /// connections before the control connection (ADR-0188, decision 2); <see langword="false"/> to abort them.
 /// </param>
-internal sealed class ExchangeDropBudget(long afterBytes, Action onDropped, bool graceful = false)
+/// <param name="onCloseFailed">
+/// Called with the exception when closing one joined connection fails, so the failure is reported and not
+/// lost; the drop still happens and the other connections still close. <see langword="null"/> to ignore it.
+/// </param>
+internal sealed class ExchangeDropBudget(
+    long afterBytes, Action onDropped, bool graceful = false, Action<Exception>? onCloseFailed = null)
 {
     private readonly Lock gate = new();
     private readonly List<IConnection> joined = [];
@@ -125,9 +130,10 @@ internal sealed class ExchangeDropBudget(long afterBytes, Action onDropped, bool
                 connection.Abort();
             }
         }
-        catch (Exception)
+        catch (Exception exception)
         {
-            // The connection is as closed as it will get; the cut still happened.
+            // The connection is as closed as it will get; the cut still happened, and the failure is reported.
+            onCloseFailed?.Invoke(exception);
         }
     }
 }

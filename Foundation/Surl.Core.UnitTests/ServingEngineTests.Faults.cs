@@ -288,6 +288,38 @@ public sealed partial class ServingEngineTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_GracefulDropRuleWhoseCloseFails_StillPublishesTheCutAndNotesTheFailure()
+    {
+        var factory = new FakeListenerFactory();
+        var logs = new FakeExchangeLogFactory();
+        var stream = new SurlEventStream(new ManualTimeProvider());
+        await using var subscription = stream.Subscribe(new SurlEventSubscriptionOptions { Filter = e => e is FaultAppliedEvent });
+        var plan = new FaultPlan();
+        plan.Add(new FaultRule("x", FaultKind.Drop) { AfterBytes = 6, Close = FaultClose.Graceful });
+        var server = new FakeConnectionProtocolServer(
+            async (connection, context) =>
+            {
+                await connection.WriteAsync("abcd"u8.ToArray(), context.CancellationToken);
+                await connection.WriteAsync("efgh"u8.ToArray(), context.CancellationToken);
+            },
+            "http");
+        var engine = CreateFaultingEngine(factory, new ManualTimeProvider(), logs, stream, plan, server);
+        var inner = new InMemoryConnection([]);
+        using var stop = new CancellationTokenSource();
+        var serving = engine.ServeAsync([Http], stop.Token);
+
+        factory.ListenerFor(Http).Connect(new DisposeThrowingConnection(inner));
+        await InMemoryConnectionWaits.WaitUntilDisposedAsync(inner);
+        await stop.CancelAsync();
+        await serving.WaitAsync(Patience.Timeout);
+
+        Assert.AreEqual(FaultClose.Graceful, ((FaultAppliedEvent)Drain(subscription).Single()).Close);
+        CollectionAssert.Contains(
+            logs.LogOf(1).Notes.ToList(),
+            "Exchange 1 could not close a connection after the cut by fault rule f1: IOException: The peer was already gone.");
+    }
+
+    [TestMethod]
     public async Task ServeAsync_GracefulDropRuleInsideADataPayload_ClosesDataAndControlGracefully()
     {
         var (control, data, logs, events) = await RunDropAfterBytesOverControlAndDataAsync(

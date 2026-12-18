@@ -62,7 +62,9 @@ connection and every data connection (`ExchangeDataConnections.DropBudget`), eac
 connection is aborted and the note and one `FaultAppliedEvent` are written once. With `FaultRule.Close = Graceful`
 (ADR-0188, BL-1613) each joined connection is instead disposed (lingering close, ADR-0021), last joined first so data goes
 before control, no `Abort`, and the note reads `Exchange <id> cut after <N> bytes sent by fault rule <rule id>, closing
-gracefully.`; a datagram flow ignores `Close` and behaves as a drop, except for an `IGracefulCutDatagramProtocolServer`
+gracefully.`; a close that throws (a peer already gone) is caught per connection, so the others still close and the
+event is still published (BL-2949), and it is noted as `Exchange <id> could not close a connection after the cut by
+fault rule <rule id>: <exception type>: <message>`; a datagram flow ignores `Close` and behaves as a drop, except for an `IGracefulCutDatagramProtocolServer`
 on a listen URL it answers `ClosesCutFlowsGracefully` for (HTTP/3, DNS over QUIC, WebTransport; ADR-0188 amendments 5
 and 6, BL-1801, BL-1815): its flow is a `GracefullyCutAfterBytesDatagramFlow` (whole datagrams counted as
 `SilencedAfterBytesDatagramFlow` does, closing datagrams sent uncounted), the server closes its connection at the cut,

@@ -26,13 +26,27 @@ public sealed class ExchangeDropBudgetGracefulTests
     {
         var order = new List<string>();
         var drops = 0;
-        var budget = new ExchangeDropBudget(2, () => drops++, graceful: true);
+        var failures = new List<Exception>();
+        var budget = new ExchangeDropBudget(2, () => drops++, graceful: true, onCloseFailed: failures.Add);
         budget.Join(new OrderRecordingConnection("control", order));
         budget.Join(new OrderRecordingConnection("data", order, throwOnDispose: true));
 
         await budget.DropAsync();
 
         CollectionAssert.AreEqual(new[] { "data disposed", "control disposed" }, order);
+        Assert.AreEqual(1, drops);
+        Assert.AreEqual("close failed", failures.Single().Message);
+    }
+
+    [TestMethod]
+    public async Task DropAsync_Graceful_WhenADisposeThrowsAndNoOneListens_StillReportsTheDrop()
+    {
+        var drops = 0;
+        var budget = new ExchangeDropBudget(2, () => drops++, graceful: true);
+        budget.Join(new OrderRecordingConnection("data", [], throwOnDispose: true));
+
+        await budget.DropAsync();
+
         Assert.AreEqual(1, drops);
     }
 

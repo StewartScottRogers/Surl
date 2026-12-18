@@ -846,7 +846,11 @@ public sealed partial class ServingEngine
         {
             var graceful = drop.Close == FaultClose.Graceful;
             var budget = new ExchangeDropBudget(
-                afterBytes, () => NoteAndPublishAfterBytes(drop, context, afterBytes, graceful), graceful);
+                afterBytes,
+                () => NoteAndPublishAfterBytes(drop, context, afterBytes, graceful),
+                graceful,
+                failure => context.Log.Note(
+                    $"Exchange {context.ExchangeId} could not close a connection after the cut by fault rule {drop.Id}: {failure.GetType().Name}: {failure.Message}"));
             dataConnections.DropBudget = budget;
             var dropping = new DroppingAfterBytesConnection(connection, budget);
             await SecureThenServeAsync(dropping, route, deadlines, context);
