@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests, Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Application/Surl.Cli.UnitLibrary, Documentation]
 requirement: none
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-2946 — Rename MASQUE's proxy address to tunnel address in code names and doc comments
 
@@ -32,3 +32,4 @@ BL-2943 made "tunnel address" canonical (Glossary, "MASQUE and IP tunnels"); the
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing.
+- 2026-12-17: Doing -> Done. MASQUE code names, doc comments, README, glossary and ADR-0216 (Amendment 4) say tunnel address; no behaviour change
