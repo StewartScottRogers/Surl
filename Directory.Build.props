@@ -56,6 +56,45 @@
   </PropertyGroup>
 
   <!--
+    Reproducible builds (ADR-0229 decision 1). Deterministic output is always on.
+    ContinuousIntegrationBuild rewrites source paths to a fixed prefix, which is right
+    for a CI build and wrong locally, where a debugger needs the real paths, so it is
+    set only under GitHub Actions.
+  -->
+  <PropertyGroup>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <!--
+    Source Link for GitHub is built into the .NET SDK (no package). Production projects
+    emit a portable PDB that records the repository URL and commit, and embed any
+    source file git does not track (generated files). Test projects are never packed or
+    published, so they are left alone.
+  -->
+  <PropertyGroup Condition="!$(MSBuildProjectName.EndsWith('UnitTests'))">
+    <DebugType>portable</DebugType>
+    <DebugSymbols>true</DebugSymbols>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+  </PropertyGroup>
+
+  <!--
+    Symbol packages. IncludeSymbols only takes effect when a project is packed, so it
+    can be set here for every production project: a project whose csproj leaves
+    IsPackable alone never runs pack, and test projects are excluded above.
+    (IsPackable=true is set in the csproj, after this file is read, so it cannot be a
+    condition here.)
+  -->
+  <PropertyGroup Condition="!$(MSBuildProjectName.EndsWith('UnitTests'))">
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <!--
     Cyclomatic complexity is enforced by the SDK's own CA1502 analyzer, which only
     reads its threshold from an AdditionalFile named CodeMetricsConfig.txt - hence
     the link rather than a property. Only production projects get it: a test method
