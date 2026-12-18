@@ -28,11 +28,11 @@ Run the scan first and report the hit count in the Log. Fix hits in production c
 
 ## Acceptance criteria
 
-- [ ] `AotPolicyTests.cs` has one test per rule above (project rules and each source rule family), each with a planted-violation case over an in-memory string proving the pattern fires, and a pass case over the real tree.
-- [ ] `dotnet test Foundation/Surl.Protocol.Abstractions.UnitTests --filter "FullyQualifiedName~AotPolicyTests"` passes.
-- [ ] The Log states the number of real hits found, how many were fixed, how many sit in `KnownHits`, and each remaining one has a filed follow-up task ID (or the list is empty).
-- [ ] The test file has no `[TestCategory("Integration")]`, uses only forward slashes in expected paths, and passes on Linux and macOS (no drive letters, no Windows-only text).
-- [ ] `dotnet build Foundation/Surl.Protocol.Abstractions.UnitTests -warnaserror` is clean.
+- [x] `AotPolicyTests.cs` has one test per rule above (project rules and each source rule family), each with a planted-violation case over an in-memory string proving the pattern fires, and a pass case over the real tree.
+- [x] `dotnet test Foundation/Surl.Protocol.Abstractions.UnitTests --filter "FullyQualifiedName~AotPolicyTests"` passes.
+- [x] The Log states the number of real hits found, how many were fixed, how many sit in `KnownHits`, and each remaining one has a filed follow-up task ID (or the list is empty).
+- [x] The test file has no `[TestCategory("Integration")]`, uses only forward slashes in expected paths, and passes on Linux and macOS (no drive letters, no Windows-only text).
+- [x] `dotnet build Foundation/Surl.Protocol.Abstractions.UnitTests -warnaserror` is clean.
 
 ## Notes
 
@@ -42,3 +42,4 @@ Run the scan first and report the hit count in the Log. Fix hits in production c
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing.
+- 2026-12-17: Added AotPolicyTests.cs (project rules: PublishAot only in Surl.Console and Surl.Mcp, IsAotCompatible never set to anything but true, Directory.Build.props names no PublishAot; six source-rule families, each with planted-violation cases and a pass case over the real tree; Application/Surl.Api.AotConsumer excluded by name in the file enumeration, per BL-2919). Scan result before and after: 0 real hits found, 0 fixed, 0 in KnownHits, no follow-up tasks needed. Filtered run: 42 passed; build -warnaserror clean.
