@@ -31,3 +31,4 @@ ADR-0229 decisions 3 and 5; requirement items 2, 5 and 8. Edit `.github/workflow
 ## Log
 
 - 2026-12-17: Created.
+- 2026-12-17: Backlog -> Doing.
