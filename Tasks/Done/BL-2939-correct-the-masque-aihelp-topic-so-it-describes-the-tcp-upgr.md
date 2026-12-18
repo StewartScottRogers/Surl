@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Masque.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpExamples/AiHelpExamples.Masque.cs, Application/Surl.Cli.Help.UnitTests/AiHelpTextTests.cs, Application/Surl.Cli.Help.UnitTests/AiHelpExamplesTests.cs]
 requirement: FR-091
 created: 2026-12-17
-completed:
+completed: 2026-12-17
 ---
 # BL-2939 — Correct the masque --aihelp topic so it describes the TCP Upgrade path as well as HTTP/3
 
@@ -31,3 +31,4 @@ completed:
 
 - 2026-12-17: Created.
 - 2026-12-17: Backlog -> Doing.
+- 2026-12-17: Doing -> Done. masque --aihelp topic now names both transports with separate HTTP/3 and TCP Upgrade refusals; test pins it
