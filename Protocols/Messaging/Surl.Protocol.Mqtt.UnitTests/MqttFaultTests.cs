@@ -271,7 +271,9 @@ public sealed class MqttFaultTests
     {
         var events = new RecordingSurlEventPublisher();
         var server = new MqttProtocolServer(bus, new UnitTestRecordingAuthenticationPolicy(PasswordLoginVerdict.Accepted));
-        var connection = new InMemoryConnection(RecordedFixture.Whole(ClientPackets.Join([connect, .. packets])));
+        // The client stays connected while a delay holds: a script that half-closes would end the hold
+        // at once whenever the server had read ahead to the end of it (a race under load).
+        var connection = new InMemoryConnection(RecordedFixture.Whole(ClientPackets.Join([connect, .. packets])), peerHalfClosesWhenExhausted: false);
         var context = MqttTestExchange.Context(clock, TestContext.CancellationToken) with { Faults = plan, Events = events, IdleClock = idleClock };
 
         return (server.ServeAsync(connection, context), connection, events);
@@ -299,7 +301,9 @@ public sealed class MqttFaultTests
         MessageBus.MessageBus bus, IFaultPlan plan, ISurlEventPublisher events, byte[] connect, byte[][] packets, IAuthenticationPolicy policy)
     {
         var server = new MqttProtocolServer(bus, policy);
-        var connection = new InMemoryConnection(RecordedFixture.Whole(ClientPackets.Join([connect, .. packets])));
+        // The client stays connected while a delay holds: a script that half-closes would end the hold
+        // at once whenever the server had read ahead to the end of it (a race under load).
+        var connection = new InMemoryConnection(RecordedFixture.Whole(ClientPackets.Join([connect, .. packets])), peerHalfClosesWhenExhausted: false);
         var log = new RecordingExchangeLog();
         var context = MqttTestExchange.Context(TimeProvider.System, TestContext.CancellationToken, log: log) with { Faults = plan, Events = events };
 
