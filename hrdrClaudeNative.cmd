@@ -28,7 +28,9 @@ REM      [4/8] Ensure ByteRover      (installs/updates byterover-cli via npm and
 REM                                   registers `brv mcp` with Claude Code)
 REM      [5/8] Ensure herdr         (installs/updates the terminal multiplexer, and
 REM                                   GitHub Copilot CLI via npm for its hook)
-REM      [6/8] Clone / update repo   (into %USERPROFILE%\Surl)
+REM      [6/8] Clone / update repo   (into %USERPROFILE%\Surl) and ensure the .NET SDK
+REM                                   its global.json asks for (via winget, or from
+REM                                   Microsoft's dotnet-install script)
 REM      [7/8] Ensure herdr server   (starts a compatible one if needed)
 REM      [8/8] Launch Claude         (as a tracked pane anchored to the repo, in
 REM                                   the herdr workspace named after its folder)
@@ -50,8 +52,9 @@ REM  ------------------------------
 REM  * An internet connection. Everything else is downloaded, including every npm
 REM    package this script uses and the libraries those packages depend on.
 REM  * winget (ships with Windows 10 1809+ / Windows 11) installs git and Node.js
-REM    when it is there; those installs may raise a UAC prompt. Without it both are
-REM    downloaded from GitHub and nodejs.org, which needs no admin rights.
+REM    when it is there, and the .NET SDK; those installs may raise a UAC prompt.
+REM    Without it they are downloaded from GitHub, nodejs.org and Microsoft, which
+REM    needs no admin rights.
 REM  * The repo is public, so cloning needs no credentials.
 REM  * Claude Code will ask you to sign in on first run -- that cannot be baked in.
 REM
@@ -298,7 +301,7 @@ if exist "%REPO_DIR%\.git" (
     "%GIT%" -C "%REPO_DIR%" pull --ff-only
 ) else (
     echo       cloning into "%REPO_DIR%" ...
-    "%GIT%" clone "%REPO_URL%" "%REPO_DIR%"
+    "%GIT%" clone -c core.longpaths=true "%REPO_URL%" "%REPO_DIR%"
     if errorlevel 1 (
         set "ERRMSG=could not clone %REPO_URL%. Check your network connection and retry."
         goto :die
@@ -310,6 +313,33 @@ if not exist "%REPO_DIR%\.git" (
     set "ERRMSG=no repo checkout found at %REPO_DIR%."
     goto :die
 )
+
+REM  The .NET SDK builds and tests the repo. `dotnet --version`, run in the repo, fails
+REM  unless an installed SDK satisfies its global.json, so it decides whether one is
+REM  missing; a repo without a global.json needs none. Claude runs without the SDK, so a
+REM  failed install is reported and the launch goes on.
+if not exist "%REPO_DIR%\global.json" goto :dotnet_done
+echo       checking for the .NET SDK ...
+set "DOTNET_PORTABLE_DIR=%LOCALAPPDATA%\Programs\dotnet-portable"
+set "PATH=%PATH%;%ProgramFiles%\dotnet"
+call :locate_dotnet
+if defined DOTNET_VERSION goto :dotnet_ready
+echo       no .NET SDK satisfies global.json - installing ...
+set "DOTNET_MAJOR="
+for /f "usebackq delims=" %%M in (`powershell -NoProfile -Command "([string](Get-Content -Raw -LiteralPath (Join-Path $env:REPO_DIR 'global.json') | ConvertFrom-Json).sdk.version).Split('.')[0]"`) do set "DOTNET_MAJOR=%%M"
+if defined WINGET if defined DOTNET_MAJOR call :winget_install Microsoft.DotNet.SDK.%DOTNET_MAJOR%
+call :locate_dotnet
+if defined DOTNET_VERSION goto :dotnet_ready
+call :portable_dotnet
+call :locate_dotnet
+if defined DOTNET_VERSION goto :dotnet_ready
+echo       the .NET SDK could not be installed - Claude will start, but cannot build the repo
+goto :dotnet_done
+
+:dotnet_ready
+echo       .NET SDK %DOTNET_VERSION% is ready
+
+:dotnet_done
 
 
 REM -----------------------------------------------------------------------------
@@ -569,6 +599,45 @@ powershell -NoProfile -Command "$ErrorActionPreference='Stop'; $ProgressPreferen
 if errorlevel 1 goto :eof
 call :add_to_user_path "%NODE_PORTABLE_DIR%"
 call :add_to_user_path "%APPDATA%\npm"
+goto :eof
+
+
+REM -----------------------------------------------------------------------------
+REM  :locate_dotnet  --  set DOTNET_VERSION to the SDK that satisfies the repo's
+REM  global.json, or leave it blank. When the first dotnet on PATH has none, the copy in
+REM  DOTNET_PORTABLE_DIR is put ahead of it: each dotnet.exe sees only its own SDKs.
+REM  DOTNET_ROOT lets programs built here find that copy's runtime.
+REM -----------------------------------------------------------------------------
+:locate_dotnet
+call :read_dotnet_version
+if defined DOTNET_VERSION goto :eof
+if not exist "%DOTNET_PORTABLE_DIR%\dotnet.exe" goto :eof
+set "PATH=%DOTNET_PORTABLE_DIR%;%PATH%"
+set "DOTNET_ROOT=%DOTNET_PORTABLE_DIR%"
+call :read_dotnet_version
+goto :eof
+
+:read_dotnet_version
+set "DOTNET_VERSION="
+pushd "%REPO_DIR%"
+dotnet --version >nul 2>nul
+if not errorlevel 1 for /f "delims=" %%V in ('dotnet --version 2^>nul') do set "DOTNET_VERSION=%%V"
+popd
+goto :eof
+
+
+REM -----------------------------------------------------------------------------
+REM  :portable_dotnet  --  install the SDK global.json names into DOTNET_PORTABLE_DIR
+REM  with Microsoft's dotnet-install script, and set PATH and DOTNET_ROOT for later
+REM  sessions. It unpacks into a new folder that replaces the old one only when the
+REM  script succeeds: a half-unpacked SDK answers `dotnet --version` but cannot build.
+REM -----------------------------------------------------------------------------
+:portable_dotnet
+echo       downloading the .NET SDK from Microsoft ...
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol='Tls12'; $d=$env:DOTNET_PORTABLE_DIR; $new=$d+'.new'; $s=Join-Path $env:TEMP ('dotnet-install-'+[guid]::NewGuid()+'.ps1'); try { if (Test-Path $new) { Remove-Item $new -Recurse -Force }; Invoke-WebRequest https://dot.net/v1/dotnet-install.ps1 -OutFile $s -UseBasicParsing; & $s -JSonFile (Join-Path $env:REPO_DIR 'global.json') -InstallDir $new -NoPath; if (Test-Path $d) { Remove-Item $d -Recurse -Force }; Move-Item $new $d } catch { Write-Host ('      .NET SDK download failed: '+$_.Exception.Message); exit 1 } finally { Remove-Item $s, $new -Recurse -Force -ErrorAction SilentlyContinue }"
+if errorlevel 1 goto :eof
+call :add_to_user_path "%DOTNET_PORTABLE_DIR%"
+setx DOTNET_ROOT "%DOTNET_PORTABLE_DIR%" >nul
 goto :eof
 
 
