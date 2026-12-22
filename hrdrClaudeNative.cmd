@@ -33,7 +33,8 @@ REM                                   its global.json asks for (via winget, or f
 REM                                   Microsoft's dotnet-install script)
 REM      [7/8] Ensure herdr server   (starts a compatible one if needed)
 REM      [8/8] Launch Claude         (as a tracked pane anchored to the repo, in
-REM                                   the herdr workspace named after its folder)
+REM                                   the herdr workspace named after its folder,
+REM                                   with access to its "<folder>.*" siblings)
 REM
 REM  Claude shows up as a tracked "Claude" pane in herdr's sidebar; its live state
 REM  (idle / working / blocked) is reported by herdr's native Claude integration
@@ -444,8 +445,17 @@ for /f "delims=" %%C in ('where claude') do if not defined CLAUDE_COMMAND (
     if /I "%%~xC"==".cmd" set "CLAUDE_COMMAND=%%~nxC"
 )
 if not defined CLAUDE_COMMAND set "CLAUDE_COMMAND=claude"
+REM  Give Claude the repo's sibling folders too: every "<repo folder>.*" beside it, such
+REM  as Surl.lanes and Surl.logs beside Surl. Windows matches "Surl.*" to "Surl" itself as
+REM  well, so the repo is skipped by name. The paths are relative to the pane's folder, the
+REM  repo, and \" is a quote that survives into the typed command.
+set "SIBLING_DIR_FLAGS="
+for /d %%D in ("%REPO_DIR%\..\%REPO_NAME%.*") do if /I not "%%~nxD"=="%REPO_NAME%" (
+    echo       also giving Claude access to %%~nxD
+    set "SIBLING_DIR_FLAGS=!SIBLING_DIR_FLAGS! --add-dir \"../%%~nxD\""
+)
 "%HERDR%" pane wait-output "%PANE_ID%" --match ">" --timeout 15000 >nul 2>nul
-"%HERDR%" pane send-text "%PANE_ID%" "%CLAUDE_COMMAND% --model %CLAUDE_MODEL% --dangerously-skip-permissions --verbose"
+"%HERDR%" pane send-text "%PANE_ID%" "%CLAUDE_COMMAND% --model %CLAUDE_MODEL% --dangerously-skip-permissions --verbose%SIBLING_DIR_FLAGS%"
 "%HERDR%" pane send-keys "%PANE_ID%" Enter
 if errorlevel 1 (
     set "ERRMSG=herdr could not launch Claude in the pane."
