@@ -40,3 +40,4 @@ must be deterministic, so losing bytes already received would be a server defect
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing.
