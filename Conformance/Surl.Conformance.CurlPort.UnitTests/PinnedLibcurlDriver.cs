@@ -22,6 +22,9 @@ internal static class PinnedLibcurlDriver
     /// <summary>The environment variable naming the port <c>Libcurl.dll</c> a port twin compiles against.</summary>
     public const string CurlPortLibcurlVariable = "SURL_CURL_PORT_LIBCURL";
 
+    /// <summary>The repository folder that holds the drivers (ADR-0230).</summary>
+    private const string FileBasedAppsFolder = "FileBasedApps";
+
     // dotnet run builds the file-based app on first use; one run at a time keeps parallel tests
     // from building it over each other.
     private static readonly SemaphoreSlim OneRunAtATime = new(1, 1);
@@ -67,7 +70,7 @@ internal static class PinnedLibcurlDriver
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8,
         };
-        foreach (var argument in (string[])["run", "--file", script, "--", .. arguments])
+        foreach (var argument in (string[])["run", "--file", $"{FileBasedAppsFolder}/{script}", "--", .. arguments])
         {
             startInfo.ArgumentList.Add(argument);
         }

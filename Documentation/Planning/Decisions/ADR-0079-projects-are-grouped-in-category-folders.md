@@ -8,7 +8,9 @@
   ADR-0002), and ADR-0048's note that the `Surl.Cryptography` prefix groups the primitives
   in a flat, ordinal project run
 - **Amended by:** [ADR-0095](ADR-0095-the-protocols-datastore-category-folder.md) (decision 1:
-  the `Protocols/DataStore/` row, for `Surl.Extended.Protocol.Redis`)
+  the `Protocols/DataStore/` row, for `Surl.Extended.Protocol.Redis`) and
+  [ADR-0230](ADR-0230-the-c-sharp-file-based-apps-sit-in-their-own-folder.md) (the `FileBasedApps/` folder, which
+  holds no project)
 
 ## Context
 

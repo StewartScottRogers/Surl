@@ -1,10 +1,10 @@
-#:project Cryptography/Surl.TlsSrp.UnitLibrary/Surl.TlsSrp.UnitLibrary.csproj
+#:project ../Cryptography/Surl.TlsSrp.UnitLibrary/Surl.TlsSrp.UnitLibrary.csproj
 
 // The TLS-SRP relay of Record-CurlExchange.ps1 -TlsSrp (BL-566, ADR-0122): it shakes hands with a
 // pinned upstream curl build as Surl.TlsSrp's server, then relays the plaintext to the recorder's
 // own server, so request.bin and the canned responses work as with -Tls:
 //
-//   dotnet run --file Run-TlsSrpRelay.cs -- <listen address> <port> <user> <password> <salt hex> <random hex> <capture directory>
+//   dotnet run --file FileBasedApps/Run-TlsSrpRelay.cs -- <listen address> <port> <user> <password> <salt hex> <random hex> <capture directory>
 //
 // The one account is <user> with the verifier of <password> and <salt> in RFC 5054 Appendix A's
 // 2048-bit group. Every byte the server draws (its random, b and each explicit IV) is <random hex>

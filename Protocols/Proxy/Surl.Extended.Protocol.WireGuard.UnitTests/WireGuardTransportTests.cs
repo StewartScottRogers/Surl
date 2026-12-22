@@ -432,7 +432,7 @@ public sealed class WireGuardTransportTests
     }
 
     [TestMethod]
-    public void Constructor_NullSink_Throws() =>        Assert.ThrowsExactly<ArgumentNullException>(
+    public void Constructor_NullSink_Throws() => Assert.ThrowsExactly<ArgumentNullException>(
             () => new WireGuardProtocolServer(WireGuardTestKit.Key(7), [], new FixedWireGuardRandom(), (IWireGuardPacketSink)null!));
 
     private const uint ClientIndex = 0xAABBCCDD;

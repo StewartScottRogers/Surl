@@ -523,7 +523,7 @@
                        quic_transport_parameters (one per line, id, name, hex value and
                        integer value) and extension types in order
 
-    `dotnet run --file Run-QuicInitialRecorder.cs -- --self-test` checks the decryption: it
+    `dotnet run --file FileBasedApps/Run-QuicInitialRecorder.cs -- --self-test` checks the decryption: it
     decrypts RFC 9001 Appendix A.2's protected client Initial and compares it with that
     appendix's unprotected CRYPTO frame and PADDING, printing "self-test passed" and
     exiting 0. Only builds whose curl --version lists HTTP3 can send an Initial: on Windows
@@ -611,7 +611,7 @@
 .PARAMETER TlsSrp
     Serve TLS-SRP (RFC 5054) with Surl's own hand-built server, for curl's
     --tlsauthtype SRP (BL-566, ADR-0122). No certificate is used, so -Tls is not given.
-    The handshake is run by the C# file-based app Run-TlsSrpRelay.cs beside this script
+    The handshake is run by the C# file-based app FileBasedApps/Run-TlsSrpRelay.cs
     (it needs the .NET 10 SDK's dotnet), which forwards the plaintext to the recorder's
     own server like the -TlsRenegotiationOff relay, so request.bin and the Response
     matching work as usual. It knows one account, TlsSrpUser with TlsSrpPassword, in
@@ -3253,7 +3253,7 @@ function Start-TlsSrpRelay {
     param([System.Net.IPAddress] $Address, [int] $ListenPort, [string] $User, [string] $Password, [string] $Salt, [string] $RandomBytes, [string] $CaptureDirectory)
     $startInfo = New-Object System.Diagnostics.ProcessStartInfo
     $startInfo.FileName = 'dotnet'
-    $startInfo.Arguments = (@('run', '--file', (Join-Path $PSScriptRoot 'Run-TlsSrpRelay.cs'), '--', $Address.ToString(), $ListenPort, $User, $Password, $Salt, $RandomBytes, $CaptureDirectory) | ForEach-Object { ConvertTo-CommandLineArgument -Argument ([string] $_) }) -join ' '
+    $startInfo.Arguments = (@('run', '--file', (Join-Path $PSScriptRoot 'FileBasedApps/Run-TlsSrpRelay.cs'), '--', $Address.ToString(), $ListenPort, $User, $Password, $Salt, $RandomBytes, $CaptureDirectory) | ForEach-Object { ConvertTo-CommandLineArgument -Argument ([string] $_) }) -join ' '
     $startInfo.WorkingDirectory = $PSScriptRoot
     $startInfo.UseShellExecute = $false
     $startInfo.RedirectStandardInput = $true
@@ -3266,7 +3266,7 @@ function Start-TlsSrpRelay {
 # "listening on ..." on standard output, then serves until its standard input closes.
 function Start-KerberosTestKdc {
     param([string] $Password, [string[]] $ServicePrincipals, [string] $Directory)
-    $arguments = @('run', '--file', (Join-Path $PSScriptRoot 'Run-KerberosTestKdc.cs'), '--', '--password', $Password, '--keytab', (Join-Path $Directory 'service.keytab'), '--log', (Join-Path $Directory 'kdc.log'))
+    $arguments = @('run', '--file', (Join-Path $PSScriptRoot 'FileBasedApps/Run-KerberosTestKdc.cs'), '--', '--password', $Password, '--keytab', (Join-Path $Directory 'service.keytab'), '--log', (Join-Path $Directory 'kdc.log'))
     foreach ($principal in $ServicePrincipals) { $arguments += @('--service', $principal) }
     $startInfo = New-Object System.Diagnostics.ProcessStartInfo
     $startInfo.FileName = 'dotnet'
@@ -3327,7 +3327,7 @@ function Stop-KerberosTestKdc {
 # "ready"; then it answers one line per request line until its standard input closes.
 function Start-KerberosAcceptor {
     param([string] $Directory)
-    $arguments = @('run', '--file', (Join-Path $PSScriptRoot 'Run-KerberosAcceptor.cs'), '--', '--keytab', (Join-Path $Directory 'service.keytab'), '--service', 'ldap')
+    $arguments = @('run', '--file', (Join-Path $PSScriptRoot 'FileBasedApps/Run-KerberosAcceptor.cs'), '--', '--keytab', (Join-Path $Directory 'service.keytab'), '--service', 'ldap')
     $startInfo = New-Object System.Diagnostics.ProcessStartInfo
     $startInfo.FileName = 'dotnet'
     $startInfo.Arguments = (@($arguments | ForEach-Object { ConvertTo-CommandLineArgument -Argument $_ }) -join ' ')
@@ -3499,7 +3499,7 @@ try {
     if ($LibcurlWebSocket -or $LibcurlRtsp) {
         # The driver checks the library's pin again itself before it loads it.
         $startInfo.FileName = 'dotnet'
-        $driverArguments = @('run', '--file', (Join-Path $PSScriptRoot $(if ($LibcurlRtsp) { 'Run-LibcurlRtspScript.cs' } else { 'Run-LibcurlWebSocketScript.cs' })), '--', '--library', $Libcurl) + @($CurlArgs)
+        $driverArguments = @('run', '--file', (Join-Path $PSScriptRoot $(if ($LibcurlRtsp) { 'FileBasedApps/Run-LibcurlRtspScript.cs' } else { 'FileBasedApps/Run-LibcurlWebSocketScript.cs' })), '--', '--library', $Libcurl) + @($CurlArgs)
         $startInfo.Arguments = (@($driverArguments | ForEach-Object { ConvertTo-CommandLineArgument -Argument $_ }) -join ' ')
         $startInfo.WorkingDirectory = $PSScriptRoot
     } else {
@@ -3601,7 +3601,7 @@ if ($Smtp -or $Imap -or $Pop3 -or $Raw -or $Ldap) {
 if ($QuicInitial) {
     $datagramsPath = Join-Path $OutDirectory 'datagrams.bin'
     [System.IO.File]::WriteAllBytes($datagramsPath, $recordedDatagrams.ToArray())
-    $decryptArguments = @('run', '--file', (Join-Path $PSScriptRoot 'Run-QuicInitialRecorder.cs'), '--', '--datagrams', $datagramsPath, '--clienthello', (Join-Path $OutDirectory 'clienthello.bin'), '--summary', (Join-Path $OutDirectory 'clienthello.txt'))
+    $decryptArguments = @('run', '--file', (Join-Path $PSScriptRoot 'FileBasedApps/Run-QuicInitialRecorder.cs'), '--', '--datagrams', $datagramsPath, '--clienthello', (Join-Path $OutDirectory 'clienthello.bin'), '--summary', (Join-Path $OutDirectory 'clienthello.txt'))
     & dotnet @decryptArguments | Out-Host
     if ($LASTEXITCODE -ne 0) { Write-Warning "Run-QuicInitialRecorder.cs exited ${LASTEXITCODE}: no version 1 Initial packet in datagrams.bin could be decrypted." }
 }

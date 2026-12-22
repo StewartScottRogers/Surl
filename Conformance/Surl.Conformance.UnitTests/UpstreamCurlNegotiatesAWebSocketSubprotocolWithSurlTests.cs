@@ -269,7 +269,7 @@ public sealed class UpstreamCurlNegotiatesAWebSocketSubprotocolWithSurlTests
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
-        foreach (var argument in new[] { "run", "--file", "Run-LibcurlWebSocketScript.cs", "--" }.Concat(scriptArguments))
+        foreach (var argument in new[] { "run", "--file", "FileBasedApps/Run-LibcurlWebSocketScript.cs", "--" }.Concat(scriptArguments))
         {
             start.ArgumentList.Add(argument);
         }

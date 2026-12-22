@@ -5,7 +5,8 @@ internal static class OtlpEnumNames
 {
     private static readonly string[] SpanKinds = ["unspecified", "internal", "server", "client", "producer", "consumer"];
 
-    private static readonly string[] StatusCodes = ["unset", "ok", "error"];
+    private static readonly string[] StatusCodes = ["unset", "ok", "error"];
+
 
     private static readonly string[] AggregationTemporalities = ["unspecified", "delta", "cumulative"];
 

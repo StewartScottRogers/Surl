@@ -1,4 +1,4 @@
-#:project Conformance/Surl.Conformance.CurlPort.UnitLibrary/Surl.Conformance.CurlPort.UnitLibrary.csproj
+#:project ../Conformance/Surl.Conformance.CurlPort.UnitLibrary/Surl.Conformance.CurlPort.UnitLibrary.csproj
 #:property CustomAfterMicrosoftCommonTargets=$(MSBuildProjectDirectory)\CurlPortLibcurlReference.targets
 
 // The Curl port's twin of Run-LibcurlWebSocketScript.cs (ADR-0089 decision 1 (c)): the same command
@@ -9,7 +9,7 @@
 // expected value (ADR-0003 decision 6).
 //
 //   set SURL_CURL_PORT_LIBCURL=<the pinned Libcurl.dll>
-//   dotnet run Run-CurlPortLibcurlWebSocketScript.cs -- [--library <path>] [--recv-timeout <ms>]
+//   dotnet run FileBasedApps/Run-CurlPortLibcurlWebSocketScript.cs -- [--library <path>] [--recv-timeout <ms>]
 //       <ws:// or wss:// URL> <step> [<step> ...]
 //
 // The steps are Run-LibcurlWebSocketScript.cs's: send:<FLAGS>:<payload>, send*<count>:<FLAGS>:<payload>

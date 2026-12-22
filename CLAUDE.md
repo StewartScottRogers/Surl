@@ -237,6 +237,8 @@ Surl/
 ├── Conformance/           ← Surl.Conformance, Surl.Conformance.UpstreamTestCases, Surl.Conformance.CurlPort
 ├── Cryptography/          ← Surl.Cryptography and its hand-built primitives (Surl.Cryptography.*), Surl.Tls13,
 │                            Surl.Tls13Stream, Surl.TlsSrp, Surl.Dtls, Surl.Kerberos, Surl.Kerberos.TestKdc
+├── FileBasedApps/         ← the C# file-based apps Record-CurlExchange.ps1 and the conformance tests run with
+│                            `dotnet run --file`; not projects (ADR-0230)
 ├── Foundation/            ← Surl.Protocol.Abstractions, Surl.Core, Surl.Networking, Surl.Content,
 │                            Surl.Authentication, Surl.Cookies, Surl.Output, Surl.Compression
 ├── Protocols/

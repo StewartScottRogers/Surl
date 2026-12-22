@@ -325,7 +325,7 @@ public static class OtlpStoreRegistration
             });
     }
 
-private static void WritePage<T>(IStoreResultWriter writer, string list, OtlpPage<OtlpStoredRecord<T>> page, Action<T> writeMembers)
+    private static void WritePage<T>(IStoreResultWriter writer, string list, OtlpPage<OtlpStoredRecord<T>> page, Action<T> writeMembers)
     {
         writer.Number("dropped", page.Dropped);
         writer.Flag("has_more", page.HasMore);

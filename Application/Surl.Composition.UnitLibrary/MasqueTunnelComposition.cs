@@ -1,7 +1,7 @@
 using System.Net;
 using Surl.Cli;
-using Surl.Output;
 using Surl.Extended.Protocol.Masque;
+using Surl.Output;
 using Surl.Protocol.Abstractions;
 
 namespace Surl.Composition;

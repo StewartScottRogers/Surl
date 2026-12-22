@@ -1,5 +1,5 @@
-using static Surl.Composition.Stores.AccountGroupTestInput;
 using Surl.Output;
+using static Surl.Composition.Stores.AccountGroupTestInput;
 
 namespace Surl.Composition.Stores;
 

@@ -355,4 +355,5 @@ public sealed class DeleteAnswererTests
         Assert.AreEqual(423, answer.StatusCode);
         StringAssert.Contains(System.Text.Encoding.UTF8.GetString(answer.Body), "lock-token-submitted");
         Assert.IsTrue(Exists(store, "/docs/note.md"));
-    }}
+    }
+}

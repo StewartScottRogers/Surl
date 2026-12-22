@@ -43,7 +43,7 @@ line lists `Debug` (ADR-0173), and `LocateLibtest` the `libtests` binary of its 
 verifying its hash and answering it as a `Curl` location, so `UpstreamCurlRunner` can run it.
 `Locate`, `LocateForProtocol` and `RequirePinned` only ever answer with a curl pin;
 `LocateLibrary` and `RequirePinnedLibrary` only with a library, which
-`Run-LibcurlWebSocketScript.cs` at the repository root loads to drive
+`Run-LibcurlWebSocketScript.cs` in `FileBasedApps/` loads to drive
 `curl_ws_send` and `curl_ws_recv`, and `Run-LibcurlRtspScript.cs` loads to drive RTSP requests
 (`CURLOPT_RTSP_REQUEST`) and the interleaved receive (ADR-0074 decision 12); the tests run both
 through `PinnedLibcurlDriver`.

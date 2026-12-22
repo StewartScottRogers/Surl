@@ -1,8 +1,8 @@
-using Surl.MessageBus;
 using Surl.Authentication;
 using Surl.Cli;
 using Surl.Content;
 using Surl.MailStore;
+using Surl.MessageBus;
 using Surl.Protocol.Abstractions;
 using Surl.Protocol.Ldap;
 

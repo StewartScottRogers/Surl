@@ -1,7 +1,7 @@
 using Surl.Authentication;
 using Surl.Cli;
-using Surl.Output;
 using Surl.OpenIdProvider;
+using Surl.Output;
 using Surl.Protocol.Abstractions;
 using OpenIdProviderHost = Surl.OpenIdProvider.OpenIdProvider;
 

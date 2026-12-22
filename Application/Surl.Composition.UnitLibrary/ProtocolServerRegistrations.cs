@@ -1,12 +1,12 @@
 using Surl.Content;
-using Surl.MailStore;
-using Surl.Protocol.Ldap;
 using Surl.Extended.Protocol.DnsQuery;
+using Surl.MailStore;
 using Surl.Protocol.Dict;
 using Surl.Protocol.Ftp;
 using Surl.Protocol.Gopher;
 using Surl.Protocol.Http;
 using Surl.Protocol.Imap;
+using Surl.Protocol.Ldap;
 using Surl.Protocol.Mqtt;
 using Surl.Protocol.Pop3;
 using Surl.Protocol.Rtsp;
