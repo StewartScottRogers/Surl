@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlSharesTopicsAcrossSurlListenersTests.cs, Protocols/Messaging/Surl.Protocol.Mqtt.UnitLibrary, Protocols/Messaging/Surl.Protocol.Mqtt.UnitTests]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-22
 ---
 # BL-2950 — Find why an MQTT publish is sometimes missing after a restart over the data directory
 
@@ -61,3 +61,4 @@ library: line 1251/1251, branch 480/480, no failing member.
 
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing.
+- 2026-12-22: Doing -> Done. The restart test waits for the publish to be on disk before surl is killed, and the MQTT server writes a received publish even when shutdown cancels the exchange
