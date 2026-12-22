@@ -19,13 +19,15 @@ REM  for the Surl project -- no other files required.
 REM
 REM  It performs these steps, each a no-op if already satisfied:
 REM
-REM      [1/8] Ensure git            (installs via winget if missing)
+REM      [1/8] Ensure git            (installs via winget if missing, or from GitHub
+REM                                   when winget cannot)
 REM      [2/8] Ensure Node.js / npm  (installs/updates the LTS release via winget, or
 REM                                   from nodejs.org when winget cannot)
 REM      [3/8] Ensure Claude Code    (installs/updates via npm)
 REM      [4/8] Ensure ByteRover      (installs/updates byterover-cli via npm and
 REM                                   registers `brv mcp` with Claude Code)
-REM      [5/8] Ensure herdr         (installs/updates the terminal multiplexer)
+REM      [5/8] Ensure herdr         (installs/updates the terminal multiplexer, and
+REM                                   GitHub Copilot CLI via npm for its hook)
 REM      [6/8] Clone / update repo   (into %USERPROFILE%\Surl)
 REM      [7/8] Ensure herdr server   (starts a compatible one if needed)
 REM      [8/8] Launch Claude         (as a tracked pane anchored to the repo, in
@@ -45,9 +47,11 @@ REM    %USERPROFILE%\Surl.
 REM
 REM  REQUIREMENTS ON A BARE MACHINE
 REM  ------------------------------
-REM  * winget (ships with Windows 10 1809+ / Windows 11) is used to install git
-REM    and Node.js when they are absent; those installs may raise a UAC prompt.
-REM    Node.js falls back to a nodejs.org download that needs neither.
+REM  * An internet connection. Everything else is downloaded, including every npm
+REM    package this script uses and the libraries those packages depend on.
+REM  * winget (ships with Windows 10 1809+ / Windows 11) installs git and Node.js
+REM    when it is there; those installs may raise a UAC prompt. Without it both are
+REM    downloaded from GitHub and nodejs.org, which needs no admin rights.
 REM  * The repo is public, so cloning needs no credentials.
 REM  * Claude Code will ask you to sign in on first run -- that cannot be baked in.
 REM
@@ -84,40 +88,32 @@ set "REPO_DIR=%DEFAULT_REPO_DIR%"
 if exist "%SELF_DIR%\.git" set "REPO_DIR=%SELF_DIR%"
 
 REM  winget is our installer for git and Node.js. Locate it once; a blank WINGET means
-REM  "not available", which is only fatal if git needs it (Node.js has a fallback).
+REM  "not available", and both are then downloaded from their official sites instead.
 set "WINGET="
 where winget >nul 2>nul && set "WINGET=winget"
 
 
 REM -----------------------------------------------------------------------------
-REM  [1/8]  Ensure git  (needed to clone the repo)
+REM  [1/8]  Ensure git  (needed to clone the repo, and by Claude Code for its bash)
 REM -----------------------------------------------------------------------------
-REM  Prefer git on PATH; otherwise try its default install location. Only if both
-REM  miss do we install it, then look again (a fresh winget install does not update
-REM  THIS session's PATH, so we must probe the known path directly).
+REM  PATH goes first, so git is found right after an install and the programs started
+REM  below find it too. Missing -> install with winget; if winget is absent, fails or
+REM  hangs, download the official PortableGit from GitHub instead (no admin rights).
 echo [1/8] Checking for git ...
-set "GIT="
-where git >nul 2>nul && set "GIT=git"
-if not defined GIT if exist "%ProgramFiles%\Git\cmd\git.exe" set "GIT=%ProgramFiles%\Git\cmd\git.exe"
-if defined GIT goto :git_ready
+set "GIT_PORTABLE_DIR=%LOCALAPPDATA%\Programs\git-portable"
+set "PATH=%PATH%;%ProgramFiles%\Git\cmd;%GIT_PORTABLE_DIR%\cmd"
+set "GIT=git"
+where git >nul 2>nul && goto :git_ready
 
-echo       git not found - installing via winget ...
-if not defined WINGET (
-    set "ERRMSG=winget is unavailable, so git cannot be auto-installed. Install Git for Windows from git-scm.com, then retry."
-    goto :die
-)
-winget install -e --id Git.Git --silent --accept-package-agreements --accept-source-agreements
-REM  A fresh winget install does not refresh THIS session's PATH, so extend it to
-REM  git's install dir and then locate git (by PATH lookup, or the known path).
-set "PATH=%PATH%;%ProgramFiles%\Git\cmd"
-where git >nul 2>nul && set "GIT=git"
-if not defined GIT if exist "%ProgramFiles%\Git\cmd\git.exe" set "GIT=%ProgramFiles%\Git\cmd\git.exe"
+echo       git not found - installing ...
+if defined WINGET call :winget_install Git.Git
+where git >nul 2>nul && goto :git_ready
+call :portable_git
+where git >nul 2>nul && goto :git_ready
+set "ERRMSG=git could not be installed by winget or downloaded from GitHub. Check your network connection, or install Git for Windows from git-scm.com, then retry."
+goto :die
 
 :git_ready
-if not defined GIT (
-    set "ERRMSG=git could not be installed or located. Install Git for Windows from git-scm.com, then retry."
-    goto :die
-)
 
 
 REM -----------------------------------------------------------------------------
@@ -146,7 +142,7 @@ call :locate_node
 if defined NPM goto :node_update
 
 echo       Node.js not found - installing ...
-if defined WINGET call :winget_node
+if defined WINGET call :winget_install OpenJS.NodeJS.LTS
 call :locate_node
 if defined NPM goto :node_ready
 call :portable_node
@@ -165,7 +161,7 @@ if not defined NODE_OUTDATED (
     goto :node_ready
 )
 set "NODE_UPDATER="
-if /I "%NODE_DIR%"=="%ProgramFiles%\nodejs\" if defined WINGET set "NODE_UPDATER=:winget_node"
+if /I "%NODE_DIR%"=="%ProgramFiles%\nodejs\" if defined WINGET set "NODE_UPDATER=:winget_install OpenJS.NodeJS.LTS"
 if /I "%NODE_DIR%"=="%NODE_PORTABLE_DIR%\" set "NODE_UPDATER=:portable_node"
 if not defined NODE_UPDATER (
     echo       Node.js !NODE_VERSION! in "!NODE_DIR!" is older than !NODE_LATEST!, but this script cannot update it - leaving it
@@ -189,54 +185,48 @@ if not defined NPM (
     goto :die
 )
 
+REM  Global npm commands (claude, brv, copilot) live in npm's global folder, which is
+REM  %APPDATA%\npm unless the user configured another one.
+set "NPM_GLOBAL_DIR=%APPDATA%\npm"
+for /f "delims=" %%D in ('npm prefix -g 2^>nul') do set "NPM_GLOBAL_DIR=%%D"
+if not exist "%NPM_GLOBAL_DIR%" mkdir "%NPM_GLOBAL_DIR%"
+set "PATH=%PATH%;%NPM_GLOBAL_DIR%"
+
+
 REM -----------------------------------------------------------------------------
 REM  [3/8]  Ensure Claude Code  (npm global package), then update it
 REM -----------------------------------------------------------------------------
-REM  Missing  -> install. Present -> best-effort update (an offline failure is
-REM  swallowed so the launch still proceeds on the version already installed).
+REM  Present -> best-effort update with its own updater, which also handles a copy that
+REM  npm did not install. Missing, or not running -> install from npm.
 echo [3/8] Checking for Claude Code ...
 where claude >nul 2>nul
-if not errorlevel 1 goto :claude_update
-
-echo       installing Claude Code via npm ...
-call "%NPM%" install -g @anthropic-ai/claude-code
+if not errorlevel 1 (
+    echo       updating Claude Code ...
+    call claude update <nul 2>nul
+)
+call :ensure_npm_package "@anthropic-ai/claude-code" claude "@anthropic-ai/claude-code"
 if errorlevel 1 (
-    set "ERRMSG=npm could not install Claude Code ^(exit code !ERRORLEVEL!^). Check your network connection and npm's output above, then retry."
+    set "ERRMSG=npm could not install a working Claude Code. Check your network connection and npm's output above, then retry."
     goto :die
 )
-goto :claude_ready
-
-:claude_update
-echo       updating Claude Code ...
-call claude update 2>nul
-
-:claude_ready
 
 
 REM -----------------------------------------------------------------------------
 REM  [4/8]  Ensure ByteRover  (byterover-cli, npm global), and its MCP server
 REM -----------------------------------------------------------------------------
-REM  ByteRover's CLI replaces the older @byterover/cipher MCP server. Missing ->
-REM  install; present -> best-effort update (offline failures are swallowed, as for
-REM  Claude Code). Then make Claude Code's user-scope MCP list name "byterover"
-REM  (`brv mcp`) and drop any "cipher" entry left from before. `brv` is an npm .cmd
-REM  shim, so the server is registered as `cmd /c brv mcp`: Claude Code on Windows
-REM  cannot spawn a .cmd shim directly. `claude mcp get` decides whether the entry
-REM  already exists, so a rerun leaves it alone -- including the entry byterover-cli's
-REM  own install may write (`node ...\byterover-cli\bin\run.js mcp`), which works too. ByteRover asks you to sign in
-REM  (`brv login`) on first use -- that cannot be baked in.
+REM  ByteRover's CLI replaces the older @byterover/cipher MCP server. Install or update
+REM  it, then make Claude Code's user-scope MCP list name "byterover" (`brv mcp`) and
+REM  drop any "cipher" entry left from before. `brv` is an npm .cmd shim, so the server
+REM  is registered as `cmd /c brv mcp`: Claude Code on Windows cannot spawn a .cmd shim
+REM  directly. `claude mcp get` decides whether the entry already exists, so a rerun
+REM  leaves it alone -- including the entry byterover-cli's own install may write
+REM  (`node ...\byterover-cli\bin\run.js mcp`), which works too. ByteRover asks you to
+REM  sign in (`brv login`) on first use -- that cannot be baked in.
 echo [4/8] Checking for ByteRover ...
-where brv >nul 2>nul
-if not errorlevel 1 (
-    echo       updating byterover-cli ...
-    call "%NPM%" install -g byterover-cli@latest >nul 2>nul
-) else (
-    echo       installing byterover-cli via npm ...
-    call "%NPM%" install -g byterover-cli
-    if errorlevel 1 (
-        set "ERRMSG=npm could not install byterover-cli ^(exit code !ERRORLEVEL!^). Check your network connection and npm's output above, then retry."
-        goto :die
-    )
+call :ensure_npm_package byterover-cli brv "esbuild" update
+if errorlevel 1 (
+    set "ERRMSG=npm could not install a working byterover-cli. Check your network connection and npm's output above, then retry."
+    goto :die
 )
 call claude mcp get cipher >nul 2>nul
 if not errorlevel 1 (
@@ -284,8 +274,15 @@ REM  ensured idempotently: we install unless `integration status` EXPLICITLY rep
 REM  that hook as already installed, so any uncertainty (unreadable status, changed
 REM  wording) errs on the side of running the install rather than skipping it. An
 REM  already-installed hook that status confirms is left untouched (no needless churn).
+REM  The copilot hook needs GitHub Copilot CLI, another npm package. Claude runs without
+REM  it, so a failed install is reported and only that hook is skipped.
 call :ensure_integration claude
-call :ensure_integration copilot
+call :ensure_npm_package "@github/copilot" copilot "@github/copilot" update
+if errorlevel 1 (
+    echo       GitHub Copilot CLI could not be installed - skipping its herdr hook
+) else (
+    call :ensure_integration copilot
+)
 
 
 REM -----------------------------------------------------------------------------
@@ -408,8 +405,17 @@ REM  inlined so no companion file is needed.
 REM
 REM  wait-output first blocks until the pane's shell prints a prompt (a ">"), so we
 REM  do not fire keystrokes into a shell that has not finished starting.
+REM
+REM  The command is typed with its extension: a bare "claude" makes PowerShell pick
+REM  npm's claude.ps1, which a new Windows machine's execution policy refuses to run.
+set "CLAUDE_COMMAND="
+for /f "delims=" %%C in ('where claude') do if not defined CLAUDE_COMMAND (
+    if /I "%%~xC"==".exe" set "CLAUDE_COMMAND=%%~nxC"
+    if /I "%%~xC"==".cmd" set "CLAUDE_COMMAND=%%~nxC"
+)
+if not defined CLAUDE_COMMAND set "CLAUDE_COMMAND=claude"
 "%HERDR%" pane wait-output "%PANE_ID%" --match ">" --timeout 15000 >nul 2>nul
-"%HERDR%" pane send-text "%PANE_ID%" "claude --model %CLAUDE_MODEL% --dangerously-skip-permissions --verbose"
+"%HERDR%" pane send-text "%PANE_ID%" "%CLAUDE_COMMAND% --model %CLAUDE_MODEL% --dangerously-skip-permissions --verbose"
 "%HERDR%" pane send-keys "%PANE_ID%" Enter
 if errorlevel 1 (
     set "ERRMSG=herdr could not launch Claude in the pane."
@@ -467,6 +473,9 @@ if not errorlevel 1 (
     goto :eof
 )
 echo       installing herdr %~1 integration hook ...
+REM  herdr refuses while the tool's settings folder is missing, and the tool itself only
+REM  creates that folder on its first run.
+if not exist "%USERPROFILE%\.%~1" mkdir "%USERPROFILE%\.%~1"
 "%HERDR%" integration install %~1
 goto :eof
 
@@ -491,13 +500,57 @@ goto :eof
 
 
 REM -----------------------------------------------------------------------------
-REM  :winget_node  --  install or upgrade Node.js LTS with winget, giving up after
-REM  10 minutes so a stalled winget cannot hang the launch. The caller checks the
-REM  result with :locate_node. The Windows Installer service does the installing, so
-REM  ending a stalled winget does not cut an installation short.
+REM  :ensure_npm_package <package> <command> <allowed scripts> [update]
+REM  Installs a global npm package with every library it depends on, when <command> does
+REM  not run or a library the package asks for is missing. With "update" it also
+REM  installs when npm has a newer version. Returns errorlevel 0 when <command> runs
+REM  afterwards, so a failed update does not stop the launch.
+REM
+REM  <allowed scripts> names the packages whose install scripts must run: npm 12 blocks
+REM  all others, and Claude Code does not start without its own. The other flags undo a
+REM  user's .npmrc that leaves out install scripts or the per-platform binaries.
+REM
+REM  Always call npm unquoted. `call "npm"` makes npm.cmd look for its own files in the
+REM  current directory, and it fails with "Cannot find module".
 REM -----------------------------------------------------------------------------
-:winget_node
-powershell -NoProfile -Command "$p = Start-Process winget -ArgumentList 'install -e --id OpenJS.NodeJS.LTS --source winget --silent --disable-interactivity --accept-package-agreements --accept-source-agreements' -NoNewWindow -PassThru; if (-not $p.WaitForExit(600000)) { $p.Kill(); Write-Host '      winget did not finish in 10 minutes' }"
+:ensure_npm_package
+call %~2 --version <nul >nul 2>nul
+if errorlevel 1 goto :install_npm_package
+npm ls -g --all 2>&1 | findstr /R /C:"missing:.*required by %~1@" >nul
+if not errorlevel 1 goto :install_npm_package
+if "%~4"=="" exit /b 0
+npm outdated -g %~1 2>nul | findstr /L /C:"%~1" >nul
+if errorlevel 1 (
+    echo       no update found for %~1
+    exit /b 0
+)
+:install_npm_package
+echo       installing %~1 and its libraries via npm ...
+call npm install -g "%~1@latest" "--allow-scripts=%~3" --include=optional --ignore-scripts=false --no-audit --no-fund --no-update-notifier
+call %~2 --version <nul >nul 2>nul
+if errorlevel 1 exit /b 1
+exit /b 0
+
+
+REM -----------------------------------------------------------------------------
+REM  :winget_install <id>  --  install or upgrade a package with winget, giving up after
+REM  10 minutes so a stalled winget cannot hang the launch. The caller checks the
+REM  result itself.
+REM -----------------------------------------------------------------------------
+:winget_install
+powershell -NoProfile -Command "$p = Start-Process winget -ArgumentList 'install -e --id %~1 --source winget --silent --disable-interactivity --accept-package-agreements --accept-source-agreements' -NoNewWindow -PassThru; if (-not $p.WaitForExit(600000)) { $p.Kill(); Write-Host '      winget did not finish in 10 minutes' }"
+goto :eof
+
+
+REM -----------------------------------------------------------------------------
+REM  :portable_git  --  unpack the newest official PortableGit into GIT_PORTABLE_DIR
+REM  after its SHA-256 matches the one GitHub publishes for it.
+REM -----------------------------------------------------------------------------
+:portable_git
+echo       downloading PortableGit from GitHub ...
+powershell -NoProfile -Command "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol='Tls12'; $d=$env:GIT_PORTABLE_DIR; $new=$d+'.new'; try { $arch = if (($env:PROCESSOR_ARCHITECTURE, $env:PROCESSOR_ARCHITEW6432) -contains 'ARM64') { 'arm64' } else { '64-bit' }; $a=@((Invoke-RestMethod https://api.github.com/repos/git-for-windows/git/releases/latest -UseBasicParsing).assets | Where-Object { $_.name -like ('PortableGit-*-'+$arch+'.7z.exe') })[0]; if (-not $a) { throw 'the latest release has no PortableGit for this machine' }; if (Test-Path $new) { Remove-Item $new -Recurse -Force }; New-Item -ItemType Directory $new | Out-Null; $z=Join-Path $new 'git.exe'; Invoke-WebRequest $a.browser_download_url -OutFile $z -UseBasicParsing; $f=[IO.File]::OpenRead($z); try { $hash=[BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($f)).Replace('-','') } finally { $f.Dispose() }; if (('sha256:'+$hash) -ne $a.digest) { throw 'the download does not match its published SHA-256' }; $x=Join-Path $new 'out'; $p=Start-Process $z -ArgumentList ('-y -o'+[char]34+$x+[char]34) -PassThru -Wait; if (-not (Test-Path (Join-Path $x 'cmd\git.exe'))) { throw ('unpacking failed with exit code '+$p.ExitCode) }; if (Test-Path $d) { Remove-Item $d -Recurse -Force }; Move-Item $x $d } catch { Write-Host ('      PortableGit download failed: '+$_.Exception.Message); exit 1 } finally { Remove-Item $new -Recurse -Force -ErrorAction SilentlyContinue }"
+if errorlevel 1 goto :eof
+call :add_to_user_path "%GIT_PORTABLE_DIR%\cmd"
 goto :eof
 
 
@@ -514,6 +567,16 @@ if not defined NODE_LATEST goto :eof
 echo       downloading Node.js %NODE_LATEST% from nodejs.org ...
 powershell -NoProfile -Command "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol='Tls12'; $d=$env:NODE_PORTABLE_DIR; $new=$d+'.new'; try { $arch = if (($env:PROCESSOR_ARCHITECTURE, $env:PROCESSOR_ARCHITEW6432) -contains 'ARM64') { 'arm64' } else { 'x64' }; $n='node-'+$env:NODE_LATEST+'-win-'+$arch; $u='https://nodejs.org/dist/'+$env:NODE_LATEST+'/'; if (Test-Path $new) { Remove-Item $new -Recurse -Force }; New-Item -ItemType Directory $new | Out-Null; $z=Join-Path $new 'node.zip'; $s=Join-Path $new 'sums.txt'; Invoke-WebRequest ($u+$n+'.zip') -OutFile $z -UseBasicParsing; Invoke-WebRequest ($u+'SHASUMS256.txt') -OutFile $s -UseBasicParsing; $f=[IO.File]::OpenRead($z); try { $hash=[BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($f)).Replace('-','') } finally { $f.Dispose() }; $line=@(Get-Content $s | Where-Object { $_.EndsWith(' '+$n+'.zip') }); if ($line.Count -ne 1 -or $hash -ne $line[0].Split(' ')[0]) { throw 'the download does not match its published SHA-256' }; Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::ExtractToDirectory($z,$new); $x=Join-Path $new $n; Set-Content (Join-Path $x 'node_modules\npm\npmrc') 'prefix=${APPDATA}\npm' -Encoding ASCII; if (Test-Path $d) { Remove-Item $d -Recurse -Force }; Move-Item $x $d } catch { Write-Host ('      Node.js download failed: '+$_.Exception.Message); exit 1 } finally { Remove-Item $new -Recurse -Force -ErrorAction SilentlyContinue }"
 if errorlevel 1 goto :eof
-REM  Put it on the user's PATH for later sessions, leaving %variables% there as written.
-powershell -NoProfile -Command "$k=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment',$true); $p=[string]$k.GetValue('Path','','DoNotExpandEnvironmentNames'); foreach ($d in $env:NODE_PORTABLE_DIR, (Join-Path $env:APPDATA 'npm')) { if (($p -split ';' | ForEach-Object { [Environment]::ExpandEnvironmentVariables($_).TrimEnd('\') }) -notcontains $d) { $p=($p.TrimEnd(';')+';'+$d).TrimStart(';') } }; $k.SetValue('Path',$p,'ExpandString'); [Environment]::SetEnvironmentVariable('SURL_PATH_REFRESH',$null,'User')"
+call :add_to_user_path "%NODE_PORTABLE_DIR%"
+call :add_to_user_path "%APPDATA%\npm"
+goto :eof
+
+
+REM -----------------------------------------------------------------------------
+REM  :add_to_user_path <folder>  --  put a folder on the user's PATH for later sessions,
+REM  unless it is there already, leaving %variables% in that PATH as written.
+REM -----------------------------------------------------------------------------
+:add_to_user_path
+set "USER_PATH_FOLDER=%~1"
+powershell -NoProfile -Command "$k=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment',$true); $p=[string]$k.GetValue('Path','','DoNotExpandEnvironmentNames'); $d=$env:USER_PATH_FOLDER; if (($p -split ';' | ForEach-Object { [Environment]::ExpandEnvironmentVariables($_).TrimEnd('\') }) -notcontains $d) { $k.SetValue('Path',($p.TrimEnd(';')+';'+$d).TrimStart(';'),'ExpandString'); [Environment]::SetEnvironmentVariable('SURL_PATH_REFRESH',$null,'User') }"
 goto :eof
