@@ -1,11 +1,11 @@
-#:project Conformance/Surl.Conformance.CurlPort.UnitLibrary/Surl.Conformance.CurlPort.UnitLibrary.csproj
+#:project ../Conformance/Surl.Conformance.CurlPort.UnitLibrary/Surl.Conformance.CurlPort.UnitLibrary.csproj
 
 // Drives the pinned upstream libcurl's WebSocket API (curl_ws_send, curl_ws_recv) through a
 // script of steps, so the client frames only libcurl's API sends - text, binary, fragments,
 // PING, PONG, CLOSE with a code - can be measured against Record-CurlExchange.ps1 -Raw
 // (ADR-0071 decision 10). Record-CurlExchange.ps1 -LibcurlWebSocket runs it in place of curl.exe:
 //
-//   dotnet run Run-LibcurlWebSocketScript.cs -- [--library <path>] [--recv-timeout <ms>]
+//   dotnet run FileBasedApps/Run-LibcurlWebSocketScript.cs -- [--library <path>] [--recv-timeout <ms>]
 //       [--header "Name: value"]... <ws:// or wss:// URL> <step> [<step> ...]
 //
 // The library is the libcurl pinned in UpstreamCurlBuilds.json for this platform, or the file

@@ -1,4 +1,4 @@
-#:project Conformance/Surl.Conformance.CurlPort.UnitLibrary/Surl.Conformance.CurlPort.UnitLibrary.csproj
+#:project ../Conformance/Surl.Conformance.CurlPort.UnitLibrary/Surl.Conformance.CurlPort.UnitLibrary.csproj
 #:property CustomAfterMicrosoftCommonTargets=$(MSBuildProjectDirectory)\CurlPortLibcurlReference.targets
 
 // The Curl port's twin of Run-LibcurlRtspScript.cs (ADR-0089 decision 1 (c)): the same command line
@@ -9,7 +9,7 @@
 // here, never an expected value (ADR-0003 decision 6).
 //
 //   set SURL_CURL_PORT_LIBCURL=<the pinned Libcurl.dll>
-//   dotnet run Run-CurlPortLibcurlRtspScript.cs -- [--library <path>] [--timeout <ms>]
+//   dotnet run FileBasedApps/Run-CurlPortLibcurlRtspScript.cs -- [--library <path>] [--timeout <ms>]
 //       <rtsp:// URL> <step> [<step> ...]
 //
 // The steps are Run-LibcurlRtspScript.cs's, and each sets what it sets there: a request is

@@ -2,8 +2,8 @@
 // for --http3-only, so the TLS ClientHello it carries can be read before any QUIC server exists
 // (BL-363). Record-CurlExchange.ps1 -QuicInitial records the datagrams and then runs it:
 //
-//   dotnet run --file Run-QuicInitialRecorder.cs -- --datagrams <datagrams.bin> --clienthello <clienthello.bin> --summary <clienthello.txt>
-//   dotnet run --file Run-QuicInitialRecorder.cs -- --self-test
+//   dotnet run --file FileBasedApps/Run-QuicInitialRecorder.cs -- --datagrams <datagrams.bin> --clienthello <clienthello.bin> --summary <clienthello.txt>
+//   dotnet run --file FileBasedApps/Run-QuicInitialRecorder.cs -- --self-test
 //
 // datagrams.bin is every datagram curl sent, in arrival order, each preceded by its length as a
 // two-byte big-endian number. Every long-header Initial packet in them (RFC 9000 section 17.2.2;

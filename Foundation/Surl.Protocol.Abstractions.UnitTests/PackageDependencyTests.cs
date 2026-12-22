@@ -18,6 +18,7 @@ public sealed class PackageDependencyTests
 {
     private const string OnlyPackage = "MSTest";
     private const string CentralPackageFile = "Directory.Packages.props";
+    private const string FileBasedAppsFolder = "FileBasedApps";
     private const string PackageVersion = "PackageVersion";
     private const string PackageReference = "PackageReference";
 
@@ -100,12 +101,12 @@ public sealed class PackageDependencyTests
     }
 
     [TestMethod]
-    public void EveryRootFileBasedApp_NamesNoPackageOrSdk()
+    public void EveryFileBasedApp_NamesNoPackageOrSdk()
     {
         var root = ProtocolIsolationTests.RepositoryRoot();
         var violations = new List<string>();
 
-        foreach (var app in Directory.EnumerateFiles(root, "*.cs"))
+        foreach (var app in FileBasedApps(root))
         {
             violations.AddRange(FileBasedAppViolations(Path.GetFileName(app), File.ReadLines(app)));
         }
@@ -130,9 +131,9 @@ public sealed class PackageDependencyTests
     }
 
     [TestMethod]
-    public void RootFileBasedApps_AreFoundAtTheRoot()
+    public void FileBasedApps_AreFoundInTheirFolder()
     {
-        var apps = Directory.EnumerateFiles(ProtocolIsolationTests.RepositoryRoot(), "*.cs")
+        var apps = FileBasedApps(ProtocolIsolationTests.RepositoryRoot())
             .Select(Path.GetFileName)
             .ToList();
 
@@ -207,7 +208,7 @@ public sealed class PackageDependencyTests
         Assert.Contains("Application/Surl.Console/Surl.Console.csproj", inFolders);
         Assert.Contains("Directory.Build.props", sharedFiles);
         Assert.Contains(CentralPackageFile, sharedFiles);
-        Assert.Contains("CurlPortLibcurlReference.targets", sharedFiles);
+        Assert.Contains("FileBasedApps/CurlPortLibcurlReference.targets", sharedFiles);
     }
 
     [TestMethod]
@@ -294,7 +295,7 @@ public sealed class PackageDependencyTests
     [DataRow("Directory.Build.props", """<PackageVersion Include="Moq" Version="1.0.0" />""")]
     [DataRow("Directory.Packages.props", """<PackageReference Include="Moq" />""")]
     [DataRow("Protocols/Directory.Build.targets", """<GlobalPackageReference Include="Moq" Version="1.0.0" />""")]
-    [DataRow("CurlPortLibcurlReference.targets", """<PackageDownload Include="Moq" Version="[1.0.0]" />""")]
+    [DataRow("FileBasedApps/CurlPortLibcurlReference.targets", """<PackageDownload Include="Moq" Version="[1.0.0]" />""")]
     public void SharedFileViolations_PackageItem_IsReported(string file, string items)
     {
         var violations = SharedFileViolations(file, ItemsDocument(items));
@@ -305,7 +306,7 @@ public sealed class PackageDependencyTests
 
     [TestMethod]
     [DataRow("Directory.Packages.props", """<PackageVersion Include="MSTest" Version="1.0.0" />""")]
-    [DataRow("CurlPortLibcurlReference.targets", """<Reference Include="Libcurl.dll" />""")]
+    [DataRow("FileBasedApps/CurlPortLibcurlReference.targets", """<Reference Include="Libcurl.dll" />""")]
     public void SharedFileViolations_AllowedItem_ReportsNothing(string file, string items)
     {
         Assert.IsEmpty(SharedFileViolations(file, ItemsDocument(items)));
@@ -533,19 +534,28 @@ public sealed class PackageDependencyTests
             .Select(project => ((string)project.Attribute("Path")!).Replace('\\', '/'))
             .ToList();
 
+    /// <summary>
+    /// Returns the path of every C# file-based app: at the root, where a stray one would still be
+    /// checked, and in <see cref="FileBasedAppsFolder"/>.
+    /// </summary>
+    private static IEnumerable<string> FileBasedApps(string root) =>
+        Directory.EnumerateFiles(root, "*.cs")
+            .Concat(Directory.EnumerateFiles(Path.Combine(root, FileBasedAppsFolder), "*.cs"));
+
     private static List<string> SharedMsBuildFiles(string root) =>
         FilesInProjectFolders(root, ".props", ".targets");
 
     /// <summary>
-    /// Returns every file with one of the extensions at the root, and under the top-level
-    /// folders that hold the solution's C# projects, outside build output: relative to the root,
-    /// with forward slashes.
+    /// Returns every file with one of the extensions at the root, under the top-level folders that
+    /// hold the solution's C# projects and under <see cref="FileBasedAppsFolder"/>, outside build
+    /// output: relative to the root, with forward slashes.
     /// </summary>
     private static List<string> FilesInProjectFolders(string root, params string[] extensions)
     {
         var projectFolders = SolutionProjects(root)
             .Where(path => path.EndsWith(".csproj", StringComparison.Ordinal))
             .Select(path => path.Split('/')[0])
+            .Append(FileBasedAppsFolder)
             .Distinct();
 
         return Directory.EnumerateFiles(root)

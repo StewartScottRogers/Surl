@@ -1,11 +1,11 @@
-#:project Conformance/Surl.Conformance.CurlPort.UnitLibrary/Surl.Conformance.CurlPort.UnitLibrary.csproj
+#:project ../Conformance/Surl.Conformance.CurlPort.UnitLibrary/Surl.Conformance.CurlPort.UnitLibrary.csproj
 
 // Drives the pinned upstream libcurl's RTSP requests (CURLOPT_RTSP_REQUEST) and its interleaved
 // receive through a script of steps on one easy handle, so the RTSP requests only libcurl's API
 // sends - every one but OPTIONS - can be measured against Record-CurlExchange.ps1 -Raw (ADR-0074
 // decision 12). Record-CurlExchange.ps1 -LibcurlRtsp runs it in place of curl.exe:
 //
-//   dotnet run Run-LibcurlRtspScript.cs -- [--library <path>] [--timeout <ms>]
+//   dotnet run FileBasedApps/Run-LibcurlRtspScript.cs -- [--library <path>] [--timeout <ms>]
 //       <rtsp:// URL> <step> [<step> ...]
 //
 // The library is the libcurl pinned in UpstreamCurlBuilds.json for this platform, or the file

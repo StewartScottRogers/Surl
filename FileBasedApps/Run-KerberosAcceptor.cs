@@ -1,10 +1,10 @@
-#:project Cryptography/Surl.Kerberos.UnitLibrary/Surl.Kerberos.UnitLibrary.csproj
+#:project ../Cryptography/Surl.Kerberos.UnitLibrary/Surl.Kerberos.UnitLibrary.csproj
 
 // Answers a pinned upstream curl build's Kerberos inside an LDAP GSS-SPNEGO bind for
 // Record-CurlExchange.ps1 -LdapKerberosAcceptor (BL-327, ADR-0072 Amendment 1), with the keys
 // -KerberosTestKdc wrote to service.keytab:
 //
-//   dotnet run Run-KerberosAcceptor.cs -- --keytab service.keytab [--service ldap]
+//   dotnet run FileBasedApps/Run-KerberosAcceptor.cs -- --keytab service.keytab [--service ldap]
 //
 // It prints "ready" on standard output, then answers one line per line read from standard
 // input until it closes, every byte string in hex:

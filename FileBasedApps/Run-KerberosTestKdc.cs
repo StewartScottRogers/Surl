@@ -1,10 +1,10 @@
-#:project Cryptography/Surl.Kerberos.TestKdc.UnitLibrary/Surl.Kerberos.TestKdc.UnitLibrary.csproj
-#:project Foundation/Surl.Networking.UnitLibrary/Surl.Networking.UnitLibrary.csproj
+#:project ../Cryptography/Surl.Kerberos.TestKdc.UnitLibrary/Surl.Kerberos.TestKdc.UnitLibrary.csproj
+#:project ../Foundation/Surl.Networking.UnitLibrary/Surl.Networking.UnitLibrary.csproj
 
 // Runs the hand-built loopback KDC of ADR-0065 (Surl.Kerberos.TestKdc) for
 // Record-CurlExchange.ps1 -KerberosTestKdc (decision 4):
 //
-//   dotnet run Run-KerberosTestKdc.cs -- --password <password> --service HTTP/web.surl.test
+//   dotnet run FileBasedApps/Run-KerberosTestKdc.cs -- --password <password> --service HTTP/web.surl.test
 //       [--service ...] [--user tester] [--port 88] [--keytab service.keytab] [--log kdc.log]
 //
 // It writes the service principals' keys as an MIT keytab, binds 127.0.0.1:<port> over UDP and
