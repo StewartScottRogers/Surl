@@ -21,6 +21,8 @@ public sealed class UpstreamCurlSharesTopicsAcrossSurlListenersTests
     // default (ADR-0032, section 5); these recordings are of an anonymous broker.
     private static readonly string[] AnonymousMqtt = ["--allow-anonymous", "--topic", "t;retain"];
 
+    private static readonly TimeSpan StoreTimeout = TimeSpan.FromSeconds(30);
+
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
@@ -68,12 +70,13 @@ public sealed class UpstreamCurlSharesTopicsAcrossSurlListenersTests
             await using (var first = await StartTwoMqttListenersOverAsync(dataDirectory))
             {
                 publish = await PinnedUpstreamCurl.RunAsync(TestContext, "-sS", "-d", "hi", TopicUrl(first.BaseUrls[0]));
+                Assert.AreEqual(publishExitCode, publish.ExitCode, publish.StandardError);
+                await WaitUntilTheRetainedMessageIsStoredAsync(dataDirectory, first);
             }
 
             await using var second = await StartTwoMqttListenersOverAsync(dataDirectory);
             var subscribe = await PinnedUpstreamCurl.RunAsync(TestContext, "-sS", TopicUrl(second.BaseUrls[1]));
 
-            Assert.AreEqual(publishExitCode, publish.ExitCode, publish.StandardError);
             CollectionAssert.AreEqual(publishOutput, publish.StandardOutput);
             Assert.AreEqual(subscribeExitCode, subscribe.ExitCode, subscribe.StandardError);
             CollectionAssert.AreEqual(subscribeOutput, subscribe.StandardOutput);
@@ -110,6 +113,23 @@ public sealed class UpstreamCurlSharesTopicsAcrossSurlListenersTests
 
     private Task<SurlOnLoopback> StartTwoMqttListenersOverAsync(DirectoryInfo dataDirectory) =>
         SurlOnLoopback.StartOverDirectoryAsync(["mqtt", "mqtt"], dataDirectory.FullName, AnonymousMqtt, TestContext.CancellationToken);
+
+    // curl publishes at QoS 0, which nothing acknowledges, so it can exit before surl has read the
+    // PUBLISH; and disposing a published surl on Windows kills the process, which keeps nothing it had
+    // not yet written. So surl is stopped only once the message is on disk: the bus renames its file
+    // into place when it is whole, and the file is only looked for, never opened (BL-2950).
+    private async Task WaitUntilTheRetainedMessageIsStoredAsync(DirectoryInfo dataDirectory, SurlOnLoopback surl)
+    {
+        var retainedFile = Path.Join(dataDirectory.FullName, ".surl", "bus", "retained");
+        var waitStarted = TimeProvider.System.GetTimestamp();
+        while (!File.Exists(retainedFile))
+        {
+            Assert.IsTrue(
+                TimeProvider.System.GetElapsedTime(waitStarted) < StoreTimeout,
+                $"surl did not store the published message within {StoreTimeout}. {surl.Diagnosis}");
+            await Task.Delay(TimeSpan.FromMilliseconds(10), TimeProvider.System, TestContext.CancellationToken);
+        }
+    }
 
     private static string TopicUrl(Uri listener) => $"{listener.Scheme}://{listener.Host}:{listener.Port}/t";
 
