@@ -342,10 +342,12 @@ internal sealed partial class MqttPacketResponder : IAsyncDisposable
     }
 
     // A write that fails keeps the change in memory and the connection open; the next save
-    // writes it (ADR-0100, decision 3.7).
+    // writes it (ADR-0100, decision 3.7). The exchange being cancelled does not cancel the write:
+    // the message has been received and published, and at shutdown there is no next save, so it
+    // would be gone after a restart (BL-2950). The engine waits for the exchange to end.
     private async ValueTask SaveBusAsync()
     {
-        var saved = await bus.SaveChangesAsync(context.CancellationToken);
+        var saved = await bus.SaveChangesAsync(CancellationToken.None);
         if (saved.Outcome == MessageBusOutcome.StorageFailed)
         {
             context.Log.Note($"The retained messages could not be written to their file ({saved.FailureMessage}); the change is kept in memory.");

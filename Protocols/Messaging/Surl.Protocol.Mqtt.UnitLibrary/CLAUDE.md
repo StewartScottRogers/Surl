@@ -64,8 +64,9 @@ drop aborts the connection with no answer and nothing published. A reply that do
 kind, is noted and not applied.
 
 After every publish the server calls the bus's `SaveChangesAsync`; a `StorageFailed` result
-is noted in the exchange log and the change stays in memory. Whether anything is written is
-the bus's: `Surl.Composition` composes one bus per run and loads it from `<path>/.surl` with
+is noted in the exchange log and the change stays in memory. The save is not cancelled with the
+exchange (BL-2950): a publish received as shutdown cancels the exchange is still written.
+Whether anything is written is the bus's: `Surl.Composition` composes one bus per run and loads it from `<path>/.surl` with
 `--directory` (an old `<path>/.surl/mqtt/retained-messages` is read when the bus has no
 `retained` file), and in memory only without it. Nothing here touches a file.
 
