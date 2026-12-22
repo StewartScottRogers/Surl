@@ -49,6 +49,10 @@
 # installers fetch only `surl`'s packages; DOWNLOAD.md also lists `surl-mcp`'s.
 # DOWNLOAD.md links to one version by tag, because releases/latest skips pre-releases:
 # point it at each new release's tag.
+# macOS is left out for now (Stewart, 2026-12-22): GitHub is not handing out macOS runners reliably, so
+# no osx-x64 or osx-arm64 leg runs, and a release carries 20 files (16 archives, 4 platforms) instead of
+# the 30 described above. The NuGet packages are unaffected. Revert the commit that added this note to
+# bring macOS back.
 name: Release
 
 on:
@@ -105,8 +109,6 @@ jobs:
           - { rid: win-arm64,   runner: windows-11-arm,    archive: zip,    conformance: true }
           - { rid: linux-x64,   runner: ubuntu-22.04,      archive: tar.gz, conformance: true }
           - { rid: linux-arm64, runner: ubuntu-22.04-arm,  archive: tar.gz, conformance: true }
-          - { rid: osx-x64,     runner: macos-15-intel,    archive: tar.gz, conformance: true }
-          - { rid: osx-arm64,   runner: macos-latest,      archive: tar.gz, conformance: true }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     env:
@@ -333,7 +335,6 @@ jobs:
         include:
           - { rid: win-arm64,   runner: windows-11-arm }
           - { rid: linux-arm64, runner: ubuntu-22.04-arm }
-          - { rid: osx-x64,     runner: macos-15-intel }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
@@ -366,10 +367,6 @@ jobs:
             upstream-curl-platform: linux-x64
             upstream-curl-asset: curl-linux-x86_64-musl-8.21.0.tar.xz
             openldap-upstream-curl: true
-          - rid: osx-arm64
-            runner: macos-latest
-            upstream-curl-platform: osx-arm64
-            upstream-curl-asset: curl-macos-arm64-8.21.0.tar.xz
           # The three builds BL-361 pinned, each run on a runner of its own architecture.
           - rid: linux-arm64
             runner: ubuntu-22.04-arm
@@ -380,10 +377,6 @@ jobs:
             upstream-curl-platform: win-arm64
             upstream-curl-asset: curl-windows-aarch64-8.21.0.tar.xz
             executable: surl.exe
-          - rid: osx-x64
-            runner: macos-15-intel
-            upstream-curl-platform: osx-x64
-            upstream-curl-asset: curl-macos-x86_64-8.21.0.tar.xz
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
@@ -562,8 +555,6 @@ jobs:
           - { rid: win-arm64,   runner: windows-11-arm }
           - { rid: linux-x64,   runner: ubuntu-22.04 }
           - { rid: linux-arm64, runner: ubuntu-22.04-arm }
-          - { rid: osx-x64,     runner: macos-15-intel }
-          - { rid: osx-arm64,   runner: macos-latest }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
