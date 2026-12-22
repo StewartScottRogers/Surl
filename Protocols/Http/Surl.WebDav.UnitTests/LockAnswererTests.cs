@@ -318,4 +318,5 @@ public sealed class LockAnswererTests
         WebDavAnswer answer = await LockAsync(LockTestKit.Uploads(), state, LockTestKit.Request("/docs", LockTestKit.ExclusiveBody, depth: "0"));
 
         Assert.AreEqual(200, answer.StatusCode);
-    }}
+    }
+}

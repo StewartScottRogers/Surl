@@ -292,4 +292,5 @@ public sealed class ChaCha20Tests
     [DataRow(ChaCha20.KeySize, ChaCha20.HChaCha20NonceSize, 33)]
     public void ComputeHChaCha20_WrongLength_Throws(int keyLength, int nonceLength, int subkeyLength) =>
         Assert.ThrowsExactly<ArgumentException>(
-            () => ChaCha20.ComputeHChaCha20(new byte[keyLength], new byte[nonceLength], new byte[subkeyLength]));}
+            () => ChaCha20.ComputeHChaCha20(new byte[keyLength], new byte[nonceLength], new byte[subkeyLength]));
+}

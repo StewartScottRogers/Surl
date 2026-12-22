@@ -1,8 +1,8 @@
 using Surl.Content;
 using Surl.Hpack;
 using Surl.Http2;
-using Surl.WebSocket;
 using Surl.Protocol.Abstractions;
+using Surl.WebSocket;
 using static Surl.Protocol.Ws.ClientFrames;
 using static Surl.Protocol.Ws.WsServerHarness;
 

@@ -1,5 +1,5 @@
-using Surl.Composition.Stores;
 using Surl.Cli;
+using Surl.Composition.Stores;
 using Surl.Control;
 using Surl.Core;
 using Surl.Networking;

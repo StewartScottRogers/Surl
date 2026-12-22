@@ -1,5 +1,5 @@
-using Surl.Authentication;
 using System.Text;
+using Surl.Authentication;
 using Surl.Content;
 using Surl.Protocol.Abstractions;
 using Surl.Protocol.Ldap;

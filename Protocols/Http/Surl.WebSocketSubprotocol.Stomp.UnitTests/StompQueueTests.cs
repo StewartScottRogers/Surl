@@ -1,8 +1,8 @@
 using System.Text;
 using Surl.MessageBus;
 using Surl.WebSocket;
-using MessageBusStore = Surl.MessageBus.MessageBus;
 using static Surl.WebSocketSubprotocol.Stomp.StompSessionHarness;
+using MessageBusStore = Surl.MessageBus.MessageBus;
 
 namespace Surl.WebSocketSubprotocol.Stomp;
 

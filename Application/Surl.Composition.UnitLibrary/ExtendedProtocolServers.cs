@@ -1,6 +1,6 @@
-using Surl.Content;
 using System.Reflection;
 using System.Security.Cryptography;
+using Surl.Content;
 using Surl.Extended.Protocol.Amqp0;
 using Surl.Extended.Protocol.Amqp1;
 using Surl.Extended.Protocol.AzureStorage;

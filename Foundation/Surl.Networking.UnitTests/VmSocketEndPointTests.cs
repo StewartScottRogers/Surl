@@ -142,4 +142,5 @@ public sealed class VmSocketEndPointTests
     }
 
     private static SocketAddress LocalPort5000Socket() =>
-        new VmSocketEndPoint(VmSocketAddress.ForVsock(1, 5000), 40).Serialize();}
+        new VmSocketEndPoint(VmSocketAddress.ForVsock(1, 5000), 40).Serialize();
+}

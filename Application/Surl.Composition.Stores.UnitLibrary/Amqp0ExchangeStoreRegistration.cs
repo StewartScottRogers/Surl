@@ -50,7 +50,7 @@ public static class Amqp0ExchangeStoreRegistration
                             return Task.CompletedTask;
                         }));
                 })
-                {
-                    LoadsAfter = [StoreName.Zones],
-                };
+            {
+                LoadsAfter = [StoreName.Zones],
+            };
 }

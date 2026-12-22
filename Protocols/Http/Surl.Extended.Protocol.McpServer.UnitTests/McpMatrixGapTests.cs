@@ -228,7 +228,7 @@ public sealed class McpMatrixGapTests
 
         private int _started;
 
-        
+
 
         public int Started => Volatile.Read(ref _started);
 

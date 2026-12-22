@@ -1,7 +1,7 @@
-using Surl.Content;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Surl.Authentication;
+using Surl.Content;
 using Surl.Dtls;
 using Surl.Extended.Protocol.Coap;
 using Surl.Protocol.Abstractions;

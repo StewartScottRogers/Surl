@@ -1,5 +1,5 @@
-using Surl.Content;
 using System.Text;
+using Surl.Content;
 using Surl.Protocol.Abstractions;
 
 namespace Surl.Extended.Protocol.Coap;
