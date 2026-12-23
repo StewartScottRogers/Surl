@@ -29,3 +29,4 @@ Found by reading while doing BL-2958. `StompSession` acknowledges an `auto` deli
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing.
