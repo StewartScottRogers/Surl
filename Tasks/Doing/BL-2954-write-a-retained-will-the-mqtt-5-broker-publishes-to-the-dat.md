@@ -22,9 +22,12 @@ Found while doing BL-2951. `Mqtt5BrokerConnection.SettleWill` and `Mqtt5BrokerSt
 
 ## Acceptance criteria
 
-- [ ] A unit test with no network publishes a retained Will, with and without a Will Delay Interval, and reads it back from the bus files.
+- [x] A unit test with no network publishes a retained Will, with and without a Will Delay Interval, and reads it back from the bus files.
 
 ## Notes
+
+Proved first: four tests in `Mqtt5WillPersistenceTests` failed against the old code (lost connection, shutdown, delay passing, Clean Start settling). Now every published Will goes through `Mqtt5BrokerState.PublishWillAsync`, which saves without cancellation; `PUBLISH` uses the same `SaveBusChangesAsync`. Measured: 100% line, 100% branch, 0 failing of 440 members, worst CRAP 8.
+A Will still waiting out its delay when the server stops is not published or persisted (sessions are memory only); a delayed Will's save, started by its timer, is awaited by nothing.
 
 ## Log
 

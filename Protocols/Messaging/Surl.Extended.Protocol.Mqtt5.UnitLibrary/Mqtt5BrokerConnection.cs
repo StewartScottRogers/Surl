@@ -93,7 +93,7 @@ internal sealed partial class Mqtt5BrokerConnection
         }
 
         await StopDeliveriesAsync(CancellationToken.None);
-        EndConnection(client, end);
+        await EndConnectionAsync(client, end);
         deliveryFailure?.Throw();
         failure?.Throw();
     }
@@ -363,9 +363,9 @@ internal sealed partial class Mqtt5BrokerConnection
             return null;
         }
 
-        state.SettlePendingWill(clientIdentifier, resumed);
         try
         {
+            await state.SettlePendingWill(clientIdentifier, resumed);
             await WriteBeforeConnackAsync(new Mqtt5ConnectAcknowledgementPacket(resumed, Mqtt5ReasonCode.Success, ConnectAcknowledgementProperties(connect, assignedClientIdentifier, login)));
         }
         catch
@@ -673,7 +673,7 @@ internal sealed partial class Mqtt5BrokerConnection
         var result = session!.BusConnection.Publish(Mqtt5BusMessages.ToBusMessage(message, context.TimeProvider.GetUtcNow()));
         if (result.Outcome == MessageBusOutcome.Succeeded)
         {
-            await SaveBusChangesAsync();
+            await state.SaveBusChangesAsync(context.Log);
         }
 
         return result.Outcome switch
@@ -684,17 +684,6 @@ internal sealed partial class Mqtt5BrokerConnection
             MessageBusOutcome.MessageTooLarge => Mqtt5ReasonCode.PacketTooLarge,
             _ => Mqtt5ReasonCode.QuotaExceeded,
         };
-    }
-
-    // ADR-0100 decision 3.7: a failed write is noted; the change stays in memory and serving goes on.
-    private async ValueTask SaveBusChangesAsync()
-    {
-        // Never cancelled: a publish received as the server stops is written before the exchange ends.
-        var saved = await state.Bus.SaveChangesAsync(CancellationToken.None);
-        if (saved.Outcome != MessageBusOutcome.Succeeded)
-        {
-            context.Log.Note($"The message bus could not save a change ({saved.FailureMessage}); it stays in memory.");
-        }
     }
 
     // A QoS 0 PUBLISH has nothing to answer: a refused one is dropped (ADR-0102 decision 3.4).
@@ -902,30 +891,25 @@ internal sealed partial class Mqtt5BrokerConnection
     // Section 3.1.2.5: the Will is published once the lesser of its delay and the session's
     // expiry has passed, unless the client ended the connection with DISCONNECT 0x00. The
     // session is kept for its expiry, or ends now. The registration ends last, so a connection
-    // taking this one over opens the session only once it and the Will are settled.
-    private void EndConnection(Mqtt5ConnectedClient client, Mqtt5ConnectionEnd end)
+    // taking this one over opens the session only once it and the Will are settled. The task
+    // returned is the writing of a Will published now to the bus's files.
+    private Task EndConnectionAsync(Mqtt5ConnectedClient client, Mqtt5ConnectionEnd end)
     {
         var sessionExpiry = session!.Expiry;
         state.CloseSession(session, context.TimeProvider, context.ExchangeId);
-        if (client.Will is { } will && end != Mqtt5ConnectionEnd.ClosedNormally)
-        {
-            SettleWill(client, will, sessionExpiry);
-        }
-
+        var willSaved = client.Will is { } will && end != Mqtt5ConnectionEnd.ClosedNormally
+            ? SettleWillAsync(client, will, sessionExpiry)
+            : Task.CompletedTask;
         state.UnregisterClient(client.ClientIdentifier, client.Registration);
+        return willSaved;
     }
 
-    private void SettleWill(Mqtt5ConnectedClient client, Mqtt5ApplicationMessage will, TimeSpan sessionExpiry)
+    private Task SettleWillAsync(Mqtt5ConnectedClient client, Mqtt5ApplicationMessage will, TimeSpan sessionExpiry)
     {
         var delay = client.WillDelay < sessionExpiry ? client.WillDelay : sessionExpiry;
-        if (delay == TimeSpan.Zero)
-        {
-            state.Publish(will, client.Account, context.TimeProvider.GetUtcNow());
-        }
-        else
-        {
-            state.ScheduleWill(client.ClientIdentifier, will, client.Account, delay, context.TimeProvider);
-        }
+        return delay == TimeSpan.Zero
+            ? state.PublishWillAsync(will, client.Account, context.TimeProvider.GetUtcNow(), context.Log)
+            : state.ScheduleWill(client.ClientIdentifier, will, client.Account, delay, context.TimeProvider, context.Log);
     }
 
     private ValueTask WriteAsync(Mqtt5Packet packet) => WriteBytesAsync(Mqtt5PacketEncoder.Encode(packet), context.CancellationToken);

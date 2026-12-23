@@ -75,6 +75,8 @@ PUBLISH and the QoS flows (BL-497, ADR-0093 decision 4 as ADR-0100 decision 3.9 
   `0x10` when no subscription or queue took it, `0x87` topic access, `0x97` a bus bound,
   `MessageTooLarge` DISCONNECT `0x95`; a refused QoS 0 PUBLISH is dropped and noted. After a
   publish the connection calls `SaveChangesAsync`, never cancelled (BL-2951), and notes a `StorageFailed`.
+  A published Will is written the same way (`Mqtt5BrokerState.PublishWillAsync`, BL-2954), at once or
+  after its delay; a delayed one notes a failed write in the log of the exchange that set the Will.
 - `Mqtt5OutboundDeliveries` sends what a client's subscriptions receive, from the session's bounded queue of
   1000 (a message past it is dropped for that client), beside the reading of packets and through
   the connection's one-at-a-time write: at the lower QoS, within the client's Receive Maximum,

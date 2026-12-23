@@ -89,8 +89,8 @@ public sealed partial class Mqtt5BrokerStateTests
         var state = NewState(clock);
         var published = PublishedOn(state);
 
-        state.ScheduleWill("c", First, null, TimeSpan.FromSeconds(5), clock);
-        state.ScheduleWill("c", Second, null, TimeSpan.FromSeconds(5), clock);
+        state.ScheduleWill("c", First, null, TimeSpan.FromSeconds(5), clock, new RecordingExchangeLog());
+        state.ScheduleWill("c", Second, null, TimeSpan.FromSeconds(5), clock, new RecordingExchangeLog());
         CollectionAssert.AreEqual(new[] { "a" }, published.Select(message => message.Topic).ToArray());
         clock.Advance(TimeSpan.FromSeconds(5));
 
@@ -115,7 +115,7 @@ public sealed partial class Mqtt5BrokerStateTests
         var clock = new CallbackCapturingTimeProvider();
         var state = NewState();
         var published = PublishedOn(state);
-        state.ScheduleWill("c", First, null, TimeSpan.FromSeconds(5), clock);
+        state.ScheduleWill("c", First, null, TimeSpan.FromSeconds(5), clock, new RecordingExchangeLog());
         state.SettlePendingWill("c", sessionResumed: true);
 
         clock.FireEveryCallback();

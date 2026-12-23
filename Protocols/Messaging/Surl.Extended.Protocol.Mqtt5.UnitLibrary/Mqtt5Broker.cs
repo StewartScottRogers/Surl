@@ -142,7 +142,8 @@ namespace Surl.Extended.Protocol.Mqtt5;
 /// <b>The Will.</b> When a connection ends any other way than the client's <c>DISCONNECT</c>
 /// <c>0x00</c>, its Will is published through <see cref="Mqtt5BrokerState"/> after the lesser of
 /// its Will Delay Interval and the Session Expiry Interval in force (section 3.1.2.5), at once
-/// when that is 0.
+/// when that is 0. The bus's files are then written, never cancelled, so a retained Will is there
+/// after a restart. A Will still waiting out its delay is held only in memory.
 /// </para>
 /// </remarks>
 public sealed class Mqtt5Broker : IConnectionProtocolServer, IExchangeBytesRedactingServer

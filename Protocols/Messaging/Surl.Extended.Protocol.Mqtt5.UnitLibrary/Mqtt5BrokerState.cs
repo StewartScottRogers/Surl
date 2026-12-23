@@ -424,6 +424,36 @@ public sealed class Mqtt5BrokerState
         Bus.Publish(Mqtt5BusMessages.ToBusMessage(message, now), account);
 
     /// <summary>
+    /// Publishes a Will on <see cref="Bus"/> now and writes what it changed to the bus's files.
+    /// </summary>
+    /// <param name="will">The message the Will stands for, its topic canonical.</param>
+    /// <param name="account">The account of the client whose Will it is; <see langword="null"/> for an anonymous one.</param>
+    /// <param name="now">When it is published.</param>
+    /// <param name="log">The log of the client's exchange, which a failed write is noted in.</param>
+    /// <returns>A task that completes once the files are written; the Will is published before it is returned.</returns>
+    internal Task PublishWillAsync(Mqtt5ApplicationMessage will, string? account, DateTimeOffset now, IExchangeLog log)
+    {
+        Publish(will, account, now);
+        return SaveBusChangesAsync(log);
+    }
+
+    /// <summary>
+    /// Writes <see cref="Bus"/>'s changes to its files. The write is never cancelled, so what is
+    /// published as the server stops is written. A failed one is noted; the change stays in memory
+    /// and serving goes on (ADR-0100 decision 3.7).
+    /// </summary>
+    /// <param name="log">The log a failed write is noted in.</param>
+    /// <returns>A task that completes once the files are written.</returns>
+    internal async Task SaveBusChangesAsync(IExchangeLog log)
+    {
+        var saved = await Bus.SaveChangesAsync(CancellationToken.None);
+        if (saved.Outcome != MessageBusOutcome.Succeeded)
+        {
+            log.Note($"The message bus could not save a change ({saved.FailureMessage}); it stays in memory.");
+        }
+    }
+
+    /// <summary>
     /// Publishes a Will after <paramref name="delay"/>, unless a <c>CONNECT</c> for
     /// <paramref name="clientIdentifier"/> settles it first. A Will already pending for the
     /// identifier belonged to a session that has ended, so it is published at once.
@@ -433,22 +463,26 @@ public sealed class Mqtt5BrokerState
     /// <param name="account">The account of the client whose Will it is; <see langword="null"/> for an anonymous one.</param>
     /// <param name="delay">How long to wait; more than zero.</param>
     /// <param name="timeProvider">The clock the delay is measured on.</param>
-    internal void ScheduleWill(string clientIdentifier, Mqtt5ApplicationMessage will, string? account, TimeSpan delay, TimeProvider timeProvider)
+    /// <param name="log">The log of the client's exchange, which a failed write of the published Will is noted in.</param>
+    /// <returns>The writing of a replaced Will, published now, to the bus's files.</returns>
+    internal Task ScheduleWill(string clientIdentifier, Mqtt5ApplicationMessage will, string? account, TimeSpan delay, TimeProvider timeProvider, IExchangeLog log)
     {
-        var pending = new PendingWill(will, account, timeProvider);
+        var pending = new PendingWill(will, account, timeProvider, log);
         PendingWill? replaced;
         lock (pendingWillsGate)
         {
             pendingWills.Remove(clientIdentifier, out replaced);
             pendingWills[clientIdentifier] = pending;
-            pending.Timer = timeProvider.CreateTimer(_ => PublishWhenDue(clientIdentifier, pending), null, delay, Timeout.InfiniteTimeSpan);
+            pending.Timer = timeProvider.CreateTimer(_ => _ = PublishWhenDueAsync(clientIdentifier, pending), null, delay, Timeout.InfiniteTimeSpan);
         }
 
-        if (replaced is not null)
+        if (replaced is null)
         {
-            replaced.Timer!.Dispose();
-            PublishWill(replaced);
+            return Task.CompletedTask;
         }
+
+        replaced.Timer!.Dispose();
+        return PublishWillAsync(replaced);
     }
 
     /// <summary>
@@ -458,7 +492,8 @@ public sealed class Mqtt5BrokerState
     /// </summary>
     /// <param name="clientIdentifier">The identifier of the connecting client.</param>
     /// <param name="sessionResumed">Whether the new connection resumed the session.</param>
-    internal void SettlePendingWill(string clientIdentifier, bool sessionResumed)
+    /// <returns>The writing of a Will published now to the bus's files.</returns>
+    internal Task SettlePendingWill(string clientIdentifier, bool sessionResumed)
     {
         PendingWill? pending;
         lock (pendingWillsGate)
@@ -468,40 +503,39 @@ public sealed class Mqtt5BrokerState
 
         if (pending is null)
         {
-            return;
+            return Task.CompletedTask;
         }
 
         pending.Timer!.Dispose();
-        if (!sessionResumed)
-        {
-            PublishWill(pending);
-        }
+        return sessionResumed ? Task.CompletedTask : PublishWillAsync(pending);
     }
 
     // A timer can fire while a CONNECT is settling its Will; whichever removes it first owns it.
-    private void PublishWhenDue(string clientIdentifier, PendingWill pending)
+    private Task PublishWhenDueAsync(string clientIdentifier, PendingWill pending)
     {
         lock (pendingWillsGate)
         {
             if (!((ICollection<KeyValuePair<string, PendingWill>>)pendingWills).Remove(new(clientIdentifier, pending)))
             {
-                return;
+                return Task.CompletedTask;
             }
         }
 
         pending.Timer!.Dispose();
-        PublishWill(pending);
+        return PublishWillAsync(pending);
     }
 
-    private void PublishWill(PendingWill pending) => Publish(pending.Will, pending.Account, pending.TimeProvider.GetUtcNow());
+    private Task PublishWillAsync(PendingWill pending) => PublishWillAsync(pending.Will, pending.Account, pending.TimeProvider.GetUtcNow(), pending.Log);
 
-    private sealed class PendingWill(Mqtt5ApplicationMessage will, string? account, TimeProvider timeProvider)
+    private sealed class PendingWill(Mqtt5ApplicationMessage will, string? account, TimeProvider timeProvider, IExchangeLog log)
     {
         public Mqtt5ApplicationMessage Will { get; } = will;
 
         public string? Account { get; } = account;
 
         public TimeProvider TimeProvider { get; } = timeProvider;
+
+        public IExchangeLog Log { get; } = log;
 
         public ITimer? Timer { get; set; }
     }
