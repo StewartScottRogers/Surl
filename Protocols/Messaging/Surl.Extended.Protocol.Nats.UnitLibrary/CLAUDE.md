@@ -122,3 +122,6 @@ The exchange log never holds a CONNECT `pass` or `auth_token` (ADR-0182, BL-1458
 top-level JSON values as `****` inside their quotes (a whole unreadable argument as `****`) and logs the rest, `user`
 included, as received. A line ending in a bare LF is judged on its own and logged as it arrives (BL-1757, BL-1761):
 the server creates its `LineBytesRedactor` with `endsLineAtBareLineFeed`, as `NatsControlLineReader` ends a line.
+
+Bus files (BL-2955): after each PUB or HPUB on the bus the connection calls `MessageBus.SaveChangesAsync`,
+never cancelled, before `+OK`; `StorageFailed` is noted and serving goes on.

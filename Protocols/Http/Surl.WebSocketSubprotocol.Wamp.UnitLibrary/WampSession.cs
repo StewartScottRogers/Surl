@@ -4,6 +4,7 @@ using System.Threading.Channels;
 using Surl.MessageBus;
 using Surl.Protocol.Abstractions;
 using Surl.WebSocket;
+using MessageBusStore = Surl.MessageBus.MessageBus;
 
 namespace Surl.WebSocketSubprotocol.Wamp;
 
@@ -23,6 +24,7 @@ internal sealed class WampSession : IWebSocketSubprotocolSession
     private const ulong IdMask = (1UL << 53) - 1;
 
     private readonly WebSocketSubprotocolContext context;
+    private readonly MessageBusStore bus;
     private readonly BusConnection busConnection;
     private readonly IIdentifierRandom random;
     private readonly Lock gate = new();
@@ -38,11 +40,13 @@ internal sealed class WampSession : IWebSocketSubprotocolSession
     /// Starts the session.
     /// </summary>
     /// <param name="context">What the connection tells the session.</param>
+    /// <param name="bus">The bus whose files a publication is written to.</param>
     /// <param name="busConnection">The session's place on the bus; disposed with the session.</param>
     /// <param name="random">The seeded source of the session, subscription and publication ids.</param>
-    public WampSession(WebSocketSubprotocolContext context, BusConnection busConnection, IIdentifierRandom random)
+    public WampSession(WebSocketSubprotocolContext context, MessageBusStore bus, BusConnection busConnection, IIdentifierRandom random)
     {
         this.context = context;
+        this.bus = bus;
         this.busConnection = busConnection;
         this.random = random;
         pump = PumpAsync();
@@ -258,10 +262,26 @@ internal sealed class WampSession : IWebSocketSubprotocolSession
         if (result.Outcome != MessageBusOutcome.Succeeded)
         {
             await RefusePublishAsync(request, WampUris.ReasonFor(result.Outcome));
+
+            return;
         }
-        else if (request.Acknowledge)
+
+        // Written before PUBLISHED says the broker took it.
+        await SaveBusAsync();
+        if (request.Acknowledge)
         {
             await SendAsync("PUBLISHED", request.MessageId, WampMessages.Published(request.Request, publication));
+        }
+    }
+
+    // ADR-0100 decision 3.7: a failed write is noted; the message stays in memory and serving goes on.
+    private async Task SaveBusAsync()
+    {
+        // Never cancelled: a publication received as the server stops is written before the exchange ends.
+        var saved = await bus.SaveChangesAsync(CancellationToken.None);
+        if (saved.Outcome != MessageBusOutcome.Succeeded)
+        {
+            context.Log.Note($"The message bus could not save its files ({saved.FailureMessage}); the change is kept in memory.");
         }
     }
 

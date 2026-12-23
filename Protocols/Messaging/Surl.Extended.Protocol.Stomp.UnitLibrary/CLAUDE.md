@@ -87,3 +87,7 @@ The exchange log never holds a CONNECT or STOMP `passcode` (ADR-0182, BL-1459): 
 `IExchangeBytesRedactingServer` with `StompConnectPasscodeRedactor`, which (STOMP lines end in LF, so no
 `LineBytesRedactor`) holds a header line of the first frame until its LF, masks `passcode`'s value as `****`, keeps
 `login` and everything else as received, and passes every byte after that frame's headers through at once.
+
+Bus files (BL-2955): after each frame it answers, the connection calls `MessageBus.SaveChangesAsync`, never
+cancelled, before the RECEIPT (or before the ERROR of a `COMMIT` refused partway), noting `StorageFailed` and
+going on. An `auto` queue delivery made after that save is written by the next one.

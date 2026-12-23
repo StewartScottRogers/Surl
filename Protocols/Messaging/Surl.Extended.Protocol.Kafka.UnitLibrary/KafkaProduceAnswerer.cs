@@ -72,6 +72,8 @@ public sealed class KafkaProduceAnswerer(MessageBus.MessageBus bus, KafkaProduce
             topic.Name,
             [.. topic.Partitions.Select(partition => AnswerPartition(topic.Name, partition, requestError, chosen, account, context))])).ToList();
 
+        // Written before the answer, and with acks 0 too.
+        await SaveBusAsync(context);
         if (produce.Acks == 0)
         {
             NoteErrors(answered, context);
@@ -82,6 +84,17 @@ public sealed class KafkaProduceAnswerer(MessageBus.MessageBus bus, KafkaProduce
         return answered.Any(topic => topic.Partitions.Any(partition => partition.Error == KafkaErrorCode.MessageTooLarge))
             ? KafkaAnswer.RespondRefusingALimit(body)
             : KafkaAnswer.Respond(body);
+    }
+
+    // ADR-0100 decision 3.7: a failed write is noted; the records stay in memory and serving goes on.
+    private async ValueTask SaveBusAsync(ExchangeContext context)
+    {
+        // Never cancelled: a request received as the server stops is written before the exchange ends.
+        var saved = await bus.SaveChangesAsync(CancellationToken.None);
+        if (saved.Outcome != MessageBusOutcome.Succeeded)
+        {
+            context.Log.Note($"The message bus could not save its files ({saved.FailureMessage}); the change is kept in memory.");
+        }
     }
 
     // The request's own error first, then a chosen-error rule's code, else the append.

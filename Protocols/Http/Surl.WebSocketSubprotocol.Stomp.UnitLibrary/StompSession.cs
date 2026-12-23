@@ -109,6 +109,9 @@ internal sealed partial class StompSession : IWebSocketSubprotocolSession
         }
         catch (StompViolationException violation)
         {
+            // A COMMIT refused partway has published what came before the refusal.
+            await SaveBusAsync();
+
             // CONNECT and STOMP have no receipt ("CONNECT or STOMP Frame"), so the ERROR names none.
             var receipt = frame.Command is "CONNECT" or "STOMP" ? null : frame.Header("receipt");
             await FailAsync(StompErrors.Frame(violation.ErrorMessage, violation.Detail, receipt, violation.ExtraHeaders), ProtocolErrorClose);

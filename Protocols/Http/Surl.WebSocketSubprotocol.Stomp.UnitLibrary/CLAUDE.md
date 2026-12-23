@@ -20,3 +20,7 @@ References `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.MessageBus.UnitLibrar
 row in ADR-0002's table and `ProtocolIsolationTests`), never another subprotocol library or a protocol server. Its tests are
 written from the STOMP 1.2 text (stomp.github.io), never from a client's output, and drive a session with a recording sender;
 no network.
+
+Bus files (BL-2955): each frame that takes effect saves the bus (`MessageBus.SaveChangesAsync`, never
+cancelled) before its `RECEIPT`, and a refused frame saves before its `ERROR`; `StorageFailed` is noted. An
+`auto` queue delivery, acknowledged by the pump, is written by the next save.

@@ -49,6 +49,6 @@ public sealed class WampSubprotocol : IWebSocketSubprotocol
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return new WampSession(context, bus.Connect(context.Account), random);
+        return new WampSession(context, bus, bus.Connect(context.Account), random);
     }
 }

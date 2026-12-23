@@ -463,7 +463,7 @@ internal sealed partial class NatsServerConnection : IDisposable
         var body = await reader.ReadPayloadAsync((int)publish.TotalBytes, cancellationToken);
         if (body is not null && !await IsAnsweredByAFaultAsync(operation, publish.Subject))
         {
-            PublishOnBus(publish, body);
+            await PublishOnBusAsync(publish, body);
         }
     }
 
@@ -475,7 +475,8 @@ internal sealed partial class NatsServerConnection : IDisposable
         }
     }
 
-    private void PublishOnBus(NatsPublishArguments publish, byte[] body)
+    // What the publish changed on the bus is written before it is answered.
+    private async ValueTask PublishOnBusAsync(NatsPublishArguments publish, byte[] body)
     {
         var topic = bus.Names.ToCanonicalTopic(context.Scheme, publish.Subject);
         var replyTo = MapReplyTo(publish.ReplyTo);
@@ -485,7 +486,20 @@ internal sealed partial class NatsServerConnection : IDisposable
             return;
         }
 
-        AnswerPublished(publish, OnBus.Publish(NewBusMessage(topic.Name, replyTo?.Name, body, (int)publish.HeaderBytes)));
+        var result = OnBus.Publish(NewBusMessage(topic.Name, replyTo?.Name, body, (int)publish.HeaderBytes));
+        await SaveBusAsync();
+        AnswerPublished(publish, result);
+    }
+
+    // ADR-0100 decision 3.7: a failed write is noted; the change stays in memory and serving goes on.
+    private async ValueTask SaveBusAsync()
+    {
+        // Never cancelled: a message received as the server stops is written before the exchange ends.
+        var saved = await bus.SaveChangesAsync(CancellationToken.None);
+        if (saved.Outcome != MessageBusOutcome.Succeeded)
+        {
+            context.Log.Note($"The message bus could not save its files ({saved.FailureMessage}); the change is kept in memory.");
+        }
     }
 
     private TopicNameMapping? MapReplyTo(string? replyTo) =>
