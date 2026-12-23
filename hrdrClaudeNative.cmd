@@ -315,6 +315,12 @@ if not exist "%REPO_DIR%\.git" (
     goto :die
 )
 
+REM  List the messages from the linked repositories (Messages\README.md). This never stops the launch.
+REM  Delayed expansion is off for it, because it would swallow the "!" that makes git run its own shell.
+setlocal DisableDelayedExpansion
+if exist "%REPO_DIR%\Messages\messages.sh" "%GIT%" -C "%REPO_DIR%" -c "alias.messages=!sh Messages/messages.sh" messages check
+endlocal
+
 REM  The .NET SDK builds and tests the repo. `dotnet --version`, run in the repo, fails
 REM  unless an installed SDK satisfies its global.json, so it decides whether one is
 REM  missing; a repo without a global.json needs none. Claude runs without the SDK, so a

@@ -318,6 +318,7 @@
 
   <Project Path="Documentation/Documentation.shproj" />
   <Project Path=".claude/Claude.shproj" />
+  <Project Path="Messages/Messages.shproj" />
   <Project Path="Tasks/Tasks.shproj" />
 
 </Solution>

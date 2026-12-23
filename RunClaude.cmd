@@ -7,6 +7,11 @@ REM does not go stale when a newer model ships. Honour CLAUDE_MODEL if the calle
 REM one (e.g. hrdrClaudeNative.cmd forwards it into the herdr pane), which allows
 REM pinning an exact id such as claude-opus-5-5 or claude-sonnet-5.
 if not defined CLAUDE_MODEL set "CLAUDE_MODEL=opus"
+REM  List the messages from the linked repositories (Messages\README.md). This never stops the launch.
+REM  Delayed expansion is off for it, because it would swallow the "!" that makes git run its own shell.
+setlocal DisableDelayedExpansion
+if exist "Messages\messages.sh" git -c "alias.messages=!sh Messages/messages.sh" messages check
+endlocal
 call claude --model %CLAUDE_MODEL% --dangerously-skip-permissions --verbose
 popd
 endlocal
