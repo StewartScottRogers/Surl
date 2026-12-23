@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Mqtt5.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Mqtt5.UnitTests]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-22
 ---
 # BL-2954 — Write a retained Will the MQTT 5 broker publishes to the data directory
 
@@ -33,3 +33,4 @@ A Will still waiting out its delay when the server stops is not published or per
 
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing.
+- 2026-12-22: Doing -> Done. A published MQTT 5 Will, immediate or delayed, is written to the bus's files and survives a restart.
