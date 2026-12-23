@@ -1,5 +1,5 @@
 ---
-id: BL-2970
+id: BL-2971
 title: Write the object metadata index uncancelled once it has changed in memory
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-2970 — Write the object metadata index uncancelled once it has changed in memory
+# BL-2971 — Write the object metadata index uncancelled once it has changed in memory
 
 ## Goal
 
