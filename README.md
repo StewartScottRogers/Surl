@@ -702,7 +702,8 @@ you can also build `surl` from source.
 
 ## Build and test
 
-Needs the .NET 10 SDK. Builds and tests on Windows, Linux and macOS.
+Needs the .NET 10 SDK. Builds and tests on Windows, Linux and macOS. [Setting up a new computer](Documentation/Wiki/New-Computer.md)
+goes from bare Windows to green fast tests, and `Test-ComputerSetup.ps1` reports what this computer lacks.
 
 ```
 dotnet build
