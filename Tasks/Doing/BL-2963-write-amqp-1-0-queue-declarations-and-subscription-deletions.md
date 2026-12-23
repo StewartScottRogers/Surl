@@ -22,9 +22,33 @@ Found by reading while doing BL-2961. Only `SaveBusAsync` in `Amqp1ContainerConn
 
 ## Acceptance criteria
 
-- [ ] Unit tests with no network attach a durable subscription, restart over the bus files and find its queue; then close-detach it, restart and find none.
+- [x] Unit tests with no network attach a durable subscription, restart over the bus files and find its queue; then close-detach it, restart and find none.
 
 ## Notes
+
+Fix: `SaveBusAsync` (never cancelled, a failed write noted) now runs before the answering `attach`, before a `detach`, `end` or `close` is answered or written by the container, and once more when the connection ends. That last one and the ones at link endings also store the redelivered mark of what was taken and not settled. Tests: `Amqp1ContainerConnectionTests.DeclarationPersisted.cs`; all 11 new cases that could fail did fail before the fix. Library coverage 100% line and branch.
+
+Audit (read-only) of every caller of a `Surl.MessageBus` member that changes persisted state (retained messages, durable queues with their messages, bindings and redelivered marks, topic logs, committed offsets):
+
+| Bus members | Caller | Saved, uncancelled, before the answer? |
+| --- | --- | --- |
+| `Publish` | `Surl.Protocol.Mqtt` PUBLISH | Yes |
+| `BusConnection.Publish` (PUBLISH, Will) | `Surl.Extended.Protocol.Mqtt5` | Yes |
+| `DeclareQueue` (+ excluded publisher), `BindSubscriptionQueue`, `DeleteQueue`, `DeleteQueueIfDescribed` | `Amqp1` attach and detach | Yes, since this task |
+| `PublishToQueue`, `Publish`, `PublishBatch`, `Acknowledge`, `Reject` | `Amqp1` transfer, discharge, disposition | Yes (BL-2951, BL-2961); a rollback's return to the queue is written at the next link, session or connection end |
+| consumer and connection end (requeue) | `Amqp1` | Yes, since this task |
+| `DeclareQueue`, `BindQueue`, `UnbindQueue`, `PurgeQueue`, `DeleteQueue`, `Publish`, `PublishToConsumedQueues`, `PublishToQueue`, `GetFromQueue`, `AcknowledgeGet`, `RejectGet`, `Acknowledge`, `Reject` | `Amqp0` channel frames | Gap: saved after the answer is queued, and not at all on a connection exception (BL-2964) |
+| consumer and connection end | `Amqp0` | Gap (BL-2964) |
+| `Publish`, `DeclareQueue`, `PublishToQueue`, `Acknowledge`, `Reject` | `stomp://` frames and violations | Yes |
+| consumer and connection end | `stomp://` | Gap (BL-2965) |
+| `Publish`, `DeclareQueue`, `PublishToQueue`, `Acknowledge`, `Reject` | STOMP WebSocket frames, violations, auto delivery | Yes |
+| consumer and connection end | STOMP WebSocket | Gap (BL-2966) |
+| `Publish` | NATS PUB, WAMP PUBLISH, Redis PUBLISH | Yes |
+| `CreateLog`, `PublishBatch`, `CommitOffset` | Kafka Metadata, CreateTopics, Produce, OffsetCommit | Yes |
+| `SeedPublish`, `SeedEnqueue` | `Surl.Composition.Stores` (control endpoint, `Surl.Api`, `Surl.Mcp`) | Gap: saved under the caller's token (BL-2967) |
+| `Reset`, `Restore` | `Surl.Composition.Stores` | Not needed: refused for a bus with files |
+| `Subscribe` only | GraphQL WebSocket | Nothing persisted |
+| `Publish` | `MqttUpstreamTestCaseServer` (test harness) | Not needed: its bus has no files |
 
 ## Log
 
