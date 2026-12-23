@@ -8,7 +8,7 @@ depends-on: [BL-2974]
 touches: [.claude/skills/task-board/integrate-queue.ps1, .claude/commands/task-run.md, CLAUDE.md, Documentation/Planning/Decisions/ADR-0202-integrate-with-a-short-lock-verify-outside-confirm-inside.md, Documentation/Wiki/Running-The-Repository.md, Documentation/Wiki/Dark-Factory-Recipes.md, Documentation/Planning/Project-Split-Plan.md, Documentation/Conformance/CurlPort/Port-Board-Handoff.md, Publish-CurlPort.ps1]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-23
 ---
 # BL-2975 — Find the lanes folder from the checkout instead of a fixed drive path
 
@@ -37,3 +37,4 @@ The integration queue and lock work in a checkout at any path, from the main che
 
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Doing.
+- 2026-12-23: Doing -> Done. integrate-queue.ps1 finds the lanes folder from the checkout and takes and releases the lock; no brief or script holds a fixed drive path
