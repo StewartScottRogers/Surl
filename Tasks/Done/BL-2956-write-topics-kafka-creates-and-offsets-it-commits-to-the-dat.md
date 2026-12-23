@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Kafka.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Kafka.UnitTests]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-22
 ---
 # BL-2956 — Write topics Kafka creates and offsets it commits to the data directory
 
@@ -34,3 +34,4 @@ Found while doing BL-2955, which saves the bus after a Produce only. `KafkaCreat
 
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing.
+- 2026-12-22: Doing -> Done. Kafka CreateTopics, OffsetCommit and Metadata auto-creation now write to the bus files before answering
