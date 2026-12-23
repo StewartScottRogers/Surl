@@ -69,8 +69,10 @@ one_of() { # one_of <value> <allowed...>
     return 1
 }
 
-fetch() { # fetch <repository> <address>: a repository without messages yet is not an error
-    limited git -C "$store" fetch -q --depth 1 --no-tags --no-write-fetch-head "$2" \
+# fetch <repository> <address>: a repository without messages yet is not an error. Not shallow, because
+# git keeps one lock for all shallow fetches, and several run at once here.
+fetch() {
+    limited git -C "$store" fetch -q --no-tags --no-write-fetch-head "$2" \
         "+refs/heads/messages:refs/repos/$1" 2>"$work/$1.err" </dev/null && return 0
     grep -q "find remote ref" "$work/$1.err"
 }
@@ -78,7 +80,10 @@ fetch() { # fetch <repository> <address>: a repository without messages yet is n
 fetch_all() { # leaves the names of the repositories it could not reach in $work/unreached
     : > "$work/unreached"
     while IFS='|' read -r relation name branch address copies; do
-        { fetch "$name" "$address" || fetch "$name" "$address" || echo "$name" >> "$work/unreached"; } &
+        { # Another session's fetch may hold a lock for a moment, so a failure gets two more tries.
+            fetch "$name" "$address" || { sleep 1; fetch "$name" "$address"; } || { sleep 2; fetch "$name" "$address"; } ||
+                echo "$name" >> "$work/unreached"
+        } &
     done <<END
 $rows
 END
@@ -171,6 +176,7 @@ find_message() { # sets sender, state and about
     valid_id "$1" || die "not a message id: $1"
     fetch_all
     line=$(scan | awk -F'|' -v id="$1" '$1 == "ok" && $3 == id { print; exit }')
+    [ -n "$line" ] || [ ! -s "$work/unreached" ] || die "no message $1 was found, but $(tr '\n' ' ' < "$work/unreached")could not be reached; try again"
     [ -n "$line" ] || die "no message $1 for $self"
     IFS='|' read -r ok sender id kind status to copy state about <<END
 $line
