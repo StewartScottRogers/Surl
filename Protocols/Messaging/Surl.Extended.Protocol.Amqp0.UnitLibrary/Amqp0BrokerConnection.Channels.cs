@@ -97,25 +97,24 @@ internal sealed partial class Amqp0BrokerConnection
     // before connection.close is queued.
     private async Task AnswerOnChannelOnceSavedAsync(Amqp0Frame frame)
     {
-        var saved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        Send(new Amqp0OutgoingWrite([], () => new ValueTask(saved.Task)));
-        try
+        // The writer is handed the save once it has started, and waits for it however it ends.
+        var saving = new TaskCompletionSource<Task>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Send(new Amqp0OutgoingWrite([], () => new ValueTask(saving.Task.Unwrap())));
+        var failure = await CaptureFailureAsync(() =>
         {
             AnswerOnChannel(frame);
-        }
-        finally
-        {
-            try
-            {
-                await SaveExchangesAsync();
-                await SaveBusAsync();
-            }
-            finally
-            {
-                // The writer must never be left waiting, or the connection could not end.
-                saved.SetResult();
-            }
-        }
+            return Task.CompletedTask;
+        });
+        var save = SaveChannelFrameChangesAsync();
+        saving.SetResult(save);
+        await save;
+        failure?.Throw();
+    }
+
+    private async Task SaveChannelFrameChangesAsync()
+    {
+        await SaveExchangesAsync();
+        await SaveBusAsync();
     }
 
     private void AnswerOnChannel(Amqp0Frame frame)

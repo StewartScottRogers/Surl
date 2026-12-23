@@ -28,11 +28,15 @@ Save without cancellation, noting a failed write.
 
 ## Acceptance criteria
 
-- [ ] A unit test with no network finds a declared durable queue, and a deleted one gone, in the bus files at the moment `declare-ok` and `delete-ok` are written.
-- [ ] A unit test restarts over the bus files after a publish that ends the connection with `resource-error` and finds the message the other queue took.
-- [ ] A unit test takes a durable message without acknowledging it, ends the connection, restarts and finds it redelivered.
+- [x] A unit test with no network finds a declared durable queue, and a deleted one gone, in the bus files at the moment `declare-ok` and `delete-ok` are written.
+- [x] A unit test restarts over the bus files after a publish that ends the connection with `resource-error` and finds the message the other queue took.
+- [x] A unit test takes a durable message without acknowledging it, ends the connection, restarts and finds it redelivered.
 
 ## Notes
+
+- Design: a write of no bytes is queued ahead of each channel frame's answer and holds the outbound writer until that frame's save has ended, so the queue's order is unchanged. The connection's end saves once more after the bus connection is disposed. MessageBus already writes no file for a frame that changed nothing.
+- The plain `basic.get` and `basic.consume` restart tests passed before the fix (the frame's save already held the hand-out). The end-of-connection fault shows only when a delivery is one nothing else saved; its failing test publishes on the bus itself.
+- Coverage of the library: line 100%, branch 100%, 0 failing members.
 
 ## Log
 
