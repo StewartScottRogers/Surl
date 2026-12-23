@@ -22,7 +22,7 @@ namespace Surl.Http3;
 /// <para>
 /// Writes to a QUIC stream throw no <see cref="IOException"/>; one the client stopped with
 /// <c>STOP_SENDING</c> throws <see cref="InvalidOperationException"/>, which the connection notes
-/// and the stream's handler need not catch.
+/// and the stream's handler need not catch; a writer that must not fail asks <see cref="HasClientStoppedAnswer"/>.
 /// </para>
 /// </remarks>
 public sealed class Http3RequestStream
@@ -97,6 +97,12 @@ public sealed class Http3RequestStream
     /// <see cref="ResetAsync"/> <see cref="Http3ErrorCode.MessageError"/>.
     /// </summary>
     public bool HasContentLengthMismatch { get; private set; }
+
+    /// <summary>
+    /// Whether the client sent <c>STOP_SENDING</c>, which ends the server's half: every write from then on throws
+    /// <see cref="InvalidOperationException"/> (RFC 9000 section 3.5). It never turns back to <see langword="false"/>.
+    /// </summary>
+    public bool HasClientStoppedAnswer => reader.Stream.StopSendingErrorCode is not null;
 
     /// <summary>Whether the server has stopped the client's half: a reset, or <c>STOP_SENDING</c>.</summary>
     internal bool HasStoppedRequest { get; private set; }

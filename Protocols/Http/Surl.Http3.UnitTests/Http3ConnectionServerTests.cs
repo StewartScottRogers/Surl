@@ -52,6 +52,37 @@ public sealed class Http3ConnectionServerTests
     }
 
     [TestMethod]
+    public async Task HasClientStoppedAnswer_IsTrueOnlyOnceTheClientsStopSendingArrived_AndAWriteThenThrows()
+    {
+        using var client = new Http3TestQuicClient();
+        var sawNone = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var stopped = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var handler = new UnitTestRequestStreamHandler(async (stream, token) =>
+        {
+            sawNone.SetResult(!stream.HasClientStoppedAnswer);
+            await stream.ReadBodyAsync(token);
+            try
+            {
+                await stream.WriteDataAsync("hi"u8.ToArray(), endStream: true, token);
+                stopped.SetResult(false);
+            }
+            catch (InvalidOperationException)
+            {
+                stopped.SetResult(stream.HasClientStoppedAnswer);
+            }
+        });
+        await StartAsync(client, handler);
+        client.Send(0, client.Request("PUT", "/", ("content-length", "2")));
+        Assert.IsTrue(await sawNone.Task.WaitAsync(TimeSpan.FromSeconds(30), Token));
+
+        client.StopSending(0);
+        await client.UntilAsync(() => client.ResetCode(0) is not null, Token);
+        client.Send(0, Http3TestQuicClient.Frame(0x00, "go"u8.ToArray()), fin: true);
+
+        Assert.IsTrue(await stopped.Task.WaitAsync(TimeSpan.FromSeconds(30), Token));
+    }
+
+    [TestMethod]
     public async Task ServeAsync_HandlerReturnsWithTheBodyUnread_StopsTheRequestWithNoError()
     {
         using var client = new Http3TestQuicClient();

@@ -4,10 +4,10 @@ using Surl.Protocol.Abstractions;
 namespace Surl.Extended.Protocol.Amqp0.UnitTests;
 
 /// <summary>
-/// A connection over an <see cref="InMemoryConnection"/> that runs <paramref name="beforeWrite"/>
+/// A connection over <paramref name="inner"/> that runs <paramref name="beforeWrite"/>
 /// with each write's bytes before the client is handed them.
 /// </summary>
-internal sealed class UnitTestObservedWriteConnection(InMemoryConnection inner, Func<ReadOnlyMemory<byte>, Task> beforeWrite) : IConnection
+internal sealed class UnitTestObservedWriteConnection(IConnection inner, Func<ReadOnlyMemory<byte>, Task> beforeWrite) : IConnection
 {
     public EndPoint LocalEndPoint => inner.LocalEndPoint;
 

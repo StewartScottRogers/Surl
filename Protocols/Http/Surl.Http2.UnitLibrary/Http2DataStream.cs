@@ -14,6 +14,7 @@ public sealed class Http2DataStream : Stream
     private readonly int streamId;
     private readonly CancellationToken streamToken;
     private readonly CancellationToken connectionToken;
+    private readonly Func<bool> isClosedByRstStream;
     private long remaining;
 
     /// <summary>
@@ -25,13 +26,15 @@ public sealed class Http2DataStream : Stream
     /// <param name="bodyLength">The body's length; <see cref="long.MaxValue"/> sends no <c>END_STREAM</c>.</param>
     /// <param name="streamToken">Cuts the wait for window off when the stream or connection ends.</param>
     /// <param name="connectionToken">Cuts a frame's write off; only the connection's end does.</param>
+    /// <param name="isClosedByRstStream">Whether an <c>RST_STREAM</c> has closed the stream, after which no frame is written.</param>
     internal Http2DataStream(
         Http2FrameWriter frames,
         Http2SendWindows windows,
         int streamId,
         long bodyLength,
         CancellationToken streamToken,
-        CancellationToken connectionToken)
+        CancellationToken connectionToken,
+        Func<bool> isClosedByRstStream)
     {
         this.frames = frames;
         this.windows = windows;
@@ -39,6 +42,7 @@ public sealed class Http2DataStream : Stream
         remaining = bodyLength;
         this.streamToken = streamToken;
         this.connectionToken = connectionToken;
+        this.isClosedByRstStream = isClosedByRstStream;
     }
 
     /// <inheritdoc />
@@ -73,7 +77,7 @@ public sealed class Http2DataStream : Stream
     /// <param name="cancellationToken">Not used: <c>streamToken</c> and <c>connectionToken</c> govern the write.</param>
     /// <returns>A task that completes when every byte is sent.</returns>
     /// <exception cref="IOException">The client can grant no more window: it closed the connection.</exception>
-    /// <exception cref="OperationCanceledException">The stream or the connection ended.</exception>
+    /// <exception cref="OperationCanceledException">The stream or the connection ended; after an <c>RST_STREAM</c> no <c>DATA</c> is sent, however much window is open.</exception>
     public override async ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
     {
         try
@@ -87,7 +91,13 @@ public sealed class Http2DataStream : Stream
                 }
 
                 remaining -= room;
-                await frames.WriteAsync(new Http2DataFrame(streamId, buffer[..room].ToArray(), remaining == 0), connectionToken);
+                if (!await frames.TryWriteStreamFrameAsync(new Http2DataFrame(streamId, buffer[..room].ToArray(), remaining == 0), isClosedByRstStream, connectionToken))
+                {
+                    // The client never gets these bytes, so the connection's window, which other streams share, gets them back.
+                    windows.GrowConnectionWindow(room);
+                    throw new OperationCanceledException($"Stream {streamId} was closed by RST_STREAM before its DATA was sent.");
+                }
+
                 buffer = buffer[room..];
             }
         }

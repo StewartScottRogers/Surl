@@ -2,7 +2,8 @@ namespace Surl.Content;
 
 /// <summary>
 /// An <see cref="IContentFileSystem"/> that passes every call to another one, and throws the
-/// exception a test asks for when a file is opened for reading, created, renamed or deleted.
+/// exception a test asks for when a file is opened for reading, created, renamed or deleted, or
+/// runs a test's action just before a file is created.
 /// </summary>
 internal sealed class UnitTestFaultInjectingContentFileSystem(IContentFileSystem inner) : IContentFileSystem
 {
@@ -17,6 +18,8 @@ internal sealed class UnitTestFaultInjectingContentFileSystem(IContentFileSystem
     public Exception? CloseOfCreatedFileFailure { get; set; }
 
     public bool FailDelete { get; set; }
+
+    public Action? BeforeCreate { get; set; }
 
     public List<string> CreatedFiles { get; } = [];
 
@@ -37,6 +40,7 @@ internal sealed class UnitTestFaultInjectingContentFileSystem(IContentFileSystem
 
     public Stream CreateFileForAsyncWrite(string path)
     {
+        BeforeCreate?.Invoke();
         CreatedFiles.Add(path);
         if (CreateFailure is not null)
         {

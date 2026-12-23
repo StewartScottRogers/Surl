@@ -19,15 +19,21 @@ public sealed partial class Amqp0BrokerConnectionTests
         var declareOk = QueueDeclareOk(1, "orders");
         var deleteOk = QueueDeleteOk(1, 0);
         List<MessageBusOutcome> atAnswer = [];
-        byte[][] script = [ProtocolHeader, PlainStartOk, DefaultTuneOk, Open("/"), ChannelOpen(1), QueueDeclare(1, "orders", DurableQueue), QueueDelete(1, "orders"), Close()];
+
+        // The delete is sent only once the declare's answer has been looked at: sent together, the delete may rightly be in
+        // the files before the declare's answer is written (BL-2973).
+        var declareAnswered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        byte[][] untilDeclare = [ProtocolHeader, PlainStartOk, DefaultTuneOk, Open("/"), ChannelOpen(1), QueueDeclare(1, "orders", DurableQueue)];
+        var client = new InMemoryConnection([.. untilDeclare, QueueDelete(1, "orders"), Close()]);
         var connection = new UnitTestObservedWriteConnection(
-            new InMemoryConnection(script.Select(chunk => (ReadOnlyMemory<byte>)chunk)),
+            new UnitTestGatedConnection(client, untilDeclare.Sum(chunk => chunk.Length), declareAnswered.Task),
             async bytes =>
             {
                 if (bytes.Span.SequenceEqual(declareOk) || bytes.Span.SequenceEqual(deleteOk))
                 {
                     var restarted = await LoadedBusAsync(fileSystem);
                     atAnswer.Add(restarted.Connect("alice").InspectQueue("orders").Outcome);
+                    declareAnswered.TrySetResult();
                 }
             });
 

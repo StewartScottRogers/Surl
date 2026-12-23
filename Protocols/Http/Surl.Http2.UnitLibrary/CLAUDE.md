@@ -35,7 +35,18 @@ Public, what a server uses:
   `HasContentLengthMismatch` and `HasRequestBodyEndedEarly` once it ends), `WriteHeadersAsync`,
   `WriteDataAsync`, `CreateResponseBodyStream` (an `Http2DataStream` that ends the stream on
   the body's last byte), `WriteTrailersAsync` (a `HEADERS` with `END_STREAM` after the `DATA`,
-  RFC 9113 section 8.1) and `ResetAsync`. Reading and writing are independent. When the exchange
+  RFC 9113 section 8.1) and `ResetAsync`. Reading and writing are independent. Once an `RST_STREAM`,
+  the client's or the server's (the `NO_ERROR` of an answered request included), has closed the stream
+  (`IsClosedByRstStream`, true even when the client had ended its half) no `HEADERS`, `CONTINUATION`, `DATA`,
+  stream `WINDOW_UPDATE` or further `RST_STREAM` is written on it (RFC 9113 sections 5.1 and 5.4.2; BL-2970,
+  BL-2972): `WriteHeadersAsync`, `WriteTrailersAsync`, `WriteFarewellTrailersAsync`, `WriteDataAsync` and the body
+  stream throw `OperationCanceledException` (the data writes give the connection's window back),
+  `TryWriteFarewellDataAsync` answers `false`, `ResetAsync` and `WriteFarewellResetAsync` do nothing, and a body
+  read replenishes no stream window (the connection's is still replenished as `DATA` arrives).
+  `Http2FrameWriter.TryWriteHeaderBlockAsync` and `TryWriteStreamFrameAsync` ask while they hold the connection,
+  the former before HPACK encodes, so the client's dynamic table stays in step, and a block once begun is one
+  write, never cut off. The connection's own answer to frames a client sends on a reset stream may still be
+  `RST_STREAM`. When the exchange
   is cancelled (shutdown, `--idle-timeout`, `--max-time`) every write is cut off;
   `IsExchangeCancelled` tells a handler so, and it may then end its stream once with
   `WriteFarewellTrailersAsync`, `WriteFarewellResetAsync` or `TryWriteFarewellDataAsync` (one `DATA` frame ending the stream, only when both send windows hold it, else `false` and nothing written; BL-2877), each on its own

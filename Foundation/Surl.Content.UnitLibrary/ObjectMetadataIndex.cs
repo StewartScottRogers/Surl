@@ -47,10 +47,12 @@ namespace Surl.Content;
 /// <c>&lt;served root&gt;/.surl/objects/index</c> in <see cref="ObjectMetadataIndexFormat"/>'s
 /// bytes, rewritten whole through <c>.index-&lt;guid&gt;</c> beside it and
 /// <see cref="IContentFileSystem.MoveFileReplacing"/> after every change, and loaded once at start
-/// by <see cref="LoadAsync"/>; the <see cref="ContentStore"/> never serves it, as it never serves
-/// anything under <c>.surl</c> (ADR-0031 decision 5). A write that fails is answered as a
-/// <c>StorageFailure</c> for the server to note, never ends serving, and leaves the change in
-/// memory. Without a data directory nothing is written.
+/// by <see cref="LoadAsync"/>. That write cannot be cancelled: once memory has changed, shutdown
+/// or a caller giving up cannot keep a change out of the file or its event unpublished. The
+/// <see cref="ContentStore"/> never serves it, as it never serves anything under <c>.surl</c>
+/// (ADR-0031 decision 5). A write that fails is answered as a <c>StorageFailure</c> for the server
+/// to note, never ends serving, and leaves the change in memory. Without a data directory nothing
+/// is written.
 /// </para>
 /// <para>
 /// <b>Folder objects.</b> A folder a client put as an object (S3's zero-byte <c>x/</c>) is kept
@@ -297,7 +299,8 @@ public sealed class ObjectMetadataIndex
     /// <param name="key">The file's path relative to the served root (see <see cref="IsValidKey"/>),
     /// or the key <see cref="ContentStore.ObjectMetadataKeyFor"/> gives it.</param>
     /// <param name="metadata">The metadata set at upload.</param>
-    /// <param name="cancellationToken">Cancels computing the ETag and writing the index.</param>
+    /// <param name="cancellationToken">Cancels waiting for the index's lock and computing the ETag;
+    /// once the index holds the change, it is written and published whatever this says.</param>
     /// <returns>Whether it is stored, what the object now answers with, and any failure to
     /// rewrite the index file.</returns>
     /// <exception cref="ArgumentException"><paramref name="key"/> is not valid, or
@@ -318,7 +321,8 @@ public sealed class ObjectMetadataIndex
     /// <see cref="IsValidFolderObjectKey"/>), or the key
     /// <see cref="ContentStore.ObjectMetadataKeyFor"/> gives the folder and a final <c>/</c>.</param>
     /// <param name="metadata">The metadata set at upload.</param>
-    /// <param name="cancellationToken">Cancels writing the index.</param>
+    /// <param name="cancellationToken">Cancels waiting for the index's lock; once the index holds
+    /// the change, it is written and published whatever this says.</param>
     /// <returns>Whether it is stored (<see cref="ObjectMetadataStoreOutcome.NoSuchFile"/> when no
     /// folder is there), what the object now answers with, and any failure to rewrite the index file.</returns>
     /// <exception cref="ArgumentException"><paramref name="key"/> is not valid, or
@@ -338,7 +342,8 @@ public sealed class ObjectMetadataIndex
     /// <param name="key">The folder's path relative to the served root and a final <c>/</c> (see
     /// <see cref="IsValidFolderObjectKey"/>), or the key
     /// <see cref="ContentStore.ObjectMetadataKeyFor"/> gives the folder and a final <c>/</c>.</param>
-    /// <param name="cancellationToken">Cancels writing the index.</param>
+    /// <param name="cancellationToken">Cancels waiting for the index's lock; once the index holds
+    /// the change, it is written and published whatever this says.</param>
     /// <returns>The failure to rewrite the index file, or <see langword="null"/>.</returns>
     /// <exception cref="ArgumentException"><paramref name="key"/> is not valid.</exception>
     public async Task<string?> ForgetFolderObjectAsync(string key, CancellationToken cancellationToken)
@@ -352,7 +357,7 @@ public sealed class ObjectMetadataIndex
                 return null;
             }
 
-            var failure = await WriteIndexAsync(cancellationToken);
+            var failure = await WriteIndexAsync();
             events.Publish(new StoreChangedEvent(StoreKind.Content, StoreChange.Deleted, PublishedNameOf(key), null, null));
             return failure;
         }
@@ -480,7 +485,7 @@ public sealed class ObjectMetadataIndex
                 length, lastWriteTicks, metadata.Generation ?? GenerationOf(lastWriteTicks), metadata.Metageneration ?? 1, eTag,
                 fields[0], fields[1], fields[2], fields[3], fields[4], fields[5], userMetadata, crc32c);
             entries[key] = entry;
-            var failure = await WriteIndexAsync(cancellationToken);
+            var failure = await WriteIndexAsync();
             events.Publish(new StoreChangedEvent(StoreKind.Content, StoreChange.MetadataStored, PublishedNameOf(key), null, null));
             return new ObjectMetadataStoreResult(ObjectMetadataStoreOutcome.Stored, PropertiesOf(key, entry), failure);
         }
@@ -496,7 +501,8 @@ public sealed class ObjectMetadataIndex
     /// </summary>
     /// <param name="key">The file's path relative to the served root (see <see cref="IsValidKey"/>),
     /// or the key <see cref="ContentStore.ObjectMetadataKeyFor"/> gives it.</param>
-    /// <param name="cancellationToken">Cancels computing the ETag and writing the index.</param>
+    /// <param name="cancellationToken">Cancels waiting for the index's lock and computing the ETag;
+    /// once the index holds the change, it is written and published whatever this says.</param>
     /// <returns>The object's properties, <see langword="null"/> when no file is at the key, and
     /// any failure to rewrite the index file.</returns>
     /// <exception cref="ArgumentException"><paramref name="key"/> is not valid.</exception>
@@ -526,7 +532,7 @@ public sealed class ObjectMetadataIndex
             if (entries.Count < MaxEntries)
             {
                 entries.Add(key, entry);
-                failure = await WriteIndexAsync(cancellationToken);
+                failure = await WriteIndexAsync();
             }
 
             return new ObjectMetadataReading(PropertiesOf(key, entry), failure);
@@ -796,7 +802,9 @@ public sealed class ObjectMetadataIndex
         return ("\"" + Convert.ToHexStringLower(md5.GetHashAndReset()) + "\"", crc32c);
     }
 
-    private async Task<string?> WriteIndexAsync(CancellationToken cancellationToken)
+    // Takes no token: memory has already changed, so shutdown or a caller giving up must not
+    // leave the file behind it.
+    private async Task<string?> WriteIndexAsync()
     {
         if (stateFolderPath is null)
         {
@@ -810,7 +818,7 @@ public sealed class ObjectMetadataIndex
             fileSystem.CreateDirectory(stateFolderPath);
             await using (var stream = fileSystem.CreateFileForAsyncWrite(temporaryPath))
             {
-                await stream.WriteAsync(bytes, cancellationToken);
+                await stream.WriteAsync(bytes, CancellationToken.None);
             }
 
             fileSystem.MoveFileReplacing(temporaryPath, IndexPath!);

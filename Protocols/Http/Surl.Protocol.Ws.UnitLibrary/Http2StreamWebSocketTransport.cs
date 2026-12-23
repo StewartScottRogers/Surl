@@ -5,7 +5,8 @@ namespace Surl.Protocol.Ws;
 /// <summary>
 /// The <c>DATA</c> of an HTTP/2 extended <c>CONNECT</c> stream as a <see cref="IWebSocketTransport"/> (RFC 8441
 /// section 5): the client's <c>DATA</c> is what is read, the server's <c>DATA</c> what is written, and the
-/// server's half ends with <c>END_STREAM</c>. There is no lingering close: the stream is its own.
+/// server's half ends with <c>END_STREAM</c>. There is no lingering close: the stream is its own. Once an
+/// <c>RST_STREAM</c> closed the stream nothing is written and a write answers <see langword="false"/> (RFC 9113 section 5.1).
 /// </summary>
 internal sealed class Http2StreamWebSocketTransport(Http2RequestStream stream) : IWebSocketTransport
 {
@@ -36,7 +37,7 @@ internal sealed class Http2StreamWebSocketTransport(Http2RequestStream stream) :
     }
 
     /// <inheritdoc/>
-    public async ValueTask WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
+    public async ValueTask<bool> WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -45,13 +46,11 @@ internal sealed class Http2StreamWebSocketTransport(Http2RequestStream stream) :
         // one DATA frame ending the stream, on a deadline of its own, since the stream cuts every other write off.
         if (stream.IsExchangeCancelled)
         {
-            await WriteFarewellAsync(bytes, cancellationToken);
-
-            return;
+            return await TryWriteFarewellAsync(bytes, cancellationToken);
         }
 
         // The stream's write takes no token; a write given up on ends here, so nothing that waits for it is held.
-        await stream.WriteDataAsync(bytes, endStream: false).WaitAsync(cancellationToken);
+        return await TryWriteDataAsync(bytes, endStream: false, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -67,24 +66,39 @@ internal sealed class Http2StreamWebSocketTransport(Http2RequestStream stream) :
         }
 
         HasEndedServerHalf = true;
-        await stream.WriteDataAsync(ReadOnlyMemory<byte>.Empty, endStream: true);
+        await TryWriteDataAsync(ReadOnlyMemory<byte>.Empty, endStream: true, CancellationToken.None);
     }
 
     /// <inheritdoc/>
     public Task LingerAsync(CancellationToken endingToken) => Task.CompletedTask;
 
-    private async Task WriteFarewellAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
+    // False when an RST_STREAM closed the stream, before the write or while it waited for window.
+    private async ValueTask<bool> TryWriteDataAsync(ReadOnlyMemory<byte> bytes, bool endStream, CancellationToken cancellationToken)
     {
-        if (stream.HasRequestBodyEndedEarly)
+        try
         {
-            return;
+            await stream.WriteDataAsync(bytes, endStream).WaitAsync(cancellationToken);
+
+            return true;
+        }
+        catch (OperationCanceledException) when (stream.IsClosedByRstStream)
+        {
+            return false;
+        }
+    }
+
+    private async Task<bool> TryWriteFarewellAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
+    {
+        if (stream.HasRequestBodyEndedEarly || stream.IsClosedByRstStream)
+        {
+            return false;
         }
 
         if (await stream.TryWriteFarewellDataAsync(bytes))
         {
             HasEndedServerHalf = true;
 
-            return;
+            return true;
         }
 
         // The windows cannot hold the frame and nothing was written: the stream is reset instead.

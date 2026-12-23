@@ -5,7 +5,8 @@ namespace Surl.Protocol.Ws;
 /// <summary>
 /// The <c>DATA</c> of an HTTP/3 extended <c>CONNECT</c> request stream as a <see cref="IWebSocketTransport"/> (RFC 9220
 /// section 3): the client's <c>DATA</c> is what is read, the server's <c>DATA</c> what is written, and the server's half
-/// ends with the stream's <c>FIN</c>. There is no lingering close: the stream is its own.
+/// ends with the stream's <c>FIN</c>. There is no lingering close: the stream is its own. Once the client's
+/// <c>STOP_SENDING</c> ended the server's half a write answers <see langword="false"/> (RFC 9000 section 3.5).
 /// </summary>
 internal sealed class Http3StreamWebSocketTransport(Http3RequestStream stream) : IWebSocketTransport
 {
@@ -36,8 +37,8 @@ internal sealed class Http3StreamWebSocketTransport(Http3RequestStream stream) :
     }
 
     /// <inheritdoc/>
-    public async ValueTask WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken) =>
-        await stream.WriteDataAsync(bytes, endStream: false, cancellationToken);
+    public ValueTask<bool> WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken) =>
+        TryWriteDataAsync(bytes, endStream: false, cancellationToken);
 
     /// <inheritdoc/>
     public async ValueTask CompleteWritesAsync(CancellationToken cancellationToken)
@@ -51,9 +52,24 @@ internal sealed class Http3StreamWebSocketTransport(Http3RequestStream stream) :
         }
 
         HasEndedServerHalf = true;
-        await stream.WriteDataAsync(ReadOnlyMemory<byte>.Empty, endStream: true, cancellationToken);
+        await TryWriteDataAsync(ReadOnlyMemory<byte>.Empty, endStream: true, cancellationToken);
     }
 
     /// <inheritdoc/>
     public Task LingerAsync(CancellationToken endingToken) => Task.CompletedTask;
+
+    // False when the client's STOP_SENDING ended the server's half: the write refuses it under the connection's lock.
+    private async ValueTask<bool> TryWriteDataAsync(ReadOnlyMemory<byte> bytes, bool endStream, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await stream.WriteDataAsync(bytes, endStream, cancellationToken);
+
+            return true;
+        }
+        catch (InvalidOperationException) when (stream.HasClientStoppedAnswer)
+        {
+            return false;
+        }
+    }
 }

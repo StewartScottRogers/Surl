@@ -26,17 +26,19 @@ version named fails on a Mac until a release with macOS files is the newest. Sta
 
 ## Acceptance criteria
 
-- [ ] `.github/workflows/release.yml` has its osx-x64 and osx-arm64 legs back in the publish, fast-tests, conformance and aot-consumer jobs, and the note saying macOS is left out is gone.
-- [ ] A Release dry run passes with every macOS leg run, and Notes name its run ID.
+- [x] `.github/workflows/release.yml` has its osx-x64 and osx-arm64 legs back in the publish, fast-tests, conformance and aot-consumer jobs, and the note saying macOS is left out is gone.
+- [x] A Release dry run passes with every macOS leg run, and Notes name its run ID.
 - [ ] `gh api repos/StewartScottRogers/Surl/branches/master/protection` lists `Build and test (macos-latest)` and `Upstream test cases (macos-latest)` among the required checks.
 
 ## Notes
 
 - 2026-12-22: 2807a008b put the macOS legs back and Release run 51229072537 was dispatched on it. Every Windows, Linux and osx-x64 job passed, and so did Publish osx-arm64. AOT consumer osx-arm64 and Conformance osx-arm64 were cancelled after about 90 minutes: 'not acquired by Runner', 'capacity constraints'. Attempt 2 reruns only those two.
 - The legs were taken out again so a release cannot get stuck on them. When attempt 2 passes, revert the commit that did so. Then add the two macOS checks to master's protection, which both need macos-latest (Apple silicon) runners.
+- 2026-12-22: Release run 51229072537 passed on attempt 3 with every macOS leg run, and the legs are back in release.yml. osx-arm64 jobs that got a runner waited 16 to 35 minutes; three attempts got none after 55 to 97 minutes. Left: whether master requires the two macOS checks again while runners are this scarce, which is Stewart's call because Stewart had them taken off.
 
 ## Log
 
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing.
 - 2026-12-22: Doing -> Blocked. Waiting for run:51229072537 (release), attempt 2: GitHub has no Apple silicon runners to give
+- 2026-12-22: Still Blocked. Run 51229072537 passed; waiting for Stewart to say whether master requires the macOS checks again.

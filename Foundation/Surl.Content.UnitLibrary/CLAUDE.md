@@ -163,7 +163,9 @@ fields and user metadata names and values, `MetadataTooLarge`). With a data dire
 `<root>/.surl/objects/index`, rewritten whole through `.index-<guid>` and
 `MoveFileReplacing`, loaded by `LoadAsync` (malformed: `ObjectMetadataIndexLoadException`,
 reason `not an object metadata index`); a failed write is returned as `StorageFailure`, never
-thrown. Its byte format is pinned in `ObjectMetadataIndexFormat`'s remarks: the header
+thrown. Only the wait for its lock and the hashing can be cancelled: once an entry is added, replaced
+or forgotten in memory, the file is written with no token and the change published (BL-2971). Its
+byte format is pinned in `ObjectMetadataIndexFormat`'s remarks: the header
 `SURL-OBJECT-INDEX-4` and LF, a 4-byte entry count, then entries in strictly ascending ordinal
 key order - key, length (8, signed), last write UTC ticks (8, signed), generation (8, signed),
 metageneration (8, signed, at least 1), ETag, the six header fields (empty is absent), a 2-byte user-metadata count and its name and
