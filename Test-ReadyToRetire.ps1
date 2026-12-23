@@ -22,7 +22,7 @@
       tags origin lacks, or has as something else
       tasks in Tasks/Doing
       the integrate lock and its queue tickets
-      ignored files, which git never carries, by name, leaving out bin, obj and .vs; data/
+      ignored files, which git never carries, by name, leaving out bin, obj, .vs and TestResults; data/
         is named and never opened
       files in the folders beside the checkout, such as <checkout>.lanes
       Claude's memory notes and .claude/settings.local.json
@@ -255,7 +255,7 @@ function Get-StrayFiles([string] $folder) {
         $path = Get-FullPath $entry.FullName
         if (-not $entry.PSIsContainer) { Get-ShownPath $path; continue }
         if ($worktreePaths -contains $path) { continue }
-        if ('bin', 'obj', '.vs' -contains $entry.Name) { continue }
+        if ('bin', 'obj', '.vs', 'TestResults' -contains $entry.Name) { continue }
         if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) { "$(Get-ShownPath $path) (a link)"; continue }
         if (Test-Path -LiteralPath (Join-Path $path '.git') -PathType Container) { "$(Get-ShownPath $path) (a git repository of its own, not examined)"; continue }
         $found = @(Get-StrayFiles $path)
@@ -275,7 +275,7 @@ function Get-StatusEntries($worktree, [string] $text) {
         # A rename or copy is followed by the path it came from.
         if ($code -match '[RC]') { $index++ }
         $isIgnored = $code -eq '!!'
-        if ($isIgnored -and $path -match '(^|/)(bin|obj|\.vs)/') { continue }
+        if ($isIgnored -and $path -match '(^|/)(bin|obj|\.vs|TestResults)/') { continue }
         # The caller names data/ itself, and nothing inside it is ever printed.
         if ($path -eq 'data/' -or $path.StartsWith('data/')) { continue }
         $full = Get-FullPath (Join-Path $worktree.Path $path)
@@ -318,7 +318,12 @@ function Get-BoardFiles([string] $commit, [string] $folder) {
 }
 
 function Get-TaskIds([string] $text) {
-    [regex]::Matches($text, '(?i)(?<![A-Za-z])BL-(\d+)') | ForEach-Object { "BL-$([int]$_.Groups[1].Value)" } | Sort-Object -Unique
+    [regex]::Matches($text, '(?i)(?<![A-Za-z])BL-?(\d+)') | ForEach-Object { "BL-$([int]$_.Groups[1].Value)" } | Sort-Object -Unique
+}
+
+# The task a task file is for: the id its name starts with. Its title may name other tasks.
+function Get-TaskFileId([string] $file) {
+    if ((Split-Path $file -Leaf) -match '^BL-(\d+)') { return "BL-$([int]$Matches[1])" }
 }
 
 # --------------------------------------------------------------------------------------------
@@ -473,7 +478,7 @@ if ($samePatch.Count -gt 0) {
 $doneIds = @{}
 $doneCommits = @(@($boardSha, $masterSha) | Where-Object { $_ } | Sort-Object -Unique)
 foreach ($commit in $doneCommits) {
-    foreach ($file in Get-BoardFiles $commit 'Done') { $doneIds[@(Get-TaskIds (Split-Path $file -Leaf))[0]] = $true }
+    foreach ($file in Get-BoardFiles $commit 'Done') { $doneIds[(Get-TaskFileId $file)] = $true }
 }
 
 $stashList = Invoke-Git $mainCheckout @('stash', 'list', '--format=%h%x09%cs%x09%gs')
@@ -516,7 +521,7 @@ foreach ($file in Get-BoardFiles $boardSha 'Doing') { $doing[(Split-Path $file -
 $doingFolder = Join-Path $mainCheckout 'Tasks/Doing'
 if (Test-Path -LiteralPath $doingFolder) {
     foreach ($file in Get-ChildItem -LiteralPath $doingFolder -Filter 'BL-*.md') {
-        $id = @(Get-TaskIds $file.Name)[0]
+        $id = Get-TaskFileId $file.Name
         if (-not $doneIds.ContainsKey($id) -and -not $doing.ContainsKey($file.Name)) { $doing[$file.Name] = "Get-Content Tasks/Doing/$($file.Name)" }
     }
 }
@@ -545,7 +550,7 @@ foreach ($line in $held) { Write-Line "  $line" }
 
 # --- Ignored files ---
 
-Write-Kind 'Ignored paths, which git never carries (bin, obj and .vs left out)' $ignored.Count 'Get-Item -Force "<worktree>\<path>"'
+Write-Kind 'Ignored paths, which git never carries (bin, obj, .vs and TestResults left out)' $ignored.Count 'Get-Item -Force "<worktree>\<path>"'
 Write-ByWorktree $ignored
 
 # --- Folders beside the checkout ---

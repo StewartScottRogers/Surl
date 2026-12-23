@@ -153,7 +153,7 @@ reporting it until it is gone: retiring with exit 1 is your call, made item by i
 
 A public repository: push nothing that holds a secret or a personal detail, and read a diff before pushing it.
 
-Safe to leave behind: `bin`, `obj` and `.vs` folders, worktrees that hold nothing uncommitted or ignored, and the logs.
+Safe to leave behind: `bin`, `obj`, `.vs` and `TestResults` folders, worktrees that hold nothing uncommitted or ignored, and the logs.
 The script does not look for commits that no branch, tag or worktree names (a dropped stash, a deleted branch), files
 marked assume-unchanged or skip-worktree, this repository's own git settings and hooks, or anything outside the checkout,
 its worktrees, the folders beside it and Claude's memory folder.
