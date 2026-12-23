@@ -26,6 +26,27 @@ public sealed class StompOutboxTests
     }
 
     [TestMethod]
+    public async Task WriteAllAsync_AWriteWithAContinuation_RunsItAfterTheBytesAreWrittenAndNoBytesWriteNothing()
+    {
+        using var outbox = new StompOutbox(1024);
+        var connection = new UnitTestStompClientConnection { FailWritesAfter = 1 };
+        var seen = new List<string>();
+        Func<ValueTask> Note() => () =>
+        {
+            seen.Add(connection.Written);
+            return ValueTask.CompletedTask;
+        };
+        outbox.Enqueue("a"u8.ToArray(), Note());
+        outbox.Enqueue([], Note());
+        outbox.Enqueue("b"u8.ToArray(), Note());
+        outbox.Complete();
+
+        await Assert.ThrowsExactlyAsync<IOException>(() => outbox.WriteAllAsync(connection, TestContext.CancellationToken));
+
+        CollectionAssert.AreEqual(new[] { "a", "a" }, seen);
+    }
+
+    [TestMethod]
     public async Task Enqueue_AfterComplete_IsDroppedWithoutOverflowing()
     {
         using var outbox = new StompOutbox(1024);

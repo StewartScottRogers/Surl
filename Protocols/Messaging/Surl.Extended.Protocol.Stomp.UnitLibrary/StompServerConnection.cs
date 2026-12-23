@@ -247,6 +247,9 @@ internal sealed partial class StompServerConnection
         await beating;
         outbox.Complete();
         await Task.WhenAny(writing);
+
+        // Last: what an auto subscription's writes did not reach goes back to its queue.
+        OnBus.Dispose();
     }
 
     // A slow consumer's cut-off replaces a violation's ERROR, which its outbox dropped.

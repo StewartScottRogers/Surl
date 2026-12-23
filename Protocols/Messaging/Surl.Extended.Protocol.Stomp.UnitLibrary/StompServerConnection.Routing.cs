@@ -218,17 +218,42 @@ internal sealed partial class StompServerConnection
     {
         lock (gate)
         {
+            subscription.HasEnded = true;
             foreach (var message in outstanding.Values.Where(message => message.Subscription == subscription).ToList())
             {
                 outstanding.Remove(message.MessageId);
             }
         }
 
-        subscription.End();
+        subscription.Topic?.Dispose();
+        if (subscription.Queue is { } consumer)
+        {
+            EndConsumer(consumer, subscription.AckMode);
+        }
+    }
+
+    // A client mode's unacknowledged messages go back at once. An auto one's are acknowledged as their
+    // MESSAGE is written, so its consumer ends behind the writes already queued; one the writer never
+    // reaches goes back when the bus connection ends.
+    private void EndConsumer(BusQueueConsumer consumer, StompAckMode ackMode)
+    {
+        if (ackMode != StompAckMode.Auto)
+        {
+            consumer.Dispose();
+            return;
+        }
+
+        consumer.Stop();
+        outbox.Enqueue([], () =>
+        {
+            consumer.Dispose();
+            return ValueTask.CompletedTask;
+        });
     }
 
     // However the connection ends: every subscription ends, so its unacknowledged queue messages
-    // go back to their queue, and every open transaction is aborted.
+    // go back to their queue (an auto one's once the writer has ended), and every open transaction
+    // is aborted.
     private void EndSession()
     {
         foreach (var subscription in subscriptions.Values)
@@ -238,7 +263,6 @@ internal sealed partial class StompServerConnection
 
         subscriptions.Clear();
         transactions.Clear();
-        OnBus.Dispose();
     }
 
     // Called by the bus and never blocks: the MESSAGE is queued in the outbox.
@@ -247,31 +271,44 @@ internal sealed partial class StompServerConnection
         var destination = bus.Names.FromCanonicalTopic(context.Scheme, message.Topic);
         if (destination.IsMapped)
         {
-            Deliver(subscription, destination.Name, message, deliveryTag: null);
+            Deliver(subscription, destination.Name, message, deliveryTag: null, written: null);
         }
     }
 
     private void DeliverFromQueue(StompSubscription subscription, BusQueueDelivery delivery)
     {
-        Deliver(subscription, QueueDestinationPrefix + delivery.QueueName, delivery.Message, delivery.DeliveryTag);
-        if (subscription.AckMode == StompAckMode.Auto)
-        {
-            subscription.Queue!.Acknowledge(delivery.DeliveryTag);
-        }
+        Func<ValueTask>? written = subscription.AckMode == StompAckMode.Auto
+            ? () => AcknowledgeWrittenAsync(subscription.Queue!, delivery.DeliveryTag)
+            : null;
+        Deliver(subscription, QueueDestinationPrefix + delivery.QueueName, delivery.Message, delivery.DeliveryTag, written);
     }
 
-    // The bus hands nothing to a subscription once it has ended.
-    private void Deliver(StompSubscription subscription, string destination, BusMessage message, long? deliveryTag)
+    // ADR-0118 decision 5: auto acknowledges a message when its MESSAGE is written, not before, so one
+    // the client never got stays in its queue; the removal is then written to the bus's files.
+    private async ValueTask AcknowledgeWrittenAsync(BusQueueConsumer consumer, long deliveryTag)
+    {
+        consumer.Acknowledge(deliveryTag);
+        await SaveBusAsync();
+    }
+
+    // A delivery the bus took before an auto subscription's consumer stopped may still arrive: it is
+    // not sent, and goes back with the consumer.
+    private void Deliver(StompSubscription subscription, string destination, BusMessage message, long? deliveryTag, Func<ValueTask>? written)
     {
         lock (gate)
         {
+            if (subscription.HasEnded)
+            {
+                return;
+            }
+
             var messageId = ++lastMessageId;
             if (subscription.AckMode != StompAckMode.Auto)
             {
                 outstanding.Add(messageId, new StompOutstandingMessage(messageId, subscription, deliveryTag));
             }
 
-            Enqueue(StompMessageFrames.ToMessageFrame(version, destination, messageId, subscription, message));
+            outbox.Enqueue(StompFrameWriter.Encode(StompMessageFrames.ToMessageFrame(version, destination, messageId, subscription, message), version), written);
         }
     }
 
