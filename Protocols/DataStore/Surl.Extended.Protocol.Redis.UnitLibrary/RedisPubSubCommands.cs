@@ -16,7 +16,7 @@ internal static class RedisPubSubCommands
         new("unsubscribe", -1, false, call => ValueTask.FromResult(call.PubSub.Unsubscribe(call.Subscriber, Names(call), false))),
         new("psubscribe", -2, false, call => ValueTask.FromResult(call.PubSub.Subscribe(call.Subscriber, Names(call), true))),
         new("punsubscribe", -1, false, call => ValueTask.FromResult(call.PubSub.Unsubscribe(call.Subscriber, Names(call), true))),
-        new("publish", 3, false, call => ValueTask.FromResult(call.PubSub.Publish(call.Arguments[1], call.Arguments[2], call.Session.UserName))),
+        new("publish", 3, false, PublishAsync),
     ];
 
     /// <summary>The commands a subscribed RESP2 connection may run (the "Pub/Sub" page).</summary>
@@ -34,6 +34,14 @@ internal static class RedisPubSubCommands
         subscriber.IsSubscribed && subscriber.Session.ProtocolVersion == 2 && !AllowedWhileSubscribed.Contains(command.Name)
             ? RedisErrorReplies.NotAllowedWhileSubscribed(command.Name)
             : null;
+
+    // What the publish put on the bus is written before it is answered.
+    private static async ValueTask<RespValue> PublishAsync(RedisCommandCall call)
+    {
+        var reply = call.PubSub.Publish(call.Arguments[1], call.Arguments[2], call.Session.UserName);
+        await call.PubSub.SaveBusAsync(call.Context.Log);
+        return reply;
+    }
 
     private static byte[][] Names(RedisCommandCall call) => [.. call.Arguments.Skip(1)];
 }

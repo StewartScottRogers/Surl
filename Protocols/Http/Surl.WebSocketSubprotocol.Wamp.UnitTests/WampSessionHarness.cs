@@ -18,11 +18,12 @@ internal sealed class WampSessionHarness : IDisposable
         ulong firstRandom = 0,
         MessageBusConfiguration? configuration = null,
         int maxSubscriptions = MessageBusStore.DefaultMaxSubscriptionsPerConnection,
-        long maxMessageBytes = MessageBusStore.DefaultMaxMessageBytes)
+        long maxMessageBytes = MessageBusStore.DefaultMaxMessageBytes,
+        RecordingExchangeLog? log = null)
     {
         Bus = bus ?? new MessageBusStore(TimeProvider.System, maxSubscriptionsPerConnection: maxSubscriptions, maxMessageBytes: maxMessageBytes, configuration: configuration);
         Session = new WampSubprotocol(Bus, new CountingIdentifierRandom(firstRandom)).StartSession(
-            new WebSocketSubprotocolContext(TimeProvider.System, new RecordingExchangeLog(), Events, 7, "ws", account, Sender));
+            new WebSocketSubprotocolContext(TimeProvider.System, log ?? new RecordingExchangeLog(), Events, 7, "ws", account, Sender));
     }
 
     public MessageBusStore Bus { get; }

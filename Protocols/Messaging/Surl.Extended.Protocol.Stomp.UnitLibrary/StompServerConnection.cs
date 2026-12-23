@@ -221,6 +221,8 @@ internal sealed partial class StompServerConnection
         }
         catch (StompProtocolViolationException violation)
         {
+            // A COMMIT refused partway has published what came before the refusal.
+            await SaveBusAsync();
             NoteViolation(violation);
             violationDeadline = StartErrorWriteDeadline();
             giveUpWritingAtDeadline = violationDeadline.Token.Register(giveUpWriting.Cancel);
@@ -312,7 +314,7 @@ internal sealed partial class StompServerConnection
         var fault = await StompFrameFaults.FindAsync(context, account, frame);
         if (fault is null)
         {
-            Answer(frame);
+            await AnswerAsync(frame);
         }
         else if (fault.Kind == FaultKind.Drop)
         {

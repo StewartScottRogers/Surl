@@ -20,3 +20,6 @@ References `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.MessageBus.UnitLibrar
 row in ADR-0002's table and `ProtocolIsolationTests`), never another subprotocol library or a protocol server. Its tests are
 written from the WAMP Basic Profile text (wamp-proto.org), never from a client's output, and drive a session with a recording
 sender; no network.
+
+Bus files (BL-2955): a publication the bus took saves it (`MessageBus.SaveChangesAsync`, never cancelled)
+before `PUBLISHED`; `StorageFailed` is noted and the session goes on.

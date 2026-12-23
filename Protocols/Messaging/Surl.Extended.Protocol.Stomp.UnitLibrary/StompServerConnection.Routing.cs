@@ -25,7 +25,23 @@ internal sealed partial class StompServerConnection
     private bool disconnected;
     private BusQueueConsumer? consumerToStart;
 
-    private void Answer(StompFrame frame)
+    // What the frame changed on the bus is written before its RECEIPT.
+    private async ValueTask AnswerAsync(StompFrame frame)
+    {
+        TakeEffect(frame);
+        await SaveBusAsync();
+
+        if (frame.Header("receipt") is { } receipt)
+        {
+            Enqueue(new StompFrame("RECEIPT", new KeyValuePair<string, string>("receipt-id", receipt)));
+        }
+
+        // A queue subscription's messages follow its RECEIPT.
+        consumerToStart?.Start();
+        consumerToStart = null;
+    }
+
+    private void TakeEffect(StompFrame frame)
     {
         if (frame.Command is "SEND")
         {
@@ -36,15 +52,17 @@ internal sealed partial class StompServerConnection
             RequireNoBody(frame);
             AnswerBodiless(frame);
         }
+    }
 
-        if (frame.Header("receipt") is { } receipt)
+    // ADR-0100 decision 3.7: a failed write is noted; the change stays in memory and serving goes on.
+    private async ValueTask SaveBusAsync()
+    {
+        // Never cancelled: a message received as the server stops is written before the exchange ends.
+        var saved = await bus.SaveChangesAsync(CancellationToken.None);
+        if (saved.Outcome != MessageBusOutcome.Succeeded)
         {
-            Enqueue(new StompFrame("RECEIPT", new KeyValuePair<string, string>("receipt-id", receipt)));
+            context.Log.Note($"The message bus could not save its files ({saved.FailureMessage}); the change is kept in memory.");
         }
-
-        // A queue subscription's messages follow its RECEIPT.
-        consumerToStart?.Start();
-        consumerToStart = null;
     }
 
     private void AnswerBodiless(StompFrame frame)

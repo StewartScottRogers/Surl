@@ -173,3 +173,7 @@ The exchange log never holds a SASL PLAIN password (ADR-0182, BL-1462): `KafkaBr
 SaslHandshake whole to see whether it names `PLAIN`, then holds each SaslAuthenticate's `auth_bytes` (or, after a v0
 handshake, the raw token) and logs `authzid NUL authcid NUL ****`; every other request is passed through as soon as its
 API key is known, and SCRAM is logged as received (ADR-0182 decision 8).
+
+Bus files (BL-2955): `KafkaProduceAnswerer` calls `MessageBus.SaveChangesAsync`, never cancelled, after the
+partitions are appended and before answering (`acks` 0 too); `StorageFailed` is noted and the response
+unchanged. CreateTopics and OffsetCommit do not save.

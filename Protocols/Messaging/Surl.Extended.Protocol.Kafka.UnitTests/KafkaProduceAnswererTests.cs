@@ -1,4 +1,5 @@
 using System.Text;
+using Surl.Content;
 using Surl.MessageBus;
 using Surl.Protocol.Abstractions;
 using static Surl.Extended.Protocol.Kafka.UnitTests.KafkaRecordBatches;
@@ -492,5 +493,47 @@ public sealed class KafkaProduceAnswererTests
         await broker.ServeAsync(connection, limits is null ? context : context with { Limits = limits });
 
         return (connection.WrittenBytes, log);
+    }
+
+    [TestMethod]
+    [DataRow((short)1, DisplayName = "acks 1")]
+    [DataRow((short)0, DisplayName = "acks 0")]
+    public async Task ServeAsync_ShutdownCancelsTheExchangeAsAProduceArrives_ARestartHoldsTheRecord(short acks)
+    {
+        var fileSystem = new InMemoryContentFileSystem(clock);
+        var first = await LoadedBusAsync(fileSystem);
+        using var shutdown = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var connection = new ShutdownAfterLastByteConnection([Produce(3, acks, "orders", 0, Batch([Record(0, "hello")]))], shutdown);
+        var broker = new KafkaBroker(new UnitTestKafkaAuthenticationPolicy(true, "PLAIN"), [new KafkaProduceAnswerer(first)]);
+
+        try
+        {
+            await broker.ServeAsync(connection, Context(shutdown.Token));
+        }
+        catch (OperationCanceledException)
+        {
+            // Allowed: the exchange was cancelled.
+        }
+
+        var second = await LoadedBusAsync(fileSystem);
+        CollectionAssert.AreEqual(new[] { "hello" }, LoggedValues(second));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ProduceWhenTheBusFilesCannotBeWritten_IsNotedAndAnswered()
+    {
+        var bus = await LoadedBusAsync(new InMemoryContentFileSystem(clock, maxTotalBytes: 1));
+
+        var (written, log) = await ServeAsync(bus, Produce(3, -1, "orders", 0, Batch([Record(0, "a")])));
+
+        CollectionAssert.AreEqual(Response(Answer("orders", 0, 0, Int64(0), AppendTime)), written);
+        Assert.IsTrue(log.Notes.Any(note => note.StartsWith("The message bus could not save its files (", StringComparison.Ordinal)));
+    }
+
+    private async Task<Surl.MessageBus.MessageBus> LoadedBusAsync(InMemoryContentFileSystem fileSystem)
+    {
+        var bus = new Surl.MessageBus.MessageBus(clock);
+        await bus.LoadAsync(new MessageBusFiles(fileSystem, Path.Join(InMemoryContentFileSystem.RootPath, ".surl")), TestContext.CancellationToken);
+        return bus;
     }
 }

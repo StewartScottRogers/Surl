@@ -19,11 +19,12 @@ internal sealed class StompSessionHarness : IDisposable
         MessageBusConfiguration? configuration = null,
         int maxSubscriptions = MessageBusStore.DefaultMaxSubscriptionsPerConnection,
         long maxMessageBytes = MessageBusStore.DefaultMaxMessageBytes,
-        long heartBeatMilliseconds = 0)
+        long heartBeatMilliseconds = 0,
+        RecordingExchangeLog? log = null)
     {
         Bus = bus ?? new MessageBusStore(TimeProvider.System, maxSubscriptionsPerConnection: maxSubscriptions, maxMessageBytes: maxMessageBytes, configuration: configuration);
         Session = new StompSubprotocol(Bus, new CountingIdentifierRandom(firstRandom), heartBeatMilliseconds).StartSession(
-            new WebSocketSubprotocolContext(Clock, new RecordingExchangeLog(), Events, 7, "ws", account, Sender));
+            new WebSocketSubprotocolContext(Clock, log ?? new RecordingExchangeLog(), Events, 7, "ws", account, Sender));
     }
 
     public MessageBusStore Bus { get; }

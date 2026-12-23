@@ -266,11 +266,24 @@ internal sealed partial class StompSession
         context.Sender.Close(NormalClose, "DISCONNECT");
     }
 
+    // What the frame changed on the bus is written before its RECEIPT.
     private async Task ReceiptAsync(StompFrame frame)
     {
+        await SaveBusAsync();
         if (frame.Header("receipt") is { } receipt)
         {
             await SendAsync(new StompFrame("RECEIPT", new KeyValuePair<string, string>("receipt-id", receipt)));
+        }
+    }
+
+    // ADR-0100 decision 3.7: a failed write is noted; the change stays in memory and serving goes on.
+    private async Task SaveBusAsync()
+    {
+        // Never cancelled: a message received as the server stops is written before the exchange ends.
+        var saved = await bus.SaveChangesAsync(CancellationToken.None);
+        if (saved.Outcome != MessageBusOutcome.Succeeded)
+        {
+            context.Log.Note($"The message bus could not save its files ({saved.FailureMessage}); the change is kept in memory.");
         }
     }
 

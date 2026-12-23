@@ -155,7 +155,7 @@ public sealed partial class Mqtt5BrokerStateTests
         var clock = new ManualTimeProvider();
         var state = NewState(clock);
         var published = PublishedOn(state);
-        state.ScheduleWill("c", First, null, TimeSpan.FromSeconds(5), clock);
+        state.ScheduleWill("c", First, null, TimeSpan.FromSeconds(5), clock, new RecordingExchangeLog());
 
         state.Reset();
         clock.Advance(TimeSpan.FromSeconds(10));

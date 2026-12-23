@@ -1,5 +1,6 @@
 using System.Text;
 using Surl.MessageBus;
+using Surl.Protocol.Abstractions;
 
 namespace Surl.Extended.Protocol.Redis;
 
@@ -174,6 +175,22 @@ internal sealed class RedisPubSub(MessageBus.MessageBus bus, int maxSubscription
             MessageBusOutcome.AccessDenied => RedisErrorReplies.NoPermissionOnChannels,
             _ => RedisErrorReplies.OutOfMemory,
         };
+    }
+
+    /// <summary>
+    /// Writes what was published on the bus to its files (ADR-0100 decision 3.7): a failed write
+    /// is noted, the message stays in memory and serving goes on.
+    /// </summary>
+    /// <param name="log">The exchange log the failure is noted in.</param>
+    /// <returns>A task that ends once the files are written.</returns>
+    public async ValueTask SaveBusAsync(IExchangeLog log)
+    {
+        // Never cancelled: a publish received as the server stops is written before the exchange ends.
+        var saved = await bus.SaveChangesAsync(CancellationToken.None);
+        if (saved.Outcome != MessageBusOutcome.Succeeded)
+        {
+            log.Note($"The message bus could not save its files ({saved.FailureMessage}); the change is kept in memory.");
+        }
     }
 
     private int PublishAmongConnections(byte[] channel, byte[] message)
