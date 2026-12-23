@@ -8,8 +8,8 @@ namespace Surl.Composition.Stores;
 /// Kafka producers, the sessions (MQTT 5, OCI tokens, MCP), the uploads (S3, Azure Storage, Google Cloud Storage, OCI)
 /// and, through <see cref="SameNameStores"/>, the one store several of those join into. The larger built-ins (content,
 /// mail, bus, accounts, the LDAP directory, the Redis keyspace, the DNS zones) are <see cref="ISurlStore"/> classes of
-/// their own. The adapter has no <see cref="FolderName"/>, and its load and save do nothing, since these stores are
-/// never persisted.
+/// their own. The adapter has no <see cref="FolderName"/>, and its load does nothing, since these stores are
+/// never persisted; its save does nothing unless <see cref="SaveIntoAsync"/> is set.
 /// </summary>
 /// <param name="store">The name of the store the adapter stands for.</param>
 /// <param name="resetAsync">Returns the store to its configured state; throws an
@@ -45,6 +45,12 @@ public sealed class DelegateStoreAdapter(
 
     object ISurlStore.Instance => Subject ?? this;
 
+    /// <summary>
+    /// What <see cref="SaveAsync"/>, the stop's save point, runs; nothing when unset. The MQTT 5 sessions store
+    /// publishes its pending Wills here (ADR-0093 Amendment 2026-12-22).
+    /// </summary>
+    public Func<IStoreFolder, CancellationToken, Task>? SaveIntoAsync { get; init; }
+
     /// <inheritdoc />
     public string? FolderName => null;
 
@@ -62,5 +68,6 @@ public sealed class DelegateStoreAdapter(
     public Task LoadAsync(StoreLoadContext context, CancellationToken cancellationToken) => Task.CompletedTask;
 
     /// <inheritdoc />
-    public Task SaveAsync(IStoreFolder folder, CancellationToken cancellationToken) => Task.CompletedTask;
+    public Task SaveAsync(IStoreFolder folder, CancellationToken cancellationToken) =>
+        SaveIntoAsync?.Invoke(folder, cancellationToken) ?? Task.CompletedTask;
 }

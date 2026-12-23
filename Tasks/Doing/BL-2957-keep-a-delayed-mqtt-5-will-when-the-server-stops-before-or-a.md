@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: []
-touches: [Protocols/Messaging/Surl.Extended.Protocol.Mqtt5.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Mqtt5.UnitTests]
+touches: [Protocols/Messaging/Surl.Extended.Protocol.Mqtt5.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Mqtt5.UnitTests, Application/Surl.Composition.Stores.UnitLibrary, Application/Surl.Composition.Stores.UnitTests, Application/Surl.Api.UnitTests, Documentation/Conformance/Extended/Mqtt5.md, Documentation/Planning/Decisions/ADR-0093-how-the-mqtt-5-broker-answers-mqtt5-mqtt5s-and-mqtt5-ws.md, Documentation/Planning/Decisions/ADR-0200-the-shared-stores-are-an-open-extension-point-keyed-by-store-name.md]
 requirement: none
 created: 2026-12-22
 completed:
@@ -25,6 +25,10 @@ Found while doing BL-2954. `Mqtt5BrokerState` holds pending Wills only in memory
 - [ ] Unit tests with no network and a manual clock stop the server before the delay runs out and while the save of a due Will is under way, and read the outcome decided in Context back from the bus files.
 
 ## Notes
+
+- Decided (ADR-0093 Amendment 2026-12-22): a stopping server publishes every pending Will and waits for the write of a due one (MQTT 5.0 3.1.2.5, [MQTT-3.1.2-8]: the Session ends at the stop). Run by the sessions store's save, so only with `--directory`.
+- Both faults were shown first by `Mqtt5WillAtStopTests` against a do-nothing stop method, and the wiring by `SurlServerTests.StopAsync_WithADelayedRetainedMqtt5WillPending_TheNextStartHoldsIt`.
+- `touches` widened: the stop hook is `ISurlStore.SaveAsync`, in Surl.Composition.Stores.
 
 ## Log
 

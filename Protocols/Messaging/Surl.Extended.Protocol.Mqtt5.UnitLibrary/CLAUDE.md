@@ -52,7 +52,10 @@ The broker so far answers CONNECT and what follows it (BL-496, ADR-0093 decision
 - `Mqtt5BrokerState` is shared by every connection of the brokers built over it (`Surl.Composition` builds one broker
   for `mqtt5` and `mqtt5s` and one for `mqtt5+ws` over one state, BL-1911): connected client identifiers,
   assigned `surl-<32 hex>` identifiers, Wills waiting out their delay on the context's
-  `TimeProvider`, and the one `Surl.MessageBus` of the run (ADR-0100 decision 3.9), on which
+  `TimeProvider` (a stopping server publishes those still waiting and waits for the writes of those a
+  timer is publishing: `Mqtt5Broker.PublishPendingWillsAtStopAsync`, ADR-0093 Amendment 2026-12-22,
+  called by `Surl.Composition.Stores`' sessions store as it is saved), and the one
+  `Surl.MessageBus` of the run (ADR-0100 decision 3.9), on which
   every Will is published for the client's account. A client PUBLISH goes through the client's own
   `BusConnection.Publish`, so its No Local subscriptions miss it.
 - Session takeover (BL-679, `[MQTT-3.1.4-3]`): `RegisterClient` for a connected identifier
@@ -76,7 +79,8 @@ PUBLISH and the QoS flows (BL-497, ADR-0093 decision 4 as ADR-0100 decision 3.9 
   `MessageTooLarge` DISCONNECT `0x95`; a refused QoS 0 PUBLISH is dropped and noted. After a
   publish the connection calls `SaveChangesAsync`, never cancelled (BL-2951), and notes a `StorageFailed`.
   A published Will is written the same way (`Mqtt5BrokerState.PublishWillAsync`, BL-2954), at once or
-  after its delay; a delayed one notes a failed write in the log of the exchange that set the Will.
+  after its delay, or when the server stops; a delayed one notes a failed write in the log of the
+  exchange that set the Will.
 - `Mqtt5OutboundDeliveries` sends what a client's subscriptions receive, from the session's bounded queue of
   1000 (a message past it is dropped for that client), beside the reading of packets and through
   the connection's one-at-a-time write: at the lower QoS, within the client's Receive Maximum,

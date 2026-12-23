@@ -1,3 +1,4 @@
+using Surl.Content;
 using Surl.Protocol.Abstractions;
 
 namespace Surl.Composition.Stores;
@@ -22,4 +23,29 @@ public sealed class SameNameStoresTests
 
         Assert.AreSame(only, SameNameStores.Combine(StoreKind.Uploads, null, only));
     }
+
+    [TestMethod]
+    public async Task Combine_Saving_SavesEachRegistrationInOrderPastOneWithNothingToSave()
+    {
+        List<string> saved = [];
+        var combined = SameNameStores.Combine(StoreKind.Sessions, Saving(saved, "first"), Unsaved(), Saving(saved, "second"))!;
+        var folder = ContentFileSystemStoreFolder.ForStore(new InMemoryContentFileSystem(TimeProvider.System), "served", "sessions", isDurable: true);
+
+        await combined.SaveAsync(folder, CancellationToken.None);
+
+        CollectionAssert.AreEqual(new[] { "first", "second" }, saved);
+    }
+
+    private static DelegateStoreAdapter Unsaved() =>
+        new(StoreKind.Sessions, _ => Task.CompletedTask, (_, _) => Task.FromResult(new TakenSnapshot(StoreKind.Sessions, 0, _ => Task.CompletedTask)));
+
+    private static DelegateStoreAdapter Saving(List<string> saved, string name) =>
+        new(StoreKind.Sessions, _ => Task.CompletedTask, (_, _) => Task.FromResult(new TakenSnapshot(StoreKind.Sessions, 0, _ => Task.CompletedTask)))
+        {
+            SaveIntoAsync = (_, _) =>
+            {
+                saved.Add(name);
+                return Task.CompletedTask;
+            },
+        };
 }

@@ -35,6 +35,9 @@
 - **Amended:** decision 8 by its own text, "The head timeout covers the login check and the writes"
   (2026-11-29, BL-2273): the deadline also cuts off a failed login's delay and a refusing CONNACK's
   write.
+- **Amended:** decision 3's Will, by [Amendment 2026-12-22](#amendment-2026-12-22-bl-2957-a-pending-will-when-the-server-stops)
+  (BL-2957): a server that stops publishes the Wills still waiting out their delay, and decision 10's
+  item 9 no longer holds.
 - **Amends:** [ADR-0084](ADR-0084-the-libraries-the-extended-servers-share-for-http-1-1-websocket-and-dtls.md)
   decision 4's table: Mqtt5 reaches `ISaslAuthenticationPolicy` too, for enhanced authentication
   (decision 2). [ADR-0006](ADR-0006-hardening-for-internet-facing-use.md) section 5's "MQTT closes
@@ -589,6 +592,8 @@ while BL-497 ran. Each choice fills a gap decision 4 left; `mqtt5` is an extende
    delegation. The next save after any change writes it. **Why:** a Will is published from a timer
    (the Will Delay Interval, 3.1.3.2.2), which cannot await a save; the bus's next save covers
    every change made before it, so nothing is lost but the timing of the write.
+   *Superseded: since BL-2954 a published Will is written at once, and since BL-2957 a stopping
+   server waits for that write; see Amendment 2026-12-22.*
 10. **SUBSCRIBE in its plain form came with BL-497.** Decided by Claude under Stewart's delegation.
     BL-497 answered SUBSCRIBE in its plain form - each filter a bus subscription at its Maximum QoS,
     `$share/<group>/` a bus group, SUBACK `0x8F`, `0x87` or `0x97`, retained messages after
@@ -623,3 +628,34 @@ while BL-497 ran. Each choice fills a gap decision 4 left; `mqtt5` is an extende
   statement of MQTT 5.0 to BL-495 to BL-500; each task replaces its ID with the named test.
 - BL-501 adds `--mqtt5-disconnect-after-retained` and the `mqtt5` help category and `--aihelp`
   topic; the `mqtt` topic gains a cross-reference saying `mqtt5` is the MQTT 5 broker.
+
+## Amendment 2026-12-22 (BL-2957): a pending Will when the server stops
+
+Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions").
+
+MQTT 5.0 section 3.1.2.5 says: "The Server SHOULD publish Will Messages promptly after the Network
+Connection is closed and the Will Delay Interval has passed, or when the Session ends, whichever
+occurs first. In the case of a Server shutdown or failure, the Server MAY defer publication of Will
+Messages until a subsequent restart." `[MQTT-3.1.2-8]` requires publication once the delay has
+passed or the Session ends.
+
+1. **A stopping server publishes every pending Will, without waiting out its delay.** Sessions are
+   held in memory only (decision 3), so stopping ends every one of them, which is one of the two
+   moments `[MQTT-3.1.2-8]` names. The Will goes to the bus, so a retained one, a log record and a
+   durable queue's copy are there after a restart.
+2. **The stop waits for the write of a Will whose timer has already fired.** Nothing awaits a timer,
+   so the broker lists that write until it ends.
+3. **Where it happens.** `Mqtt5Broker.PublishPendingWillsAtStopAsync`, run by the `sessions` store's
+   save (`DelegateStoreAdapter.SaveIntoAsync`, ADR-0200 Amendment 2026-12-09, BL-2519): the stop's
+   save point, reached after every exchange has ended, so a Will set by a connection the stop cut
+   off is included. That save runs only with `--directory`. Without one nothing outlives the
+   process, and no pending Will is published, which the "MAY defer" sentence allows.
+4. **No time limit of its own.** The write is the same uncancelled one every publish makes
+   (BL-2951); it only takes as long as the disk does. A failed one is noted in the log of the
+   exchange that set the Will (ADR-0100 decision 3.7).
+
+A server that is killed or crashes still loses a pending Will.
+
+Rejected: keeping pending Wills on disk and publishing them after the restart, which "MAY defer"
+allows. It needs a file format and a load step for a state that otherwise lives no longer than the
+process (decision 3), and a test would have to start a second server to see the Will.

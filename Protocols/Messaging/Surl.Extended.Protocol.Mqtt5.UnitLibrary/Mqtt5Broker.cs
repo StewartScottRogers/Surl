@@ -143,7 +143,8 @@ namespace Surl.Extended.Protocol.Mqtt5;
 /// <c>0x00</c>, its Will is published through <see cref="Mqtt5BrokerState"/> after the lesser of
 /// its Will Delay Interval and the Session Expiry Interval in force (section 3.1.2.5), at once
 /// when that is 0. The bus's files are then written, never cancelled, so a retained Will is there
-/// after a restart. A Will still waiting out its delay is held only in memory.
+/// after a restart. A Will still waiting out its delay is held in memory, and
+/// <see cref="PublishPendingWillsAtStopAsync"/> publishes it when the server stops.
 /// </para>
 /// </remarks>
 public sealed class Mqtt5Broker : IConnectionProtocolServer, IExchangeBytesRedactingServer
@@ -227,6 +228,15 @@ public sealed class Mqtt5Broker : IConnectionProtocolServer, IExchangeBytesRedac
     /// sessions connected now (ADR-0159 decision 2). Connections stay open.
     /// </summary>
     public void ResetSessions() => state.Reset();
+
+    /// <summary>
+    /// Publishes every Will still waiting out its delay, as the server stopping ends its session
+    /// (section 3.1.2.5), and waits for that write and for the write of any Will whose delay has
+    /// just run out (ADR-0093 Amendment 2026-12-22). Call it once no connection is being served;
+    /// brokers that share one state need it called on only one of them.
+    /// </summary>
+    /// <returns>A task that completes once those Wills are written to the bus's files.</returns>
+    public Task PublishPendingWillsAtStopAsync() => state.PublishPendingWillsAtStopAsync();
 
     /// <summary>Copies the sessions kept with no connection, with their subscriptions and no queued delivery.</summary>
     /// <returns>A snapshot only this broker restores.</returns>

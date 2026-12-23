@@ -12,7 +12,7 @@ namespace Surl.Composition.Stores;
 public static class SameNameStores
 {
     /// <summary>
-    /// Combines <paramref name="stores"/> into one store whose reset, snapshot and restore run
+    /// Combines <paramref name="stores"/> into one store whose reset, snapshot, restore and save run
     /// each in the order given; one that throws stops those after it.
     /// </summary>
     /// <param name="name">The combined store's name, which every store given is expected to
@@ -38,8 +38,19 @@ public static class SameNameStores
                         await store.ResetAsync(cancellationToken);
                     }
                 },
-                async (freeBytes, cancellationToken) => await TakeAllAsync(name, present, freeBytes, cancellationToken)),
+                async (freeBytes, cancellationToken) => await TakeAllAsync(name, present, freeBytes, cancellationToken))
+            {
+                SaveIntoAsync = (folder, cancellationToken) => SaveAllAsync(present, folder, cancellationToken),
+            },
         };
+    }
+
+    private static async Task SaveAllAsync(ISurlStore[] present, IStoreFolder folder, CancellationToken cancellationToken)
+    {
+        foreach (var store in present)
+        {
+            await store.SaveAsync(folder, cancellationToken);
+        }
     }
 
     private static async Task<TakenSnapshot> TakeAllAsync(StoreName name, ISurlStore[] present, long freeBytes, CancellationToken cancellationToken)
