@@ -26,7 +26,7 @@ Found by reading while doing BL-2961. Only `SaveBusAsync` in `Amqp1ContainerConn
 
 ## Notes
 
-Fix: `SaveBusAsync` (never cancelled, a failed write noted) now runs before the answering `attach`, before a `detach`, `end` or `close` is answered or written by the container, and once more when the connection ends. That last one and the ones at link endings also store the redelivered mark of what was taken and not settled. Tests: `Amqp1ContainerConnectionTests.DeclarationPersisted.cs`; all 11 new cases that could fail did fail before the fix. Library coverage 100% line and branch.
+Fix: `SaveBusAsync` (never cancelled, a failed write noted) now runs before the answering `attach`, before a `detach`, `end` or `close` is answered or written by the container, and once more when the connection ends. That last one and the ones at link endings also store the redelivered mark of what was taken and not settled. Tests: `Amqp1ContainerConnectionTests.DeclarationPersisted.cs`; 11 of the 12 new cases failed before the fix (the replacement case passed only because nothing was stored at all). Library coverage 100% line and branch.
 
 Audit (read-only) of every caller of a `Surl.MessageBus` member that changes persisted state (retained messages, durable queues with their messages, bindings and redelivered marks, topic logs, committed offsets):
 
