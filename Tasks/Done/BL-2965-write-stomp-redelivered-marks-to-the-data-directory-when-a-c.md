@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Stomp.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Stomp.UnitTests]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-22
 ---
 # BL-2965 — Write stomp:// redelivered marks to the data directory when a connection ends
 
@@ -32,3 +32,4 @@ StopAsync saves the bus after OnBus.Dispose, uncancelled. UNSUBSCRIBE was alread
 
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing.
+- 2026-12-22: Doing -> Done. stomp:// saves the bus when a connection ends, so redelivered marks survive a restart

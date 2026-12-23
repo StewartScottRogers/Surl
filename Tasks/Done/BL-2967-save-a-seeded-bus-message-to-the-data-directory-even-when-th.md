@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Composition.Stores.UnitLibrary/MessageBusStoreRegistration.cs, Application/Surl.Composition.Stores.UnitTests/MessageBusStoreOperationsTests.cs]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-22
 ---
 # BL-2967 — Save a seeded bus message to the data directory even when the seeding call is cancelled
 
@@ -32,3 +32,4 @@ Both seeds save with CancellationToken.None; a token already cancelled never ref
 
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing.
+- 2026-12-22: Doing -> Done. A seeded bus message is saved even when the seeding call is cancelled
