@@ -8,7 +8,7 @@ depends-on: [BL-2974]
 touches: [Test-ComputerSetup.ps1, Documentation/Wiki/New-Computer.md, Documentation/Wiki/Home.md, README.md, Surl.slnx]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-23
 ---
 # BL-2976 — Report what a computer lacks for working on Surl, and how to set it up
 
@@ -37,3 +37,4 @@ One read-only script says what a computer lacks for building, testing, publishin
 
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Doing.
+- 2026-12-23: Doing -> Done. Test-ComputerSetup.ps1 reports what a computer lacks, and New-Computer.md says how to set one up
