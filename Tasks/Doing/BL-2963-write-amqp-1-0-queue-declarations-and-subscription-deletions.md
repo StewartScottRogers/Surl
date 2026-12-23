@@ -29,3 +29,4 @@ Found by reading while doing BL-2961. Only `SaveBusAsync` in `Amqp1ContainerConn
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing.
