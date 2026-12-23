@@ -85,6 +85,17 @@ anything else. The reference release is curl 8.21.0 (2026-06-24), the release th
 port targets, so the last phase compares like with like. Pinning another build is a
 decision recorded in an ADR, and downloading one needs Stewart's approval.
 
+## Works from any computer
+Everything needed to work on Surl is in this repository (Stewart, 2026-12-23; ADR-0231). It can be cloned and worked on
+from any computer, and any computer can be retired. So:
+- **Lasting knowledge is committed, not remembered.** A rule goes here, a decision in an ADR, open work on the task board,
+  and how to run the repository in `Documentation/Wiki/Running-The-Repository.md`. Read that page before working the
+  board, merging or releasing. Never keep such a thing only in Claude's own memory folder, which is on one computer.
+- **No fixed machine path** in a script, command or document that others follow: find folders from the checkout, an
+  environment variable or a parameter. The pinned builds in `UpstreamCurlBuilds.json` are the exception.
+- **Push work.** A commit, stash or change on one computer only is temporary.
+- **Commit no secret or private detail.** The repository is public: say which sign-in is needed, never hold it.
+
 ## Toolchain
 - .NET Software Development Kit 10, pinned in `global.json`. Target framework: `net10.0` unless a project states otherwise.
 - The solution file lives at the repository root: `Surl.slnx`.
