@@ -22,9 +22,12 @@ Measured during BL-2962: `Measure-CodeQuality.ps1 -Library Surl.Protocol.Ws.Unit
 
 ## Acceptance criteria
 
-- [ ] A no-network test reaches that catch deterministically, and repeated measuring runs report 100% line and branch coverage for `Surl.Protocol.Ws.UnitLibrary`.
+- [x] A no-network test reaches that catch deterministically, and repeated measuring runs report 100% line and branch coverage for `Surl.Protocol.Ws.UnitLibrary`.
 
 ## Notes
+
+- Test only: `StreamTokenCancelledDuringTheSession_IsNotedAndEndsItWithNoFinAndNoReset` gives the handler a token and exchange of its own, so cancelling it cannot race the connection's end.
+- Measured: six coverage runs of Surl.Protocol.Ws.UnitTests alone each gave 100% line and branch with lines 166-169 hit; the new test run by itself hits them too.
 
 ## Log
 

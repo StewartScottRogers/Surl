@@ -190,6 +190,24 @@ public sealed class WsHttp3Tests
         Assert.IsFalse(run.Client.StreamSent(0).Fin);
     }
 
+    // BL-2968: the stream's token is cancelled and the read throws, with no race against the connection's own end.
+    [TestMethod]
+    public async Task StreamTokenCancelledDuringTheSession_IsNotedAndEndsItWithNoFinAndNoReset()
+    {
+        using var sessionEnd = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        var run = await StartAsync(sessionEnd: sessionEnd);
+        run.Send(0, Connect());
+        await run.Client.UntilAsync(() => run.Client.StreamSent(0).Data.Length > 0, Token);
+
+        await sessionEnd.CancelAsync();
+        await run.Watcher.Ended.Task.WaitAsync(TimeSpan.FromSeconds(30), Token);
+        await run.Client.UntilAsync(() => true, Token);
+
+        Assert.Contains("The stream or the connection ended before the session did.", run.Log.Notes);
+        Assert.IsFalse(run.Client.StreamSent(0).Fin);
+        Assert.IsNull(run.Client.ResetCode(0));
+    }
+
     // BL-2910: the idle timeout and the maximum duration cancel the exchange with no shutdown (ADR-0059).
     [TestMethod]
     public async Task ExchangeCancelledForALimit_DuringTheSession_SaysClose1001AndEndsTheStream()
@@ -438,7 +456,8 @@ public sealed class WsHttp3Tests
         IAuthenticationPolicy? policy = null,
         WebSocketSubprotocolSet? subprotocols = null,
         bool required = false,
-        ScriptedFaultPlan? plan = null)
+        ScriptedFaultPlan? plan = null,
+        CancellationTokenSource? sessionEnd = null)
     {
         var client = new Http3TestQuicClient();
         var log = new RecordingExchangeLog();
@@ -462,14 +481,16 @@ public sealed class WsHttp3Tests
             ShutdownToken = shutdown.Token,
         };
         context = plan is null ? context : context with { Faults = plan };
+        // Given sessionEnd, the handler reads under it alone, so cancelling it leaves the connection serving.
+        var sessionContext = sessionEnd is null ? context : context with { CancellationToken = sessionEnd.Token, ShutdownToken = sessionEnd.Token };
         var handler = new WebSocketHttp3ExtendedConnectHandler(
-            context,
+            sessionContext,
             new ContentStore(Root, StandardFileSystem(), new ContentExposureOptions()),
             (policy ?? new AnonymousAuthenticationPolicy()).StartHttpConnection(null),
             echo,
             subprotocols ?? new WebSocketSubprotocolSet([]),
             required);
-        var watcher = new SessionEndWatcher(handler);
+        var watcher = new SessionEndWatcher(handler, sessionEnd?.Token);
         _ = client.Serve(new Http3ConnectionServer(new UnreachableRequestHandler(), new Http3ServerOptions { ExtendedConnectHandlers = [watcher] }, context), clock, Token, maxDatagramFrameSize: 1200);
         await client.OpenAsync(Token);
 
@@ -498,7 +519,7 @@ public sealed class WsHttp3Tests
     }
 
     // Runs the registered handler and says when a session of it has ended, so a test never guesses.
-    private sealed class SessionEndWatcher(IHttp3ExtendedConnectHandler inner) : IHttp3ExtendedConnectHandler
+    private sealed class SessionEndWatcher(IHttp3ExtendedConnectHandler inner, CancellationToken? sessionToken) : IHttp3ExtendedConnectHandler
     {
         public TaskCompletionSource Ended { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -512,7 +533,7 @@ public sealed class WsHttp3Tests
         {
             try
             {
-                await inner.ServeSessionAsync(session, cancellationToken);
+                await inner.ServeSessionAsync(session, sessionToken ?? cancellationToken);
             }
             finally
             {
