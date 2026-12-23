@@ -29,3 +29,4 @@ Found by reading during BL-2969 (the mail store's form of this fault; BL-2951 an
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing.

@@ -32,7 +32,11 @@ version named fails on a Mac until a release with macOS files is the newest. Sta
 
 ## Notes
 
+- 2026-12-22: 2807a008b put the macOS legs back and Release run 51229072537 was dispatched on it. Every Windows, Linux and osx-x64 job passed, and so did Publish osx-arm64. AOT consumer osx-arm64 and Conformance osx-arm64 were cancelled after about 90 minutes: 'not acquired by Runner', 'capacity constraints'. Attempt 2 reruns only those two.
+- The legs were taken out again so a release cannot get stuck on them. When attempt 2 passes, revert the commit that did so. Then add the two macOS checks to master's protection, which both need macos-latest (Apple silicon) runners.
+
 ## Log
 
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing.
+- 2026-12-22: Doing -> Blocked. Waiting for run:51229072537 (release), attempt 2: GitHub has no Apple silicon runners to give
