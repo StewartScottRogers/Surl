@@ -24,6 +24,12 @@
 #     request that touches what it builds or what it checks, is a dry run: the same packages
 #     and checks, uploaded as workflow artifacts only, publishing nothing.
 #
+# osx-arm64 is left out for now (Stewart, 2026-12-23): GitHub has too few Apple silicon runners, and one
+# missing leg holds back the GitHub release and the nuget.org push. No osx-arm64 leg runs, and a release
+# carries 26 files (20 archives for 5 platforms, 6 packages), not the 30 described here. osx-x64 has a
+# runner and stays, and the NuGet packages are unaffected. Revert the commit that added this note to bring
+# osx-arm64 back.
+#
 # What proves each package (ADR-0085):
 #   * Every runtime identifier runs Test-PublishedSurl.ps1 against the binary it just
 #     published, on a runner of its own operating system and architecture: one native file,
@@ -106,7 +112,6 @@ jobs:
           - { rid: linux-x64,   runner: ubuntu-22.04,      archive: tar.gz, conformance: true }
           - { rid: linux-arm64, runner: ubuntu-22.04-arm,  archive: tar.gz, conformance: true }
           - { rid: osx-x64,     runner: macos-15-intel,    archive: tar.gz, conformance: true }
-          - { rid: osx-arm64,   runner: macos-latest,      archive: tar.gz, conformance: true }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     env:
@@ -366,10 +371,6 @@ jobs:
             upstream-curl-platform: linux-x64
             upstream-curl-asset: curl-linux-x86_64-musl-8.21.0.tar.xz
             openldap-upstream-curl: true
-          - rid: osx-arm64
-            runner: macos-latest
-            upstream-curl-platform: osx-arm64
-            upstream-curl-asset: curl-macos-arm64-8.21.0.tar.xz
           # The three builds BL-361 pinned, each run on a runner of its own architecture.
           - rid: linux-arm64
             runner: ubuntu-22.04-arm
@@ -563,7 +564,6 @@ jobs:
           - { rid: linux-x64,   runner: ubuntu-22.04 }
           - { rid: linux-arm64, runner: ubuntu-22.04-arm }
           - { rid: osx-x64,     runner: macos-15-intel }
-          - { rid: osx-arm64,   runner: macos-latest }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
