@@ -22,9 +22,14 @@ Found by reading while doing BL-2958. `Amqp1ContainerConnection` saves the bus o
 
 ## Acceptance criteria
 
-- [ ] Unit tests with no network settle a durable queue message by a pre-settled delivery and by an `accepted` disposition, restart over the bus files and find the queue empty.
+- [x] Unit tests with no network settle a durable queue message by a pre-settled delivery and by an `accepted` disposition, restart over the bus files and find the queue empty.
 
 ## Notes
+
+- Saves: after a disposition and after a commit, before any settled disposition the container owes; after the last frame of a pre-settled delivery; after a subscription link skips a message. A rollback saves nothing (it removes no message).
+- accepted and rejected remove the message; released, modified and settled-with-no-outcome put it back and the save records it redelivered; modified undeliverable-here keeps it claimed. A transactional outcome is applied and saved at the commit only.
+- A pre-settled delivery only partly written when its link, session or connection ends stays in its queue.
+- Tests: Amqp1ContainerConnectionTests.SettlementPersisted.cs (12 failed before the change). Library coverage 100% line and branch. Follow-up: BL-2962.
 
 ## Log
 
