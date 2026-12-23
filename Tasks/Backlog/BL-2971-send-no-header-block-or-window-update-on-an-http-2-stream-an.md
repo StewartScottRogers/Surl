@@ -1,0 +1,32 @@
+---
+id: BL-2971
+title: Send no header block or WINDOW_UPDATE on an HTTP/2 stream an RST_STREAM closed
+priority: Low
+assignee: Claude
+pipeline: feature
+depends-on: []
+touches: [Protocols/Http/Surl.Http2.UnitLibrary, Protocols/Http/Surl.Http2.UnitTests]
+requirement: none
+created: 2026-12-22
+completed:
+---
+# BL-2971 — Send no header block or WINDOW_UPDATE on an HTTP/2 stream an RST_STREAM closed
+
+## Goal
+
+After an `RST_STREAM` in either direction the server writes no `HEADERS`, `CONTINUATION` or `WINDOW_UPDATE` on that stream.
+
+## Context
+
+Found in BL-2970, which stopped `DATA` only. RFC 9113 section 5.1: an endpoint MUST NOT send frames other than `PRIORITY` on a closed stream. `Http2RequestStream.WriteHeadersAsync` (and the farewell trailers and reset) and `Http2ConnectionServer.ReplenishStreamAsync` do not ask `Http2Stream.IsClosedByRstStream`. A header block must be refused before HPACK encodes it, or the client's dynamic table falls out of step.
+
+## Acceptance criteria
+
+- [ ] A no-network test writes response headers and trailers after the client's `RST_STREAM`: no frame follows it on the stream and a later stream's header block still decodes.
+- [ ] A no-network test reads a request body piece after `RST_STREAM`: no `WINDOW_UPDATE` is written for that stream.
+
+## Notes
+
+## Log
+
+- 2026-12-22: Created.

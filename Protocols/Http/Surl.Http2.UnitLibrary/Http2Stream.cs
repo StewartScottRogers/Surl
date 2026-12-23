@@ -10,6 +10,7 @@ internal sealed class Http2Stream : IDisposable
     private readonly CancellationTokenSource reset;
     private readonly Lock gate = new();
     private bool isDisposed;
+    private volatile bool isClosedByRstStream;
     private long receiveWindow = Http2SendWindows.DefaultInitialWindowSize;
 
     /// <summary>
@@ -39,6 +40,21 @@ internal sealed class Http2Stream : IDisposable
     /// before the client ended its half, so it is sent once.
     /// </summary>
     public bool IsUnendedRequestReset { get; set; }
+
+    /// <summary>
+    /// Whether an <c>RST_STREAM</c> closed the stream, the client's or the server's, after which no <c>DATA</c> may be sent
+    /// on it (RFC 9113 section 5.1). A connection that ends or is cut off does not set it.
+    /// </summary>
+    public bool IsClosedByRstStream => isClosedByRstStream;
+
+    /// <summary>
+    /// Records that an <c>RST_STREAM</c> was received or is about to be sent, then ends the stream as <see cref="Reset"/> does.
+    /// </summary>
+    public void CloseByRstStream()
+    {
+        isClosedByRstStream = true;
+        Reset();
+    }
 
     /// <summary>
     /// Takes a <c>DATA</c> frame's whole payload, padding included, from the receive window.

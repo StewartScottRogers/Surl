@@ -37,7 +37,7 @@ internal sealed class Http2FrameWriter(IConnection connection)
     public void ForgetStream(int streamId) => endedAnswers.TryRemove(streamId, out _);
 
     /// <summary>
-    /// Writes one frame.
+    /// Writes one frame that ends no answer; a response's <c>DATA</c> goes through <see cref="TryWriteDataAsync"/>.
     /// </summary>
     /// <param name="frame">The frame, its payload at most <see cref="MaxPayloadLength"/> bytes.</param>
     /// <param name="cancellationToken">Cuts the write off; the connection is then unusable.</param>
@@ -48,7 +48,35 @@ internal sealed class Http2FrameWriter(IConnection connection)
         try
         {
             await connection.WriteAsync(Http2FrameEncoder.Encode(frame), cancellationToken);
-            RememberAnswerEnd(frame.StreamId, frame is Http2DataFrame { EndStream: true });
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Writes one <c>DATA</c> frame unless an <c>RST_STREAM</c> has closed its stream, asked while the connection is held:
+    /// a reset is recorded before the server's own <c>RST_STREAM</c> asks for the connection, so no <c>DATA</c> follows one.
+    /// </summary>
+    /// <param name="frame">The frame, its payload at most <see cref="MaxPayloadLength"/> bytes.</param>
+    /// <param name="isClosedByRstStream">Whether an <c>RST_STREAM</c> has closed the frame's stream.</param>
+    /// <param name="cancellationToken">Cuts the write off; the connection is then unusable.</param>
+    /// <returns><see langword="true"/> once the frame is written; <see langword="false"/> when the stream is closed and nothing is written.</returns>
+    public async Task<bool> TryWriteDataAsync(Http2DataFrame frame, Func<bool> isClosedByRstStream, CancellationToken cancellationToken)
+    {
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            if (isClosedByRstStream())
+            {
+                return false;
+            }
+
+            await connection.WriteAsync(Http2FrameEncoder.Encode(frame), cancellationToken);
+            RememberAnswerEnd(frame.StreamId, frame.EndStream);
+
+            return true;
         }
         finally
         {

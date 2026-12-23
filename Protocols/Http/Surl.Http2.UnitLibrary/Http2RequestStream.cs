@@ -87,6 +87,12 @@ public sealed class Http2RequestStream
     public bool HasRequestBodyEndedEarly => stream.Body.HasEndedEarly;
 
     /// <summary>
+    /// Whether an <c>RST_STREAM</c> closed the stream, the client's or the server's, even one after the client ended its
+    /// half: no <c>DATA</c> is written on it from then on (RFC 9113 section 5.1).
+    /// </summary>
+    public bool IsClosedByRstStream => stream.IsClosedByRstStream;
+
+    /// <summary>
     /// Whether the body, read to its end, did not add up to the request's <c>content-length</c>:
     /// the request is malformed (RFC 9113 section 8.1.1), which a handler answers with
     /// <see cref="ResetAsync"/> <see cref="Http2ErrorCode.ProtocolError"/>.
@@ -119,13 +125,16 @@ public sealed class Http2RequestStream
     /// <param name="data">The bytes.</param>
     /// <param name="endStream">Whether the last frame ends the stream.</param>
     /// <returns>A task that completes when every byte is written.</returns>
-    /// <exception cref="OperationCanceledException">The stream or the connection ended.</exception>
+    /// <exception cref="OperationCanceledException">The stream or the connection ended, or an <c>RST_STREAM</c> closed the stream (<see cref="IsClosedByRstStream"/>), and no more is written.</exception>
     /// <exception cref="IOException">The client closed before granting the window the bytes need.</exception>
     public async Task WriteDataAsync(ReadOnlyMemory<byte> data, bool endStream)
     {
         if (data.IsEmpty)
         {
-            await frames.WriteAsync(new Http2DataFrame(Id, [], endStream), writeToken);
+            if (!await frames.TryWriteDataAsync(new Http2DataFrame(Id, [], endStream), () => stream.IsClosedByRstStream, writeToken))
+            {
+                throw new OperationCanceledException($"Stream {Id} was closed by RST_STREAM before its DATA was sent.");
+            }
 
             return;
         }
@@ -150,7 +159,7 @@ public sealed class Http2RequestStream
     /// <param name="bodyLength">The body's length, which the response's <c>content-length</c> announced.</param>
     /// <returns>The write-only body stream.</returns>
     public Http2DataStream CreateResponseBodyStream(long bodyLength) =>
-        new(frames, windows, Id, bodyLength, stream.Token, writeToken);
+        new(frames, windows, Id, bodyLength, stream.Token, writeToken, () => stream.IsClosedByRstStream);
 
     /// <summary>
     /// Resets the stream with <c>RST_STREAM</c> <paramref name="code"/>: the request body ends
@@ -244,7 +253,7 @@ public sealed class Http2RequestStream
     /// connection's window hold all of <paramref name="data"/>.
     /// </summary>
     /// <param name="data">The last bytes, at most one frame (16384 bytes), not empty.</param>
-    /// <returns><see langword="true"/> when the frame is written; <see langword="false"/> when the windows or the frame size cannot hold it and nothing is written, so the caller resets the stream instead.</returns>
+    /// <returns><see langword="true"/> when the frame is written; <see langword="false"/> when nothing is written: the windows or the frame size cannot hold it, so the caller resets the stream instead, or an <c>RST_STREAM</c> already closed it (<see cref="IsClosedByRstStream"/>).</returns>
     /// <exception cref="OperationCanceledException">The write did not finish within its deadline.</exception>
     public async Task<bool> TryWriteFarewellDataAsync(ReadOnlyMemory<byte> data)
     {
@@ -254,9 +263,7 @@ public sealed class Http2RequestStream
         }
 
         using var deadline = new CancellationTokenSource(Http2ConnectionServer.FarewellWriteDeadline, timeProvider);
-        await frames.WriteAsync(new Http2DataFrame(Id, data.ToArray(), EndStream: true), deadline.Token);
-
-        return true;
+        return await frames.TryWriteDataAsync(new Http2DataFrame(Id, data.ToArray(), EndStream: true), () => stream.IsClosedByRstStream, deadline.Token);
     }
 
     private async Task WriteWholeRefusalAsync(Func<Task> writeAsync)

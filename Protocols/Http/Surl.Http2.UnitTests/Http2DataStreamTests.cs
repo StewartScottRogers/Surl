@@ -46,6 +46,6 @@ public sealed class Http2DataStreamTests
         var windows = new Http2SendWindows();
         windows.OpenStream(1);
 
-        return new Http2DataStream(new Http2FrameWriter(connection), windows, 1, bodyLength, CancellationToken.None, CancellationToken.None);
+        return new Http2DataStream(new Http2FrameWriter(connection), windows, 1, bodyLength, CancellationToken.None, CancellationToken.None, () => false);
     }
 }

@@ -13,11 +13,14 @@ internal interface IWebSocketTransport
     /// <returns>The bytes read; 0 when the client ended its half or reset.</returns>
     ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken);
 
-    /// <summary>Writes <paramref name="bytes"/> to the client.</summary>
+    /// <summary>Writes <paramref name="bytes"/> to the client, unless the client closed the stream they would go on.</summary>
     /// <param name="bytes">The bytes.</param>
     /// <param name="cancellationToken">Cuts the write off.</param>
-    /// <returns>A task that completes when the bytes are written.</returns>
-    ValueTask WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken);
+    /// <returns>
+    /// <see langword="true"/> once the bytes are written; <see langword="false"/> when the stream takes no more of them - an
+    /// HTTP/2 <c>RST_STREAM</c>, an HTTP/3 <c>STOP_SENDING</c>, or a client gone before a farewell - and not all were written.
+    /// </returns>
+    ValueTask<bool> WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken);
 
     /// <summary>Ends the server's half: a TCP half-close, or <c>END_STREAM</c>.</summary>
     /// <param name="cancellationToken">Cuts the write off.</param>

@@ -39,7 +39,8 @@ namespace Surl.Protocol.Ws;
 /// <para>
 /// A chosen subprotocol's session sends through <see cref="SendTextAsync"/>, which says whether every
 /// frame of its message was written: a close decided before the last frame, or the half-close, drops
-/// the rest and answers <see cref="WebSocketSendOutcome.NotTakenWhole"/>.
+/// the rest and answers <see cref="WebSocketSendOutcome.NotTakenWhole"/>, as does a stream the client closed to
+/// further writes before the exchange saw it end (<see cref="IWebSocketTransport.WriteAsync"/>).
 /// </para>
 /// <para>
 /// A <c>CLOSE</c> <c>1009</c> has one second, from when surl reads the violation, for the data frame
@@ -232,7 +233,11 @@ internal sealed class WebSocketExchange : IDisposable, IWebSocketMessageSender
                 }
 
                 var frame = WebSocketFrameEncoder.EncodeFrame(sent + count >= payload.Length, sent == 0 ? WebSocketOpcode.Text : WebSocketOpcode.Continuation, payload.AsSpan(sent, count));
-                await connection.WriteAsync(frame, writeCancellation.Token);
+                if (!await connection.WriteAsync(frame, writeCancellation.Token))
+                {
+                    return WebSocketSendOutcome.NotTakenWhole;
+                }
+
                 sent += count;
             }
             while (sent < payload.Length);
@@ -344,13 +349,13 @@ internal sealed class WebSocketExchange : IDisposable, IWebSocketMessageSender
         return (bytesSent, framesSent);
     }
 
-    // Writes one data frame; false when it was given up on because a CLOSE 1009 was due.
+    // Writes one data frame; false when it was given up on because a CLOSE 1009 was due, or the stream takes no more.
     private async Task<bool> TryWriteDataFrameAsync(byte[] frame)
     {
         var write = connection.WriteAsync(frame, writeCancellation.Token).AsTask();
         await AnswerFramesReadDuringAsync(write);
 
-        return await TryFinishWritingAsync(write);
+        return await TryFinishWritingAsync(write) && await write;
     }
 
     // Reads on while a data frame is written, so a frame or message past --max-message starts the
@@ -519,21 +524,30 @@ internal sealed class WebSocketExchange : IDisposable, IWebSocketMessageSender
     {
         if (frame.Opcode == WebSocketOpcode.Ping)
         {
-            await writeGate.WaitAsync(context.CancellationToken);
-            try
-            {
-                await connection.WriteAsync(WebSocketFrameEncoder.EncodeFrame(true, WebSocketOpcode.Pong, frame.Payload), context.CancellationToken);
-            }
-            finally
-            {
-                writeGate.Release();
-            }
-
-            context.Log.Note($"Answered PING with PONG, {frame.Payload.Length} bytes");
+            await AnswerPingAsync(frame.Payload);
         }
         else if (frame.Opcode == WebSocketOpcode.Close)
         {
             AnswerClientClose(frame.Payload);
+        }
+    }
+
+    private async Task AnswerPingAsync(byte[] payload)
+    {
+        bool answered;
+        await writeGate.WaitAsync(context.CancellationToken);
+        try
+        {
+            answered = await connection.WriteAsync(WebSocketFrameEncoder.EncodeFrame(true, WebSocketOpcode.Pong, payload), context.CancellationToken);
+        }
+        finally
+        {
+            writeGate.Release();
+        }
+
+        if (answered)
+        {
+            context.Log.Note($"Answered PING with PONG, {payload.Length} bytes");
         }
     }
 

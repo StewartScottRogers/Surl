@@ -117,6 +117,9 @@ public class Http3TestQuicClient : IDisposable
         Deliver(Quic.SealOneRtt(new QuicStreamFrame(streamId, offset, bytes, fin)));
     }
 
+    /// <summary>Sends <c>STOP_SENDING</c> on <paramref name="streamId"/>, asking the server to send no more on it.</summary>
+    public void StopSending(ulong streamId) => Deliver(Quic.SealOneRtt(new QuicStopSendingFrame(streamId, 0x10c)));
+
     /// <summary>Sends <c>RESET_STREAM</c> on <paramref name="streamId"/> at what was sent on it.</summary>
     public void Reset(ulong streamId) =>
         Deliver(Quic.SealOneRtt(new QuicResetStreamFrame(streamId, 0x10c, sendOffsets.GetValueOrDefault(streamId))));

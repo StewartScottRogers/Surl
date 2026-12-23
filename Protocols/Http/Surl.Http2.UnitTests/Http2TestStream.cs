@@ -38,7 +38,7 @@ internal sealed class Http2TestStream
             (code, reason) =>
             {
                 Resets.Add((code, reason));
-                stream.Reset();
+                stream.CloseByRstStream();
 
                 return frames.WriteAsync(new Http2RstStreamFrame(1, code), cancellationToken);
             },
@@ -71,4 +71,7 @@ internal sealed class Http2TestStream
     public void End() => stream.Body.End();
 
     public void Abandon() => stream.Body.Abandon();
+
+    /// <summary>The client's <c>RST_STREAM</c>, as the connection server takes it.</summary>
+    public void ReceiveRstStream() => stream.CloseByRstStream();
 }

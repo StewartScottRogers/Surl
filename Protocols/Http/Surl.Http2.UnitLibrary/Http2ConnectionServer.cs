@@ -38,7 +38,8 @@ namespace Surl.Http2;
 /// each <c>DATA</c> arrives, so only a stream's window can be overrun, which ends the connection
 /// with <c>FLOW_CONTROL_ERROR</c>; a stream's window is replenished as its handler reads the
 /// body. <c>DATA</c> after the client ended its half is reset <c>STREAM_CLOSED</c>, and
-/// <c>DATA</c> on a stream that is closed is ignored. A handler that returns leaving the client's
+/// <c>DATA</c> on a stream that is closed is ignored. After an <c>RST_STREAM</c> in either direction the
+/// server writes no more <c>DATA</c> on the stream (RFC 9113 section 5.1). A handler that returns leaving the client's
 /// half open - a refusal, or a body left unread - is followed by <c>RST_STREAM</c> <c>NO_ERROR</c>,
 /// unless the exchange was cancelled by then. A <c>PING</c> is answered here; no handler sees it.
 /// </para>
@@ -426,7 +427,7 @@ public sealed class Http2ConnectionServer
         if (streams.TryGetValue(reset.StreamId, out var stream))
         {
             context.Log.Note($"The client reset stream {reset.StreamId} with {reset.ErrorCode}.");
-            stream.Reset();
+            stream.CloseByRstStream();
         }
 
         return null;
@@ -651,7 +652,7 @@ public sealed class Http2ConnectionServer
 
     private async Task ResetFailedAnswerAsync(Http2Stream stream)
     {
-        stream.Reset();
+        stream.CloseByRstStream();
         await frames.WriteAsync(new Http2RstStreamFrame(stream.Id, Http2ErrorCode.InternalError), streamWrites.Token);
     }
 
@@ -746,7 +747,7 @@ public sealed class Http2ConnectionServer
         context.Log.Note($"Stream {streamId} was reset with {code}: {reason}.");
         if (streams.TryGetValue(streamId, out var stream))
         {
-            stream.Reset();
+            stream.CloseByRstStream();
         }
 
         await frames.WriteAsync(new Http2RstStreamFrame(streamId, code), streamWrites.Token);

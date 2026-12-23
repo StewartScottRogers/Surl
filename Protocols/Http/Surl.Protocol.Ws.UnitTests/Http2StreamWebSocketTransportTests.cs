@@ -141,6 +141,50 @@ public sealed class Http2StreamWebSocketTransportTests
         Assert.IsFalse(transport.HasEndedServerHalf);
     }
 
+    // BL-2970: after RST_STREAM nothing is written, though the window is open and even after the client's END_STREAM.
+    [TestMethod]
+    public async Task Writes_AfterTheClientsRstStream_AreNotTakenAndWriteNothing()
+    {
+        var test = NewStream();
+        var transport = new Http2StreamWebSocketTransport(test.Stream);
+        test.End();
+        test.ReceiveRstStream();
+
+        var taken = await transport.WriteAsync("hi"u8.ToArray(), TestContext.CancellationToken);
+        await transport.CompleteWritesAsync(TestContext.CancellationToken);
+
+        Assert.IsFalse(taken);
+        Assert.IsEmpty(test.Connection.WrittenBytes);
+    }
+
+    [TestMethod]
+    public async Task WriteAsync_WaitingForWindow_WhenTheClientResetsTheStream_IsNotTaken()
+    {
+        var test = new Http2TestStream(Http2TestStream.Get(), isBodyAnnounced: true, TestContext.CancellationToken, initialWindowSize: 2);
+        var transport = new Http2StreamWebSocketTransport(test.Stream);
+
+        var writing = transport.WriteAsync("bye"u8.ToArray(), TestContext.CancellationToken).AsTask();
+        test.ReceiveRstStream();
+
+        Assert.IsFalse(await writing);
+    }
+
+    [TestMethod]
+    public async Task WriteAsync_AfterTheExchangeWasCancelled_ClientResetAfterItsEndStream_WritesNoDataAndNoReset()
+    {
+        using var exchange = new CancellationTokenSource();
+        var test = new Http2TestStream(Http2TestStream.Get(), isBodyAnnounced: true, exchange.Token);
+        var transport = new Http2StreamWebSocketTransport(test.Stream);
+        test.End();
+        test.ReceiveRstStream();
+        await exchange.CancelAsync();
+
+        var taken = await transport.WriteAsync("bye"u8.ToArray(), TestContext.CancellationToken);
+
+        Assert.IsFalse(taken);
+        Assert.IsEmpty(test.Connection.WrittenBytes);
+    }
+
     // BL-2966: a write given up on must end, since the session's end waits for the delivery it is making.
     [TestMethod]
     public async Task WriteAsync_WaitingForWindow_EndsWhenItsTokenIsCancelled()

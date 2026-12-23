@@ -5,7 +5,7 @@ priority: Low
 assignee: Claude
 pipeline: feature
 depends-on: []
-touches: [Protocols/Http/Surl.Protocol.Ws.UnitLibrary, Protocols/Http/Surl.Protocol.Ws.UnitTests]
+touches: [Protocols/Http/Surl.Protocol.Ws.UnitLibrary, Protocols/Http/Surl.Protocol.Ws.UnitTests, Protocols/Http/Surl.Http2.UnitLibrary, Protocols/Http/Surl.Http2.UnitTests, Protocols/Http/Surl.Http3.UnitLibrary, Protocols/Http/Surl.Http3.UnitTests, Protocols/Http/Surl.Http3.TestClient.UnitTests]
 requirement: none
 created: 2026-12-22
 completed:
@@ -25,10 +25,15 @@ Found by reading in BL-2966.
 
 ## Acceptance criteria
 
-- [ ] A no-network test resets an HTTP/2 extended `CONNECT` stream and then sends from the session: `SendTextAsync` does not answer `TakenWhole` and no `DATA` follows the reset.
-- [ ] A no-network test sends from the session after an HTTP/3 `STOP_SENDING`: the session's sending task does not fault.
+- [x] A no-network test resets an HTTP/2 extended `CONNECT` stream and then sends from the session: `SendTextAsync` does not answer `TakenWhole` and no `DATA` follows the reset.
+- [x] A no-network test sends from the session after an HTTP/3 `STOP_SENDING`: the session's sending task does not fault.
 
 ## Notes
+
+- HTTP/2: the answer is decided in `Http2FrameWriter.TryWriteDataAsync`, which asks `Http2Stream.IsClosedByRstStream` while it holds the connection. Ordinary HTTP/2 responses had the same fault and are fixed by the same check.
+- HTTP/3: `QuicStream.Write` refuses under the connection's lock; `Http3StreamWebSocketTransport` takes that refusal only when `Http3RequestStream.HasClientStoppedAnswer`.
+- Header blocks and `WINDOW_UPDATE` after `RST_STREAM` are a follow-up task.
+- Coverage measured: Surl.Http2, Surl.Http3 and Surl.Protocol.Ws 100% line and branch, no failing member.
 
 ## Log
 

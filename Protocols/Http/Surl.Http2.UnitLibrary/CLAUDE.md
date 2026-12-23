@@ -35,7 +35,12 @@ Public, what a server uses:
   `HasContentLengthMismatch` and `HasRequestBodyEndedEarly` once it ends), `WriteHeadersAsync`,
   `WriteDataAsync`, `CreateResponseBodyStream` (an `Http2DataStream` that ends the stream on
   the body's last byte), `WriteTrailersAsync` (a `HEADERS` with `END_STREAM` after the `DATA`,
-  RFC 9113 section 8.1) and `ResetAsync`. Reading and writing are independent. When the exchange
+  RFC 9113 section 8.1) and `ResetAsync`. Reading and writing are independent. Once an `RST_STREAM`,
+  the client's or the server's, has closed the stream (`IsClosedByRstStream`, true even when the client
+  had ended its half) no `DATA` is written on it: `WriteDataAsync` and the body stream throw
+  `OperationCanceledException` and give the connection's window back, and `TryWriteFarewellDataAsync`
+  answers `false` (RFC 9113 section 5.1; BL-2970). `Http2FrameWriter.TryWriteDataAsync` asks while it holds
+  the connection. Header blocks are not held back this way. When the exchange
   is cancelled (shutdown, `--idle-timeout`, `--max-time`) every write is cut off;
   `IsExchangeCancelled` tells a handler so, and it may then end its stream once with
   `WriteFarewellTrailersAsync`, `WriteFarewellResetAsync` or `TryWriteFarewellDataAsync` (one `DATA` frame ending the stream, only when both send windows hold it, else `false` and nothing written; BL-2877), each on its own

@@ -35,6 +35,10 @@ What it holds, all in namespace `Surl.Protocol.Ws`:
   violation still unread is ended by its idle timeout or maximum duration.
   A subprotocol session sends through the exchange, which asks before every frame, holding the write gate, whether a
   close is decided or the server's half is ending, and answers `WebSocketSendOutcome.NotTakenWhole` if so (BL-2962).
+  It answers the same when `IWebSocketTransport.WriteAsync` answers `false`, which is how a stream the client
+  closed before the exchange saw it end is told apart (BL-2970): over HTTP/2 an `RST_STREAM`, after which no
+  `DATA` is written even while the window is open (RFC 9113 section 5.1), and over HTTP/3 a `STOP_SENDING`
+  (RFC 9000 section 3.5), after which the `CLOSE` and `FIN` are refused the same way and nothing faults.
 
   A session that is also `IAsyncDisposable` is disposed first and then awaited before `RunAsync` returns, so what its
   end changed is stored before the exchange is over (BL-2966); the HTTP/2 transport's write ends when its token is
