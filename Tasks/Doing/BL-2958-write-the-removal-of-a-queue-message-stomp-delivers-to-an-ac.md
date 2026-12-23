@@ -22,9 +22,14 @@ Found while doing BL-2955. `StompServerConnection` saves the bus after each fram
 
 ## Acceptance criteria
 
-- [ ] A unit test with no network delivers a durable queue message to an `ack:auto` subscriber, restarts over the bus files and finds the queue empty.
+- [x] A unit test with no network delivers a durable queue message to an `ack:auto` subscriber, restarts over the bus files and finds the queue empty.
 
 ## Notes
+
+- Proven first by `ServeAsync_AQueueMessageDeliveredToAnAutoSubscriber_ARestartFindsTheQueueEmpty` (failed: the message was still in the queue after a restart).
+- `auto` now acknowledges in the outbox's writer, after the transport took the MESSAGE (ADR-0118 decision 5: acknowledged when written), then saves the bus without cancellation. An `auto` consumer is stopped when its subscription ends and disposed behind the writes already queued, so an unwritten MESSAGE stays in its queue.
+- AMQP 0-9-1 (no-ack consumers) and AMQP 1.0 (settlements) have the same fault: BL-2960, BL-2961. The WebSocket STOMP subprotocol too: BL-2959.
+- Measured: 100% line and branch coverage of `Surl.Extended.Protocol.Stomp.UnitLibrary`; 253 tests.
 
 ## Log
 
