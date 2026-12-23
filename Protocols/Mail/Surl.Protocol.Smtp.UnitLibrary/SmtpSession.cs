@@ -397,12 +397,13 @@ internal sealed partial class SmtpSession
     }
 
     // The message file is in place already; an index that cannot be written keeps the change in
-    // memory, and the next save writes it (ADR-0050, decision 7).
+    // memory, and the next save writes it (ADR-0050, decision 7). Never cancelled: the message is
+    // already delivered, and shutdown must not keep it out of the files (BL-2969).
     private async Task SaveMailStoreAsync()
     {
         try
         {
-            await mailStore.SaveChangesAsync(CancellationToken);
+            await mailStore.SaveChangesAsync(CancellationToken.None);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

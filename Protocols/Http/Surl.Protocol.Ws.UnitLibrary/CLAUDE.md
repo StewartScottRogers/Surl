@@ -33,6 +33,12 @@ What it holds, all in namespace `Surl.Protocol.Ws`:
   stalls, client frames are read while a file or listing frame is written, up to the first `PING`.
   While a `PONG` or an echo is written nothing is read. An exchange whose write stalls with a
   violation still unread is ended by its idle timeout or maximum duration.
+  A subprotocol session sends through the exchange, which asks before every frame, holding the write gate, whether a
+  close is decided or the server's half is ending, and answers `WebSocketSendOutcome.NotTakenWhole` if so (BL-2962).
+
+  A session that is also `IAsyncDisposable` is disposed first and then awaited before `RunAsync` returns, so what its
+  end changed is stored before the exchange is over (BL-2966); the HTTP/2 transport's write ends when its token is
+  cancelled, so a delivery given up on does not hold that wait.
 
 - Subprotocol negotiation (ADR-0225 decision 2, BL-2764): given a `WebSocketSubprotocolSet`, the
   responder reads the client's `Sec-WebSocket-Protocol` offer, answers `400` to a field that is not

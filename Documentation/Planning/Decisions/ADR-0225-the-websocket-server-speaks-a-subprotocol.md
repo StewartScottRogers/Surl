@@ -248,6 +248,15 @@ over `v12.stomp` and consume over `stomp://` or MQTT, or the reverse; `reset`, `
   `HELLO.Details.roles` is not required (a stand-in need not be strict about what a client announces). The fault session decision 5
   mentions is still not in the seam's context; nothing in this library uses a fault rule.
 
+- 2026-12-22 (BL-2962, decided by Claude under Stewart's delegation): `IWebSocketMessageSender.SendTextAsync` answers a
+  `WebSocketSendOutcome`, `TakenWhole` or `NotTakenWhole`. Before, it completed the same way when it dropped a message, or part of
+  one, because a close was decided, and a close the exchange decides itself is invisible to the session, so a `v12.stomp`
+  `ack:auto` delivery could be acknowledged and lost. The answer is decided where the frames are written, under the write gate,
+  because asking "is it closing?" before or after a send races with the close. An enum rather than a `bool`, so a caller cannot
+  read it backwards. No message frame is written once the server's half is ending, with or without a close. The three
+  subprotocols publish `SentMessage` only for a message taken whole. Taken whole means written to the connection, not received by
+  the client: `ack:auto` asks for nothing more. The bytes sent to a client are unchanged.
+
 - 2026-12-12 (BL-2765): built `graphql-transport-ws` (`Surl.WebSocketSubprotocol.GraphqlTransportWs.UnitLibrary`) after reading graphql-ws's
   `PROTOCOL.md` (fetched raw from `github.com/enisdenjo/graphql-ws`, master, on this date). It differs from decision 4 in these places,
   and the library follows the text: (1) **`PROTOCOL.md` has a single-result operation** (`query` and `mutation`: at most one `next`, then

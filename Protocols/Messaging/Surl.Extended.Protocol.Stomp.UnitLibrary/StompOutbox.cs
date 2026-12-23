@@ -12,7 +12,7 @@ namespace Surl.Extended.Protocol.Stomp;
 /// <param name="maxPendingBytes">The most bytes queued and not yet written.</param>
 internal sealed class StompOutbox(long maxPendingBytes) : IDisposable
 {
-    private readonly Channel<byte[]> queued = Channel.CreateUnbounded<byte[]>(new UnboundedChannelOptions { SingleReader = true });
+    private readonly Channel<(byte[] Bytes, Func<ValueTask>? Written)> queued = Channel.CreateUnbounded<(byte[], Func<ValueTask>?)>(new UnboundedChannelOptions { SingleReader = true });
     private readonly CancellationTokenSource overflow = new();
     private long pendingBytes;
     private int overflowed;
@@ -29,10 +29,13 @@ internal sealed class StompOutbox(long maxPendingBytes) : IDisposable
     /// bound, or once the outbox is complete, they are dropped, and the first time past the bound
     /// the outbox overflows.
     /// </summary>
-    public void Enqueue(byte[] bytes)
+    /// <param name="bytes">What to write; none only runs <paramref name="written"/> in its turn.</param>
+    /// <param name="written">Run by the writer once the transport has taken the bytes, before it writes
+    /// anything more; never run for bytes dropped or not written.</param>
+    public void Enqueue(byte[] bytes, Func<ValueTask>? written = null)
     {
         var pending = Interlocked.Add(ref pendingBytes, bytes.Length);
-        if (pending <= maxPendingBytes && queued.Writer.TryWrite(bytes))
+        if (pending <= maxPendingBytes && queued.Writer.TryWrite((bytes, written)))
         {
             Interlocked.Increment(ref enqueuedCount);
             return;
@@ -65,15 +68,27 @@ internal sealed class StompOutbox(long maxPendingBytes) : IDisposable
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, overflow.Token);
         try
         {
-            await foreach (var bytes in queued.Reader.ReadAllAsync(cancellation.Token))
+            await foreach (var (bytes, written) in queued.Reader.ReadAllAsync(cancellation.Token))
             {
-                await connection.WriteAsync(bytes, cancellation.Token);
-                Interlocked.Add(ref pendingBytes, -bytes.Length);
+                await WriteOneAsync(connection, bytes, cancellation.Token);
+                if (written is not null)
+                {
+                    await written();
+                }
             }
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             // Only the overflow cancels the linked token without the caller's.
+        }
+    }
+
+    private async ValueTask WriteOneAsync(IConnection connection, byte[] bytes, CancellationToken cancellationToken)
+    {
+        if (bytes.Length > 0)
+        {
+            await connection.WriteAsync(bytes, cancellationToken);
+            Interlocked.Add(ref pendingBytes, -bytes.Length);
         }
     }
 }

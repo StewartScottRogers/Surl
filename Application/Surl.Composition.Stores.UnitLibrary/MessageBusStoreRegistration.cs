@@ -125,26 +125,26 @@ public sealed class MessageBusStoreRegistration(MessageBus.MessageBus bus, TimeP
 
     /// <summary>Publishes a message as <see cref="MessageBus.MessageBus.SeedPublish"/> does, then saves the bus.</summary>
     /// <param name="message">The message.</param>
-    /// <param name="cancellationToken">Cancels the save.</param>
+    /// <param name="cancellationToken">Not observed: the bus has taken the message, so it is saved all the same (BL-2967).</param>
     /// <returns>The publish's outcome.</returns>
     /// <exception cref="IOException">The bus is on disk and a file cannot be written.</exception>
     public async Task<BusPublishResult> SeedPublishAsync(BusMessage message, CancellationToken cancellationToken)
     {
         var result = bus.SeedPublish(message);
-        await SaveBusAsync(cancellationToken);
+        await SaveBusAsync();
         return result;
     }
 
     /// <summary>Puts a message into a queue as <see cref="MessageBus.MessageBus.SeedEnqueue"/> does, then saves the bus.</summary>
     /// <param name="queueName">The queue's name.</param>
     /// <param name="message">The message.</param>
-    /// <param name="cancellationToken">Cancels the save.</param>
+    /// <param name="cancellationToken">Not observed: the bus has taken the message, so it is saved all the same (BL-2967).</param>
     /// <returns>The outcome, such as <see cref="MessageBusOutcome.UnknownQueue"/>.</returns>
     /// <exception cref="IOException">The bus is on disk and a file cannot be written.</exception>
     public async Task<MessageBusOutcome> SeedEnqueueAsync(string queueName, BusMessage message, CancellationToken cancellationToken)
     {
         var outcome = bus.SeedEnqueue(queueName, message);
-        await SaveBusAsync(cancellationToken);
+        await SaveBusAsync();
         return outcome;
     }
 
@@ -452,9 +452,10 @@ public sealed class MessageBusStoreRegistration(MessageBus.MessageBus bus, TimeP
     private static string RealPathOf(string path, string virtualSurlPath, IStoreFolder stateRoot) =>
         stateRoot.Description + path[virtualSurlPath.Length..];
 
-    private async Task SaveBusAsync(CancellationToken cancellationToken)
+    // Never cancelled: a message the bus took is written though its seeder gave up.
+    private async Task SaveBusAsync()
     {
-        var saved = await bus.SaveChangesAsync(cancellationToken);
+        var saved = await bus.SaveChangesAsync(CancellationToken.None);
         if (saved.FailureMessage is { } failure)
         {
             throw new IOException(failure);

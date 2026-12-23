@@ -71,7 +71,7 @@ internal sealed partial class Amqp0BrokerConnection
         {
             consumers.Remove(consumer.Registration);
             consumer.Bus.Stop();
-            channel.Stopped.Add(consumer.Bus);
+            channel.Stopped.Add(consumer);
             RequeueWaitingDeliveries(consumer);
         }
 
@@ -112,7 +112,7 @@ internal sealed partial class Amqp0BrokerConnection
 
     // Called on the bus's thread: never blocks, only queues the delivery for writing. A consumer that
     // acknowledges is held to the basic.qos windows; a no-ack one is not (the qos fields' text).
-    private void Deliver(Amqp0Channel channel, Amqp0Consumer consumer, BusQueueDelivery delivery)
+    internal void Deliver(Amqp0Channel channel, Amqp0Consumer consumer, BusQueueDelivery delivery)
     {
         if (!consumer.NoAck)
         {
@@ -120,16 +120,31 @@ internal sealed partial class Amqp0BrokerConnection
             return;
         }
 
-        WriteDelivery(channel, consumer, delivery, windowed: null);
-        consumer.Bus.Acknowledge(delivery.DeliveryTag);
+        WriteDelivery(channel, consumer, delivery, windowed: null, () => RemoveWrittenAsync(() => consumer.Bus.Acknowledge(delivery.DeliveryTag)));
+    }
+
+    // ADR-0112 decision 6: a no-ack delivery leaves its queue once the connection has taken it, not
+    // before, so one the client never got stays; the removal is then written to the bus's files.
+    private async ValueTask RemoveWrittenAsync(Func<MessageBusOutcome> acknowledge)
+    {
+        acknowledge();
+        await SaveBusAsync();
     }
 
     // Under the channel's gate: a new delivery tag, outstanding unless the consumer is no-ack, and the bytes sent or held by channel.flow.
-    private void WriteDelivery(Amqp0Channel channel, Amqp0Consumer consumer, BusQueueDelivery delivery, Amqp0WindowedDelivery? windowed)
+    private void WriteDelivery(
+        Amqp0Channel channel, Amqp0Consumer consumer, BusQueueDelivery delivery, Amqp0WindowedDelivery? windowed, Func<ValueTask>? written = null)
     {
         var content = Amqp0BusMessages.ToOutgoingContent(delivery.Message, delivery.QueueName, context.TimeProvider.GetUtcNow(), topicNames);
         lock (channel.Gate)
         {
+            // A delivery the bus took before the channel ended a no-ack consumer may still arrive: it
+            // is not sent, and goes back with the consumer.
+            if (consumer.HasEnded)
+            {
+                return;
+            }
+
             var tag = NextDeliveryTag(channel, windowed is null ? null : new(consumer.Bus, delivery.QueueName, delivery.DeliveryTag, windowed));
             var method = MethodOf(Amqp0BasicMethodId.ClassId, Amqp0BasicMethodId.Deliver, writer =>
             {
@@ -139,14 +154,14 @@ internal sealed partial class Amqp0BrokerConnection
                 writer.WriteShortString(content.Exchange);
                 writer.WriteShortString(content.RoutingKey);
             });
-            var bytes = EncodeContent(channel.Number, method, content);
+            var write = new Amqp0OutgoingWrite(EncodeContent(channel.Number, method, content), written);
             if (channel.FlowActive)
             {
-                Send(bytes);
+                Send(write);
             }
             else
             {
-                channel.Held.Add(bytes);
+                channel.Held.Add(write);
             }
         }
     }
@@ -188,12 +203,10 @@ internal sealed partial class Amqp0BrokerConnection
                 writer.WriteShortString(content.RoutingKey);
                 writer.WriteLong((uint)got.ReadyMessageCount);
             });
-            Send(EncodeContent(channel.Number, method, content));
-        }
-
-        if (noAck)
-        {
-            Bus.AcknowledgeGet(queue, delivery.DeliveryTag);
+            Func<ValueTask>? written = noAck
+                ? () => RemoveWrittenAsync(() => Bus.AcknowledgeGet(queue, delivery.DeliveryTag))
+                : null;
+            Send(new Amqp0OutgoingWrite(EncodeContent(channel.Number, method, content), written));
         }
     }
 

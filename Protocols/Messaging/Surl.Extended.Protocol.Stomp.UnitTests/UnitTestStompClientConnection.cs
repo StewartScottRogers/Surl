@@ -14,6 +14,7 @@ internal sealed class UnitTestStompClientConnection : IConnection
 {
     private readonly Channel<byte[]> inbound = Channel.CreateUnbounded<byte[]>();
     private readonly Lock gate = new();
+    private readonly TaskCompletionSource heldWritesReleased = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly StringBuilder written = new();
     private readonly TaskCompletionSource readAfterCompletedWrites = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private TaskCompletionSource inputFullyRead = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -26,7 +27,7 @@ internal sealed class UnitTestStompClientConnection : IConnection
 
     /// <summary>
     /// How many writes succeed before every later one waits until it is cancelled, as a transport
-    /// that takes nothing more.
+    /// that takes nothing more, until <see cref="ReleaseHeldWrites"/>.
     /// </summary>
     public int HoldsWritesAfter { get; init; } = int.MaxValue;
 
@@ -127,15 +128,18 @@ internal sealed class UnitTestStompClientConnection : IConnection
         return count;
     }
 
+    /// <summary>Lets every held write, and every later one, succeed.</summary>
+    public void ReleaseHeldWrites() => heldWritesReleased.TrySetResult();
+
     public ValueTask WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         lock (gate)
         {
-            if (writes >= HoldsWritesAfter)
+            if (writes >= HoldsWritesAfter && !heldWritesReleased.Task.IsCompleted)
             {
-                // A transport that never takes the bytes: the write ends only when it is cancelled.
-                return new ValueTask(Task.Delay(Timeout.Infinite, cancellationToken));
+                // A transport that does not take the bytes: the write ends when cancelled or released.
+                return new ValueTask(WriteWhenReleasedAsync(bytes, cancellationToken));
             }
 
             if (writes++ >= FailWritesAfter)
@@ -147,6 +151,15 @@ internal sealed class UnitTestStompClientConnection : IConnection
         }
 
         return ValueTask.CompletedTask;
+    }
+
+    private async Task WriteWhenReleasedAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
+    {
+        await heldWritesReleased.Task.WaitAsync(cancellationToken);
+        lock (gate)
+        {
+            written.Append(Encoding.UTF8.GetString(bytes.Span));
+        }
     }
 
     public ValueTask CompleteWritesAsync(CancellationToken cancellationToken)

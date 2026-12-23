@@ -42,6 +42,8 @@ internal sealed class RecordingSender : IWebSocketMessageSender
 
     public void ReleaseHeldSend() => releaseHeld!.SetResult();
 
+    public void FailHeldSend(Exception failure) => releaseHeld!.SetException(failure);
+
     public void ForgetSent()
     {
         lock (gate)
@@ -63,7 +65,7 @@ internal sealed class RecordingSender : IWebSocketMessageSender
         }
     }
 
-    public async Task SendTextAsync(string text)
+    public async Task<WebSocketSendOutcome> SendTextAsync(string text)
     {
         if (FailSendsWith is { } failure)
         {
@@ -77,12 +79,20 @@ internal sealed class RecordingSender : IWebSocketMessageSender
             await held.Task;
         }
 
+        // As the real exchange: once a close is decided, nothing more is written.
+        if (ClosedWith is not null)
+        {
+            return WebSocketSendOutcome.NotTakenWhole;
+        }
+
         lock (gate)
         {
             sent.Add(text);
         }
 
         sentSignal.Release();
+
+        return WebSocketSendOutcome.TakenWhole;
     }
 
     public void Close(ushort closeCode, string reason)

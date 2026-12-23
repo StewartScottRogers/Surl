@@ -21,7 +21,9 @@ namespace Surl.Extended.Protocol.Mqtt5;
 /// <b>Wills.</b> A Will whose publication is delayed (section 3.1.2.5) waits on a timer of the
 /// connection's <see cref="TimeProvider"/>. A later <c>CONNECT</c> for the same identifier settles
 /// it: when the old session ended the Will is published at once; when the new connection resumed
-/// the session it is discarded (<c>[MQTT-3.1.3-9]</c>).
+/// the session it is discarded (<c>[MQTT-3.1.3-9]</c>). A server that stops ends every session, so
+/// <see cref="PublishPendingWillsAtStopAsync"/> publishes the Wills still waiting and waits for the
+/// writes of those a timer is publishing.
 /// </para>
 /// <para>
 /// <b>Sessions.</b> A session (<see cref="Mqtt5Session"/>) whose Session Expiry Interval is above
@@ -46,6 +48,7 @@ public sealed class Mqtt5BrokerState
 
     private readonly Dictionary<string, Mqtt5ClientRegistration> connectedClients = new(StringComparer.Ordinal);
     private readonly Lock connectedClientsGate = new();
+    private readonly HashSet<Task> dueWillSaves = [];
     private readonly Dictionary<string, PendingWill> pendingWills = new(StringComparer.Ordinal);
     private readonly Lock pendingWillsGate = new();
     private readonly Dictionary<string, Mqtt5Session> sessions = new(StringComparer.Ordinal);
@@ -510,19 +513,62 @@ public sealed class Mqtt5BrokerState
         return sessionResumed ? Task.CompletedTask : PublishWillAsync(pending);
     }
 
-    // A timer can fire while a CONNECT is settling its Will; whichever removes it first owns it.
-    private Task PublishWhenDueAsync(string clientIdentifier, PendingWill pending)
+    /// <summary>
+    /// Publishes every Will still waiting out its delay, as the server stopping ends its session
+    /// (section 3.1.2.5), and waits for that write and for those of the Wills timers are publishing
+    /// (ADR-0093 Amendment 2026-12-22).
+    /// </summary>
+    /// <returns>A task that completes once those Wills are written to the bus's files.</returns>
+    internal Task PublishPendingWillsAtStopAsync()
     {
+        List<PendingWill> waiting;
+        List<Task> saves;
+        lock (pendingWillsGate)
+        {
+            waiting = [.. pendingWills.Values];
+            pendingWills.Clear();
+            saves = [.. dueWillSaves];
+        }
+
+        foreach (var pending in waiting)
+        {
+            pending.Timer!.Dispose();
+            saves.Add(PublishWillAsync(pending));
+        }
+
+        return Task.WhenAll(saves);
+    }
+
+    // A timer can fire while a CONNECT is settling its Will; whichever removes it first owns it.
+    // Nothing awaits a timer, so its write is listed, under the same lock that takes the Will, for
+    // a stopping server to wait for.
+    private async Task PublishWhenDueAsync(string clientIdentifier, PendingWill pending)
+    {
+        var saved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         lock (pendingWillsGate)
         {
             if (!((ICollection<KeyValuePair<string, PendingWill>>)pendingWills).Remove(new(clientIdentifier, pending)))
             {
-                return Task.CompletedTask;
+                return;
             }
+
+            dueWillSaves.Add(saved.Task);
         }
 
-        pending.Timer!.Dispose();
-        return PublishWillAsync(pending);
+        try
+        {
+            pending.Timer!.Dispose();
+            await PublishWillAsync(pending);
+        }
+        finally
+        {
+            lock (pendingWillsGate)
+            {
+                dueWillSaves.Remove(saved.Task);
+            }
+
+            saved.SetResult();
+        }
     }
 
     private Task PublishWillAsync(PendingWill pending) => PublishWillAsync(pending.Will, pending.Account, pending.TimeProvider.GetUtcNow(), pending.Log);

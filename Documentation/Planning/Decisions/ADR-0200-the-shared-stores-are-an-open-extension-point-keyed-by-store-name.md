@@ -538,7 +538,7 @@ receives but names no point at which it runs.
 3. **A failed save warns, never ends the stop.** An `IOException` or `UnauthorizedAccessException` from a store's save is
    written to the log as `surl: warning: Could not save the <name> store in <folder>: <reason>`, and the stores after it are
    still saved.
-4. **Built-ins unchanged.** The built-in registrations' `SaveAsync` still does nothing: they save themselves through the
+4. **Built-ins unchanged.** The built-in registrations' `SaveAsync` still does nothing (except the `sessions` store's MQTT 5 part since BL-2957, [ADR-0093](ADR-0093-how-the-mqtt-5-broker-answers-mqtt5-mqtt5s-and-mqtt5-ws.md) Amendment 2026-12-22): they save themselves through the
    file systems their loaders kept, so their on-disk behaviour is as before.
 
 ## Amendment 2026-12-09 (BL-2512): every store loads through its own `LoadAsync`

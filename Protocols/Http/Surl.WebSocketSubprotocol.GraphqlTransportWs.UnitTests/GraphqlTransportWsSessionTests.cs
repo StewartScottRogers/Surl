@@ -49,6 +49,17 @@ public sealed class GraphqlTransportWsSessionTests
     }
 
     [TestMethod]
+    public async Task Send_DroppedBecauseACloseWasDecided_IsNotPublishedAsSent()
+    {
+        using var harness = new GraphqlSessionHarness();
+        harness.Sender.Close(1000, "the exchange decided it");
+
+        await harness.ReceiveAsync("""{"type":"ping"}""", TestContext.CancellationToken);
+
+        Assert.AreEqual(WebSocketSubprotocolPhase.ReceivedMessage, harness.SubprotocolEvents.Single().Phase);
+    }
+
+    [TestMethod]
     public async Task SecondConnectionInit_ClosesWith4429()
     {
         using var harness = new GraphqlSessionHarness();

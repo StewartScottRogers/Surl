@@ -13,7 +13,7 @@ decides it (decision 4, and its Log entry for BL-2765, which says where it follo
   none; a `query` or `mutation` answers the topic's retained message then `complete`), `complete`.
   Closes `4400`, `4401`, `4408`, `4409`, `4429` through `IWebSocketMessageSender.Close`. Bus messages
   are queued and sent by the session's own task; every message in or out is published as a
-  `WebSocketSubprotocolEvent` (`ReceivedMessage`, `SentMessage`), a `connection_init` payload as `"****"`.
+  `WebSocketSubprotocolEvent` (`ReceivedMessage`, and `SentMessage` only for a message the connection took whole, BL-2962), a `connection_init` payload as `"****"`.
 - `GraphqlTransportWsMessageReader`, `GraphqlTransportWsMessages`, `GraphqlTransportWsRedactor`,
   `GraphqlOperationKind`, `GraphqlTransportWsCloseCodes` - internal helpers.
 

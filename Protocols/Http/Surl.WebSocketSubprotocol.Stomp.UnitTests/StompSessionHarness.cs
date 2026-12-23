@@ -23,11 +23,13 @@ internal sealed class StompSessionHarness : IDisposable
         RecordingExchangeLog? log = null)
     {
         Bus = bus ?? new MessageBusStore(TimeProvider.System, maxSubscriptionsPerConnection: maxSubscriptions, maxMessageBytes: maxMessageBytes, configuration: configuration);
-        Session = new StompSubprotocol(Bus, new CountingIdentifierRandom(firstRandom), heartBeatMilliseconds).StartSession(
+        Session = new StompSubprotocol(Bus, Random = new CountingIdentifierRandom(firstRandom), heartBeatMilliseconds).StartSession(
             new WebSocketSubprotocolContext(Clock, log ?? new RecordingExchangeLog(), Events, 7, "ws", account, Sender));
     }
 
     public MessageBusStore Bus { get; }
+
+    public CountingIdentifierRandom Random { get; }
 
     public ManualClock Clock { get; } = new();
 
@@ -59,6 +61,16 @@ internal sealed class StompSessionHarness : IDisposable
     }
 
     public void Dispose() => Session.Dispose();
+
+    // As the exchange ends a session: disposed, then awaited until what its end changed is stored.
+    public async Task EndAsync()
+    {
+        Session.Dispose();
+        if (Session is IAsyncDisposable storesItsEnd)
+        {
+            await storesItsEnd.DisposeAsync();
+        }
+    }
 }
 
 /// <summary>
@@ -68,5 +80,12 @@ internal sealed class CountingIdentifierRandom(ulong first) : IIdentifierRandom
 {
     private ulong next = first;
 
-    public void NextBytes(Span<byte> destination) => BinaryPrimitives.WriteUInt64LittleEndian(destination, next++);
+    // Run as the next id is drawn, which for a delivery is after the subscription was found live and before it is sent.
+    public Action? BeforeNext { get; set; }
+
+    public void NextBytes(Span<byte> destination)
+    {
+        BeforeNext?.Invoke();
+        BinaryPrimitives.WriteUInt64LittleEndian(destination, next++);
+    }
 }

@@ -23,4 +23,14 @@ no network.
 
 Bus files (BL-2955): each frame that takes effect saves the bus (`MessageBus.SaveChangesAsync`, never
 cancelled) before its `RECEIPT`, and a refused frame saves before its `ERROR`; `StorageFailed` is noted. An
-`auto` queue delivery, acknowledged by the pump, is written by the next save.
+`auto` queue delivery is acknowledged, and the bus saved again, by the pump only once `SendTextAsync` answered
+`WebSocketSendOutcome.TakenWhole` (BL-2959, BL-2962), so its removal is never written before the whole message was handed
+to the transport. A delivery dropped or written in part because a close was decided first - the session's own, or one the
+exchange decided (the client's `CLOSE`, a protocol error, `--max-message`) - stays unacknowledged and goes back to its queue
+when the session leaves the bus. A session disposed while such a message is being sent leaves the bus only after that send,
+so what was sent is not delivered again and what was not goes back to its queue. A frame is published as `SentMessage`
+only when it was taken whole.
+
+Ending a session puts its unacknowledged queue messages back, marked redelivered. The session is `IAsyncDisposable`
+too: the exchange awaits it, and it saves the bus (never cancelled, a failed write noted) once it has left the bus, which
+an `auto` delivery being sent puts off (BL-2966). An `UNSUBSCRIBE` is saved by its own frame's save.

@@ -5,7 +5,9 @@ namespace Surl.WebSocket;
 /// message and, through <see cref="WebSocketSubprotocolContext.Sender"/>, writes server messages.
 /// <c>PING</c>, <c>PONG</c> and <c>CLOSE</c> are never seen by it (ADR-0225 decision 2). It is
 /// disposed when the connection's exchange ends, before the closing <c>CLOSE</c> is written, and
-/// then stops sending; disposing it more than once is harmless.
+/// then stops sending; disposing it more than once is harmless. A session whose end changes something it has to store
+/// also implements <see cref="IAsyncDisposable"/>: after <see cref="IDisposable.Dispose"/>, the exchange awaits
+/// <see cref="IAsyncDisposable.DisposeAsync"/> before it is over, so a stopping server does not cut the store off.
 /// </summary>
 public interface IWebSocketSubprotocolSession : IDisposable
 {

@@ -89,6 +89,7 @@ public sealed partial class Amqp1ContainerConnection
     {
         NoteClientError("end", end.Error);
         ForgetSession(session);
+        await SaveBusAsync();
         await WriteAsync(session.OutgoingChannel, new Amqp1End());
         return true;
     }
@@ -99,6 +100,7 @@ public sealed partial class Amqp1ContainerConnection
         context.Log.Note($"Session on channel {session.IncomingChannel} ended with {error.Condition.Value}: {error.Description}.");
         session.IsEnding = true;
         EndLinks(session);
+        await SaveBusAsync();
         await WriteAsync(session.OutgoingChannel, new Amqp1End(error));
         return true;
     }

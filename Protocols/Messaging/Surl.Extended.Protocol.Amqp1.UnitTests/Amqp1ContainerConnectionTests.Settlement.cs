@@ -457,7 +457,7 @@ public sealed partial class Amqp1ContainerConnectionTests
             BusFrame(new Amqp1Transfer(0) { DeliveryId = 0, DeliveryTag = [1] }, Message));
 
         Assert.AreEqual(new Amqp1Disposition(true, 0) { Settled = true, State = Amqp1DeliveryState.Accepted }, written.Last().Performative);
-        CollectionAssert.Contains(log.Notes.ToList(), "The message bus could not save its files; the message is held in memory.");
+        CollectionAssert.Contains(log.Notes.ToList(), "The message bus could not save its files; the change is held in memory.");
     }
 
     [TestMethod]

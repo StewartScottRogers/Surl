@@ -37,7 +37,7 @@ which composes the start and calls this library. Tests named in these notes are 
 which are in `Surl.Composition.Stores.UnitTests`; BL-2569 moves the ones that start no server.
 
 - Saving (ADR-0200 Amendments 2026-12-09, BL-2519, BL-2527): when `ComposedServing.ServeAsync` ends, even by an exception, `ComposedStores.SaveAsync` calls each
-  held store's `SaveAsync` over `<data directory>/.surl/<FolderName ?? name>`, only with `--directory`; any exception is one `(23) Could not write <store folder>: <reason>` line (BL-2529, ADR-0200 Amendment 2026-12-10) and the rest still save. `ServeAsync` then ends `CouldNotWriteFile` with those lines, unless serving already failed: that outcome stands and the lines go to the log as `surl: warning: ` ones. A control engine that failed while serving is logged as `surl: warning: the control endpoint failed: ...`, never the outcome. Built-ins' saves do nothing.
+  held store's `SaveAsync` over `<data directory>/.surl/<FolderName ?? name>`, only with `--directory`; any exception is one `(23) Could not write <store folder>: <reason>` line (BL-2529, ADR-0200 Amendment 2026-12-10) and the rest still save. `ServeAsync` then ends `CouldNotWriteFile` with those lines, unless serving already failed: that outcome stands and the lines go to the log as `surl: warning: ` ones. A control engine that failed while serving is logged as `surl: warning: the control endpoint failed: ...`, never the outcome. Built-ins' saves do nothing, except the MQTT 5 part of the sessions store: it publishes the Wills still waiting out their delay and waits for the bus to write them (`DelegateStoreAdapter.SaveIntoAsync`, which `SameNameStores` forwards; ADR-0093 Amendment 2026-12-22, BL-2957).
   Tests: `SurlServerCompositionTests.AdditionalStores.cs`.
 
 - Store control per instance (ADR-0124 decision 3, BL-805): `ComposedServing.Stores` is a
@@ -45,7 +45,7 @@ which are in `Surl.Composition.Stores.UnitTests`; BL-2569 moves the ones that st
   index, mail store, message bus and account book among them; the account book is the policy's `Settings.Accounts`, which `AuthenticationComposition.ComposeSettings`'
   three-argument overload builds over the instance's stream, so account changes are published too).
   Seeds go through each store's own seed path: `SeedMailAsync` and `SeedPublishAsync`/`SeedEnqueueAsync`
-  then save the store (a bus save that fails throws `IOException` with its message), `SeedFileAsync`,
+  then save the store (a mail or bus seed is saved even when its token is cancelled, BL-2969 and BL-2967; a bus save that fails throws `IOException` with its message), `SeedFileAsync`,
   `DeleteFileAsync` (BL-954; Done or Absent, never the fault plan), `SeedFolder`, `AddAccount`, `RemoveAccount`.
   Whole-instance reset, snapshot and restore (`ResetAsync`, `TakeSnapshotAsync`, `RestoreAsync`) cover every store
   in `ComposedStores.RegisteredStoreOrder`, in that order (a restore: the stores the snapshot holds, in the order
@@ -98,7 +98,7 @@ which are in `Surl.Composition.Stores.UnitTests`; BL-2569 moves the ones that st
   `AzureStagedUploadStoreRegistration`, `GcsStagedUploadStoreRegistration`, `OciUploadStoreRegistration` and
   `Mqtt5SessionStoreRegistration`, `OciTokenStoreRegistration`, `McpSessionStoreRegistration`. `DelegateStoreAdapter`
   is the adapter the small stores built from reset and snapshot delegates share (a `TakenSnapshot` delegate is adapted to the `StoreSnapshot`; its `FolderName`
-  is `null`, and its `LoadAsync` and `SaveAsync` do nothing). `ContentFileSystemStoreFolder` is the `IStoreFolder` a store
+  is `null`, its `LoadAsync` does nothing, and its `SaveAsync` does nothing unless `SaveIntoAsync` is set). `ContentFileSystemStoreFolder` is the `IStoreFolder` a store
   loads through: `<data directory>/.surl/<folder>` on the content file system, the `.surl` root read-only as its
   `StateRoot`, refusing a path that leaves the folder. Each built-in declares every built-in before it in `BuiltInStoreOrder` as its `Dependencies` (a dependency on an optional built-in the instance does not hold is skipped, so an additional store may depend on `exchanges` with no AMQP server); `LoadsAfter` is content
   after directory, mail after bus, directory after mail, zones after content, exchanges after zones; the mail

@@ -22,10 +22,6 @@ internal sealed class StompSubscription(string id, StompAckMode ackMode)
     /// <summary>Its queue consumer, when it subscribed to a <c>/queue/</c> destination.</summary>
     public BusQueueConsumer? Queue { get; set; }
 
-    /// <summary>Ends it on the bus; a queue consumer's unacknowledged messages go back to the queue.</summary>
-    public void End()
-    {
-        Topic?.Dispose();
-        Queue?.Dispose();
-    }
+    /// <summary>Whether it was ended, so nothing more is sent for it.</summary>
+    public bool HasEnded { get; set; }
 }

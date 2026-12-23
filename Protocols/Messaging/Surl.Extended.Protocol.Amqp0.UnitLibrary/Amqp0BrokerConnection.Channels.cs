@@ -80,9 +80,7 @@ internal sealed partial class Amqp0BrokerConnection
         try
         {
             await RefuseWhenOutOfSpaceAsync(frame);
-            AnswerOnChannel(frame);
-            await SaveExchangesAsync();
-            await SaveBusAsync();
+            await AnswerOnChannelOnceSavedAsync(frame);
             return true;
         }
         catch (Amqp0ConnectionException exception)
@@ -90,6 +88,33 @@ internal sealed partial class Amqp0BrokerConnection
             await CloseAsync(exception.ReplyCode, exception.ReplyText, exception.ClassId, exception.MethodId);
             return false;
         }
+    }
+
+    // What the frame changes is in the files before the client hears of it (BL-2964). The answer is queued
+    // as it is made, so a write of no bytes is queued ahead of it and holds the writer until the save has
+    // ended. Everything queued behind it - the answer, and deliveries made on the bus's thread - keeps its
+    // order and is written after. An exception that closes the connection is saved for on its way out,
+    // before connection.close is queued.
+    private async Task AnswerOnChannelOnceSavedAsync(Amqp0Frame frame)
+    {
+        // The writer is handed the save once it has started, and waits for it however it ends.
+        var saving = new TaskCompletionSource<Task>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Send(new Amqp0OutgoingWrite([], () => new ValueTask(saving.Task.Unwrap())));
+        var failure = await CaptureFailureAsync(() =>
+        {
+            AnswerOnChannel(frame);
+            return Task.CompletedTask;
+        });
+        var save = SaveChannelFrameChangesAsync();
+        saving.SetResult(save);
+        await save;
+        failure?.Throw();
+    }
+
+    private async Task SaveChannelFrameChangesAsync()
+    {
+        await SaveExchangesAsync();
+        await SaveBusAsync();
     }
 
     private void AnswerOnChannel(Amqp0Frame frame)
@@ -250,10 +275,10 @@ internal sealed partial class Amqp0BrokerConnection
         foreach (var consumer in ending)
         {
             consumers.Remove(consumer.Registration);
-            consumer.Bus.Dispose();
+            EndConsumer(channel, consumer);
         }
 
-        channel.Stopped.ForEach(stopped => stopped.Dispose());
+        channel.Stopped.ForEach(stopped => EndConsumer(channel, stopped));
         channel.Stopped.Clear();
 
         // The disposed consumers put their waiting and outstanding deliveries back on the bus;
@@ -264,6 +289,48 @@ internal sealed partial class Amqp0BrokerConnection
         foreach (var get in outstanding.Where(delivery => delivery.Consumer is null))
         {
             Bus.RejectGet(get.QueueName, get.BusDeliveryTag, requeue: true);
+        }
+    }
+
+    // An acknowledging consumer's unsettled messages go back at once. A no-ack one's are removed as
+    // they are written, so it ends behind the writes already queued; what the writer never reaches
+    // goes back when it ends, or with the bus connection.
+    private void EndConsumer(Amqp0Channel channel, Amqp0Consumer consumer)
+    {
+        if (!consumer.NoAck)
+        {
+            consumer.Bus.Dispose();
+            return;
+        }
+
+        consumer.Bus.Stop();
+        lock (channel.Gate)
+        {
+            consumer.HasEnded = true;
+        }
+
+        Send(new Amqp0OutgoingWrite([], () =>
+        {
+            consumer.Bus.Dispose();
+            return ValueTask.CompletedTask;
+        }));
+    }
+
+    // However the connection ends: no consumer takes another delivery.
+    private void StopConsumers()
+    {
+        foreach (var channel in channels.Values)
+        {
+            Amqp0Consumer[] consuming;
+            lock (channel.Gate)
+            {
+                consuming = [.. channel.Consumers.Values];
+            }
+
+            foreach (var consumer in consuming)
+            {
+                consumer.Bus.Stop();
+            }
         }
     }
 

@@ -9,6 +9,9 @@ namespace Surl.Extended.Protocol.Amqp1;
 /// </summary>
 public sealed partial class Amqp1ContainerConnection
 {
+    // Whether the sender has acknowledged a queue message the bus's files may still hold.
+    private bool removalUnsaved;
+
     private async ValueTask<bool> AnswerFlowAsync(Amqp1Session session, Amqp1Flow flow)
     {
         session.RemoteIncomingWindow = unchecked((flow.NextIncomingId ?? 0) + flow.IncomingWindow - session.NextOutgoingId);
@@ -139,9 +142,12 @@ public sealed partial class Amqp1ContainerConnection
             if (sending.NextFrame == sending.Frames.Count)
             {
                 FinishDelivery(link, sending);
+                await SaveRemovalsAsync();
             }
         }
 
+        // Messages skipped with nothing sent after them.
+        await SaveRemovalsAsync();
         GiveConsumerWhatTheLinkCanSend(session, link);
         return sent;
     }
@@ -192,19 +198,32 @@ public sealed partial class Amqp1ContainerConnection
             }
 
             link.Consumer!.Acknowledge(delivery.DeliveryTag);
+            removalUnsaved = true;
             link.GiveConsumerCredit(link.Credit);
         }
 
         return null;
     }
 
-    private static void FinishDelivery(Amqp1Link link, Amqp1OutgoingTransfer sending)
+    // Called once the connection has taken the delivery's last frame, so a message not wholly written
+    // is never removed: it stays claimed and goes back to its queue when its link ends.
+    private void FinishDelivery(Amqp1Link link, Amqp1OutgoingTransfer sending)
     {
         link.Sending = null;
         if (link.SenderSettles && sending.QueueDeliveryTag is { } tag)
         {
             // ADR-0107 decision 5: a pre-settled queue delivery is acknowledged as it is written.
             link.Consumer!.Acknowledge(tag);
+            removalUnsaved = true;
+        }
+    }
+
+    private async ValueTask SaveRemovalsAsync()
+    {
+        if (removalUnsaved)
+        {
+            removalUnsaved = false;
+            await SaveBusAsync();
         }
     }
 
@@ -257,15 +276,20 @@ public sealed partial class Amqp1ContainerConnection
             return true;
         }
 
-        foreach (var (deliveryId, delivery) in settled)
+        var toSettle = settled.Where(entry => SettleSent(session, entry.Key, entry.Value, disposition)).Select(entry => entry.Key).ToList();
+
+        // What the outcomes changed is in the bus's files before the client is told of any settlement.
+        await SaveBusAsync();
+        foreach (var deliveryId in toSettle)
         {
-            await SettleSentAsync(session, deliveryId, delivery, disposition);
+            await WriteAsync(session.OutgoingChannel, new Amqp1Disposition(IsReceiver: false, deliveryId) { Settled = true, State = disposition.State });
         }
 
         return true;
     }
 
-    private async ValueTask SettleSentAsync(Amqp1Session session, uint deliveryId, Amqp1OutgoingDelivery delivery, Amqp1Disposition disposition)
+    // Applies the client's outcome to one delivery; true when the container now owes its own settled disposition.
+    private static bool SettleSent(Amqp1Session session, uint deliveryId, Amqp1OutgoingDelivery delivery, Amqp1Disposition disposition)
     {
         delivery.ForgetHeldOutcome();
         delivery.OutcomeApplied = delivery.OutcomeApplied || ApplyOutcome(delivery, disposition.State);
@@ -284,8 +308,10 @@ public sealed partial class Amqp1ContainerConnection
             // rcv-settle-mode second: the container settles once the client has stated its outcome.
             session.Unsettled.Remove(deliveryId);
             delivery.Link.UnsettledCount--;
-            await WriteAsync(session.OutgoingChannel, new Amqp1Disposition(IsReceiver: false, deliveryId) { Settled = true, State = disposition.State });
+            return true;
         }
+
+        return false;
     }
 
     // Accepted acknowledges a queue delivery, rejected drops it, released puts it back, modified puts it

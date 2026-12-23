@@ -112,13 +112,26 @@ The headers exchange and durable exchanges across restarts (BL-732, ADR-0112 dec
 - `Amqp0Broker.LoadExchangesAsync` reads `Amqp0ExchangeFiles` (`.surl/amqp0/exchanges`, through
   `IContentFileSystem`) once before serving; a malformed file is `Amqp0ExchangeLoadException`, which
   the composition answers 37. `Amqp0ExchangeTable` counts changes to durable declared exchanges and
-  their bindings, and the connection saves them after each channel frame, noting a failed write.
+  their bindings, and the connection saves them after each channel frame, before it is answered,
+  noting a failed write.
 
 Durable queues across restarts (BL-967, ADR-0112 decision 6):
 
 - After each channel frame the connection calls `MessageBus.SaveChangesAsync`, never cancelled (BL-2951), beside the exchange save,
-  noting `StorageFailed` and going on. A no-ack consumer delivery, made on the bus's thread, is written by
-  the next channel frame's save, never from `Deliver`, which must not block.
+  noting `StorageFailed` and going on.
+- The client is answered only after that save (BL-2964): a write of no bytes, queued on the outbound
+  queue before the frame is answered, holds the writer until the save has ended, so the queue's order
+  is unchanged and the answer and any delivery behind it wait. A frame that throws
+  `Amqp0ConnectionException` saves before its `connection.close`. A frame that changed nothing writes
+  no file. Tests: `Amqp0BrokerConnectionTests.BusFilesBeforeAnswer.cs`.
+- When the connection ends, however it ends, it saves once more after the bus connection has given
+  the unsettled deliveries back, so they are stored marked redelivered.
+- A `no-ack` delivery (consumer or `basic.get`; BL-2960) is acknowledged only once the connection has
+  taken it: the outbound queue's writer acknowledges it (`Amqp0OutgoingWrite.Written`) and saves the
+  bus the same way, so a delivery made later or caused by another connection is written too. One held
+  by `channel.flow`, dropped or not written stays in its queue. So a closing channel stops a `no-ack`
+  consumer and disposes it behind the writes already queued, and the connection's end stops every
+  consumer and disposes the bus connection only after the queued writes.
 
 An open connection the engine cancels (limit or shutdown) is told `connection.close` 320 on a one-second deadline of its own (BL-749).
 

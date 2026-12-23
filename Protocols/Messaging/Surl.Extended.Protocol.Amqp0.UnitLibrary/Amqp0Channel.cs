@@ -1,4 +1,3 @@
-using Surl.MessageBus;
 
 namespace Surl.Extended.Protocol.Amqp0;
 
@@ -30,12 +29,12 @@ internal sealed class Amqp0Channel(ushort number)
     public bool FlowActive { get; set; } = true;
 
     /// <summary>Deliveries written while the flow is stopped, sent when it resumes.</summary>
-    public List<byte[]> Held { get; } = [];
+    public List<Amqp0OutgoingWrite> Held { get; } = [];
 
     public Dictionary<string, Amqp0Consumer> Consumers { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Consumers cancelled whose deliveries may still be outstanding.</summary>
-    public List<BusQueueConsumer> Stopped { get; } = [];
+    public List<Amqp0Consumer> Stopped { get; } = [];
 
     public SortedDictionary<ulong, Amqp0OutstandingDelivery> Outstanding { get; } = [];
 

@@ -59,12 +59,14 @@ Routing through the bus (BL-532, ADR-0118 decisions 4 to 8):
   SUBSCRIBE after the `$queue/<q>` access check, with competing consumers started after the
   SUBSCRIBE's RECEIPT. Every bus refusal is ERROR then close: `Access refused`,
   `Too many subscriptions`, otherwise `Resource limit exceeded`.
-- `StompAckMode`: `auto` acknowledges a queue delivery as its MESSAGE is queued; `client`
+- `StompAckMode`: `auto` acknowledges a queue delivery once the transport has taken its MESSAGE; `client`
   settles cumulatively per subscription and `client-individual` singly, each outstanding message
   a `StompOutstandingMessage`. ACK and NACK name `id` in 1.2 and `message-id` before; an unknown
   one is ignored. NACK requeues a queue message and drops a topic one. Ending a subscription
   (UNSUBSCRIBE or the connection's end) disposes its bus consumer, which puts its unacknowledged
-  messages back.
+  messages back; an `auto` consumer is stopped at once and disposed only behind the writes already queued
+  (at the connection's end, once the writer has ended), so a MESSAGE never written stays in its queue and one
+  written is not delivered again (BL-2958).
 - `StompTransaction` holds a transaction's SEND, ACK and NACK frames for COMMIT: at most
   `MaxOpenTransactions` (100) open and `--max-filesize` held body bytes; open ones are aborted
   when the connection ends.
@@ -90,4 +92,7 @@ The exchange log never holds a CONNECT or STOMP `passcode` (ADR-0182, BL-1459): 
 
 Bus files (BL-2955): after each frame it answers, the connection calls `MessageBus.SaveChangesAsync`, never
 cancelled, before the RECEIPT (or before the ERROR of a `COMMIT` refused partway), noting `StorageFailed` and
-going on. An `auto` queue delivery made after that save is written by the next one.
+going on. An `auto` queue delivery is acknowledged and the bus saved again by the outbox's writer, after the
+transport took the MESSAGE (BL-2958), so its removal is never written before the client could get it.
+However a connected session ends, the bus is saved once more after its bus connection ends, never
+cancelled, so the queue messages put back are on disk marked redelivered (BL-2965).

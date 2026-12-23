@@ -182,6 +182,17 @@ public sealed class WampSessionTests
     }
 
     [TestMethod]
+    public async Task Send_DroppedBecauseACloseWasDecided_IsNotPublishedAsSent()
+    {
+        using var harness = new WampSessionHarness();
+        harness.Sender.Close(1000, "the exchange decided it");
+
+        await harness.WelcomeAsync(TestContext.CancellationToken);
+
+        Assert.AreEqual(WebSocketSubprotocolPhase.ReceivedMessage, harness.SubprotocolEvents.Single().Phase);
+    }
+
+    [TestMethod]
     public async Task Goodbye_IsAnsweredGoodbyeAndOut_AndTheConnectionClosesNormally()
     {
         using var harness = new WampSessionHarness();

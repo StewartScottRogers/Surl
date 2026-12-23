@@ -191,11 +191,11 @@ public sealed partial class Amqp1ContainerConnection
     // ADR-0100 decision 3.7: a failed persistence write is noted, never answered as an error.
     private async ValueTask SaveBusAsync()
     {
-        // Never cancelled: a publish received as the server stops is written before the exchange ends.
+        // Never cancelled: a change made as the server stops is written before the exchange ends.
         var saved = await bus.SaveChangesAsync(CancellationToken.None);
         if (saved.Outcome != MessageBusOutcome.Succeeded)
         {
-            context.Log.Note("The message bus could not save its files; the message is held in memory.");
+            context.Log.Note("The message bus could not save its files; the change is held in memory.");
         }
     }
 

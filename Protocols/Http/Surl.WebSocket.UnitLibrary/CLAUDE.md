@@ -17,8 +17,9 @@ What it holds, all in namespace `Surl.WebSocket`, every type `public`:
   no extension.
 - The subprotocol seam (ADR-0225 decision 1): `IWebSocketSubprotocol` (a name and a session per
   connection), `IWebSocketSubprotocolSession` (answers each client message; `RedactMessage`; disposed when the
-  exchange ends), `WebSocketSubprotocolContext`, `IWebSocketMessageSender` (`SendTextAsync`, and `Close` to end
-  the connection with the session's own code, BL-2765), `WebSocketSubprotocolSet` (chooses the
+  exchange ends), `WebSocketSubprotocolContext`, `IWebSocketMessageSender` (`SendTextAsync`, which answers a `WebSocketSendOutcome`:
+  `TakenWhole` only when every frame was written, else `NotTakenWhole`, so a session never takes a message dropped for a close
+  it did not decide as sent (BL-2962); and `Close` to end the connection with the session's own code, BL-2765), `WebSocketSubprotocolSet` (chooses the
   first name in the client's order that is served) and `WebSocketSubprotocolOffer` (reads the
   client's `Sec-WebSocket-Protocol` fields and says whether each element is a token). Which server
   accepts a malformed offer, and what it does with a chosen subprotocol, is that server's decision.

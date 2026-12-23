@@ -30,6 +30,8 @@ namespace Surl.Extended.Protocol.Kafka;
 /// <c>timeout_ms</c> is read and ignored, creation being immediate. <c>configs</c> are accepted and
 /// ignored, and the exchange log notes each topic's ignored names. Each topic is answered with its
 /// name, its <c>error_code</c> and a null <c>error_message</c>; <c>throttle_time_ms</c> is 0.
+/// Each topic created is written to the bus's files at once, so before the answer, and stays written when a
+/// fault rule ends the exchange at a later topic (<c>KafkaBusFiles</c>).
 /// </para>
 /// </remarks>
 /// <param name="bus">The shared message bus the topics are created on.</param>
@@ -69,6 +71,9 @@ public sealed class KafkaCreateTopicsAnswerer(MessageBus.MessageBus bus) : IKafk
             NoteIgnoredConfigs(topic, context);
             var chosen = ChosenError(rule, topic.Name, context);
             answers.Add((topic.Name, chosen ?? Answer(topic, duplicates.Contains(topic.Name), asked.ValidateOnly, request.Connection.AccountName, context.Scheme)));
+
+            // Written at once: a later topic's fault rule may end the exchange before the answer.
+            await KafkaBusFiles.SaveChangesAsync(bus, context);
         }
 
         return KafkaAnswer.Respond(Encode(answers));

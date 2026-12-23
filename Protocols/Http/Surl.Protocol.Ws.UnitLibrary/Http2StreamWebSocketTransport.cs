@@ -50,7 +50,8 @@ internal sealed class Http2StreamWebSocketTransport(Http2RequestStream stream) :
             return;
         }
 
-        await stream.WriteDataAsync(bytes, endStream: false);
+        // The stream's write takes no token; a write given up on ends here, so nothing that waits for it is held.
+        await stream.WriteDataAsync(bytes, endStream: false).WaitAsync(cancellationToken);
     }
 
     /// <inheritdoc/>

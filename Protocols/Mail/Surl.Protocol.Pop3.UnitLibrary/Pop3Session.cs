@@ -210,7 +210,8 @@ internal sealed partial class Pop3Session
 
     // The UPDATE state (RFC 1939, section 6): the marked messages leave the store in one
     // operation. A store that cannot be written keeps the change in memory, and the next save
-    // writes it (ADR-0050, decision 7).
+    // writes it (ADR-0050, decision 7). The write is never cancelled: the messages are already
+    // removed, and shutdown must not leave them in the files (BL-2969).
     private async Task RemoveDeletedMessagesAsync(Pop3Maildrop session)
     {
         var removed = session.RemoveDeleted(context);
@@ -222,7 +223,7 @@ internal sealed partial class Pop3Session
         context.Log.Note($"{removed} messages removed from the maildrop");
         try
         {
-            await mailStore.SaveChangesAsync(CancellationToken);
+            await mailStore.SaveChangesAsync(CancellationToken.None);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

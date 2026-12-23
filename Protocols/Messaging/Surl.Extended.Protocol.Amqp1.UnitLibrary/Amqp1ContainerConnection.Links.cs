@@ -48,6 +48,9 @@ public sealed partial class Amqp1ContainerConnection
     {
         var (nodeTerminus, refusal) = ResolveNode(attach, link);
         refusal ??= await FindChosenErrorAsync("attach", link.NodeAddress) ?? OpenNode(session, link);
+
+        // What the attach declared, bound or deleted is in the bus's files before the client is told of it.
+        await SaveBusAsync();
         await WriteAsync(session.OutgoingChannel, AnsweringAttach(attach, link.ContainerHandle, refusal is null ? nodeTerminus : null));
         if (refusal is not null)
         {
@@ -278,6 +281,8 @@ public sealed partial class Amqp1ContainerConnection
             DestroyKeptSubscription(link);
         }
 
+        // A deleted subscription, and what goes back to a queue redelivered, are stored before the answer.
+        await SaveBusAsync();
         if (!link.IsDetachedByContainer)
         {
             // A link is never resumed, so a detach with closed false ends it all the same. A kept
@@ -296,6 +301,7 @@ public sealed partial class Amqp1ContainerConnection
         context.Log.Note($"Link {link.ContainerHandle} detached with {error.Condition.Value}: {error.Description}.");
         link.IsDetachedByContainer = true;
         EndLink(session, link);
+        await SaveBusAsync();
         await WriteAsync(session.OutgoingChannel, new Amqp1Detach(link.ContainerHandle) { Closed = true, Error = error });
         return true;
     }

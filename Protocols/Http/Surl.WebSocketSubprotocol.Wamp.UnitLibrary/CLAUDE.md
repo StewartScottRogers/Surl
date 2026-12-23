@@ -12,7 +12,7 @@ anywhere yet (BL-2768).
   `UNSUBSCRIBE`, `PUBLISH` (-> `PUBLISHED` when acknowledged), `GOODBYE` -> `GOODBYE`, `CALL`/`REGISTER`/`UNREGISTER` -> `ERROR`,
   anything else `ABORT` and a close. Bus messages are queued and sent by the session's own task, each after its
   `SUBSCRIBED` and never after its `UNSUBSCRIBED`; every message in or out is published as a `WebSocketSubprotocolEvent`
-  (`ReceivedMessage`, `SentMessage`), an `AUTHENTICATE` signature as `"****"`.
+  (`ReceivedMessage`, and `SentMessage` only for a message the connection took whole, BL-2962), an `AUTHENTICATE` signature as `"****"`.
 - `WampMessageReader`, `WampMessage` (and its records), `WampMessages`, `WampMessageTypes`, `WampUris`, `WampEventPayloads`,
   `WampRedactor` - internal helpers. `WampEventPayloads` says how a publication is held on the bus.
 

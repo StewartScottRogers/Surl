@@ -174,6 +174,7 @@ SaslHandshake whole to see whether it names `PLAIN`, then holds each SaslAuthent
 handshake, the raw token) and logs `authzid NUL authcid NUL ****`; every other request is passed through as soon as its
 API key is known, and SCRAM is logged as received (ADR-0182 decision 8).
 
-Bus files (BL-2955): `KafkaProduceAnswerer` calls `MessageBus.SaveChangesAsync`, never cancelled, after the
-partitions are appended and before answering (`acks` 0 too); `StorageFailed` is noted and the response
-unchanged. CreateTopics and OffsetCommit do not save.
+Bus files (BL-2955, BL-2956): every answerer that changes something the bus persists writes it through
+`KafkaBusFiles.SaveChangesAsync` (`MessageBus.SaveChangesAsync`, never cancelled) before answering: Produce
+(`acks` 0 too), CreateTopics (also when a fault rule ends the exchange at a later topic), OffsetCommit and a
+Metadata request that creates a topic. `StorageFailed` is noted and the response unchanged.

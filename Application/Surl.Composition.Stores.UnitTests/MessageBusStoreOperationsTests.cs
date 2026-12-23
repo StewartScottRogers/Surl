@@ -1,3 +1,4 @@
+using Surl.Content;
 using Surl.Core;
 using Surl.MessageBus;
 using Surl.Protocol.Abstractions;
@@ -212,6 +213,42 @@ public sealed class MessageBusStoreOperationsTests
         Assert.IsTrue(serving.Stores.ReadRetainedMessage("a/b").IsFound);
     }
 
+    [TestMethod]
+    [DataRow(false, DisplayName = "publish")]
+    [DataRow(true, DisplayName = "enqueue")]
+    public async Task Seed_WithACancelledToken_ARestartOverTheFilesHoldsTheMessage(bool enqueue)
+    {
+        var fileSystem = new InMemoryContentFileSystem(TimeProvider.System);
+        var first = await LoadedBusAsync(fileSystem);
+        using (var connection = first.Connect())
+        {
+            _ = connection.DeclareQueue("orders", new BusQueueFlags(Durable: true));
+        }
+
+        var registration = new MessageBusStoreRegistration(first, TimeProvider.System);
+        var cancelled = new CancellationToken(canceled: true);
+        var message = new BusMessage("orders", "one"u8.ToArray()) { Retain = !enqueue };
+        if (enqueue)
+        {
+            Assert.AreEqual(MessageBusOutcome.Succeeded, await registration.SeedEnqueueAsync("orders", message, cancelled));
+        }
+        else
+        {
+            Assert.AreEqual(MessageBusOutcome.Succeeded, (await registration.SeedPublishAsync(message, cancelled)).Outcome);
+        }
+
+        var second = await LoadedBusAsync(fileSystem);
+        using var reading = second.Connect();
+        var found = enqueue ? reading.GetFromQueue("orders").Delivery?.Message : second.GetRetainedMessage("orders");
+        Assert.AreEqual("one", System.Text.Encoding.ASCII.GetString(found!.Payload.Span));
+    }
+
+    private async Task<MessageBus.MessageBus> LoadedBusAsync(InMemoryContentFileSystem fileSystem)
+    {
+        var bus = new MessageBus.MessageBus(TimeProvider.System);
+        await bus.LoadAsync(new MessageBusFiles(fileSystem, Path.Join(InMemoryContentFileSystem.RootPath, ".surl")), TestContext.CancellationToken);
+        return bus;
+    }
     private static IReadOnlyDictionary<string, StoreArgumentValue> Arguments(params (string Name, StoreArgumentValue Value)[] values) =>
         values.ToDictionary(pair => pair.Name, pair => pair.Value);
 

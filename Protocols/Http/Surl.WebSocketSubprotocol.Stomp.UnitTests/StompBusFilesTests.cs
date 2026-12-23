@@ -67,6 +67,185 @@ public sealed class StompBusFilesTests
         Assert.IsTrue(log.Notes.Any(note => note.StartsWith("The message bus could not save its files (", StringComparison.Ordinal)));
     }
 
+    [TestMethod]
+    public async Task ReceiveMessageAsync_AQueueMessageDeliveredToAnAutoSubscriber_ARestartFindsTheQueueEmpty()
+    {
+        var fileSystem = new InMemoryContentFileSystem(TimeProvider.System);
+        var harness = new StompSessionHarness(bus: await LoadedBusAsync(fileSystem));
+        await harness.ConnectAsync(TestContext.CancellationToken);
+        await harness.ReceiveAsync(StompSessionHarness.Frame("SEND", "destination:/queue/jobs", "a"), TestContext.CancellationToken);
+
+        await harness.ReceiveFrameAsync("SUBSCRIBE", "id:s\ndestination:/queue/jobs\nack:auto", TestContext.CancellationToken);
+        await harness.Sender.WaitForSentAsync(1, TestContext.CancellationToken);
+        harness.Dispose();
+        await ((StompSession)harness.Session).Pump.WaitAsync(TestContext.CancellationToken);
+
+        Assert.AreEqual(0, ReadyIn(await LoadedBusAsync(fileSystem)));
+    }
+
+    [TestMethod]
+    public async Task ReceiveMessageAsync_AnAutoDeliveryNotYetSent_IsStillInTheBusFiles()
+    {
+        var fileSystem = new InMemoryContentFileSystem(TimeProvider.System);
+        using var harness = await SubscribedWithASendHeldAsync(await LoadedBusAsync(fileSystem));
+
+        // Another frame's save, while the delivery is under way.
+        await harness.Bus.SaveChangesAsync(TestContext.CancellationToken);
+
+        Assert.AreEqual(1, ReadyIn(await LoadedBusAsync(fileSystem)));
+        harness.Sender.ReleaseHeldSend();
+    }
+
+    [TestMethod]
+    public async Task Dispose_WhileAnAutoDeliveryIsBeingSent_ItIsRemovedOnceSent()
+    {
+        var fileSystem = new InMemoryContentFileSystem(TimeProvider.System);
+        var harness = await SubscribedWithASendHeldAsync(await LoadedBusAsync(fileSystem));
+
+        harness.Dispose();
+        harness.Sender.ReleaseHeldSend();
+        await ((StompSession)harness.Session).Pump.WaitAsync(TestContext.CancellationToken);
+
+        Assert.AreEqual(0, ReadyIn(harness.Bus));
+        Assert.AreEqual(0, ReadyIn(await LoadedBusAsync(fileSystem)));
+    }
+
+    [TestMethod]
+    public async Task Dispose_WhileAnAutoDeliveryFailsToBeSent_ItStaysOnTheQueue()
+    {
+        var fileSystem = new InMemoryContentFileSystem(TimeProvider.System);
+        var harness = await SubscribedWithASendHeldAsync(await LoadedBusAsync(fileSystem));
+
+        harness.Dispose();
+        harness.Sender.FailHeldSend(new IOException("The connection was lost"));
+        await ((StompSession)harness.Session).Pump.WaitAsync(TestContext.CancellationToken);
+
+        Assert.AreEqual(1, ReadyIn(harness.Bus));
+        Assert.AreEqual(1, ReadyIn(await LoadedBusAsync(fileSystem)));
+    }
+
+    [TestMethod]
+    public async Task ReceiveMessageAsync_ADeliveryAfterTheSessionDecidedTheClose_StaysOnTheQueue()
+    {
+        var fileSystem = new InMemoryContentFileSystem(TimeProvider.System);
+        var harness = new StompSessionHarness(bus: await LoadedBusAsync(fileSystem));
+        await harness.ConnectAsync(TestContext.CancellationToken);
+        await harness.ReceiveFrameAsync("SUBSCRIBE", "id:s\ndestination:/queue/jobs", TestContext.CancellationToken);
+        await harness.ReceiveFrameAsync("DISCONNECT", string.Empty, TestContext.CancellationToken);
+
+        await harness.ReceiveFrameAsync("SEND", "destination:/queue/jobs", TestContext.CancellationToken);
+        harness.Dispose();
+        await ((StompSession)harness.Session).Pump.WaitAsync(TestContext.CancellationToken);
+
+        Assert.IsEmpty(harness.Sender.Sent);
+        Assert.IsFalse(harness.SubprotocolEvents.Any(sent => sent.Phase == WebSocketSubprotocolPhase.SentMessage && sent.MessageType == "MESSAGE"));
+        Assert.AreEqual(1, ReadyIn(await LoadedBusAsync(fileSystem)));
+    }
+
+    [TestMethod]
+    public async Task Dispose_AsAnAutoDeliveryIsAboutToBeSent_ItIsNotSentAndStaysOnTheQueue()
+    {
+        var fileSystem = new InMemoryContentFileSystem(TimeProvider.System);
+        var harness = new StompSessionHarness(bus: await LoadedBusAsync(fileSystem));
+        await harness.ConnectAsync(TestContext.CancellationToken);
+        await harness.ReceiveAsync(StompSessionHarness.Frame("SEND", "destination:/queue/jobs", "a"), TestContext.CancellationToken);
+        harness.Random.BeforeNext = harness.Dispose;
+
+        await harness.ReceiveFrameAsync("SUBSCRIBE", "id:s\ndestination:/queue/jobs", TestContext.CancellationToken);
+        await ((StompSession)harness.Session).Pump.WaitAsync(TestContext.CancellationToken);
+
+        Assert.IsEmpty(harness.Sender.Sent);
+        Assert.AreEqual(1, ReadyIn(await LoadedBusAsync(fileSystem)));
+    }
+
+    [TestMethod]
+    [DataRow(false, DisplayName = "the connection is lost")]
+    [DataRow(true, DisplayName = "after DISCONNECT")]
+    public async Task End_WithADeliveryNotAcknowledged_ARestartFindsItRedelivered(bool disconnects)
+    {
+        var fileSystem = new InMemoryContentFileSystem(TimeProvider.System);
+        var harness = await SubscribedInClientModeAsync(await LoadedBusAsync(fileSystem));
+        if (disconnects)
+        {
+            await harness.ReceiveFrameAsync("DISCONNECT", string.Empty, TestContext.CancellationToken);
+        }
+
+        await harness.EndAsync();
+
+        Assert.IsTrue(await RedeliveredAsync(await LoadedBusAsync(fileSystem)));
+    }
+
+    [TestMethod]
+    public async Task ReceiveMessageAsync_AnUnsubscribeThatPutsAMessageBack_ARestartFindsItRedelivered()
+    {
+        var fileSystem = new InMemoryContentFileSystem(TimeProvider.System);
+        using var harness = await SubscribedInClientModeAsync(await LoadedBusAsync(fileSystem));
+
+        await harness.ReceiveFrameAsync("UNSUBSCRIBE", "id:s", TestContext.CancellationToken);
+
+        Assert.IsTrue(await RedeliveredAsync(await LoadedBusAsync(fileSystem)));
+    }
+
+    [TestMethod]
+    public async Task End_WhileAnAutoDeliveryFailsToBeSent_CompletesOnceTheRedeliveredMarkIsStored()
+    {
+        var fileSystem = new InMemoryContentFileSystem(TimeProvider.System);
+        var harness = await SubscribedWithASendHeldAsync(await LoadedBusAsync(fileSystem));
+
+        var ending = harness.EndAsync();
+        Assert.IsFalse(ending.IsCompleted);
+        harness.Sender.FailHeldSend(new IOException("The connection was lost"));
+        await ending.WaitAsync(TestContext.CancellationToken);
+
+        Assert.IsTrue(await RedeliveredAsync(await LoadedBusAsync(fileSystem)));
+    }
+
+    [TestMethod]
+    public async Task End_WhenTheBusFilesCannotBeWritten_IsNoted()
+    {
+        var log = new RecordingExchangeLog();
+        var harness = new StompSessionHarness(bus: await LoadedBusAsync(new InMemoryContentFileSystem(TimeProvider.System, maxTotalBytes: 1)), log: log);
+        await harness.ConnectAsync(TestContext.CancellationToken);
+        await harness.ReceiveAsync(StompSessionHarness.Frame("SEND", "destination:/queue/jobs", "a"), TestContext.CancellationToken);
+        var notedBefore = log.Notes.Count;
+
+        await harness.EndAsync();
+
+        Assert.IsTrue(log.Notes.Skip(notedBefore).Any(note => note.StartsWith("The message bus could not save its files (", StringComparison.Ordinal)));
+    }
+
+    // A session subscribed with ack:client to a queue holding one durable message, which it has been sent.
+    private async Task<StompSessionHarness> SubscribedInClientModeAsync(MessageBusStore bus)
+    {
+        var harness = new StompSessionHarness(bus: bus);
+        await harness.ConnectAsync(TestContext.CancellationToken);
+        await harness.ReceiveAsync(StompSessionHarness.Frame("SEND", "destination:/queue/jobs\npersistent:true", "a"), TestContext.CancellationToken);
+        await harness.ReceiveFrameAsync("SUBSCRIBE", "id:s\ndestination:/queue/jobs\nack:client", TestContext.CancellationToken);
+        await harness.Sender.WaitForSentAsync(1, TestContext.CancellationToken);
+        return harness;
+    }
+
+    private async Task<bool> RedeliveredAsync(MessageBusStore bus)
+    {
+        var delivered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        bus.Connect(null).Consume("jobs", delivery => delivered.TrySetResult(delivery.Redelivered)).Consumer!.Start();
+        return await delivered.Task.WaitAsync(TestContext.CancellationToken);
+    }
+
+    // A session subscribed with ack:auto to a queue holding one message, whose MESSAGE is being sent.
+    private async Task<StompSessionHarness> SubscribedWithASendHeldAsync(MessageBusStore bus)
+    {
+        var harness = new StompSessionHarness(bus: bus);
+        await harness.ConnectAsync(TestContext.CancellationToken);
+        await harness.ReceiveAsync(StompSessionHarness.Frame("SEND", "destination:/queue/jobs", "a"), TestContext.CancellationToken);
+        harness.Sender.HoldNextSend();
+        await harness.ReceiveFrameAsync("SUBSCRIBE", "id:s\ndestination:/queue/jobs", TestContext.CancellationToken);
+        await harness.Sender.SendHeldAsync().WaitAsync(TestContext.CancellationToken);
+        return harness;
+    }
+
+    private static int ReadyIn(MessageBusStore bus) => bus.Connect(null).InspectQueue("jobs").ReadyMessageCount;
+
     private async Task<MessageBusStore> LoadedBusAsync(InMemoryContentFileSystem fileSystem, int maxTopics = MessageBusStore.DefaultMaxTopics)
     {
         var bus = new MessageBusStore(TimeProvider.System, maxTopics: maxTopics);

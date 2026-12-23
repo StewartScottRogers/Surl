@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Surl.Protocol.Ws.UnitLibrary\Surl.Protocol.Ws.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Surl.WebSocketSubprotocol.Stomp.UnitLibrary\Surl.WebSocketSubprotocol.Stomp.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.Http3.TestClient.UnitTests\Surl.Http3.TestClient.UnitTests.csproj" />
   </ItemGroup>
 

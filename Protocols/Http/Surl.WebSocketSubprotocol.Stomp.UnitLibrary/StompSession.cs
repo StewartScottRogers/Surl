@@ -15,9 +15,11 @@ namespace Surl.WebSocketSubprotocol.Stomp;
 /// <remarks>
 /// The exchange's loop calls <see cref="ReceiveMessageAsync"/> one message at a time. Messages the bus publishes arrive on the
 /// publisher's thread, so they are queued and sent by one task of the session's own, each only after the answer to the
-/// <c>SUBSCRIBE</c> that announces its subscription and never after the answer to the <c>UNSUBSCRIBE</c> that ends it.
+/// <c>SUBSCRIBE</c> that announces its subscription, never after the answer to the <c>UNSUBSCRIBE</c> that ends it and never
+/// after the session decided the close. Leaving the bus puts what was not acknowledged back on its queues, so the end of the
+/// session is over (<see cref="DisposeAsync"/>) once the session has left and the bus is saved.
 /// </remarks>
-internal sealed partial class StompSession : IWebSocketSubprotocolSession
+internal sealed partial class StompSession : IWebSocketSubprotocolSession, IAsyncDisposable
 {
     private const ushort NormalClose = 1000;
     private const ushort ProtocolErrorClose = 1002;
@@ -39,7 +41,15 @@ internal sealed partial class StompSession : IWebSocketSubprotocolSession
     private readonly Dictionary<long, StompOutstandingMessage> outstanding = [];
     private long lastSequence;
     private bool connected;
+
+    // Both guarded by the gate. While an auto subscription's queue message is being sent, the session does not leave the bus:
+    // leaving would put a message that is being sent back on its queue.
+    private bool sendingAutoDelivery;
+    private bool leaveBusAfterDelivery;
     private int disposed;
+
+    // Completed once the session has left the bus, which an auto delivery being sent puts off.
+    private readonly TaskCompletionSource leftBus = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>
     /// Starts the session.
@@ -127,14 +137,39 @@ internal sealed partial class StompSession : IWebSocketSubprotocolSession
         }
 
         streamed.Writer.TryComplete();
+        bool leaveNow;
         lock (gate)
         {
+            leaveBusAfterDelivery = sendingAutoDelivery;
+            leaveNow = !leaveBusAfterDelivery;
             subscriptions.Clear();
             outgoingHeartBeats?.Dispose();
             incomingWatch?.Dispose();
         }
 
+        if (leaveNow)
+        {
+            LeaveBus();
+        }
+    }
+
+    /// <summary>
+    /// Ends the session as <see cref="Dispose"/> does, then waits until it has left the bus and saves the bus, so that the
+    /// messages put back marked redelivered are in the bus's files.
+    /// </summary>
+    /// <returns>A task that completes once the bus is saved, or the failure to save it is noted.</returns>
+    public async ValueTask DisposeAsync()
+    {
+        Dispose();
+        await leftBus.Task;
+        await SaveBusAsync();
+    }
+
+    // Leaving puts the unacknowledged messages back on their queues.
+    private void LeaveBus()
+    {
         busConnection.Dispose();
+        leftBus.SetResult();
     }
 
     // The frames a client sends are SEND, SUBSCRIBE, UNSUBSCRIBE, ACK, NACK, BEGIN, COMMIT, ABORT, DISCONNECT, CONNECT and STOMP.
@@ -165,17 +200,40 @@ internal sealed partial class StompSession : IWebSocketSubprotocolSession
             : throw new StompViolationException(StompErrors.UnknownCommand, $"The command {frame.Command} is not served");
 
     // ERROR, then the close ("ERROR": the server MUST close the connection); no more is written once the close is decided.
-    private async Task FailAsync(StompFrame error, ushort closeCode)
+    private Task FailAsync(StompFrame error, ushort closeCode) => BetweenDeliveriesAsync(() => SendErrorAndCloseAsync(error, closeCode));
+
+    private async Task SendErrorAndCloseAsync(StompFrame error, ushort closeCode)
     {
         await SendAsync(error);
-        context.Sender.Close(closeCode, error.Header("message")!);
+        Close(closeCode, error.Header("message")!);
     }
 
-    private async Task SendAsync(StompFrame frame)
+    private void Close(ushort closeCode, string reason) => context.Sender.Close(closeCode, reason);
+
+    private async Task BetweenDeliveriesAsync(Func<Task> action)
+    {
+        await deliveryGate.WaitAsync();
+        try
+        {
+            await action();
+        }
+        finally
+        {
+            deliveryGate.Release();
+        }
+    }
+
+    // Whether the connection took the whole frame; only then is it published as sent.
+    private async Task<WebSocketSendOutcome> SendAsync(StompFrame frame)
     {
         var text = StompFrameWriter.Encode(frame);
-        await context.Sender.SendTextAsync(text);
-        Publish(WebSocketSubprotocolPhase.SentMessage, frame.Command, IdOf(frame), text);
+        var outcome = await context.Sender.SendTextAsync(text);
+        if (outcome == WebSocketSendOutcome.TakenWhole)
+        {
+            Publish(WebSocketSubprotocolPhase.SentMessage, frame.Command, IdOf(frame), text);
+        }
+
+        return outcome;
     }
 
     private void Publish(WebSocketSubprotocolPhase phase, string type, string id, string text) =>
@@ -229,41 +287,85 @@ internal sealed partial class StompSession : IWebSocketSubprotocolSession
     private async Task DeliverAsync(StreamedMessage queued)
     {
         await queued.Subscription.Announced.Task;
-        await deliveryGate.WaitAsync();
-        try
-        {
-            if (IsLive(queued.Subscription))
-            {
-                await DeliverLiveAsync(queued);
-            }
-        }
-        finally
-        {
-            deliveryGate.Release();
-        }
+        await BetweenDeliveriesAsync(() => IsLive(queued.Subscription) ? DeliverLiveAsync(queued) : Task.CompletedTask);
     }
 
     // A queue message is outstanding from before its MESSAGE is sent, so an ACK that follows at once finds it; an auto
-    // subscription's is acknowledged once sent. One never sent (not text, or the send failed) goes back to the queue with the consumer.
+    // subscription's is acknowledged once the connection took all of it, and its removal then written to the bus's files. One not
+    // sent whole (not text, the send failed, or a close was decided first) goes back to the queue with the consumer.
     private async Task DeliverLiveAsync(StreamedMessage queued)
     {
         var frame = StompMessageFrames.ToMessageFrame(queued.Destination, Show(NextId()), queued.Subscription, queued.Message);
         if (frame is null)
         {
-            await FailAsync(StompErrors.Frame(StompErrors.NotText, "A message published on a subscribed destination is not text", null, null), InternalErrorClose);
+            await SendErrorAndCloseAsync(StompErrors.Frame(StompErrors.NotText, "A message published on a subscribed destination is not text", null, null), InternalErrorClose);
 
             return;
         }
 
-        if (queued.DeliveryTag is { } tag && queued.Subscription.RequiresAcknowledgement)
+        if (queued.DeliveryTag is not { } tag)
+        {
+            await SendAsync(frame);
+        }
+        else if (queued.Subscription.RequiresAcknowledgement)
         {
             MarkOutstanding(frame.Header("message-id")!, queued.Subscription, tag);
+            await SendAsync(frame);
+        }
+        else
+        {
+            await SendAutoDeliveryAsync(frame, queued.Subscription, tag);
+        }
+    }
+
+    // Acknowledged only once taken whole, and the removal then written; a send that fails or is dropped leaves the message unacknowledged.
+    private async Task SendAutoDeliveryAsync(StompFrame frame, StompSubscription subscription, long tag)
+    {
+        if (!TryBeginAutoDelivery(subscription))
+        {
+            return;
         }
 
-        await SendAsync(frame);
-        if (queued.DeliveryTag is { } sentTag && !queued.Subscription.RequiresAcknowledgement)
+        try
         {
-            _ = queued.Subscription.Queue!.Acknowledge(sentTag);
+            if (await SendAsync(frame) != WebSocketSendOutcome.TakenWhole)
+            {
+                return;
+            }
+
+            _ = subscription.Queue!.Acknowledge(tag);
+        }
+        finally
+        {
+            EndAutoDelivery();
+        }
+
+        await SaveBusAsync();
+    }
+
+    // False when the session ended first.
+    private bool TryBeginAutoDelivery(StompSubscription subscription)
+    {
+        lock (gate)
+        {
+            sendingAutoDelivery = IsLive(subscription);
+
+            return sendingAutoDelivery;
+        }
+    }
+
+    private void EndAutoDelivery()
+    {
+        bool leaveNow;
+        lock (gate)
+        {
+            sendingAutoDelivery = false;
+            leaveNow = leaveBusAfterDelivery;
+        }
+
+        if (leaveNow)
+        {
+            LeaveBus();
         }
     }
 

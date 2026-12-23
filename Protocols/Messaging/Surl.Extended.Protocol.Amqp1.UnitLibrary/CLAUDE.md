@@ -176,6 +176,18 @@ BL-513 amendment):
   queue a delivery came from, a kept or non-durable shared subscription's included; a live
   subscription's delivery is only settled. Under `rcv-settle-mode` `second` the container settles once
   the client states an outcome.
+- What settlement changes in a queue is saved to the bus's files (never cancelled, a failed save noted;
+  BL-2961; tests in `Amqp1ContainerConnectionTests.SettlementPersisted.cs`): after a `disposition` or a
+  commit is applied and before any settled `disposition` the container owes for it is written; for a
+  pre-settled delivery once the connection has taken its last frame, never before, so one only partly
+  written stays in its queue and goes back when its link ends; and for a message a subscription queue's
+  link skips. A rollback saves nothing: it removes no message.
+- What an attach, a detach and an ending change is saved the same way (BL-2963; tests in
+  `Amqp1ContainerConnectionTests.DeclarationPersisted.cs`): before the answering `attach`, a queue it
+  declared and a subscription queue it declared, bound, excluded a publisher from or replaced; before a
+  `detach`, a deleted subscription queue; and before the container answers or ends with `detach`, `end`
+  or `close`, the redelivered mark of what was taken and not settled. The connection's end saves once
+  more, so a client that goes with no `close` leaves the same.
 - A link ending (client `detach`, `end`, the connection going) ends its subscription or consumer, so
   its unsettled queue deliveries go back to the queue, marked redelivered; what was never sent is in the
   queue already, or goes back unmarked.
