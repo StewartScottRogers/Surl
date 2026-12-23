@@ -8,7 +8,7 @@ depends-on: [BL-2962]
 touches: [Protocols/Http/Surl.WebSocketSubprotocol.Stomp.UnitLibrary, Protocols/Http/Surl.WebSocketSubprotocol.Stomp.UnitTests, Protocols/Http/Surl.Protocol.Ws.UnitLibrary, Protocols/Http/Surl.Protocol.Ws.UnitTests, Protocols/Http/Surl.WebSocket.UnitLibrary]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-22
 ---
 # BL-2966 — Write STOMP over WebSocket redelivered marks to the data directory when a session ends
 
@@ -36,3 +36,4 @@ Found by reading in BL-2963's audit. `StompSession.Dispose` and `EndAutoDelivery
 
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing.
+- 2026-12-22: Doing -> Done. A v12.stomp session's end is awaited and saves the bus, so unacknowledged queue messages restart marked redelivered.

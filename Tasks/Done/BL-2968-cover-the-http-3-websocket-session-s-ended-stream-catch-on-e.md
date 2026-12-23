@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Protocol.Ws.UnitTests]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-22
 ---
 # BL-2968 — Cover the HTTP/3 WebSocket session's ended-stream catch on every run, not only when the reset wins the race
 
@@ -33,3 +33,4 @@ Measured during BL-2962: `Measure-CodeQuality.ps1 -Library Surl.Protocol.Ws.Unit
 
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing.
+- 2026-12-22: Doing -> Done. A no-network test reaches the HTTP/3 session's ended-stream catch on every run; Surl.Protocol.Ws measures 100%.
