@@ -162,6 +162,9 @@ public sealed partial class Amqp1ContainerConnection
         }
 
         busConnection.Dispose();
+
+        // A connection that went away with no close leaves the same in the files.
+        await SaveBusAsync();
         progress.Dispose();
         (UnlessCancelledForALimit(failure) ?? UnlessCancelledForALimit(pumpFailure))?.Throw();
     }
@@ -321,6 +324,9 @@ public sealed partial class Amqp1ContainerConnection
     {
         closed = true;
         NoteClientError("close", close.Error);
+
+        // What this connection took and did not settle is stored redelivered before the client is told.
+        await SaveBusAsync();
         await WriteAsync(0, new Amqp1Close());
         await connection.CompleteWritesAsync(CancellationToken);
         return false;
