@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Http2.UnitLibrary, Protocols/Http/Surl.Http2.UnitTests]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-22
 ---
 # BL-2972 — Send no header block or WINDOW_UPDATE on an HTTP/2 stream an RST_STREAM closed
 
@@ -35,3 +35,4 @@ Found in BL-2970, which stopped `DATA` only. RFC 9113 section 5.1: an endpoint M
 
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing.
+- 2026-12-22: Doing -> Done. No HEADERS, CONTINUATION, stream WINDOW_UPDATE or second RST_STREAM is written on an HTTP/2 stream an RST_STREAM closed; a refused header block never reaches HPACK.
