@@ -94,3 +94,5 @@ Bus files (BL-2955): after each frame it answers, the connection calls `MessageB
 cancelled, before the RECEIPT (or before the ERROR of a `COMMIT` refused partway), noting `StorageFailed` and
 going on. An `auto` queue delivery is acknowledged and the bus saved again by the outbox's writer, after the
 transport took the MESSAGE (BL-2958), so its removal is never written before the client could get it.
+However a connected session ends, the bus is saved once more after its bus connection ends, never
+cancelled, so the queue messages put back are on disk marked redelivered (BL-2965).

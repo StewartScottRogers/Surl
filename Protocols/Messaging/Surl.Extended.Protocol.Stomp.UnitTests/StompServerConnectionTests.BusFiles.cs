@@ -149,6 +149,49 @@ public sealed partial class StompServerConnectionTests
         Assert.AreEqual(1, bus.Connect().InspectQueue("q").ReadyMessageCount);
     }
 
+    [TestMethod]
+    [DataRow(false, DisplayName = "the client closes")]
+    [DataRow(true, DisplayName = "shutdown cancels the exchange")]
+    public async Task ServeAsync_EndedWithoutAckOfAQueueMessage_ARestartFindsItRedelivered(bool cancelled)
+    {
+        var fileSystem = new InMemoryContentFileSystem(TimeProvider.System);
+        var first = await LoadedBusAsync(fileSystem);
+        await ServeUntilShutdownAsync(first, "SEND\ndestination:/queue/orders\n\nhello\0");
+        using var shutdown = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var session = await StompTestSession.StartAsync(first, cancellation: shutdown.Token);
+        session.Send("SUBSCRIBE\nid:0\ndestination:/queue/orders\nack:client\n\n\0");
+        await session.WaitForAsync("hello");
+
+        if (cancelled)
+        {
+            await shutdown.CancelAsync();
+            await Assert.ThrowsAsync<OperationCanceledException>(session.EndAsync);
+        }
+        else
+        {
+            await session.CloseAsync();
+        }
+
+        var second = await LoadedBusAsync(fileSystem);
+        Assert.IsTrue(second.Connect().GetFromQueue("orders").Delivery!.Redelivered);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_UnsubscribeWithoutAckOfAQueueMessage_ARestartFindsItRedelivered()
+    {
+        var fileSystem = new InMemoryContentFileSystem(TimeProvider.System);
+        var first = await LoadedBusAsync(fileSystem);
+        await ServeUntilShutdownAsync(first, "SEND\ndestination:/queue/orders\n\nhello\0");
+        var session = await StompTestSession.StartAsync(first);
+        session.Send("SUBSCRIBE\nid:0\ndestination:/queue/orders\nack:client\n\n\0");
+        await session.WaitForAsync("hello");
+
+        await session.SendAndWaitForReceiptAsync("UNSUBSCRIBE\nid:0\nreceipt:u\n\n\0", "u");
+
+        var second = await LoadedBusAsync(fileSystem);
+        Assert.IsTrue(second.Connect().GetFromQueue("orders").Delivery!.Redelivered);
+        await session.CloseAsync();
+    }
     private async Task<Surl.MessageBus.MessageBus> LoadedBusAsync(InMemoryContentFileSystem fileSystem, int maxTopics = Surl.MessageBus.MessageBus.DefaultMaxTopics)
     {
         var bus = new Surl.MessageBus.MessageBus(TimeProvider.System, maxTopics: maxTopics);

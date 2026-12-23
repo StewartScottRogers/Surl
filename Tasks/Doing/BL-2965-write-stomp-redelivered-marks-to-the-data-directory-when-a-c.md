@@ -22,9 +22,11 @@ Found by reading in BL-2963's audit. `StompServerConnection.StopAsync` (`EndSess
 
 ## Acceptance criteria
 
-- [ ] A unit test with no network subscribes in `client` ack mode to a queue holding a durable message, ends the connection without ACK, restarts over the bus files and finds the message redelivered.
+- [x] A unit test with no network subscribes in `client` ack mode to a queue holding a durable message, ends the connection without ACK, restarts over the bus files and finds the message redelivered.
 
 ## Notes
+
+StopAsync saves the bus after OnBus.Dispose, uncancelled. UNSUBSCRIBE was already saved by AnswerAsync (test added). Coverage of Surl.Extended.Protocol.Stomp.UnitLibrary measured at 100% line and branch.
 
 ## Log
 
