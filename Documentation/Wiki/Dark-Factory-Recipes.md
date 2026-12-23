@@ -5,7 +5,7 @@ This page describes the retired `RunDarkFactory.cmd` shift script and is not use
 How to run Surl's dark factory almost unattended: one recipe per situation, each with
 the command to type or the words to say to Claude. `RunDarkFactory.ps1`'s header is the
 full reference, and ADR-0047 records how `-Lanes Auto` sizes a shift; this page is the
-short path through them. Every command runs from the checkout, `Z:\repos\Surl`.
+short path through them. Every command runs from the checkout. Below, `<checkout>` is its folder.
 
 ## The loop
 
@@ -72,8 +72,8 @@ The factory stays busy only while the board holds ready, independent work. One r
 | The board: Doing, ready, waiting, Blocked | say "status" to Claude, or `/task-status` |
 | The live lanes | https://stewartscottrogers.github.io/Surl/board/ (refreshed every 3 minutes) |
 | What `-Lanes Auto` would do now | `RunDarkFactory.cmd -AutoLanesReport` |
-| The shift's trace | `Z:\repos\Surl.logs\DarkFactory-<stamp>.log`, one `-L<n>` file per lane |
-| One task run's raw stream | `Z:\repos\Surl.logs\<ID>-<stamp>.jsonl` |
+| The shift's trace | `<checkout>.logs\DarkFactory-<stamp>.log`, one `-L<n>` file per lane |
+| One task run's raw stream | `<checkout>.logs\<ID>-<stamp>.jsonl` |
 | The herdr tabs | the shift's tab, plus one tab per lane, captioned by lane and task |
 
 Milestones are whispered as they happen: a task moved to Done, a commit, a branch deleted.
@@ -92,7 +92,7 @@ project's chain into smaller tasks does not help.
 | When | Command |
 | --- | --- |
 | Pick up a change to `RunDarkFactory.ps1` | `RunDarkFactory.cmd -Restart` |
-| Change one setting of a running shift, e.g. pace the weekly budget | `RunDarkFactory.cmd -Restart -WeeklyPace` (or `-Lanes 3`, `-StopAtWeeklyUsage 1`, ...). A switch cannot be turned off through the `.cmd` (`-WeeklyPace:$false` fails there); call the script with `-Command` instead: ``powershell -NoProfile -ExecutionPolicy Bypass -Command "& 'Z:\repos\Surl\RunDarkFactory.ps1' -Restart -WeeklyPace:`$false"`` |
+| Change one setting of a running shift, e.g. pace the weekly budget | `RunDarkFactory.cmd -Restart -WeeklyPace` (or `-Lanes 3`, `-StopAtWeeklyUsage 1`, ...). A switch cannot be turned off through the `.cmd` (`-WeeklyPace:$false` fails there); call the script with `-Command` instead: ``powershell -NoProfile -ExecutionPolicy Bypass -Command "& '.\RunDarkFactory.ps1' -Restart -WeeklyPace:`$false"`` |
 | Use the whole token budget, not stop at 85% / 97% | `RunDarkFactory.cmd -Restart -StopAtUsage 1 -StopAtWeeklyUsage 1`. A lane cut off mid-task by the limit waits for the reset and resumes |
 | The token limit was reset by hand and the shift is still waiting | `RunDarkFactory.cmd -Wake` |
 | Stop the shift | close its herdr tabs (or kill its process tree) |
@@ -102,9 +102,9 @@ project's chain into smaller tasks does not help.
   arguments plus any given beside `-Restart`, which replace the old ones of the same name.
   Never hand-kill processes for a restart.
 - After a stop, leave the tasks in `Doing` and the lane worktrees
-  (`Z:\repos\Surl.lanes\lane-<n>`) as they are: the next shift resumes each task from the
+  (`<checkout>.lanes\lane-<n>`) as they are: the next shift resumes each task from the
   work in place.
-- Stop only Surl's shift: match `Z:\repos\Surl\RunDarkFactory.ps1` in a process's command
+- Stop only Surl's shift: match `<checkout>\RunDarkFactory.ps1`, in full, in a process's command
   line, never just "RunDarkFactory" - the Curl port runs shifts on the same machine.
 
 ## Nothing to do

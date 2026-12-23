@@ -554,7 +554,7 @@ job, SHA recorded) and conditions 4 to 6 were not yet true when the ADR was writ
      not.
 2. **Log the lock hold time of each integration.**
    - Goal: each integration appends start, end, task ID and the path taken (unchanged or
-     affected) to `Z:\repos\Surl.lanes\integrate-times.log`.
+     affected) to `<main checkout>.lanes\integrate-times.log`.
    - Context: this plan inferred lock time from gaps between done commits; A2's gain needs a
      direct measurement.
    - Acceptance: task-run.md and the brief write the line; a 10-integration sample gives median
