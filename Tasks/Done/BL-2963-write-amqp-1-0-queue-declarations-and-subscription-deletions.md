@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Amqp1.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Amqp1.UnitTests]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-22
 ---
 # BL-2963 — Write AMQP 1.0 queue declarations and subscription deletions to the data directory
 
@@ -54,3 +54,4 @@ Audit (read-only) of every caller of a `Surl.MessageBus` member that changes per
 
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing.
+- 2026-12-22: Doing -> Done. AMQP 1.0 queue declarations, subscription deletions and redelivered marks are in the data directory before the client is told; audit filed BL-2964 to BL-2967
