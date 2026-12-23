@@ -31,7 +31,7 @@ internal sealed partial class Amqp0BrokerConnection
     private readonly SemaphoreSlim writeGate = new(1, 1);
     private readonly CancellationTokenSource heartbeatsCancellation = new();
     private Task heartbeatsRunning = Task.CompletedTask;
-    private Channel<byte[]>? outbound;
+    private Channel<Amqp0OutgoingWrite>? outbound;
     private Task outboundPumping = Task.CompletedTask;
     private BusConnection? busConnection;
     private bool closeSent;
@@ -80,14 +80,16 @@ internal sealed partial class Amqp0BrokerConnection
         var heartbeatFailure = await CaptureFailureAsync(() => heartbeatsRunning);
         heartbeatsCancellation.Dispose();
 
-        // Ending the bus connection requeues every unsettled delivery and stops the consumers,
-        // so nothing more is queued for writing; then what was queued is written out.
+        // The consumers stop, so nothing more is queued for writing, and what was queued is written
+        // out. Only then does ending the bus connection requeue every unsettled delivery: a no-ack one
+        // is settled as it is written, so one written is not delivered again and one not written is.
         consumers.RemoveOwnedBy(this);
-        busConnection?.Dispose();
+        StopConsumers();
         progress.Dispose();
         outbound?.Writer.TryComplete();
         var writeFailure = await CaptureFailureAsync(FinishWritingAsync);
         DisposeWritingCancellationAndCloseDeadline();
+        busConnection?.Dispose();
         (failure ?? heartbeatFailure ?? writeFailure)?.Throw();
     }
 
@@ -96,7 +98,7 @@ internal sealed partial class Amqp0BrokerConnection
         if (await NegotiateWithinHeadTimeoutAsync())
         {
             busConnection = bus.Connect(AccountName);
-            outbound = Channel.CreateUnbounded<byte[]>(new UnboundedChannelOptions { SingleReader = true });
+            outbound = Channel.CreateUnbounded<Amqp0OutgoingWrite>(new UnboundedChannelOptions { SingleReader = true });
             outboundPumping = WriteOutboundAsync(outbound.Reader);
             await ServeOpenedUntilCancelledAsync();
         }
@@ -149,15 +151,25 @@ internal sealed partial class Amqp0BrokerConnection
     // After open-ok every frame but a heartbeat is written in the order it was queued, so a
     // delivery made on the bus's thread never overtakes the answer before it (consume-ok first).
     // The close's deadline cuts a write off, never the wait for something to write.
-    private async Task WriteOutboundAsync(ChannelReader<byte[]> queued)
+    private async Task WriteOutboundAsync(ChannelReader<Amqp0OutgoingWrite> queued)
     {
-        await foreach (var bytes in queued.ReadAllAsync(context.CancellationToken))
+        await foreach (var (bytes, written) in queued.ReadAllAsync(context.CancellationToken))
         {
-            await WriteNowAsync(bytes, writingCancellation.Token);
+            if (bytes.Length > 0)
+            {
+                await WriteNowAsync(bytes, writingCancellation.Token);
+            }
+
+            if (written is not null)
+            {
+                await written();
+            }
         }
     }
 
-    private void Send(byte[] bytes) => outbound!.Writer.TryWrite(bytes);
+    private void Send(byte[] bytes) => Send(new Amqp0OutgoingWrite(bytes));
+
+    private void Send(Amqp0OutgoingWrite write) => outbound!.Writer.TryWrite(write);
 
     // Runs work and hands back what it threw instead of throwing it, so the connection's cleanup
     // runs whatever failed, and the failure is thrown after that.

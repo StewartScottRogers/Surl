@@ -250,10 +250,10 @@ internal sealed partial class Amqp0BrokerConnection
         foreach (var consumer in ending)
         {
             consumers.Remove(consumer.Registration);
-            consumer.Bus.Dispose();
+            EndConsumer(channel, consumer);
         }
 
-        channel.Stopped.ForEach(stopped => stopped.Dispose());
+        channel.Stopped.ForEach(stopped => EndConsumer(channel, stopped));
         channel.Stopped.Clear();
 
         // The disposed consumers put their waiting and outstanding deliveries back on the bus;
@@ -264,6 +264,48 @@ internal sealed partial class Amqp0BrokerConnection
         foreach (var get in outstanding.Where(delivery => delivery.Consumer is null))
         {
             Bus.RejectGet(get.QueueName, get.BusDeliveryTag, requeue: true);
+        }
+    }
+
+    // An acknowledging consumer's unsettled messages go back at once. A no-ack one's are removed as
+    // they are written, so it ends behind the writes already queued; what the writer never reaches
+    // goes back when it ends, or with the bus connection.
+    private void EndConsumer(Amqp0Channel channel, Amqp0Consumer consumer)
+    {
+        if (!consumer.NoAck)
+        {
+            consumer.Bus.Dispose();
+            return;
+        }
+
+        consumer.Bus.Stop();
+        lock (channel.Gate)
+        {
+            consumer.HasEnded = true;
+        }
+
+        Send(new Amqp0OutgoingWrite([], () =>
+        {
+            consumer.Bus.Dispose();
+            return ValueTask.CompletedTask;
+        }));
+    }
+
+    // However the connection ends: no consumer takes another delivery.
+    private void StopConsumers()
+    {
+        foreach (var channel in channels.Values)
+        {
+            Amqp0Consumer[] consuming;
+            lock (channel.Gate)
+            {
+                consuming = [.. channel.Consumers.Values];
+            }
+
+            foreach (var consumer in consuming)
+            {
+                consumer.Bus.Stop();
+            }
         }
     }
 

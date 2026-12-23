@@ -1,3 +1,4 @@
+using Surl.MessageBus;
 using Surl.Protocol.Abstractions;
 using static Surl.Extended.Protocol.Amqp0.UnitTests.Amqp0ChannelTestBytes;
 using static Surl.Extended.Protocol.Amqp0.UnitTests.Amqp0TestBytes;
@@ -92,6 +93,20 @@ public sealed partial class Amqp0BrokerConnectionTests
         broker.EndConsumerOfDeletedQueue(new Amqp0Channel(1), new Amqp0Consumer("c1", noAck: false));
 
         Assert.IsEmpty(connection.WrittenBytes);
+    }
+
+    [TestMethod]
+    public void Deliver_TakenByTheBusBeforeTheChannelEndedTheNoAckConsumer_IsNotSent()
+    {
+        var connection = new InMemoryConnection([]);
+        var broker = new Amqp0BrokerConnection(
+            connection, Context(new RecordingExchangeLog()), new UnitTestAmqp0AuthenticationPolicy("PLAIN"), Amqp0BrokerOptions.Default, NewBus(), new Amqp0ExchangeTable(), new Amqp0ConsumerRegistry());
+        var channel = new Amqp0Channel(1);
+
+        broker.Deliver(channel, new Amqp0Consumer("c1", noAck: true) { HasEnded = true }, new BusQueueDelivery("q", new BusMessage("q", "x"u8.ToArray()), 1, false));
+
+        Assert.AreEqual(0UL, channel.LastDeliveryTag);
+        Assert.IsEmpty(channel.Held);
     }
 
     private async Task<byte[]> DeleteFromAnotherConnectionAsync(byte[] consumerStartOk)
