@@ -31,3 +31,4 @@ What to look for: uncommitted changes in every worktree; commits on no remote, n
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing.
