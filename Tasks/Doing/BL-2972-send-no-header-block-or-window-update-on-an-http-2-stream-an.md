@@ -30,3 +30,4 @@ Found in BL-2970, which stopped `DATA` only. RFC 9113 section 5.1: an endpoint M
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing.
