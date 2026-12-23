@@ -1,4 +1,3 @@
-using System.Net.Security;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
@@ -74,15 +73,4 @@ internal sealed class ClientCertificateVerifier
             }
         }
     }
-    /// <summary>
-    /// The <see cref="RemoteCertificateValidationCallback"/> a server handshake uses: it ignores
-    /// the platform's own chain and errors and answers <see cref="IsTrusted"/>.
-    /// </summary>
-    /// <param name="sender">The <see cref="SslStream"/>; unused.</param>
-    /// <param name="certificate">The client's certificate, or <see langword="null"/>.</param>
-    /// <param name="chain">The platform's chain; unused.</param>
-    /// <param name="sslPolicyErrors">The platform's verdict; unused.</param>
-    /// <returns>Whether the handshake may go on.</returns>
-    public bool Validate(object sender, X509Certificate? certificate, X509Chain? chain, SslPolicyErrors sslPolicyErrors) =>
-        IsTrusted(certificate);
 }

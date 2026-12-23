@@ -81,7 +81,7 @@ public sealed class StreamConnectionTlsSrpTests
 
         Assert.IsInstanceOfType<TlsAlertException>(failure.InnerException);
         Assert.AreEqual("The TLS handshake failed.", failure.Message);
-        StringAssert.StartsWith(failure.InnerException.Message, $"The TLS-SRP login failed: {which}. ");
+        StringAssert.StartsWith(failure.OperatorReason, $"The TLS-SRP login failed: {which}. ");
         Assert.IsNull(connection.TlsSession);
         await connection.DisposeAsync();
         var written = await ReadToEndAsync(client);

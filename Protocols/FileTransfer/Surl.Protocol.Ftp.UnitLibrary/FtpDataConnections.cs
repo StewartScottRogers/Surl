@@ -99,7 +99,7 @@ internal sealed class FtpDataConnections : IAsyncDisposable
         catch (Exception exception) when (exception is TlsHandshakeException or IOException)
         {
             dataConnection.Abort();
-            context.Log.Note($"The TLS handshake on the data connection failed ({exception.Message}); answered 425.");
+            context.Log.Note($"The TLS handshake on the data connection failed ({(exception as TlsHandshakeException)?.OperatorReason ?? exception.Message}); answered 425.");
             return false;
         }
     }

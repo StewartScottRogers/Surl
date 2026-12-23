@@ -85,6 +85,17 @@ anything else. The reference release is curl 8.21.0 (2026-06-24), the release th
 port targets, so the last phase compares like with like. Pinning another build is a
 decision recorded in an ADR, and downloading one needs Stewart's approval.
 
+## Works from any computer
+Everything needed to work on Surl is in this repository (Stewart, 2026-12-23; ADR-0231). It can be cloned and worked on
+from any computer, and any computer can be retired. So:
+- **Lasting knowledge is committed, not remembered.** A rule goes here, a decision in an ADR, open work on the task board,
+  and how to run the repository in `Documentation/Wiki/Running-The-Repository.md`. Read that page before working the
+  board, merging or releasing. Never keep such a thing only in Claude's own memory folder, which is on one computer.
+- **No fixed machine path** in a script, command or document that others follow: find folders from the checkout, an
+  environment variable or a parameter. The pinned builds in `UpstreamCurlBuilds.json` are the exception.
+- **Push work.** A commit, stash or change on one computer only is temporary.
+- **Commit no secret or private detail.** The repository is public: say which sign-in is needed, never hold it.
+
 ## Toolchain
 - .NET Software Development Kit 10, pinned in `global.json`. Target framework: `net10.0` unless a project states otherwise.
 - The solution file lives at the repository root: `Surl.slnx`.
@@ -194,15 +205,15 @@ is the coordinator:
 - **Integration** (verify outside the lock, confirm inside it; ADR-0202). Outside the lock
   a subagent rebases onto `origin/factory/phase-1`, gets a clean whole-solution
   `dotnet build -warnaserror` and green fast tests, and records the SHA it verified
-  against. It then takes the mkdir lock `Z:\repos\Surl.lanes\integrate.lock` (`New-Item
-  -ItemType Directory` without `-Force`, in the foreground; "already exists" means wait
+  against. It then takes the integrate lock with `integrate-queue.ps1 acquire` (`integrate.lock`
+  in `<main checkout>.lanes`, in the foreground; a refusal means wait
   with a sleep-only timer and retry, never a background loop), fetches, and: if origin has
   not moved, runs `task-board.ps1 dedupe`, moves the task, commits and pushes; if it has
   moved, rebases (on a conflict it aborts, releases the lock, resolves outside and starts
   over), runs `dedupe`, builds the solution, runs `Test-AffectedProjects.ps1 -From
   <verified SHA>` (only the test projects `Get-AffectedProjects.ps1` names, or the whole
   fast suite when it says the full suite is required), then moves, commits and pushes. The
-  lock is removed only by the subagent that made it, after the push or when giving up. The
+  lock is released only by the subagent that holds it, after the push or when giving up. The
   coordinator pastes the ready-made block from `.claude/commands/task-run.md` ("Integration
   steps") into each brief, runs the whole fast suite at least every 10 integrations, and
   times the first 10 integrations after ADR-0202 lands.

@@ -9,7 +9,7 @@
 
       1. resolves -Commit to a full 40-hex SHA of https://github.com/StewartScottRogers/Curl;
       2. fetches that one commit into its own source folder, <OutputRoot>\.source\<commit>,
-         with a detached HEAD - never into Z:\repos\Curl or any other working tree of the
+         with a detached HEAD - never into any working tree of the
          port, which may have its own dark factory running in it;
       3. finds Curl.Console.csproj there and runs
          dotnet publish <project> -c Release -r <Platform> -o <OutputRoot>\<commit>

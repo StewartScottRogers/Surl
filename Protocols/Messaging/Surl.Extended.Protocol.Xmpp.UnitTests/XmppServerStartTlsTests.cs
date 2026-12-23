@@ -147,7 +147,7 @@ public sealed class XmppServerStartTlsTests
 
         Assert.AreEqual(ResponseHeader(1) + RequiredStartTlsFeatures + Proceed, Encoding.UTF8.GetString(connection.WrittenBytes));
         Assert.IsFalse(connection.WritesCompleted);
-        CollectionAssert.Contains(log.Notes.ToList(), "The TLS handshake failed (The TLS handshake failed.); closed.");
+        CollectionAssert.Contains(log.Notes.ToList(), "The TLS handshake failed (This in-memory connection was made to fail the upgrade.); closed.");
     }
 
     [TestMethod]

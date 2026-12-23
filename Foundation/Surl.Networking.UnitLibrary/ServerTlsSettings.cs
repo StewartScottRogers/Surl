@@ -185,6 +185,13 @@ public sealed class ServerTlsSettings : IDisposable
     }
 
     /// <summary>
+    /// A new <see cref="ClientCertificateCheck"/> for one handshake, or <see langword="null"/> when
+    /// no client certificate is required.
+    /// </summary>
+    internal ClientCertificateCheck? CreateClientCertificateCheck() =>
+        clientCertificateVerifier is null ? null : new ClientCertificateCheck(clientCertificateVerifier);
+
+    /// <summary>
     /// Whether the hand-built TLS 1.3 stream may serve a handshake under these settings (ADR-0157,
     /// decisions 1 and 3): they serve a certificate and accept TLS 1.3. A client certificate no longer rules it out: the stream
     /// requests and verifies one itself (ADR-0157 amendment 1).
@@ -196,15 +203,17 @@ public sealed class ServerTlsSettings : IDisposable
     /// <summary>
     /// The options for one hand-built TLS 1.3 handshake: the serving certificate and its
     /// intermediates in DER, the serving certificate's key, the ALPN protocol names and, with --cacert,
-    /// the client-certificate chain verification (<see cref="ClientCertificateVerifier.IsChainTrusted"/>). Only when
+    /// the client-certificate chain verification (<see cref="ClientCertificateCheck.IsChainTrusted"/>). Only when
     /// <see cref="CanServeTls13Stream"/>.
     /// </summary>
     /// <param name="applicationProtocols">The ALPN protocol IDs offered; empty offers none.</param>
     /// <param name="certificateKey">The key the handshake signs with; the caller disposes it.</param>
+    /// <param name="clientCertificateCheck">The handshake's own check, which keeps why it refused; a new one when <see langword="null"/>.</param>
     /// <returns>Fresh options.</returns>
     internal Tls13.TlsServerHandshakeOptions CreateTls13Options(
-        IReadOnlyList<SslApplicationProtocol> applicationProtocols, out AsymmetricAlgorithm certificateKey)
+        IReadOnlyList<SslApplicationProtocol> applicationProtocols, out AsymmetricAlgorithm certificateKey, ClientCertificateCheck? clientCertificateCheck = null)
     {
+        var check = clientCertificateCheck ?? CreateClientCertificateCheck();
         var certificate = servingCertificate!;
         certificateKey = (AsymmetricAlgorithm?)certificate.GetRSAPrivateKey() ?? certificate.GetECDsaPrivateKey()!;
 
@@ -213,7 +222,7 @@ public sealed class ServerTlsSettings : IDisposable
             CertificateChain = [certificate.RawData, .. intermediateCertificateChain],
             CertificateKey = certificateKey,
             ApplicationProtocols = [.. applicationProtocols.Select(protocol => protocol.ToString())],
-            TrustsClientCertificateChain = clientCertificateVerifier is null ? null : clientCertificateVerifier.IsChainTrusted,
+            TrustsClientCertificateChain = check is null ? null : check.IsChainTrusted,
         };
     }
 
@@ -226,16 +235,22 @@ public sealed class ServerTlsSettings : IDisposable
     /// settings that serve a certificate.
     /// </summary>
     /// <param name="applicationProtocols">The ALPN protocol IDs offered; empty offers none.</param>
+    /// <param name="clientCertificateCheck">The handshake's own check, which keeps why it refused; a new one when <see langword="null"/>.</param>
     /// <returns>Fresh options, safe to hand to one handshake.</returns>
-    internal SslServerAuthenticationOptions CreateAuthenticationOptions(IReadOnlyList<SslApplicationProtocol> applicationProtocols) =>
-        new()
+    internal SslServerAuthenticationOptions CreateAuthenticationOptions(
+        IReadOnlyList<SslApplicationProtocol> applicationProtocols, ClientCertificateCheck? clientCertificateCheck = null)
+    {
+        var check = clientCertificateCheck ?? CreateClientCertificateCheck();
+
+        return new()
         {
             ServerCertificateContext = certificateContext,
             ApplicationProtocols = applicationProtocols.Count == 0 ? null : [.. applicationProtocols],
             ClientCertificateRequired = RequiresClientCertificate,
-            RemoteCertificateValidationCallback = clientCertificateVerifier is null ? null : clientCertificateVerifier.Validate,
+            RemoteCertificateValidationCallback = check is null ? null : check.Validate,
             CertificateRevocationCheckMode = X509RevocationMode.NoCheck,
             EnabledSslProtocols = AcceptedVersions.AcceptedProtocols,
             AllowRenegotiation = false,
         };
+    }
 }

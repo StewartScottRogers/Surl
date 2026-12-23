@@ -497,7 +497,7 @@ public sealed partial class ServingEngine
         {
             (null or OperationCanceledException, { } reason) => (DescribeCancellation(exchangeId, reason), false),
             (null, null) => (null, false),
-            (TlsHandshakeException handshakeFailure, _) => ($"TLS handshake failed: {handshakeFailure.Message}", false),
+            (TlsHandshakeException handshakeFailure, _) => ($"TLS handshake failed: {handshakeFailure.OperatorReason}", false),
             (IOException { InnerException: SocketException { SocketErrorCode: var closeCode } }, _)
                 when IsClientClose(closeCode) =>
                 ($"Exchange {exchangeId} ended: the client closed the connection ({closeCode}).", false),
@@ -1031,7 +1031,7 @@ public sealed partial class ServingEngine
         }
         catch (IOException failure)
         {
-            context.Log.Note($"TLS handshake failed: {failure.Message}");
+            context.Log.Note($"TLS handshake failed: {(failure is TlsHandshakeException handshake ? handshake.OperatorReason : failure.Message)}");
 
             // A peer that sent plain text to a TLS port gets a reset, as from stunnel in upstream's test 1244, not a clean end.
             connection.Abort();

@@ -40,6 +40,7 @@ internal sealed record PeerDisclosureExceptionTextSite(string Path, string Membe
 /// </summary>
 internal static class PeerDisclosureExceptionTextSites
 {
+    private const string Ftp = "Protocols/FileTransfer/Surl.Protocol.Ftp.UnitTests";
     private const string Http = "Protocols/Http/Surl.Protocol.Http.UnitTests";
     private const string HttpProxy = "Protocols/Http/Surl.Protocol.HttpProxy.UnitTests";
     private const string McpServer = "Protocols/Http/Surl.Extended.Protocol.McpServer.UnitTests";
@@ -61,13 +62,14 @@ internal static class PeerDisclosureExceptionTextSites
         new("Foundation/Surl.Authentication.UnitLibrary/LdapCheckRefusedException.cs", "Reason", ExceptionTextUse.OperatorOnly, Ldap),
         new("Foundation/Surl.Compression.UnitLibrary/DecompressionRefusedException.cs", "ToResult", ExceptionTextUse.SurlAuthored, Http),
         new("Foundation/Surl.Content.UnitLibrary/ObjectMetadataIndexLoadException.cs", "FilePath", ExceptionTextUse.OperatorOnly, S3),
-        new("Foundation/Surl.Core.UnitLibrary/ServingEngine.cs", "NoteHowTheExchangeEnded", ExceptionTextUse.OperatorOnly, Http),
         new("Foundation/Surl.Core.UnitLibrary/SurlEventSubscription.cs", "ReportFilterFailureOnce", ExceptionTextUse.OperatorOnly, Http),
         new("Foundation/Surl.Networking.UnitLibrary/AcceptedSocketLostException.cs", "AcceptedSocketLostException", ExceptionTextUse.OperatorOnly, Http),
         new("Foundation/Surl.Networking.UnitLibrary/ClientTrustAnchorFileLoader.cs", "IsMissingFile", ExceptionTextUse.TypeTestOnly, HttpProxy),
         new("Foundation/Surl.Networking.UnitLibrary/DatagramDemultiplexer.cs", "IoFailureBehind", ExceptionTextUse.TypeTestOnly, DnsQuery),
+        new("Foundation/Surl.Networking.UnitLibrary/ServerTlsHandshake.cs", "CauseOf", ExceptionTextUse.OperatorOnly, Ftp),
         new("Foundation/Surl.Protocol.Abstractions.UnitLibrary/StoreLoadException.cs", "FilePath", ExceptionTextUse.OperatorOnly, Smtp),
         new("Foundation/Surl.Protocol.Abstractions.UnitLibrary/StoreLoadException.cs", "Reason", ExceptionTextUse.OperatorOnly, Smtp),
+        new("Foundation/Surl.Protocol.Abstractions.UnitLibrary/TlsHandshakeException.cs", "OperatorReason", ExceptionTextUse.OperatorOnly, Ftp),
         new("Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary/ScpDownloadHandler.cs", "RefuseAfterFailureAsync", ExceptionTextUse.OperatorOnly, Ssh),
         new("Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary/ScpUploadHandler.cs", "RefuseAfterFailureAsync", ExceptionTextUse.OperatorOnly, Ssh),
         new("Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary/SftpSession.Writes.cs", "RefuseOpening", ExceptionTextUse.OperatorOnly, Ssh),

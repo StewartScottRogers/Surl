@@ -203,7 +203,7 @@ public sealed class FtpTlsTests
         Assert.IsTrue(dataConnection.Aborted);
         Assert.IsTrue(dataConnection.Disposed);
         Assert.IsEmpty(dataConnection.WrittenBytes);
-        CollectionAssert.AreEqual(new[] { "The TLS handshake on the data connection failed (The TLS handshake failed.); answered 425." }, log.Notes.ToArray());
+        CollectionAssert.AreEqual(new[] { "The TLS handshake on the data connection failed (This in-memory connection was made to fail the upgrade.); answered 425." }, log.Notes.ToArray());
     }
 
     [TestMethod]

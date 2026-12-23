@@ -74,23 +74,24 @@ A. Outside the lock (as long as it takes; others keep landing meanwhile):
       "TestCategory!=Integration" green (count every project's Passed!/Failed! line; after
       any fix rerun the whole fast suite).
    3. $verified = git rev-parse origin/factory/phase-1 (the head you rebased onto).
-B. Queue, then acquire the lock (first come, first served; ADR-0202 Amendment 2). Foreground only,
-   never a loop or background job:
+B. Queue, then acquire the lock (first come, first served; ADR-0202 Amendments 2 and 4). Foreground
+   only, never a loop or background job. The script finds the queue and the lock itself, in
+   <main checkout>.lanes, from any worktree:
    1. $ticket = powershell -NoProfile -File .claude\skills\task-board\integrate-queue.ps1 take -TaskId <ID>
-      (take it as soon as step A3 is done; it is a directory in Z:\repos\Surl.lanes\integrate.queue).
+      (take it as soon as step A3 is done).
    2. Ask: powershell -NoProfile -File .claude\skills\task-board\integrate-queue.ps1 turn -Ticket $ticket
       It prints YES (yours is the oldest) or NO <n> of <m>; on NO run Start-Sleep 20 on its own and ask
       again (each ask is your heartbeat; a ticket silent for 300 s is removed as stale, and "GONE"
       means take a new ticket). Do not touch the lock until it says YES.
    3. On YES acquire the lock, as a command of its own, in the foreground:
-      New-Item -ItemType Directory Z:\repos\Surl.lanes\integrate.lock -ErrorAction Stop   (NO -Force)
-      Never put anything after it in the same command: PowerShell carries on past a failed New-Item
-      unless -ErrorAction Stop ends it, and a ticket removed on a failed acquire puts you at the
-      back of the queue. Only after it succeeded, in a separate command, remove your ticket
-      (integrate-queue.ps1 remove -Ticket $ticket, passing $ticket exactly as take printed it).
-      "already exists" means the previous holder is still finishing: Start-Sleep 20, retry this
-      step (keep your ticket). Leave no timers running. Note the time you got the lock.
-   Remove your ticket too when you give up or abort before getting the lock.
+      powershell -NoProfile -File .claude\skills\task-board\integrate-queue.ps1 acquire -TaskId <ID>
+      Never put anything after it in the same command and never pipe it: PowerShell carries on past
+      a refusal. ACQUIRED (exit 0) means the lock is yours, recorded under <ID>, and your ticket is
+      removed. REFUSED (exit 3) means another holds it: Start-Sleep 20, retry this step (your ticket
+      is kept). Do not make or remove integrate.lock by hand. Leave no timers running. Note the time
+      you got the lock.
+   When you give up or abort before getting the lock, remove your ticket
+   (integrate-queue.ps1 remove -Ticket $ticket, passing $ticket exactly as take printed it).
 C. Inside the lock, keep it short:
    1. git fetch origin.
    2. If git rev-parse origin/factory/phase-1 equals $verified, nothing moved: run
@@ -98,7 +99,7 @@ C. Inside the lock, keep it short:
       the task (task-board.ps1 move -Id <ID> -To Done -Reason "..."), commit, and
       git push origin HEAD:factory/phase-1.
    3. If it moved: git rebase origin/factory/phase-1.
-      - Conflict: git rebase --abort, REMOVE THE LOCK, resolve outside (back to A), start over.
+      - Conflict: git rebase --abort, RELEASE THE LOCK (D), resolve outside (back to A), start over.
       - Clean: run dedupe -Since origin/factory/phase-1; dotnet build Surl.slnx -warnaserror
         (incremental, must be clean); then
         powershell -NoProfile -File Test-AffectedProjects.ps1 -From $verified
@@ -106,17 +107,19 @@ C. Inside the lock, keep it short:
         whole fast suite when it prints "# FULL SUITE REQUIRED"; it must end "TESTS PASSED");
         move the task, commit, push origin HEAD:factory/phase-1.
       - Push rejected: still holding the lock, repeat C from step 1.
-   4. A failure you cannot fix in about a minute: remove the lock, fix outside, start over
+   4. A failure you cannot fix in about a minute: release the lock (D), fix outside, start over
       (take a new ticket when you are ready again).
 D. Before removing the lock, prove the push landed: git fetch origin, then
    git rev-parse origin/factory/phase-1 must equal git rev-parse HEAD. Run git and task-board.ps1
    on their own; never pipe them into tail, head or other Unix tools (PowerShell has none, and a
    failed pipe hides a push that never ran).
-   Remove the lock (Remove-Item Z:\repos\Surl.lanes\integrate.lock) only after the push
-   succeeded or when giving up, and only because you created it. Report how many seconds you
-   held it, which path (unmoved or moved), and the affected-set status line.
+   Release the lock only after the push succeeded or when giving up:
+   powershell -NoProfile -File .claude\skills\task-board\integrate-queue.ps1 release -TaskId <ID>
+   It prints RELEASED, or REFUSED and changes nothing when the lock is not recorded as yours; never
+   remove it any other way. Report how many seconds you held it, which path (unmoved or moved), and
+   the affected-set status line.
 ```
 
-The coordinator starts no new lane while 3 or more lanes wait for the lock (the tickets `integrate-queue.ps1 list` prints; ADR-0202 Amendment 3), and takes a ticket and the lock for its own pushes to `factory/phase-1`. It times the first 10 integrations after ADR-0202 lands (median and p90 of the
+The coordinator starts no new lane while 3 or more lanes wait for the lock (the tickets `integrate-queue.ps1 list` prints; ADR-0202 Amendment 3), and takes a ticket and the lock for its own pushes to `factory/phase-1` (`-TaskId coordinator`). It times the first 10 integrations after ADR-0202 lands (median and p90 of the
 lock hold), runs the whole fast suite at least every 10 integrations and before each frozen
 merge pull request, and relies on CI on three operating systems before every merge to `master`.

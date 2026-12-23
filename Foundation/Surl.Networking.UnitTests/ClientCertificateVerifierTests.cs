@@ -1,4 +1,3 @@
-using System.Net.Security;
 
 namespace Surl.Networking;
 
@@ -103,14 +102,4 @@ public sealed class ClientCertificateVerifierTests
         Assert.IsFalse(new ClientCertificateVerifier([authority], later).IsTrusted(client));
     }
 
-    [TestMethod]
-    public void Validate_IgnoresThePlatformsVerdict()
-    {
-        using var authority = TestCertificates.CreateCertificateAuthority("CN=surl test CA");
-        using var client = TestCertificates.CreateClientCertificate(authority);
-        var verifier = new ClientCertificateVerifier([authority], Time);
-
-        Assert.IsTrue(verifier.Validate(new object(), client, null, SslPolicyErrors.RemoteCertificateChainErrors));
-        Assert.IsFalse(verifier.Validate(new object(), null, null, SslPolicyErrors.None));
-    }
 }

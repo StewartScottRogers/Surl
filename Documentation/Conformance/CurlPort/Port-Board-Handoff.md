@@ -1,7 +1,7 @@
 # Phase 7 handoff to the Curl port's board
 
 **How this file was filed.** Every entry is filed on the Curl port's board (Surl task BL-1658,
-2026-11-24). No Surl session writes into the port's repository (`Z:\repos\Curl`): at Stewart's word, the
+2026-11-24). No Surl session writes into the port's repository (any checkout of it): at Stewart's word, the
 port's own session ran the port's `/task-plan` on this file
 ([ADR-0089](../../Planning/Decisions/ADR-0089-how-phase-7-measures-the-curl-port-against-surl-beside-pinned-upstream-curl.md)
 decision 7). The port's planner allocated each task's `id` and chose its `touches`, both left blank in the

@@ -56,6 +56,21 @@ public sealed class PeerDisclosureTests
     }
 
     [TestMethod]
+    public async Task FailedDataConnectionHandshake_KeepsItsOperatorReasonInTheLogAndOffBothConnections()
+    {
+        var log = new RecordingExchangeLog();
+        var data = new UnitTestPlantedHandshakeFailureConnection(new TlsHandshakeException("The TLS handshake failed.", null, PlantedFailureText));
+        var control = new InMemoryConnection(
+            Ascii(AnonymousLogin + "PBSZ 0\r\nPROT P\r\nEPSV\r\nRETR a.txt\r\nQUIT\r\n"),
+            initialTlsSession: InMemoryConnection.DefaultUpgradeTlsSession);
+
+        await Server().ServeAsync(control, Context(new ManualTimeProvider(), TestContext.CancellationToken, log: log, dataConnections: new InMemoryDataConnections().ScriptPassiveListener(PassiveEndPoint, data), scheme: "ftps"));
+
+        CollectionAssert.Contains(log.Notes.ToList(), $"The TLS handshake on the data connection failed ({PlantedFailureText}); answered 425.");
+        AssertNothingPlanted([.. control.WrittenBytes, .. data.Written.WrittenBytes], "425 ");
+    }
+
+    [TestMethod]
     public async Task RetrOfAMissingFile_HoldsNoPlantedValueOnEitherConnection()
     {
         var data = new InMemoryConnection([]);

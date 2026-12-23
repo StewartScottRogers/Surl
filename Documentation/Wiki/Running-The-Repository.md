@@ -1,0 +1,83 @@
+# Running the Surl repository
+
+What a session has to know to work the board, merge and release, beyond the rules in the root
+[CLAUDE.md](../../CLAUDE.md). It is kept here, and not in one computer's notes, so that any clone has it
+([ADR-0231](../Planning/Decisions/ADR-0231-the-repository-holds-everything-needed-to-work-on-surl.md)). Add to it in the
+session that learns something, and delete what stops being true. Open work belongs on the task board, not here.
+
+Giving up a computer: [Retiring a computer](New-Computer.md#retiring-a-computer).
+
+## Stewart's standing choices
+
+| Choice | Said |
+| --- | --- |
+| Task subagents run on Sonnet. Opus is for one stuck step, then back again: tokens are the limit, not quality. | 2026-11-11 |
+| A subagent may file follow-up tasks nobody planned. Do not ask; mention them in the report. | 2026-09-30 |
+| Every protocol is secure by default. A test loosens authentication only with an option given when surl starts. Anonymous reads over HTTP, Gopher and TFTP stay allowed; a protocol insecure by design is left as it is. There is no umbrella `--insecure`. | 2026-09-29 |
+| Protocols that do the same job share one store, and one configuration model covers the command line, `-K`, `Surl.Api` and `Surl.Mcp`. Never give a server a private store where a shared one fits. | 2026-11-04 |
+| The Gource video is 4K at most, never 8K. | 2026-10-01 |
+| Anything the tooling speaks aloud says "Surl", because another repository's factory may use the same voice. | 2026-09-29 |
+| The macOS checks stay optional on `master`. They still run on every pull request. Making them required needs a new yes. | 2026-12-23 |
+| At most 9 subagents and 64 GB of RAM for Surl on the 128 GB machine it was set for. On a smaller computer use fewer: `task-board.ps1 capacity` gives a limit, and free memory decides. | 2026-12-03 |
+
+## Working the board with subagents
+
+- **Paste the lock steps whole.** Use the block in `.claude/commands/task-run.md`. The `integrate-queue.ps1 acquire` that
+  prints `ACQUIRED` *is* the acquire. A poll loop that made the lock itself once waited 33 minutes for its own lock, and a
+  leftover retry loop once took it again after its task had finished. Never pipe the acquire: piping the old `New-Item`
+  into `Out-Null` hid a failure.
+- **Work the board from one computer at a time.** The lock and queue sit beside one main checkout, so another clone does
+  not see them ([ADR-0231](../Planning/Decisions/ADR-0231-the-repository-holds-everything-needed-to-work-on-surl.md)).
+- **A lock left behind by a subagent that died** stays until someone clears it: nothing removes a lock as stale. Confirm
+  that its holder has stopped, then `integrate-queue.ps1 release -TaskId <holder>`. A lock with no `holder.txt` was made
+  by hand; delete that folder only when you know who made it and that it has stopped.
+- **Measure coverage before the lock, and before ticking the box.** Run `Measure-CodeQuality.ps1 -Library` with the full
+  assembly name (`Surl.Content.UnitLibrary`). A short name reports "0 failing across 0 assemblies", which measured nothing.
+- **Never stop a process by name.** `taskkill /IM testhost.exe` ended other subagents' test runs. Stop only a PID you
+  started.
+- **Look for hung tests.** When a subagent has waited over 25 minutes for tests, check the CPU time of its worktree's
+  `testhost`, stop those PIDs, and rerun with `--blame-hang-timeout 5m`.
+- **Remove finished worktrees.** A copy of the projects under `.claude/worktrees` can make `ProtocolIsolationTests` fail in
+  the main checkout with "should exist exactly once". Check that a worktree is clean and its commits are pushed first.
+- **Commit, then pull.** Do not `git stash pop` in the main checkout: it applies whatever stash is on top.
+- **Describe a task fully.** Never leave part of its description in a stash: a stash is on one computer only.
+- **Look for duplicate IDs** after filing while others work: `task-board.ps1 status` shows them, and `dedupe` renumbers.
+- **`task-board.ps1` takes one command** of `status`, `next`, `capacity`, `next-id`, `next-adr`, `new`, `move`,
+  `close-split`, `archive` and `dedupe`.
+- **Keep the board page current** with `.claude\skills\task-board\publish-board.ps1` after a claim or a landing.
+
+## Merging to `master`
+
+`master` is protected: no force push, no deletion, administrators included. It requires `Build and test` and `Upstream test
+cases` on Ubuntu, `Build and test` on Windows, and `VM socket integration tests` on Ubuntu. Renaming one of those jobs in
+`ci.yml` blocks every merge until the protection names the new job. No review is required.
+
+GitHub is often short of Apple silicon Macs. A macOS job that is `cancelled` with "not acquired by Runner" ran nothing and
+is not a failure: `gh run rerun <run> --failed` asks again.
+
+## Releasing
+
+1. **Choose the version.** Surl's packages follow the Curl port's version on nuget.org (`0.4.0-preview.N`); Surl may go one
+   preview ahead when the port has not moved. Never go back to `0.1.x`, which sorts lower. Stewart confirms the number.
+2. **Add the rows.** Copy the *Current* table's rows, with the new version, into the Releases table of
+   `Documentation/Conformance/Upstream-Test-Case-Pass-Rate.md`, and merge that to `master`. Without them the workflow fails.
+3. **Tag that merge commit** `v<version>` and push the tag. Do not create a draft release first: `release.yml` takes any
+   release of that name for a finished one and attaches no files.
+4. **Wait for `release.yml`.** It builds, tests, creates the GitHub release and pushes three packages to nuget.org through
+   trusted publishing, which needs no secret. A pushed version is permanent. When Publish has no Mac, the conformance job
+   for the same platform fails with "Artifact not found"; rerun both. "Unable to download artifact(s) ... Request timeout"
+   is a GitHub fault; rerun it.
+5. **Check it.** The release's files, and the three packages on nuget.org, whose index can lag by several minutes.
+6. **Tell the Surly book's session,** when there is one, the tag, its commit and the release address: the book pins each
+   Surl release. Never commit in the Surly repository. If no such session is there, tell Stewart.
+
+## Traps
+
+- **"not a git repository: C:\Program Files\Git\cmd".** The shell inherited a wrong `GIT_DIR`. Run
+  `Remove-Item env:GIT_DIR` first, or start again from a new terminal.
+- **Conformance tests turn Inconclusive, "is not installed: ...\mingw64\bin\curl.exe".** Git for Windows 2.56 and later
+  delete the folder the pinned Windows curl is in. Take `mingw64/` from the `Git-2.55.0.5-64-bit.tar.bz2` of the
+  git-for-windows release `v2.55.0.windows.5`, check both SHA-256 values against `UpstreamCurlBuilds.json`, and copy it to
+  `C:\Program Files\Git\mingw64`. Stewart approved this exact file on 2026-11-04; tell them when you do it again.
+- **Another repository's factory may be running.** Match a process by the full path of this checkout, never by a script's
+  name alone.
