@@ -29,3 +29,4 @@ Found while doing BL-2954. `Mqtt5BrokerState` holds pending Wills only in memory
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing.

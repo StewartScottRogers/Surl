@@ -35,3 +35,4 @@ version named fails on a Mac until a release with macOS files is the newest. Sta
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing.

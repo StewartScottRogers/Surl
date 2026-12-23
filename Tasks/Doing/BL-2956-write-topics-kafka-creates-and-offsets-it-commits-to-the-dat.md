@@ -29,3 +29,4 @@ Found while doing BL-2955, which saves the bus after a Produce only. `KafkaCreat
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing.

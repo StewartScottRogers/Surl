@@ -29,3 +29,4 @@ Found while doing BL-2955. `StompServerConnection` saves the bus after each fram
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing.
