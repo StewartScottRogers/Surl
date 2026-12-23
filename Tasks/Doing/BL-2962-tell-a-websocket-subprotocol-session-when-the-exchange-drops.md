@@ -29,3 +29,4 @@ Found doing BL-2959. `IWebSocketMessageSender.SendTextAsync` completes successfu
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing.
