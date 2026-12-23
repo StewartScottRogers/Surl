@@ -8,7 +8,7 @@ depends-on: []
 touches: [Foundation/Surl.Content.UnitLibrary/ObjectMetadataIndex.cs, Foundation/Surl.Content.UnitTests/ObjectMetadataIndexTests.cs, Foundation/Surl.Content.UnitTests/UnitTestFaultInjectingContentFileSystem.cs, Foundation/Surl.Content.UnitLibrary/CLAUDE.md]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-22
 ---
 # BL-2971 — Write the object metadata index uncancelled once it has changed in memory
 
@@ -49,3 +49,4 @@ A server that writes a content file and is cancelled while waiting for the index
 
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing.
+- 2026-12-22: Doing -> Done. The object metadata index is written and its change published even when shutdown cancels the exchange; audit found no other such gap
