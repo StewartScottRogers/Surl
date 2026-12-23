@@ -49,8 +49,14 @@ namespace Surl.Extended.Protocol.Amqp0;
 /// <para>
 /// <b>Durable exchanges</b> (decisions 5 and 6). After <see cref="LoadExchangesAsync"/>, the
 /// durable declared exchanges and their bindings are written to <see cref="Amqp0ExchangeFiles"/>
-/// after each frame that changed them, and are there again after a restart; a failed write is
-/// noted and never ends serving. Without it they last the server's life.
+/// after each frame that changed them, before it is answered, and are there again after a restart;
+/// a failed write is noted and never ends serving. Without it they last the server's life.
+/// </para>
+/// <para>
+/// <b>The bus's files</b> (decision 6). When the bus keeps files, what a channel frame changes
+/// there is written before the frame is answered, or before the <c>connection.close</c> it causes,
+/// and once more when the connection ends, however it ends, so what it took and did not settle is
+/// stored marked redelivered; a failed write is noted and never ends serving.
 /// </para>
 /// <para>
 /// <b>The basic class</b> (decision 6). <c>basic.publish</c> is read with its content header and
@@ -160,7 +166,7 @@ public sealed class Amqp0Broker : IConnectionProtocolServer, IExchangeBytesRedac
 
     /// <summary>
     /// Loads the durable declared exchanges and their bindings from <paramref name="files"/>, and
-    /// writes every later change to them after the frame that made it (decision 6). Called once,
+    /// writes every later change to them before the frame that made it is answered (decision 6). Called once,
     /// after the data-directory lock and before any listener binds; without it everything is in memory.
     /// </summary>
     /// <param name="files">The broker's files under <c>.surl/amqp0</c>.</param>

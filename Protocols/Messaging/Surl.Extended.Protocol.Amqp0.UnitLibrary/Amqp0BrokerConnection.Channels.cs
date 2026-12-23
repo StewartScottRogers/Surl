@@ -80,15 +80,41 @@ internal sealed partial class Amqp0BrokerConnection
         try
         {
             await RefuseWhenOutOfSpaceAsync(frame);
-            AnswerOnChannel(frame);
-            await SaveExchangesAsync();
-            await SaveBusAsync();
+            await AnswerOnChannelOnceSavedAsync(frame);
             return true;
         }
         catch (Amqp0ConnectionException exception)
         {
             await CloseAsync(exception.ReplyCode, exception.ReplyText, exception.ClassId, exception.MethodId);
             return false;
+        }
+    }
+
+    // What the frame changes is in the files before the client hears of it (BL-2964). The answer is queued
+    // as it is made, so a write of no bytes is queued ahead of it and holds the writer until the save has
+    // ended. Everything queued behind it - the answer, and deliveries made on the bus's thread - keeps its
+    // order and is written after. An exception that closes the connection is saved for on its way out,
+    // before connection.close is queued.
+    private async Task AnswerOnChannelOnceSavedAsync(Amqp0Frame frame)
+    {
+        var saved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Send(new Amqp0OutgoingWrite([], () => new ValueTask(saved.Task)));
+        try
+        {
+            AnswerOnChannel(frame);
+        }
+        finally
+        {
+            try
+            {
+                await SaveExchangesAsync();
+                await SaveBusAsync();
+            }
+            finally
+            {
+                // The writer must never be left waiting, or the connection could not end.
+                saved.SetResult();
+            }
         }
     }
 

@@ -90,6 +90,9 @@ internal sealed partial class Amqp0BrokerConnection
         var writeFailure = await CaptureFailureAsync(FinishWritingAsync);
         DisposeWritingCancellationAndCloseDeadline();
         busConnection?.Dispose();
+
+        // What the connection took and did not settle is stored marked redelivered, however it ended (BL-2964).
+        await SaveBusAsync();
         (failure ?? heartbeatFailure ?? writeFailure)?.Throw();
     }
 
