@@ -29,3 +29,4 @@ Measured during BL-2962: `Measure-CodeQuality.ps1 -Library Surl.Protocol.Ws.Unit
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing.

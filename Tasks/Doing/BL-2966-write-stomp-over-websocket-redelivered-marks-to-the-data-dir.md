@@ -29,3 +29,4 @@ Found by reading in BL-2963's audit. `StompSession.Dispose` and `EndAutoDelivery
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing.
