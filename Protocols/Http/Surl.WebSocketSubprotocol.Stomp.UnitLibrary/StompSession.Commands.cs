@@ -263,7 +263,12 @@ internal sealed partial class StompSession
     private async Task DisconnectAsync(StompFrame frame)
     {
         await ReceiptAsync(frame);
-        context.Sender.Close(NormalClose, "DISCONNECT");
+        await BetweenDeliveriesAsync(() =>
+        {
+            Close(NormalClose, "DISCONNECT");
+
+            return Task.CompletedTask;
+        });
     }
 
     // What the frame changed on the bus is written before its RECEIPT.
@@ -279,7 +284,7 @@ internal sealed partial class StompSession
     // ADR-0100 decision 3.7: a failed write is noted; the change stays in memory and serving goes on.
     private async Task SaveBusAsync()
     {
-        // Never cancelled: a message received as the server stops is written before the exchange ends.
+        // Never cancelled: a message received or delivered as the server stops is written all the same.
         var saved = await bus.SaveChangesAsync(CancellationToken.None);
         if (saved.Outcome != MessageBusOutcome.Succeeded)
         {

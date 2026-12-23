@@ -22,9 +22,13 @@ Found by reading while doing BL-2958. `StompSession` acknowledges an `auto` deli
 
 ## Acceptance criteria
 
-- [ ] A unit test with no network delivers a durable queue message to an `ack:auto` subscriber, restarts over the bus files and finds the queue empty.
+- [x] A unit test with no network delivers a durable queue message to an `ack:auto` subscriber, restarts over the bus files and finds the queue empty.
 
 ## Notes
+
+- Proven first: `StompBusFilesTests.ReceiveMessageAsync_AQueueMessageDeliveredToAnAutoSubscriber_ARestartFindsTheQueueEmpty` failed before the change.
+- `SendTextAsync` completes once the connection took the frames, but also when it drops the message because a close was decided. Session-decided closes now stop deliveries; exchange-decided ones are BL-2962.
+- Measured: 100% line and branch coverage, no failing member (worst CRAP 9).
 
 ## Log
 

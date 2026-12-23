@@ -23,4 +23,9 @@ no network.
 
 Bus files (BL-2955): each frame that takes effect saves the bus (`MessageBus.SaveChangesAsync`, never
 cancelled) before its `RECEIPT`, and a refused frame saves before its `ERROR`; `StorageFailed` is noted. An
-`auto` queue delivery, acknowledged by the pump, is written by the next save.
+`auto` queue delivery is acknowledged, and the bus saved again, by the pump once `SendTextAsync` completed (BL-2959),
+so its removal is never written before the message was handed to the transport. A session disposed while such a
+message is being sent leaves the bus only after that send, so what was sent is not delivered again and what was not
+goes back to its queue. Once the session decided the close it delivers nothing more. A close the exchange decides itself (the
+client's `CLOSE`, a protocol error, `--max-message`) is not visible here: `SendTextAsync` drops the message and
+completes, so a delivery in that moment is taken for sent.

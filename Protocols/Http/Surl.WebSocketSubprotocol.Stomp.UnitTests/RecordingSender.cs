@@ -42,6 +42,8 @@ internal sealed class RecordingSender : IWebSocketMessageSender
 
     public void ReleaseHeldSend() => releaseHeld!.SetResult();
 
+    public void FailHeldSend(Exception failure) => releaseHeld!.SetException(failure);
+
     public void ForgetSent()
     {
         lock (gate)
