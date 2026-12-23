@@ -29,3 +29,4 @@ Found while doing BL-2950, which fixed the same thing in the MQTT 3.1.1 server: 
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing.
