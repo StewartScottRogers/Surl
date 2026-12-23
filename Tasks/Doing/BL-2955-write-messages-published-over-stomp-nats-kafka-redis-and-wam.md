@@ -29,3 +29,4 @@ Found while doing BL-2951. Only the MQTT, MQTT 5, AMQP 0 and AMQP 1 servers call
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing.

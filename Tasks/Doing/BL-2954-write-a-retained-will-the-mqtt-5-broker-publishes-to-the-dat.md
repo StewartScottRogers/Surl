@@ -29,3 +29,4 @@ Found while doing BL-2951. `Mqtt5BrokerConnection.SettleWill` and `Mqtt5BrokerSt
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing.
