@@ -95,8 +95,15 @@ public sealed partial class Amqp1ContainerConnection
             return Amqp1DeliveryState.Accepted;
         }
 
-        await CommitOutcomesAsync(transaction);
+        var settlements = CommitOutcomes(transaction);
+
+        // The messages published and the outcomes applied are in the bus's files before the client is told.
         await SaveBusAsync();
+        foreach (var (channel, settlement) in settlements)
+        {
+            await WriteAsync(channel, settlement);
+        }
+
         return Amqp1DeliveryState.Accepted;
     }
 
@@ -147,9 +154,10 @@ public sealed partial class Amqp1ContainerConnection
         && transactions.Values.Sum(open => open.Acquired.Count) >= MaxAcquiredDeliveries;
 
     // The held outcomes are applied in the order stated; under rcv-settle-mode second the container then
-    // settles the deliveries the client left unsettled.
-    private async ValueTask CommitOutcomesAsync(Amqp1Transaction transaction)
+    // settles the deliveries the client left unsettled, with the dispositions returned, each with its channel.
+    private static List<(ushort Channel, Amqp1Disposition Settlement)> CommitOutcomes(Amqp1Transaction transaction)
     {
+        List<(ushort, Amqp1Disposition)> settlements = [];
         transaction.Acquired.Clear();
         foreach (var held in transaction.HeldOutcomes)
         {
@@ -161,9 +169,11 @@ public sealed partial class Amqp1ContainerConnection
             if (!held.Settled && delivery.Link.ClientSettlesSecond && delivery.Session.Unsettled.Remove(delivery.DeliveryId))
             {
                 delivery.Link.UnsettledCount--;
-                await WriteAsync(delivery.Session.OutgoingChannel, new Amqp1Disposition(IsReceiver: false, delivery.DeliveryId) { Settled = true, State = held.Outcome });
+                settlements.Add((delivery.Session.OutgoingChannel, new Amqp1Disposition(IsReceiver: false, delivery.DeliveryId) { Settled = true, State = held.Outcome }));
             }
         }
+
+        return settlements;
     }
 
     // ADR-0146 decisions 1.5 and 1.6 and Amendments 1, 10, 11 and 12: held outcomes are forgotten, their
