@@ -1,5 +1,5 @@
 ---
-id: BL-2962
+id: BL-2963
 title: Write AMQP 1.0 queue declarations and subscription deletions to the data directory
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-2962 — Write AMQP 1.0 queue declarations and subscription deletions to the data directory
+# BL-2963 — Write AMQP 1.0 queue declarations and subscription deletions to the data directory
 
 ## Goal
 
