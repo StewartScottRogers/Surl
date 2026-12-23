@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.WebSocket.UnitLibrary, Protocols/Http/Surl.Protocol.Ws.UnitLibrary, Protocols/Http/Surl.Protocol.Ws.UnitTests, Protocols/Http/Surl.WebSocketSubprotocol.Stomp.UnitLibrary, Protocols/Http/Surl.WebSocketSubprotocol.Stomp.UnitTests, Protocols/Http/Surl.WebSocketSubprotocol.Wamp.UnitLibrary, Protocols/Http/Surl.WebSocketSubprotocol.Wamp.UnitTests, Protocols/Http/Surl.WebSocketSubprotocol.GraphqlTransportWs.UnitLibrary, Protocols/Http/Surl.WebSocketSubprotocol.GraphqlTransportWs.UnitTests, Documentation/Planning/Decisions/ADR-0225-the-websocket-server-speaks-a-subprotocol.md]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-22
 ---
 # BL-2962 — Tell a WebSocket subprotocol session when the exchange drops a message it sends after a close was decided
 
@@ -34,3 +34,4 @@ Found doing BL-2959. `IWebSocketMessageSender.SendTextAsync` completes successfu
 
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing.
+- 2026-12-22: Doing -> Done. SendTextAsync answers TakenWhole or NotTakenWhole; a dropped or partly written v12.stomp ack:auto delivery stays queued. Follow-up BL-2968.

@@ -1,5 +1,5 @@
 ---
-id: BL-2964
+id: BL-2968
 title: Cover the HTTP/3 WebSocket session's ended-stream catch on every run, not only when the reset wins the race
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-2964 — Cover the HTTP/3 WebSocket session's ended-stream catch on every run, not only when the reset wins the race
+# BL-2968 — Cover the HTTP/3 WebSocket session's ended-stream catch on every run, not only when the reset wins the race
 
 ## Goal
 
