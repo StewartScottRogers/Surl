@@ -30,7 +30,7 @@ public sealed class SurlServerMessages
     /// <param name="topic">The topic, such as <c>sensors/1</c>.</param>
     /// <param name="payload">The message's payload.</param>
     /// <param name="retain">Whether the message is retained for later subscribers.</param>
-    /// <param name="cancellationToken">Cancels saving a bus on disk.</param>
+    /// <param name="cancellationToken">Not observed: a message the bus took is saved all the same.</param>
     /// <returns>A task that completes once the message is published.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="topic"/> is null.</exception>
     /// <exception cref="SurlSeedRefusedException">The bus refused the publish, such as <c>InvalidTopic</c>,
@@ -48,7 +48,7 @@ public sealed class SurlServerMessages
     /// </summary>
     /// <param name="queue">The queue's name.</param>
     /// <param name="payload">The message's payload.</param>
-    /// <param name="cancellationToken">Cancels saving a bus on disk.</param>
+    /// <param name="cancellationToken">Not observed: a message the bus took is saved all the same.</param>
     /// <returns>A task that completes once the message is queued.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="queue"/> is null.</exception>
     /// <exception cref="SurlSeedRefusedException">The bus refused it, such as <c>UnknownQueue</c>,

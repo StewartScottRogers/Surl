@@ -13,7 +13,7 @@ public sealed partial class ComposedStores
     /// does, then saves the bus, so a bus on disk holds it too.
     /// </summary>
     /// <param name="message">The message.</param>
-    /// <param name="cancellationToken">Cancels the save.</param>
+    /// <param name="cancellationToken">Not observed: a message the bus took is saved all the same.</param>
     /// <returns>The publish's outcome.</returns>
     /// <exception cref="IOException">The bus is on disk and a file cannot be written; the message
     /// stays in memory and the next save writes it.</exception>
@@ -26,7 +26,7 @@ public sealed partial class ComposedStores
     /// </summary>
     /// <param name="queueName">The queue's name.</param>
     /// <param name="message">The message.</param>
-    /// <param name="cancellationToken">Cancels the save.</param>
+    /// <param name="cancellationToken">Not observed: a message the bus took is saved all the same.</param>
     /// <returns>The outcome, such as <see cref="MessageBusOutcome.UnknownQueue"/>.</returns>
     /// <exception cref="IOException">The bus is on disk and a file cannot be written.</exception>
     public Task<MessageBusOutcome> SeedEnqueueAsync(string queueName, BusMessage message, CancellationToken cancellationToken) =>

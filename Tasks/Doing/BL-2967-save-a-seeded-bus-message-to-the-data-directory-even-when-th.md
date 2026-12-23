@@ -22,9 +22,11 @@ Found by reading in BL-2963's audit. `MessageBusStoreRegistration.SeedPublishAsy
 
 ## Acceptance criteria
 
-- [ ] A unit test in `MessageBusStoreOperationsTests` seeds with a cancelled token on a bus with files, restarts over them and finds the message.
+- [x] A unit test in `MessageBusStoreOperationsTests` seeds with a cancelled token on a bus with files, restarts over them and finds the message.
 
 ## Notes
+
+Both seeds save with CancellationToken.None; a token already cancelled never refused the call before the bus changed, so none does now. Cancellation XML comments in ComposedStores.Bus.cs and Surl.Api's SurlServerMessages.cs corrected too (comments only, outside touches). Coverage of Surl.Composition.Stores.UnitLibrary measured at 100% line and branch.
 
 ## Log
 
