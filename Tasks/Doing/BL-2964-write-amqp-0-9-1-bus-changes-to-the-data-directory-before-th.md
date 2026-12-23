@@ -37,3 +37,4 @@ Save without cancellation, noting a failed write.
 ## Log
 
 - 2026-12-22: Created.
+- 2026-12-22: Backlog -> Doing.
