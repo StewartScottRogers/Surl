@@ -246,7 +246,7 @@ internal sealed class XmppServerConnection
         catch (TlsHandshakeException failure)
         {
             connectionUnusable = true;
-            context.Log.Note($"The TLS handshake failed ({failure.Message}); closed.");
+            context.Log.Note($"The TLS handshake failed ({failure.OperatorReason}); closed.");
             return false;
         }
         catch (OperationCanceledException)

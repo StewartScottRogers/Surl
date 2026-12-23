@@ -248,7 +248,7 @@ public sealed class InMemoryConnection : IConnection
         {
             handshakeFailed = true;
 
-            throw new TlsHandshakeException("The TLS handshake failed.", null);
+            throw new TlsHandshakeException("The TLS handshake failed.", null, "This in-memory connection was made to fail the upgrade.");
         }
 
         TlsSession = upgradeTlsSession;

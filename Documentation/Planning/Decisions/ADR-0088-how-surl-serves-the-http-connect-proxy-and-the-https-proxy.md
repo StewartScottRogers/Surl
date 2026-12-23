@@ -347,7 +347,7 @@ reference build (`0E773709…8778`) and, for `--proxy-http2`, the pinned static 
   The proxy, not the scheme, decides, because the scheme is `https` for both (decision 7).
 - **The handshake is the engine's**, as for any `https` listen URL (ADR-0010 section 2): it runs
   before `ServeAsync` within the head timeout and is noted `TLS handshake completed: …`; a failed
-  one is noted `TLS handshake failed: <message>`, nothing is written and the proxy never sees the
+  one is noted `TLS handshake failed: <reason>`, nothing is written and the proxy never sees the
   connection.
 - **No ALPN in common** (a client offering only `h2`) fails the handshake on Windows as on Linux:
   Schannel answered BL-554's fast test with "No common application protocol exists between the

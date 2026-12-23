@@ -188,7 +188,8 @@ same list.
   When a server's upgrade throws it, the server lets it escape (there is nothing more to
   say on that connection); the engine treats a `TlsHandshakeException` from `ServeAsync`
   as a failed handshake, not as a server fault. Either way the verbose note is
-  `TLS handshake failed: <message>` (not `Protocol server threw ...`), and a completed
+  `TLS handshake failed: <reason>` (not `Protocol server threw ...`; the reason is
+  [ADR-0207](ADR-0207-the-cross-server-check-of-what-a-peer-may-learn.md) Amendment 5's), and a completed
   handshake is noted `TLS handshake completed: <protocol>, <cipher suite>, ALPN
   <application protocol or "none">`. BL-012 and the engine's task pin the exact texts
   from these shapes. A failed handshake never ends the process and has no exit code: it

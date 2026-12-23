@@ -43,7 +43,7 @@ Where the code is on 2026-09-29:
     `Exchange <id> cancelled: it reached the maximum exchange duration of <n> s.` and
     `Exchange <id> cancelled at shutdown.`;
   - `TLS handshake completed: <protocol>, <cipher suite>, ALPN <protocol or none>` and
-    `TLS handshake failed: <message>` ([ADR-0010](ADR-0010-the-server-side-tls-contract.md) section 2);
+    `TLS handshake failed: <reason>` ([ADR-0010](ADR-0010-the-server-side-tls-contract.md) section 2);
   - outside any exchange, `Refused <a connection or a flow> from <remote>: past <limit>.` (ADR-0028).
 
 ### What upstream curl 8.21.0 does

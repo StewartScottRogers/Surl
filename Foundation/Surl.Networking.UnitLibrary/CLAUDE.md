@@ -134,7 +134,10 @@ protocol server.
   `ServerCertificateImport` so Schannel can serve it, so its key must be exportable - its
   intermediates, and the `--cacert` trust anchors; with anchors, every handshake requires a
   client certificate that `ClientCertificateVerifier` chains to exactly those anchors, with
-  no revocation check and the time from the `TimeProvider`. `ThrowawayServerCertificate`
+  no revocation check and the time from the `TimeProvider`. A failed handshake's
+  `TlsHandshakeException.Message` is fixed; why it failed is its `OperatorReason`, for the
+  operator's log alone, and a refused client certificate is named by the handshake's own
+  `ClientCertificateCheck` (ADR-0207 Amendment 5). `ThrowawayServerCertificate`
   (public) makes the certificate served without `--cert`. `TcpConnectionListener.StartAsync`
   takes the settings and gives each connection a `ServerTlsHandshake` with the ALPN IDs
   `TlsApplicationProtocols.ForListener` names for the listen URL (`h2` then `http/1.1` for
@@ -300,7 +303,7 @@ protocol server.
 
   `Tls13ServerStream` gets the bytes read through its `alreadyRead`; `TlsSession` is filled from
   the stream, its client certificate the verified leaf; with `--cacert` the stream requests a
-  client certificate and `ClientCertificateVerifier.IsChainTrusted` verifies it, the chain's
+  client certificate and `ClientCertificateVerifier.IsChainTrusted` (asked through the handshake's `ClientCertificateCheck`) verifies it, the chain's
   intermediates as extra store only (BL-1470). Without TLS-SRP, where any of the three
   conditions for reading the first record is false, the handshake is `SslStream`'s and nothing is
   read ahead. On such a connection `CompleteWritesAsync` sends close_notify through

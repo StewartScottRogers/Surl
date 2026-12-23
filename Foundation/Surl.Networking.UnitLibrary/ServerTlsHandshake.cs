@@ -78,7 +78,8 @@ internal sealed class ServerTlsHandshake
     /// </returns>
     /// <exception cref="TlsHandshakeException">
     /// The handshake failed: an alert, a rejected client certificate, the peer closing, or a
-    /// ClientHello refused for not offering TLS 1.3.
+    /// ClientHello refused for not offering TLS 1.3. Its
+    /// <see cref="TlsHandshakeException.OperatorReason"/> says which.
     /// </exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> cut the handshake off.</exception>
     public Task<(Stream Stream, TlsSession Session)> AuthenticateAsync(
@@ -107,7 +108,7 @@ internal sealed class ServerTlsHandshake
         }
         catch (Exception exception) when (exception is TlsAlertException or IOException)
         {
-            throw new TlsHandshakeException("The TLS handshake failed.", exception);
+            throw new TlsHandshakeException("The TLS handshake failed.", exception, CauseOf(exception));
         }
     }
 
@@ -130,7 +131,7 @@ internal sealed class ServerTlsHandshake
         }
         catch (IOException exception)
         {
-            throw new TlsHandshakeException("The first TLS record could not be read.", exception);
+            throw new TlsHandshakeException("The first TLS record could not be read.", exception, $"The first TLS record could not be read. {CauseOf(exception)}");
         }
 
         // ADR-0157 amendment 1: a listener limited to TLS 1.3 serves every hello that lists TLS 1.3.
@@ -167,7 +168,8 @@ internal sealed class ServerTlsHandshake
     private async Task<(Stream Stream, TlsSession Session)> AuthenticateTls13Async(
         Stream transport, ClientHelloPeek peek, CancellationToken cancellationToken)
     {
-        var options = settings.CreateTls13Options(ApplicationProtocols, out var certificateKey);
+        var clientCertificateCheck = settings.CreateClientCertificateCheck();
+        var options = settings.CreateTls13Options(ApplicationProtocols, out var certificateKey, clientCertificateCheck);
         using var random = RandomNumberGenerator.Create();
 
         try
@@ -178,7 +180,10 @@ internal sealed class ServerTlsHandshake
         }
         catch (Exception exception) when (exception is Tls13AlertException or IOException)
         {
-            throw new TlsHandshakeException("The TLS 1.3 handshake failed.", exception);
+            // The hand-built handshake refuses an empty Certificate before it asks the check.
+            var missing = exception is Tls13AlertException { Alert: Tls13.TlsAlert.CertificateRequired } ? ClientCertificateCheck.NoneSent : null;
+
+            throw new TlsHandshakeException("The TLS 1.3 handshake failed.", exception, clientCertificateCheck?.Refusal ?? missing ?? CauseOf(exception));
         }
         finally
         {
@@ -189,18 +194,20 @@ internal sealed class ServerTlsHandshake
     private async Task<(Stream Stream, TlsSession Session)> AuthenticateSslStreamAsync(Stream transport, CancellationToken cancellationToken)
     {
         var sslStream = new SslStream(transport, leaveInnerStreamOpen: true);
+        var clientCertificateCheck = settings.CreateClientCertificateCheck();
         var succeeded = false;
 
         try
         {
-            await sslStream.AuthenticateAsServerAsync(settings.CreateAuthenticationOptions(ApplicationProtocols), cancellationToken);
+            await sslStream.AuthenticateAsServerAsync(settings.CreateAuthenticationOptions(ApplicationProtocols, clientCertificateCheck), cancellationToken);
             succeeded = true;
 
             return (sslStream, SessionOf(sslStream));
         }
         catch (Exception exception) when (exception is AuthenticationException or IOException)
         {
-            throw new TlsHandshakeException("The TLS handshake failed.", exception);
+            // SslStream reports a certificate surl refused in the platform's words; surl's own verdict says which it was.
+            throw new TlsHandshakeException("The TLS handshake failed.", exception, clientCertificateCheck?.Refusal ?? CauseOf(exception));
         }
         finally
         {
@@ -210,6 +217,15 @@ internal sealed class ServerTlsHandshake
                 sslStream.Dispose();
             }
         }
+    }
+
+    // The innermost message is the one that says what went wrong: SslStream's own is often only
+    // "Authentication failed, see inner exception.". It goes to the operator's log alone (ADR-0207, Amendment 5).
+    private static string CauseOf(Exception failure)
+    {
+        Exception cause = failure.GetBaseException();
+
+        return cause.Message;
     }
 
     // The Tls13 library's suite numbers are IANA's, as TlsCipherSuite's are.

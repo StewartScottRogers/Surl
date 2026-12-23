@@ -200,3 +200,31 @@ Rejected:
   rows with a proof project make each addition a specific claim.
 - **Flagging every member read of a catch variable** (`exception.Code`, `.TimedOut`): about 70 more hits, nearly all
   codes and flags; the text-carrying members are caught at their declaration instead.
+
+## Amendment 5 (BL-2979, 2026-12-23): a failed handshake carries its reason for the operator's log
+
+Decided by Claude under Stewart's delegation. Amendment 2's cost was too high: every failed handshake was logged as
+`TLS handshake failed: The TLS handshake failed.`, so an operator could not tell a client with no SRP suite from one
+with no certificate (reported by the Surly cookbook's test run). The inner exception that held the detail was never
+written anywhere.
+
+1. **Two texts.** `TlsHandshakeException.Message` stays fixed surl-authored text, safe for a server to read.
+   `TlsHandshakeException.OperatorReason` says why, and only the operator's log reads it. Every note made from a failed
+   handshake writes it: the engine's `TLS handshake failed: <reason>` (implicit TLS and a server's own upgrade), FTP's
+   `The TLS handshake on the data connection failed (<reason>); answered 425.` and XMPP's
+   `The TLS handshake failed (<reason>); closed.` With nothing more known, the reason is the message.
+2. **A refused client certificate is named from surl's own check**, never from the platform's exception text, which
+   differs by operating system: `ClientCertificateCheck`, one instance per handshake, keeps
+   `The remote certificate was rejected: the client sent none.` or
+   `The remote certificate was rejected: the client's certificate is not trusted.` The hand-built TLS 1.3 handshake
+   refuses an empty `Certificate` before it asks the check, so there its own `certificate_required` alert gives the
+   first. Which certificates are accepted is unchanged.
+3. **Any other cause is the innermost exception's message**, platform text included, as v0.1.18 logged it. It may be in
+   the operator's log: ADR-0006 section 3 keeps exception text from a peer, not from the operator, and the engine
+   already logs a protocol server's exception message. It holds no password, verifier or key. A TLS-SRP login failure
+   names the user, as surl's login notes do, so the wrong-password and unknown-user detail Amendment 2 lost is back.
+   The log escapes control characters as before.
+4. **The scan.** `ServerTlsHandshake`'s `CauseOf` and `TlsHandshakeException`'s `OperatorReason` have rows in
+   `PeerDisclosureExceptionTextSites`, proved by the FTP server's `PeerDisclosureTests`, which plants a reason on a
+   failed data connection and finds none of it in the bytes sent. The `ServingEngine` row is gone: its note no longer
+   reads a declared exception's message outside a log call. `KnownHits` stays empty and no rule changed.

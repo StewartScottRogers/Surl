@@ -61,6 +61,27 @@ public sealed partial class ServingEngineTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_ImplicitHandshakeOnAConnectionAlreadyUnusable_NotesTheTransportsMessage()
+    {
+        var factory = new FakeListenerFactory();
+        var logs = new FakeExchangeLogFactory();
+        var server = new FakeConnectionProtocolServer("https");
+        var engine = CreateEngine(factory, new ManualTimeProvider(), logs, server);
+        var aborted = new InMemoryConnection([]);
+        aborted.Abort();
+        using var stop = new CancellationTokenSource();
+        var serving = engine.ServeAsync([HttpsListenUrl], stop.Token);
+
+        factory.ListenerFor(HttpsListenUrl).Connect(aborted);
+        await InMemoryConnectionWaits.WaitUntilDisposedAsync(aborted);
+        await stop.CancelAsync();
+        await serving.WaitAsync(Patience.Timeout);
+
+        var note = logs.LogOf(1).Notes.Single(line => line.StartsWith("TLS handshake failed: ", StringComparison.Ordinal));
+        Assert.AreNotEqual("TLS handshake failed: ", note);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_ImplicitHandshakeFails_ClosesTheConnectionUnserved_AndKeepsAccepting()
     {
         var factory = new FakeListenerFactory();
@@ -84,7 +105,7 @@ public sealed partial class ServingEngineTests
         Assert.IsEmpty(failing.WrittenBytes);
         Assert.IsTrue(failing.Aborted, "A failed handshake resets the connection rather than ending it cleanly.");
         var notes = logs.LogOf(1).Notes.ToList();
-        CollectionAssert.Contains(notes, "TLS handshake failed: The TLS handshake failed.");
+        CollectionAssert.Contains(notes, "TLS handshake failed: This in-memory connection was made to fail the upgrade.");
         Assert.IsFalse(notes.Any(note => note.Contains("protocol server threw", StringComparison.Ordinal)));
         Assert.AreEqual("Exchange 1 ended; closing the connection.", notes[^1]);
         Assert.IsEmpty(logs.LogOf(1).Entries.Where(entry => entry.Kind != ExchangeLogEntryKind.Note));
@@ -162,7 +183,7 @@ public sealed partial class ServingEngineTests
         await serving.WaitAsync(Patience.Timeout);
 
         var notes = logs.LogOf(1).Notes.ToList();
-        CollectionAssert.Contains(notes, "TLS handshake failed: The TLS handshake failed.");
+        CollectionAssert.Contains(notes, "TLS handshake failed: This in-memory connection was made to fail the upgrade.");
         Assert.IsFalse(notes.Any(note => note.Contains("protocol server threw", StringComparison.Ordinal)));
         Assert.IsFalse(connection.Aborted);
     }

@@ -25,4 +25,4 @@ references only `Surl.Tls13.UnitLibrary`.
   `certificate_required`, `bad_certificate` or `decrypt_error` under the handshake keys and throws.
   `Surl.Networking` sets the delegate when `--cacert` gives it trust anchors
   (`ServerTlsSettings.CreateTls13Options` sets it to
-  `ClientCertificateVerifier.IsChainTrusted`; BL-1470).
+  `ClientCertificateCheck.IsChainTrusted`, which answers as `ClientCertificateVerifier` does; BL-1470).
