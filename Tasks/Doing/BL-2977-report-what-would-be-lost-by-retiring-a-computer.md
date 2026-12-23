@@ -22,11 +22,15 @@ What to look for: uncommitted changes in every worktree; commits on no remote, n
 
 ## Acceptance criteria
 
-- [ ] The script lists each kind with its count and exits 1 when something needs a decision, 0 when nothing does.
-- [ ] It changes nothing: `git status`, `git stash list` and `git for-each-ref` are the same before and after.
-- [ ] `New-Computer.md` has a "Retiring a computer" section that uses it.
+- [x] The script lists each kind with its count and exits 1 when something needs a decision, 0 when nothing does.
+- [x] It changes nothing: `git status`, `git stash list` and `git for-each-ref` are the same before and after.
+- [x] `New-Computer.md` has a "Retiring a computer" section that uses it.
 
 ## Notes
+
+- `Test-ReadyToRetire.ps1` asks origin with `git ls-remote`, which writes nothing, so no answer rests on old tracking refs. Every item of every kind counts towards exit 1; finished worktrees and `<checkout>.logs` do not.
+- Proved in temporary repositories with a space in their path, in Windows PowerShell 5.1 and PowerShell 7: every file under them, git's own included, was byte for byte the same after each run. About 8 s with 345 branches, 148 stashes and 17 worktrees.
+- Not run against the real checkout by the subagent: its worktree isolation refuses git commands in the main checkout, and the script runs git there. The coordinator runs it.
 
 ## Log
 
