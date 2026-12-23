@@ -689,7 +689,8 @@ internal sealed partial class Mqtt5BrokerConnection
     // ADR-0100 decision 3.7: a failed write is noted; the change stays in memory and serving goes on.
     private async ValueTask SaveBusChangesAsync()
     {
-        var saved = await state.Bus.SaveChangesAsync(context.CancellationToken);
+        // Never cancelled: a publish received as the server stops is written before the exchange ends.
+        var saved = await state.Bus.SaveChangesAsync(CancellationToken.None);
         if (saved.Outcome != MessageBusOutcome.Succeeded)
         {
             context.Log.Note($"The message bus could not save a change ({saved.FailureMessage}); it stays in memory.");

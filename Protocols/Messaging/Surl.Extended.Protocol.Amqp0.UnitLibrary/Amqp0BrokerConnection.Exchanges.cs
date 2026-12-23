@@ -342,7 +342,8 @@ internal sealed partial class Amqp0BrokerConnection
     // ADR-0100 decision 3.7: a failed write is noted; the change stays in memory and serving goes on.
     private async Task SaveBusAsync()
     {
-        var saved = await bus.SaveChangesAsync(context.CancellationToken);
+        // Never cancelled: a publish received as the server stops is written before the exchange ends.
+        var saved = await bus.SaveChangesAsync(CancellationToken.None);
         if (saved.Outcome == MessageBusOutcome.StorageFailed)
         {
             context.Log.Note($"The message bus could not save its files ({saved.FailureMessage}); the change is kept in memory.");

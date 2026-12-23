@@ -74,7 +74,7 @@ PUBLISH and the QoS flows (BL-497, ADR-0093 decision 4 as ADR-0100 decision 3.9 
   Correlation Data and User Properties in order). Its outcome is the PUBACK or PUBREC code:
   `0x10` when no subscription or queue took it, `0x87` topic access, `0x97` a bus bound,
   `MessageTooLarge` DISCONNECT `0x95`; a refused QoS 0 PUBLISH is dropped and noted. After a
-  publish the connection calls `SaveChangesAsync` and notes a `StorageFailed`.
+  publish the connection calls `SaveChangesAsync`, never cancelled (BL-2951), and notes a `StorageFailed`.
 - `Mqtt5OutboundDeliveries` sends what a client's subscriptions receive, from the session's bounded queue of
   1000 (a message past it is dropped for that client), beside the reading of packets and through
   the connection's one-at-a-time write: at the lower QoS, within the client's Receive Maximum,

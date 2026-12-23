@@ -116,7 +116,7 @@ The headers exchange and durable exchanges across restarts (BL-732, ADR-0112 dec
 
 Durable queues across restarts (BL-967, ADR-0112 decision 6):
 
-- After each channel frame the connection calls `MessageBus.SaveChangesAsync` (beside the exchange save),
+- After each channel frame the connection calls `MessageBus.SaveChangesAsync`, never cancelled (BL-2951), beside the exchange save,
   noting `StorageFailed` and going on. A no-ack consumer delivery, made on the bus's thread, is written by
   the next channel frame's save, never from `Deliver`, which must not block.
 
