@@ -112,7 +112,8 @@ Nothing has to be copied from another computer:
 
 - [CLAUDE.md](../../CLAUDE.md), and `.claude/rules/`.
 - `.claude/settings.json`: which commands run without asking, which ask and which are refused, one environment setting,
-  and three hooks. `refuse-python.ps1` refuses a command that runs Python; `format-cs.ps1` formats an edited C# file;
+  and four hooks. `update-checkout.ps1` brings the checkout up to date from GitHub when a session starts, and only when that
+  loses nothing; `refuse-python.ps1` refuses a command that runs Python; `format-cs.ps1` formats an edited C# file;
   `whisper-milestone.ps1` speaks a short phrase, quietly, when a task is done, a commit is made or a branch is deleted
   (create `%USERPROFILE%\.claude\whisper.off` to silence it).
 - `.claude/agents/`, `.claude/commands/` and `.claude/skills/`.
