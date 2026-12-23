@@ -29,6 +29,7 @@ namespace Surl.Extended.Protocol.Kafka;
 /// error 0 has one partition, 0, whose leader, only replica and only in-sync replica is node 0,
 /// with no offline replicas (v5) and leader epoch 0 (v7); <c>is_internal</c> (v1) is false. A
 /// topic with an error has no partitions.
+/// A topic created this way is written to the bus's files before the answer (<c>KafkaBusFiles</c>).
 /// </para>
 /// <para>
 /// <b>Authorized operations</b> (v8) are <c>-2147483648</c> unless asked for; asked for, a topic's
@@ -76,7 +77,7 @@ public sealed class KafkaMetadataAnswerer : IKafkaApiAnswerer
     public string ClusterId { get; }
 
     /// <inheritdoc/>
-    public ValueTask<KafkaAnswer> AnswerAsync(KafkaRequest request, ExchangeContext context)
+    public async ValueTask<KafkaAnswer> AnswerAsync(KafkaRequest request, ExchangeContext context)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(context);
@@ -87,6 +88,9 @@ public sealed class KafkaMetadataAnswerer : IKafkaApiAnswerer
         var topics = asked.TopicNames is { } names
             ? names.Select(name => Named(name, asked.AllowsAutoCreation, account, context.Scheme)).ToList()
             : Listed(account, context.Scheme);
+
+        // A topic created by being named is written before the answer.
+        await KafkaBusFiles.SaveChangesAsync(bus, context);
 
         var body = new KafkaPrimitiveWriter();
         if (version >= 3)
@@ -106,7 +110,7 @@ public sealed class KafkaMetadataAnswerer : IKafkaApiAnswerer
             body.WriteInt32(asked.IncludesClusterOperations ? Describe : OperationsNotRequested);
         }
 
-        return ValueTask.FromResult(KafkaAnswer.Respond(body.ToArray()));
+        return KafkaAnswer.Respond(body.ToArray());
     }
 
     /// <summary>The host the client reached: the listener's address, or the connection's local

@@ -26,6 +26,7 @@ namespace Surl.Extended.Protocol.Kafka;
 /// the offset stored in the bus. <c>retention_time_ms</c> (v2 to v4) is read and ignored;
 /// <c>committed_leader_epoch</c> is read from v6 and is -1 before. v3 on start with
 /// <c>throttle_time_ms</c> 0.
+/// The stored offsets are written to the bus's files before the answer (<c>KafkaBusFiles</c>).
 /// </para>
 /// </remarks>
 /// <param name="coordinator">The broker's group coordinator.</param>
@@ -67,6 +68,9 @@ public sealed class KafkaOffsetCommitAnswerer(KafkaGroupCoordinator coordinator,
         }
 
         WriteTopics(body, asked, groupError, account, context.Scheme);
+
+        // Written before the answer.
+        await KafkaBusFiles.SaveChangesAsync(bus, context);
         return KafkaAnswer.Respond(body.ToArray());
     }
 

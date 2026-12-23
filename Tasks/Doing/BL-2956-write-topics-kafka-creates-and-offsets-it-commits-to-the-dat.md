@@ -22,9 +22,13 @@ Found while doing BL-2955, which saves the bus after a Produce only. `KafkaCreat
 
 ## Acceptance criteria
 
-- [ ] A unit test with no network creates a topic, and another commits an offset, and each reads it back from the bus files.
+- [x] A unit test with no network creates a topic, and another commits an offset, and each reads it back from the bus files.
 
 ## Notes
+
+- KafkaBusFilesTests (10 cases) failed 10 of 10 before the fix and pass after it.
+- Metadata auto-creation had the same one-line fault (CreateLog, no save) and is fixed here. Produce already saved. Kafka serves no DeleteTopics, DeleteGroups, OffsetDelete or transaction APIs; group membership and producer state are not bus files.
+- KafkaBusFiles.SaveChangesAsync is the one save every answerer shares. Kafka library coverage: 100% line, 100% branch.
 
 ## Log
 
