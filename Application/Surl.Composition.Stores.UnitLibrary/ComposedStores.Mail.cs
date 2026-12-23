@@ -18,7 +18,8 @@ public sealed partial class ComposedStores
     /// </summary>
     /// <param name="recipient">The recipient as <c>RCPT TO:</c> would give it.</param>
     /// <param name="message">The message's bytes.</param>
-    /// <param name="cancellationToken">Cancels the save.</param>
+    /// <param name="cancellationToken">Not used: once the message is delivered, the save is never cancelled,
+    /// so a store on disk holds the message even when the call is cancelled.</param>
     /// <returns>How the recipient resolved, and how the delivery went.</returns>
     /// <exception cref="IOException">The store is on disk and its index cannot be written; the
     /// message stays in memory and the next save writes it.</exception>

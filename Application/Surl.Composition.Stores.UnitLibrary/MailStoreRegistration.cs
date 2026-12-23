@@ -243,15 +243,15 @@ public sealed class MailStoreRegistration : ISurlStore
     /// <inheritdoc />
     public Task SaveAsync(IStoreFolder folder, CancellationToken cancellationToken) => Task.CompletedTask;
 
-    /// <summary>Delivers a message as SMTP would, then saves the mail store.</summary>
+    /// <summary>Delivers a message as SMTP would, then saves the mail store, also when the call is cancelled.</summary>
     /// <param name="recipient">The recipient as <c>RCPT TO:</c> would give it.</param>
     /// <param name="message">The message's bytes.</param>
-    /// <param name="cancellationToken">Cancels the save.</param>
+    /// <param name="cancellationToken">Not used: once the message is delivered, the save is never cancelled.</param>
     /// <returns>How the recipient resolved, and how the delivery went.</returns>
     public async Task<MailSeedResult> SeedAsync(string recipient, ReadOnlyMemory<byte> message, CancellationToken cancellationToken)
     {
         var result = mail.Seed(recipient, message.Span);
-        await mail.SaveChangesAsync(cancellationToken);
+        await mail.SaveChangesAsync(CancellationToken.None);
         return result;
     }
 

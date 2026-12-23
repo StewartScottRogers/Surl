@@ -43,6 +43,9 @@ implicit TLS apart by `IConnection.TlsSession`, never by the scheme.
   reset or restored; otherwise neither is offered and `USE` is `NO [USEATTR]` (ADR-0055,
   Amendments 1 and 2). `IDLE` and the other extensions decision 2 says are not advertised,
   `SPECIAL-USE` apart, are not offered.
+- Every command that changes the store saves it before the tagged completion, and no save is
+  cancelled, so shutdown after a change keeps it (BL-2969); a `FETCH` saves the `\Seen` flags it
+  set even when a write between two messages ends the session.
 - One write ends a `FETCH` (BL-2337): the last message's response and the tagged completion go
   out together, after the `\Seen` flags are saved, and so does an upstream test case's data with
   its completion. Upstream curl ends a custom request (`-X 'FETCH 1 BODY[1]'`) once it has the

@@ -55,7 +55,8 @@ implicit TLS apart by `IConnection.TlsSession`, never by the scheme.
 - The maildrop (decision 5): `Pop3Maildrop` holds the view fixed at the login and the `DELE`
   marks; `RETR` and `TOP` write through `DotStuffedBodyWriter`, `Pop3TopSection` cutting what
   `TOP` sends; `UIDL` gives `<uidvalidity>.<uid>`. Only `QUIT` after a login removes the marked
-  messages, and the lock is released however the session ends.
+  messages, and the lock is released however the session ends. The index write that follows the
+  removal is never cancelled, so shutdown does not leave a removed message in the files (BL-2969).
 - Command-stage faults (ADR-0124 decision 4, BL-796, BL-901; `Pop3Session.Faults.cs`): a recognized
   command asks `ExchangeContext.Faults` at `FaultStage.Command` - a maildrop command only once
   its maildrop is open, so a fault never skips the login check - with its verb, the owner whose

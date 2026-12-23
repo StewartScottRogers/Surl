@@ -45,7 +45,7 @@ which are in `Surl.Composition.Stores.UnitTests`; BL-2569 moves the ones that st
   index, mail store, message bus and account book among them; the account book is the policy's `Settings.Accounts`, which `AuthenticationComposition.ComposeSettings`'
   three-argument overload builds over the instance's stream, so account changes are published too).
   Seeds go through each store's own seed path: `SeedMailAsync` and `SeedPublishAsync`/`SeedEnqueueAsync`
-  then save the store (a bus seed is saved even when its token is cancelled, BL-2967; a bus save that fails throws `IOException` with its message), `SeedFileAsync`,
+  then save the store (a mail or bus seed is saved even when its token is cancelled, BL-2969 and BL-2967; a bus save that fails throws `IOException` with its message), `SeedFileAsync`,
   `DeleteFileAsync` (BL-954; Done or Absent, never the fault plan), `SeedFolder`, `AddAccount`, `RemoveAccount`.
   Whole-instance reset, snapshot and restore (`ResetAsync`, `TakeSnapshotAsync`, `RestoreAsync`) cover every store
   in `ComposedStores.RegisteredStoreOrder`, in that order (a restore: the stores the snapshot holds, in the order

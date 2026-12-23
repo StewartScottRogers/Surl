@@ -29,7 +29,7 @@ public sealed class SurlServerMail
     /// </summary>
     /// <param name="address">The recipient, such as <c>alice@example.com</c>.</param>
     /// <param name="message">The message as SMTP <c>DATA</c> carries it, headers first.</param>
-    /// <param name="cancellationToken">Cancels saving a mail store on disk.</param>
+    /// <param name="cancellationToken">Not used: once the message is delivered, saving a mail store on disk is never cancelled.</param>
     /// <returns>A task that completes once the message is in the store.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="address"/> is null.</exception>
     /// <exception cref="SurlSeedRefusedException">The recipient is unknown or invalid (<c>NoSuchAccount</c>,

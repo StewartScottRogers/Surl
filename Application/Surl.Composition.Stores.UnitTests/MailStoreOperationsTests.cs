@@ -149,6 +149,23 @@ public sealed class MailStoreOperationsTests
     }
 
     [TestMethod]
+    public async Task Seed_WithACancelledToken_ARestartOverTheFilesHoldsTheMessage()
+    {
+        var fileSystem = new InMemoryContentFileSystem(TimeProvider.System);
+        var files = new MailStoreFiles(fileSystem, Path.Join(InMemoryContentFileSystem.RootPath, ".surl", "mail"));
+        await using var serving = Create();
+        var mail = await MailboxStore.LoadAsync(files, [], true, TimeProvider.System, cancellationToken: TestContext.CancellationToken);
+        var registration = new MailStoreRegistration(mail, new MailOwnerAgreement(serving.Stores.Accounts, mail));
+
+        var seeded = await registration.SeedAsync("b@y", Bytes(First), new CancellationToken(canceled: true));
+
+        Assert.AreEqual(MailStoreOutcome.Succeeded, seeded.Delivery);
+        var reloaded = await MailboxStore.LoadAsync(files, [], true, TimeProvider.System, cancellationToken: TestContext.CancellationToken);
+        Assert.AreEqual(MailStoreOutcome.Succeeded, reloaded.ReadMailbox(reloaded.ViewFor(null), "INBOX", out var inbox));
+        Assert.HasCount(1, inbox!.Messages);
+    }
+
+    [TestMethod]
     public async Task TheRegistration_DeclaresItsPlaceAndDoesNothingOnLoadOrSave()
     {
         await using var serving = Create();

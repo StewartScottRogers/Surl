@@ -434,7 +434,7 @@ internal sealed partial class ImapSession
         return await ReplyAfterDataAsync(last, completion);
     }
 
-    // Writes each message's FETCH response but the last and saves the \Seen flags set; returns
+    // Writes each message's FETCH response but the last and saves the \Seen flags set, also when a write ends the session; returns
     // the last response, still to be written, and the tagged completion, NO once a message cannot
     // be read.
     private async ValueTask<(byte[] Last, string Completion)> FetchEachAsync(IReadOnlyList<(int Number, uint Uid)> messages, IReadOnlyList<ImapFetchItem> items, bool isUid)
@@ -447,7 +447,7 @@ internal sealed partial class ImapSession
         {
             if (unwritten.Length > 0)
             {
-                await connection.WriteAsync(unwritten, CancellationToken);
+                await WriteBetweenFetchesAsync(unwritten, seenCount);
                 unwritten = [];
             }
 
@@ -464,6 +464,22 @@ internal sealed partial class ImapSession
         await SaveMailStoreIfChangedAsync(seenCount);
         return (unwritten, completion);
     }
+
+    // A write that fails or is cancelled ends the session, so the \Seen flags set so far are saved
+    // first (BL-2969); the write's own exception is then thrown as it was.
+    private async ValueTask WriteBetweenFetchesAsync(byte[] response, int seenCount)
+    {
+        var write = WriteResponseAsync(response);
+        await write.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        if (!write.IsCompletedSuccessfully)
+        {
+            await SaveMailStoreIfChangedAsync(seenCount);
+        }
+
+        await write;
+    }
+
+    private async Task WriteResponseAsync(byte[] response) => await connection.WriteAsync(response, CancellationToken);
 
     // The selected mailbox's messages as they are now; none when another session deleted it.
     private Dictionary<uint, MailMessageSummary> ReadSummaries()
@@ -564,6 +580,7 @@ internal sealed partial class ImapSession
     }
 
     // A store that cannot be written keeps the change in memory; the next save writes it (ADR-0050, decision 7).
+    // Never cancelled: the change is already made, and shutdown must not keep it out of the files (BL-2969).
     private async Task SaveMailStoreIfChangedAsync(int changeCount)
     {
         if (changeCount == 0)
@@ -573,7 +590,7 @@ internal sealed partial class ImapSession
 
         try
         {
-            await mailStore.SaveChangesAsync(CancellationToken);
+            await mailStore.SaveChangesAsync(CancellationToken.None);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

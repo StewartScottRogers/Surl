@@ -54,7 +54,7 @@ implicit TLS apart by `IConnection.TlsSession`, never by the scheme.
   with a data directory the message goes straight into the store's pending file. A message past
   `--max-filesize` (trace fields and body together) or a peer that closes mid-body disposes it,
   deleting the pending file; otherwise `MailboxStore.DeliverAsync` stores it
-  and `SaveChangesAsync` writes the index. `StoreFull` is answered `452 4.3.1`, `QuotaExceeded` (checked only after `DATA`, never at `RCPT`;
+  and `SaveChangesAsync` writes the index, never cancelled, so shutdown after a delivery keeps it (BL-2969). `StoreFull` is answered `452 4.3.1`, `QuotaExceeded` (checked only after `DATA`, never at `RCPT`;
   ADR-0102 decision 1.4) `452 4.2.2 Mailbox full` with nothing delivered to any recipient,
   `MessageTooLarge` `552 5.3.4`, and `StorageFailed` `451 4.3.0 Local error in processing` with
   `Mail store: <reason>` noted; each stores nothing and the session goes on. An index save
