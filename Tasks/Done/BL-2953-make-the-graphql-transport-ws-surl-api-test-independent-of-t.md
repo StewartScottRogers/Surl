@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Api.UnitTests/SurlServerTests.WebSocket.cs, Protocols/Http/Surl.Protocol.Ws.UnitLibrary/WebSocketExchange.cs, Protocols/Http/Surl.Protocol.Ws.UnitTests/WsSubprotocolSessionTests.cs]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-22
 ---
 # BL-2953 — Make the graphql-transport-ws Surl.Api test independent of the real 10-second clock
 
@@ -58,3 +58,4 @@ existing seam) to a `ManualTimeProvider` it never advances, so no stall can fire
 
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing.
+- 2026-12-22: Doing -> Done. No server defect found; the graphql-transport-ws Api test runs on a manual clock and a Ws unit test pins the early connection_init.
