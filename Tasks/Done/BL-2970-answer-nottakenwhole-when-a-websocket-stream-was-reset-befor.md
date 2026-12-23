@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Protocol.Ws.UnitLibrary, Protocols/Http/Surl.Protocol.Ws.UnitTests, Protocols/Http/Surl.Http2.UnitLibrary, Protocols/Http/Surl.Http2.UnitTests, Protocols/Http/Surl.Http3.UnitLibrary, Protocols/Http/Surl.Http3.UnitTests, Protocols/Http/Surl.Http3.TestClient.UnitTests]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-22
 ---
 # BL-2970 — Answer NotTakenWhole when a WebSocket stream was reset before the write, over HTTP/2 and HTTP/3
 
@@ -39,3 +39,4 @@ Found by reading in BL-2966.
 
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing.
+- 2026-12-22: Doing -> Done. A send on a WebSocket stream the client reset (HTTP/2) or stopped (HTTP/3) answers NotTakenWhole; no DATA follows an RST_STREAM.

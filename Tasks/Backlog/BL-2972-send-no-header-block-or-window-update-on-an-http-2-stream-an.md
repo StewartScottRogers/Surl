@@ -1,5 +1,5 @@
 ---
-id: BL-2971
+id: BL-2972
 title: Send no header block or WINDOW_UPDATE on an HTTP/2 stream an RST_STREAM closed
 priority: Low
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-22
 completed:
 ---
-# BL-2971 — Send no header block or WINDOW_UPDATE on an HTTP/2 stream an RST_STREAM closed
+# BL-2972 — Send no header block or WINDOW_UPDATE on an HTTP/2 stream an RST_STREAM closed
 
 ## Goal
 
