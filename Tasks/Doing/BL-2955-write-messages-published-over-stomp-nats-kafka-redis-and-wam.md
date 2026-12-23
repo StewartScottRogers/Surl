@@ -22,9 +22,19 @@ Found while doing BL-2951. Only the MQTT, MQTT 5, AMQP 0 and AMQP 1 servers call
 
 ## Acceptance criteria
 
-- [ ] For each of the servers that publishes something the bus persists, a unit test with no network publishes and reads the message back from the bus files.
+- [x] For each of the servers that publishes something the bus persists, a unit test with no network publishes and reads the message back from the bus files.
 
 ## Notes
+
+- All six servers publish something the bus persists (every bus publish is appended to its topic's log;
+  STOMP also sends to durable queues): STOMP over TCP and WebSocket (SEND, COMMIT), NATS (PUB, HPUB),
+  Kafka (Produce), Redis (PUBLISH on a channel that is a bus topic; other channels stay among the
+  connections, nothing to write) and WAMP (PUBLISH). Each now saves, never cancelled, before its
+  acknowledgement. Tests of each failed before the fix.
+- STOMP also saves after every other frame that takes effect, so an ACK's removal from a durable queue
+  is written too.
+- Measured with Measure-CodeQuality.ps1: all six libraries 100% line, 100% branch, no failing member.
+- Filed BL-2956 for Kafka's created topics and committed offsets, which are not messages.
 
 ## Log
 
