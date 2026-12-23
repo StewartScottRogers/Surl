@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Stomp.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Stomp.UnitTests]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-22
 ---
 # BL-2958 — Write the removal of a queue message STOMP delivers to an ack:auto subscriber to the data directory
 
@@ -35,3 +35,4 @@ Found while doing BL-2955. `StompServerConnection` saves the bus after each fram
 
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing.
+- 2026-12-22: Doing -> Done. stomp:// writes the removal of a queue message delivered to an ack:auto subscriber once the transport took its MESSAGE
