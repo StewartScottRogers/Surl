@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Mqtt5.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Mqtt5.UnitTests, Protocols/Messaging/Surl.Extended.Protocol.Amqp0.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Amqp0.UnitTests, Protocols/Messaging/Surl.Extended.Protocol.Amqp1.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Amqp1.UnitTests]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-22
 ---
 # BL-2951 — Keep the bus save uncancelled in the MQTT 5, AMQP 0 and AMQP 1 servers when shutdown cancels the exchange
 
@@ -41,3 +41,4 @@ POP3 save the store before the accepting reply (`250`, tagged `OK`, `+OK`), and 
 
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing.
+- 2026-12-22: Doing -> Done. The MQTT 5, AMQP 0 and AMQP 1 servers write a received publish to the data directory even when shutdown cancels the exchange
