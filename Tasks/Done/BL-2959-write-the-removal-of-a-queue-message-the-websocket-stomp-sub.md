@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.WebSocketSubprotocol.Stomp.UnitLibrary, Protocols/Http/Surl.WebSocketSubprotocol.Stomp.UnitTests]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-22
 ---
 # BL-2959 — Write the removal of a queue message the WebSocket STOMP subprotocol delivers to an ack:auto subscriber to the data directory
 
@@ -34,3 +34,4 @@ Found by reading while doing BL-2958. `StompSession` acknowledges an `auto` deli
 
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing.
+- 2026-12-22: Doing -> Done. A queue message v12.stomp delivers to an ack:auto subscriber is not delivered again after a restart
