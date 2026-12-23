@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Amqp0.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Amqp0.UnitTests]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-22
 ---
 # BL-2960 — Write the removal of a queue message AMQP 0-9-1 delivers to a no-ack consumer to the data directory
 
@@ -34,3 +34,4 @@ Found by reading while doing BL-2958. `Amqp0BrokerConnection.Deliver` (`Amqp0Bro
 
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing.
+- 2026-12-22: Doing -> Done. A queue message AMQP 0-9-1 delivers with no-ack (consume or get) is removed once the connection has taken it, and the removal is written to the data directory.
