@@ -11,13 +11,13 @@ public sealed class Http2FrameWriterTests
     [TestMethod]
     [DataRow(20000, 2)]
     [DataRow(40000, 3)]
-    public async Task WriteHeaderBlockAsync_BlockLongerThanOneFrame_GoesOnInContinuationsEndingTheLastOne(int valueLength, int frameCount)
+    public async Task TryWriteHeaderBlockAsync_BlockLongerThanOneFrame_GoesOnInContinuationsEndingTheLastOne(int valueLength, int frameCount)
     {
         var connection = new InMemoryConnection([]);
         var writer = new Http2FrameWriter(connection);
         HpackHeaderField[] fields = [new(":status", "200"), new("x-long", new string('~', valueLength), HpackFieldIndexing.WithoutIndexing)];
 
-        await writer.WriteHeaderBlockAsync(1, fields, endStream: true, TestContext.CancellationToken);
+        await writer.TryWriteHeaderBlockAsync(1, fields, endStream: true, () => false, TestContext.CancellationToken);
 
         var frames = Http2TestClient.Frames(connection.WrittenBytes);
         Assert.HasCount(frameCount, frames);

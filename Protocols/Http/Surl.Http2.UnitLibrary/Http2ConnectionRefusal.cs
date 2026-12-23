@@ -41,7 +41,7 @@ public static class Http2ConnectionRefusal
 
         var writer = new Http2FrameWriter(connection);
         await writer.WriteAsync(new Http2SettingsFrame(false, []), cancellationToken);
-        await writer.WriteHeaderBlockAsync(streamId, fields, endStream: true, cancellationToken);
+        await writer.TryWriteHeaderBlockAsync(streamId, fields, endStream: true, () => false, cancellationToken);
         await writer.WriteAsync(new Http2GoAwayFrame(streamId, Http2ErrorCode.NoError, []), cancellationToken);
         await connection.CompleteWritesAsync(cancellationToken);
     }

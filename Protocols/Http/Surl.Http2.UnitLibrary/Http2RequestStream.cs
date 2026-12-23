@@ -88,7 +88,8 @@ public sealed class Http2RequestStream
 
     /// <summary>
     /// Whether an <c>RST_STREAM</c> closed the stream, the client's or the server's, even one after the client ended its
-    /// half: no <c>DATA</c> is written on it from then on (RFC 9113 section 5.1).
+    /// half: no <c>HEADERS</c>, <c>DATA</c>, <c>WINDOW_UPDATE</c> or <c>RST_STREAM</c> is written on it from then on
+    /// (RFC 9113 sections 5.1 and 5.4.2).
     /// </summary>
     public bool IsClosedByRstStream => stream.IsClosedByRstStream;
 
@@ -101,7 +102,7 @@ public sealed class Http2RequestStream
 
     /// <summary>
     /// Reads the next piece of the request body, first giving the client back the window the
-    /// piece read before took.
+    /// piece read before took, unless an <c>RST_STREAM</c> has closed the stream (<see cref="IsClosedByRstStream"/>).
     /// </summary>
     /// <param name="cancellationToken">Cuts the wait off.</param>
     /// <returns>The next piece, or <see langword="null"/> once the body has ended, whole or early.</returns>
@@ -113,9 +114,9 @@ public sealed class Http2RequestStream
     /// <param name="fields">The fields, pseudo-header fields first, names lowercase.</param>
     /// <param name="endStream">Whether the block ends the stream.</param>
     /// <returns>A task that completes when the block is written.</returns>
-    /// <exception cref="OperationCanceledException">The connection ended.</exception>
+    /// <exception cref="OperationCanceledException">The connection ended, or an <c>RST_STREAM</c> closed the stream (<see cref="IsClosedByRstStream"/>) and nothing is written.</exception>
     public Task WriteHeadersAsync(IEnumerable<HpackHeaderField> fields, bool endStream) =>
-        frames.WriteHeaderBlockAsync(Id, fields, endStream, writeToken);
+        WriteHeaderBlockAsync(fields, endStream, writeToken);
 
     /// <summary>
     /// Writes <paramref name="data"/> as <c>DATA</c> frames, waiting for window as needed; with
@@ -131,7 +132,7 @@ public sealed class Http2RequestStream
     {
         if (data.IsEmpty)
         {
-            if (!await frames.TryWriteDataAsync(new Http2DataFrame(Id, [], endStream), () => stream.IsClosedByRstStream, writeToken))
+            if (!await frames.TryWriteStreamFrameAsync(new Http2DataFrame(Id, [], endStream), () => stream.IsClosedByRstStream, writeToken))
             {
                 throw new OperationCanceledException($"Stream {Id} was closed by RST_STREAM before its DATA was sent.");
             }
@@ -149,7 +150,7 @@ public sealed class Http2RequestStream
     /// </summary>
     /// <param name="fields">The trailer fields, names lowercase, no pseudo-header fields.</param>
     /// <returns>A task that completes when the trailers are written.</returns>
-    /// <exception cref="OperationCanceledException">The connection ended.</exception>
+    /// <exception cref="OperationCanceledException">The connection ended, or an <c>RST_STREAM</c> closed the stream and nothing is written.</exception>
     public Task WriteTrailersAsync(IEnumerable<HpackHeaderField> fields) => WriteHeadersAsync(fields, endStream: true);
 
     /// <summary>
@@ -163,13 +164,15 @@ public sealed class Http2RequestStream
 
     /// <summary>
     /// Resets the stream with <c>RST_STREAM</c> <paramref name="code"/>: the request body ends
-    /// early and anything still writing on the stream is cut off.
+    /// early and anything still writing on the stream is cut off. Once an <c>RST_STREAM</c> has closed the stream
+    /// (<see cref="IsClosedByRstStream"/>) this does nothing: one is not answered with another (RFC 9113 section 5.4.2).
     /// </summary>
     /// <param name="code">The error code.</param>
     /// <param name="reason">Why, for the exchange log; never sent.</param>
     /// <returns>A task that completes when the reset is written.</returns>
     /// <exception cref="OperationCanceledException">The connection ended.</exception>
-    public Task ResetAsync(Http2ErrorCode code, string reason) => resetAsync(code, reason);
+    public Task ResetAsync(Http2ErrorCode code, string reason) =>
+        stream.IsClosedByRstStream ? Task.CompletedTask : resetAsync(code, reason);
 
     /// <summary>
     /// Writes a limit's refusal on the stream within
@@ -225,22 +228,29 @@ public sealed class Http2RequestStream
     /// </summary>
     /// <param name="fields">The fields: trailers, or a whole Trailers-Only block with <c>:status</c> first.</param>
     /// <returns>A task that completes when the block is written.</returns>
-    /// <exception cref="OperationCanceledException">The write did not finish within its deadline.</exception>
+    /// <exception cref="OperationCanceledException">The write did not finish within its deadline, or an <c>RST_STREAM</c> closed the stream and nothing is written.</exception>
     public async Task WriteFarewellTrailersAsync(IEnumerable<HpackHeaderField> fields)
     {
         using var deadline = new CancellationTokenSource(Http2ConnectionServer.FarewellWriteDeadline, timeProvider);
-        await frames.WriteHeaderBlockAsync(Id, fields, endStream: true, deadline.Token);
+        await WriteHeaderBlockAsync(fields, endStream: true, deadline.Token);
     }
 
     /// <summary>
     /// Resets the stream with <c>RST_STREAM</c> <paramref name="code"/> after the exchange was
     /// cancelled, written within <see cref="Http2ConnectionServer.FarewellWriteDeadline"/> of its own.
+    /// Once an <c>RST_STREAM</c> has closed the stream (<see cref="IsClosedByRstStream"/>) nothing is written.
     /// </summary>
     /// <param name="code">The error code.</param>
     /// <returns>A task that completes when the reset is written.</returns>
     /// <exception cref="OperationCanceledException">The write did not finish within its deadline.</exception>
     public async Task WriteFarewellResetAsync(Http2ErrorCode code)
     {
+        if (stream.IsClosedByRstStream)
+        {
+            return;
+        }
+
+        stream.CloseByRstStream();
         using var deadline = new CancellationTokenSource(Http2ConnectionServer.FarewellWriteDeadline, timeProvider);
         await frames.WriteAsync(new Http2RstStreamFrame(Id, code), deadline.Token);
     }
@@ -263,7 +273,15 @@ public sealed class Http2RequestStream
         }
 
         using var deadline = new CancellationTokenSource(Http2ConnectionServer.FarewellWriteDeadline, timeProvider);
-        return await frames.TryWriteDataAsync(new Http2DataFrame(Id, data.ToArray(), EndStream: true), () => stream.IsClosedByRstStream, deadline.Token);
+        return await frames.TryWriteStreamFrameAsync(new Http2DataFrame(Id, data.ToArray(), EndStream: true), () => stream.IsClosedByRstStream, deadline.Token);
+    }
+
+    private async Task WriteHeaderBlockAsync(IEnumerable<HpackHeaderField> fields, bool endStream, CancellationToken cancellationToken)
+    {
+        if (!await frames.TryWriteHeaderBlockAsync(Id, fields, endStream, () => stream.IsClosedByRstStream, cancellationToken))
+        {
+            throw new OperationCanceledException($"Stream {Id} was closed by RST_STREAM before its header block was sent.");
+        }
     }
 
     private async Task WriteWholeRefusalAsync(Func<Task> writeAsync)

@@ -42,10 +42,11 @@ internal sealed class Http2Stream : IDisposable
     public bool IsUnendedRequestReset { get; set; }
 
     /// <summary>
-    /// Whether an <c>RST_STREAM</c> closed the stream, the client's or the server's, after which no <c>DATA</c> may be sent
-    /// on it (RFC 9113 section 5.1). A connection that ends or is cut off does not set it.
+    /// Whether an <c>RST_STREAM</c> closed the stream, the client's or the server's (<see cref="IsUnendedRequestReset"/>
+    /// included), after which no <c>HEADERS</c>, <c>DATA</c>, <c>WINDOW_UPDATE</c> or further <c>RST_STREAM</c> may be sent
+    /// on it (RFC 9113 sections 5.1 and 5.4.2). A connection that ends or is cut off does not set it.
     /// </summary>
-    public bool IsClosedByRstStream => isClosedByRstStream;
+    public bool IsClosedByRstStream => isClosedByRstStream || IsUnendedRequestReset;
 
     /// <summary>
     /// Records that an <c>RST_STREAM</c> was received or is about to be sent, then ends the stream as <see cref="Reset"/> does.

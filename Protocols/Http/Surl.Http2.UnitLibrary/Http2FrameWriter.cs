@@ -37,7 +37,8 @@ internal sealed class Http2FrameWriter(IConnection connection)
     public void ForgetStream(int streamId) => endedAnswers.TryRemove(streamId, out _);
 
     /// <summary>
-    /// Writes one frame that ends no answer; a response's <c>DATA</c> goes through <see cref="TryWriteDataAsync"/>.
+    /// Writes one frame that ends no answer; a response's <c>DATA</c> and a stream's <c>WINDOW_UPDATE</c> go through
+    /// <see cref="TryWriteStreamFrameAsync"/>.
     /// </summary>
     /// <param name="frame">The frame, its payload at most <see cref="MaxPayloadLength"/> bytes.</param>
     /// <param name="cancellationToken">Cuts the write off; the connection is then unusable.</param>
@@ -56,14 +57,15 @@ internal sealed class Http2FrameWriter(IConnection connection)
     }
 
     /// <summary>
-    /// Writes one <c>DATA</c> frame unless an <c>RST_STREAM</c> has closed its stream, asked while the connection is held:
-    /// a reset is recorded before the server's own <c>RST_STREAM</c> asks for the connection, so no <c>DATA</c> follows one.
+    /// Writes one <c>DATA</c> or <c>WINDOW_UPDATE</c> frame of a stream unless an <c>RST_STREAM</c> has closed the stream,
+    /// asked while the connection is held: a reset is recorded before the server's own <c>RST_STREAM</c> asks for the
+    /// connection, so no such frame follows one.
     /// </summary>
     /// <param name="frame">The frame, its payload at most <see cref="MaxPayloadLength"/> bytes.</param>
     /// <param name="isClosedByRstStream">Whether an <c>RST_STREAM</c> has closed the frame's stream.</param>
     /// <param name="cancellationToken">Cuts the write off; the connection is then unusable.</param>
     /// <returns><see langword="true"/> once the frame is written; <see langword="false"/> when the stream is closed and nothing is written.</returns>
-    public async Task<bool> TryWriteDataAsync(Http2DataFrame frame, Func<bool> isClosedByRstStream, CancellationToken cancellationToken)
+    public async Task<bool> TryWriteStreamFrameAsync(Http2Frame frame, Func<bool> isClosedByRstStream, CancellationToken cancellationToken)
     {
         await gate.WaitAsync(cancellationToken);
         try
@@ -74,7 +76,7 @@ internal sealed class Http2FrameWriter(IConnection connection)
             }
 
             await connection.WriteAsync(Http2FrameEncoder.Encode(frame), cancellationToken);
-            RememberAnswerEnd(frame.StreamId, frame.EndStream);
+            RememberAnswerEnd(frame.StreamId, frame is Http2DataFrame { EndStream: true });
 
             return true;
         }
@@ -88,19 +90,30 @@ internal sealed class Http2FrameWriter(IConnection connection)
     /// Encodes <paramref name="fields"/> as one header block and writes it on
     /// <paramref name="streamId"/>: one <c>HEADERS</c> frame, followed by <c>CONTINUATION</c>s
     /// when the block is longer than <see cref="MaxPayloadLength"/>, with nothing between them.
+    /// Nothing is written once an <c>RST_STREAM</c> has closed the stream, asked while the connection is held and before the
+    /// fields are encoded, so the encoder's dynamic table never holds what the client was not sent (RFC 9113 section 4.3).
+    /// A block once begun is written whole: it is one write, which a reset arriving during it does not cut off.
     /// </summary>
     /// <param name="streamId">The stream.</param>
     /// <param name="fields">The fields, pseudo-header fields first.</param>
     /// <param name="endStream">Whether the <c>HEADERS</c> frame ends the stream.</param>
+    /// <param name="isClosedByRstStream">Whether an <c>RST_STREAM</c> has closed the stream.</param>
     /// <param name="cancellationToken">Cuts the write off; the connection is then unusable.</param>
-    /// <returns>A task that completes when the block is written.</returns>
-    public async Task WriteHeaderBlockAsync(int streamId, IEnumerable<HpackHeaderField> fields, bool endStream, CancellationToken cancellationToken)
+    /// <returns><see langword="true"/> once the block is written; <see langword="false"/> when the stream is closed and nothing is written.</returns>
+    public async Task<bool> TryWriteHeaderBlockAsync(int streamId, IEnumerable<HpackHeaderField> fields, bool endStream, Func<bool> isClosedByRstStream, CancellationToken cancellationToken)
     {
         await gate.WaitAsync(cancellationToken);
         try
         {
+            if (isClosedByRstStream())
+            {
+                return false;
+            }
+
             await connection.WriteAsync(HeaderBlockFrames(streamId, encoder.Encode(fields), endStream), cancellationToken);
             RememberAnswerEnd(streamId, endStream);
+
+            return true;
         }
         finally
         {

@@ -91,7 +91,7 @@ public sealed class Http2DataStream : Stream
                 }
 
                 remaining -= room;
-                if (!await frames.TryWriteDataAsync(new Http2DataFrame(streamId, buffer[..room].ToArray(), remaining == 0), isClosedByRstStream, connectionToken))
+                if (!await frames.TryWriteStreamFrameAsync(new Http2DataFrame(streamId, buffer[..room].ToArray(), remaining == 0), isClosedByRstStream, connectionToken))
                 {
                     // The client never gets these bytes, so the connection's window, which other streams share, gets them back.
                     windows.GrowConnectionWindow(room);
