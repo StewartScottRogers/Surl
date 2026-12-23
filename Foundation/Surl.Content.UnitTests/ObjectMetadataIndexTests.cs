@@ -31,6 +31,67 @@ public sealed class ObjectMetadataIndexTests
     }
 
     [TestMethod]
+    public async Task StoreAsync_CancelledOnceTheEntryIsInMemory_WritesTheIndexAndPublishesTheChange()
+    {
+        var fixture = new Fixture(persists: true);
+        await fixture.UploadAsync("b/x.txt", "hello"u8.ToArray());
+        var events = new RecordingSurlEventPublisher();
+        var index = new ObjectMetadataIndex(fixture.FileSystem, Root, persists: true, events: events);
+        using var cancellation = new CancellationTokenSource();
+        fixture.FileSystem.BeforeCreate = cancellation.Cancel;
+
+        var stored = await index.StoreAsync("b/x.txt", new ObjectMetadata { ContentLanguage = "fr" }, cancellation.Token);
+
+        Assert.AreEqual(ObjectMetadataStoreOutcome.Stored, stored.Outcome);
+        Assert.IsNull(stored.StorageFailure);
+        Assert.IsTrue(cancellation.IsCancellationRequested);
+        var reloaded = new ObjectMetadataIndex(fixture.FileSystem, Root, persists: true);
+        await reloaded.LoadAsync(CancellationToken.None);
+        Assert.AreEqual("fr", (await reloaded.ReadAsync("b/x.txt", CancellationToken.None)).Properties!.ContentLanguage);
+        var expected = new StoreChangedEvent(StoreKind.Content, StoreChange.MetadataStored, "/b/x.txt", null, null);
+        CollectionAssert.AreEqual(new SurlEvent[] { expected }, events.Events.ToArray());
+    }
+
+    [TestMethod]
+    public async Task ForgetFolderObjectAsync_CancelledOnceTheEntryIsForgotten_WritesTheIndexAndPublishesTheChange()
+    {
+        var fixture = new Fixture(persists: true);
+        fixture.FileSystem.CreateDirectory(Path.Join(Root, "b", "x"));
+        var events = new RecordingSurlEventPublisher();
+        var index = new ObjectMetadataIndex(fixture.FileSystem, Root, persists: true, events: events);
+        await index.StoreFolderObjectAsync("b/x/", new ObjectMetadata(), CancellationToken.None);
+        using var cancellation = new CancellationTokenSource();
+        fixture.FileSystem.BeforeCreate = cancellation.Cancel;
+
+        var failure = await index.ForgetFolderObjectAsync("b/x/", cancellation.Token);
+
+        Assert.IsNull(failure);
+        Assert.IsTrue(cancellation.IsCancellationRequested);
+        var reloaded = new ObjectMetadataIndex(fixture.FileSystem, Root, persists: true);
+        await reloaded.LoadAsync(CancellationToken.None);
+        Assert.AreEqual(0, reloaded.Count);
+        var expected = new StoreChangedEvent(StoreKind.Content, StoreChange.Deleted, "/b/x/", null, null);
+        Assert.AreEqual(expected, events.Events[^1]);
+    }
+
+    [TestMethod]
+    public async Task ReadAsync_CancelledOnceTheComputedETagIsInMemory_WritesTheIndex()
+    {
+        var fixture = new Fixture(persists: true);
+        await fixture.UploadAsync("b/x.txt", "hello"u8.ToArray());
+        using var cancellation = new CancellationTokenSource();
+        fixture.FileSystem.BeforeCreate = cancellation.Cancel;
+
+        var reading = await fixture.Index.ReadAsync("b/x.txt", cancellation.Token);
+
+        Assert.IsNull(reading.StorageFailure);
+        Assert.IsTrue(cancellation.IsCancellationRequested);
+        var reloaded = new ObjectMetadataIndex(fixture.FileSystem, Root, persists: true);
+        await reloaded.LoadAsync(CancellationToken.None);
+        Assert.AreEqual(1, reloaded.Count);
+    }
+
+    [TestMethod]
     public async Task StoreAsync_ThenReadAsync_ReadsBackTheStoredMetadata()
     {
         var fixture = new Fixture(persists: false);
