@@ -61,6 +61,16 @@ internal sealed class StompSessionHarness : IDisposable
     }
 
     public void Dispose() => Session.Dispose();
+
+    // As the exchange ends a session: disposed, then awaited until what its end changed is stored.
+    public async Task EndAsync()
+    {
+        Session.Dispose();
+        if (Session is IAsyncDisposable storesItsEnd)
+        {
+            await storesItsEnd.DisposeAsync();
+        }
+    }
 }
 
 /// <summary>

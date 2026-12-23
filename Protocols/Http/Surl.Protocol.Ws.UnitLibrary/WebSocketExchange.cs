@@ -166,6 +166,9 @@ internal sealed class WebSocketExchange : IDisposable, IWebSocketMessageSender
     public async Task RunAsync(WebSocketServedEntry? entry, IWebSocketSubprotocolSession? subprotocolSession = null)
     {
         session = subprotocolSession;
+
+        // Disposed in reverse order: the session stops sending, then what its end changed is stored.
+        await using var storesItsEnd = subprotocolSession as IAsyncDisposable;
         using var endsWithTheExchange = subprotocolSession;
         StartReading();
         try

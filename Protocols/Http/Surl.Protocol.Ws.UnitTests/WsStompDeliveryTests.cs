@@ -86,6 +86,26 @@ public sealed class WsStompDeliveryTests
         Assert.AreEqual(1, await ReadyAfterARestartAsync(fileSystem));
     }
 
+    // BL-2966: the connection ends with a delivery not acknowledged, and the redelivered mark is stored before the exchange ends.
+    [TestMethod]
+    public async Task ClientAckDelivery_NotAcknowledgedWhenTheClientCloses_IsRedeliveredAfterARestart()
+    {
+        var fileSystem = new InMemoryContentFileSystem(TimeProvider.System);
+        var connection = new ControlledClientConnection(writesBeforeStalling: int.MaxValue);
+        var serving = Serve(await StompOverAsync(fileSystem, heartBeatMilliseconds: 0), connection, new ManualTimeProvider(Now));
+        connection.Send(StompFrame("CONNECT", "accept-version:1.2\nhost:surl"));
+        connection.Send(StompFrame("SEND", "destination:/queue/jobs\npersistent:true", "a"));
+        connection.Send(StompFrame("SUBSCRIBE", "id:s\ndestination:/queue/jobs\nack:client"));
+        await WaitUntilAsync(() => Latin1(connection.WrittenBytes).Contains("MESSAGE", StringComparison.Ordinal));
+
+        connection.Send(Close(1000));
+        await EndAsync(connection, serving);
+
+        var redelivered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        (await LoadedBusAsync(fileSystem)).Connect(null).Consume("jobs", delivery => redelivered.TrySetResult(delivery.Redelivered)).Consumer!.Start();
+        Assert.IsTrue(await redelivered.Task.WaitAsync(ExchangeEndTimeout, TestContext.CancellationToken));
+    }
+
     private static byte[] StompFrame(string command, string headers, string body = "") =>
         Masked(0x81, $"{command}\n{headers}\n\n{body}\0");
 

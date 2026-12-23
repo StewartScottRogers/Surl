@@ -141,6 +141,52 @@ public sealed class WsSubprotocolSessionTests
         Assert.IsGreaterThanOrEqualTo(1, subprotocol.DisposedCount);
     }
 
+    // BL-2966: a session with something to store at its end is waited for, so a stopping process does not cut it off.
+    [TestMethod]
+    public async Task Session_ThatStoresSomethingAtItsEnd_IsDisposedAndThenAwaitedBeforeTheExchangeEnds()
+    {
+        var stored = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var subprotocol = new StoringSubprotocol(stored.Task);
+        var connection = new InMemoryConnection([RecordedUpgradeRequestWith("Connection: Upgrade\r\n", Offer), Close(1000)]);
+
+        var serving = Server(subprotocol).ServeAsync(connection, Context(new RecordingExchangeLog(), new ManualTimeProvider(Now), TestContext.CancellationToken));
+        await WithinTimeout(subprotocol.EndStarted);
+
+        Assert.IsFalse(serving.IsCompleted);
+        stored.SetResult();
+        await WithinTimeout(serving);
+    }
+
+    // A subprotocol whose session, once disposed, has something to store that takes until a task completes.
+    private sealed class StoringSubprotocol(Task stored) : IWebSocketSubprotocol
+    {
+        private readonly TaskCompletionSource endStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task EndStarted => endStarted.Task;
+
+        public string Name => "sess";
+
+        public IWebSocketSubprotocolSession StartSession(WebSocketSubprotocolContext context) => new Session(this, stored);
+
+        private sealed class Session(StoringSubprotocol owner, Task stored) : IWebSocketSubprotocolSession, IAsyncDisposable
+        {
+            private bool disposed;
+
+            public Task ReceiveMessageAsync(WebSocketMessage message, CancellationToken cancellationToken) => Task.CompletedTask;
+
+            public string RedactMessage(string text) => text;
+
+            public void Dispose() => disposed = true;
+
+            public async ValueTask DisposeAsync()
+            {
+                Assert.IsTrue(disposed);
+                owner.endStarted.TrySetResult();
+                await stored;
+            }
+        }
+    }
+
     private static WsProtocolServer Server(IWebSocketSubprotocol subprotocol) => new(
         new ContentStore(Root, StandardFileSystem(), new ContentExposureOptions()),
         new AnonymousAuthenticationPolicy(),

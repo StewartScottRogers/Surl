@@ -16,9 +16,10 @@ namespace Surl.WebSocketSubprotocol.Stomp;
 /// The exchange's loop calls <see cref="ReceiveMessageAsync"/> one message at a time. Messages the bus publishes arrive on the
 /// publisher's thread, so they are queued and sent by one task of the session's own, each only after the answer to the
 /// <c>SUBSCRIBE</c> that announces its subscription, never after the answer to the <c>UNSUBSCRIBE</c> that ends it and never
-/// after the session decided the close.
+/// after the session decided the close. Leaving the bus puts what was not acknowledged back on its queues, so the end of the
+/// session is over (<see cref="DisposeAsync"/>) once the session has left and the bus is saved.
 /// </remarks>
-internal sealed partial class StompSession : IWebSocketSubprotocolSession
+internal sealed partial class StompSession : IWebSocketSubprotocolSession, IAsyncDisposable
 {
     private const ushort NormalClose = 1000;
     private const ushort ProtocolErrorClose = 1002;
@@ -46,6 +47,9 @@ internal sealed partial class StompSession : IWebSocketSubprotocolSession
     private bool sendingAutoDelivery;
     private bool leaveBusAfterDelivery;
     private int disposed;
+
+    // Completed once the session has left the bus, which an auto delivery being sent puts off.
+    private readonly TaskCompletionSource leftBus = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>
     /// Starts the session.
@@ -143,11 +147,29 @@ internal sealed partial class StompSession : IWebSocketSubprotocolSession
             incomingWatch?.Dispose();
         }
 
-        // Leaving puts the unacknowledged messages back on their queues.
         if (leaveNow)
         {
-            busConnection.Dispose();
+            LeaveBus();
         }
+    }
+
+    /// <summary>
+    /// Ends the session as <see cref="Dispose"/> does, then waits until it has left the bus and saves the bus, so that the
+    /// messages put back marked redelivered are in the bus's files.
+    /// </summary>
+    /// <returns>A task that completes once the bus is saved, or the failure to save it is noted.</returns>
+    public async ValueTask DisposeAsync()
+    {
+        Dispose();
+        await leftBus.Task;
+        await SaveBusAsync();
+    }
+
+    // Leaving puts the unacknowledged messages back on their queues.
+    private void LeaveBus()
+    {
+        busConnection.Dispose();
+        leftBus.SetResult();
     }
 
     // The frames a client sends are SEND, SUBSCRIBE, UNSUBSCRIBE, ACK, NACK, BEGIN, COMMIT, ABORT, DISCONNECT, CONNECT and STOMP.
@@ -343,7 +365,7 @@ internal sealed partial class StompSession : IWebSocketSubprotocolSession
 
         if (leaveNow)
         {
-            busConnection.Dispose();
+            LeaveBus();
         }
     }
 

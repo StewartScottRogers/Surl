@@ -141,6 +141,21 @@ public sealed class Http2StreamWebSocketTransportTests
         Assert.IsFalse(transport.HasEndedServerHalf);
     }
 
+    // BL-2966: a write given up on must end, since the session's end waits for the delivery it is making.
+    [TestMethod]
+    public async Task WriteAsync_WaitingForWindow_EndsWhenItsTokenIsCancelled()
+    {
+        var test = new Http2TestStream(Http2TestStream.Get(), isBodyAnnounced: true, TestContext.CancellationToken, initialWindowSize: 2);
+        var transport = new Http2StreamWebSocketTransport(test.Stream);
+        using var writes = new CancellationTokenSource();
+
+        var writing = transport.WriteAsync("bye"u8.ToArray(), writes.Token).AsTask();
+        Assert.IsFalse(writing.IsCompleted);
+        await writes.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => writing);
+    }
+
     [TestMethod]
     public async Task LingerAsync_HasNothingToWaitFor()
     {

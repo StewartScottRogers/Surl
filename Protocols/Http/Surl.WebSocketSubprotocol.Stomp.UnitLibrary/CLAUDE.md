@@ -30,3 +30,7 @@ exchange decided (the client's `CLOSE`, a protocol error, `--max-message`) - sta
 when the session leaves the bus. A session disposed while such a message is being sent leaves the bus only after that send,
 so what was sent is not delivered again and what was not goes back to its queue. A frame is published as `SentMessage`
 only when it was taken whole.
+
+Ending a session puts its unacknowledged queue messages back, marked redelivered. The session is `IAsyncDisposable`
+too: the exchange awaits it, and it saves the bus (never cancelled, a failed write noted) once it has left the bus, which
+an `auto` delivery being sent puts off (BL-2966). An `UNSUBSCRIBE` is saved by its own frame's save.
