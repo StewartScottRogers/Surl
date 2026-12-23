@@ -28,6 +28,8 @@ public sealed partial class SurlServerTests
         var seams = new ApiTestSeams();
         var options = ApiTestSeams.Options("ws://127.0.0.1:0");
         options.AllowAnonymous = true;
+        // Never advanced, so the connection_init wait cannot run out however slow the machine is (BL-2953).
+        options.TimeProvider = new ManualTimeProvider();
         options.WebSocketSubprotocols.Add("graphql-transport-ws");
         await using var server = await SurlServer.StartAsync(options, seams.Host, TestContext.CancellationToken);
         await server.Messages.PublishAsync("graphql", """{"data":{"hello":"world"}}"""u8.ToArray(), retain: true, TestContext.CancellationToken);

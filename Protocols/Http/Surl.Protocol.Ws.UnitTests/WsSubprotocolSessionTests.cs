@@ -1,3 +1,4 @@
+using System.Text;
 using Surl.Content;
 using Surl.Protocol.Abstractions;
 using Surl.WebSocket;
@@ -69,6 +70,33 @@ public sealed class WsSubprotocolSessionTests
 
         Assert.AreEqual(Head101Naming + "\x88\x23\x11\u0038Connection initialisation timeout", Latin1(connection.WrittenBytes));
         Assert.IsGreaterThanOrEqualTo(1, subprotocol.DisposedCount);
+    }
+
+    // BL-2953: the session's wait for the client's first message must find one already received, without yielding first.
+    [TestMethod]
+    public async Task Session_ConnectionInitReadWithTheRequestHead_IsAcknowledgedBeforeTheServerFirstWaits()
+    {
+        var clock = new ManualTimeProvider(Now);
+        ITimer? initialisationTimer = null;
+        var subprotocol = new ScriptedSubprotocol(
+            (context, message) =>
+            {
+                Assert.AreEqual("connection_init", Encoding.UTF8.GetString(message.Payload));
+                initialisationTimer!.Dispose();
+
+                return context.Sender.SendTextAsync("connection_ack");
+            },
+            context => initialisationTimer = context.TimeProvider.CreateTimer(_ => context.Sender.Close(4408, "Connection initialisation timeout"), null, TimeSpan.FromSeconds(5), Timeout.InfiniteTimeSpan));
+        var requestHeadAndInit = RecordedUpgradeRequestWith("Connection: Upgrade\r\n", Offer).Concat(Masked(0x81, "connection_init")).ToArray();
+        var connection = new InMemoryConnection([requestHeadAndInit], peerHalfClosesWhenExhausted: false);
+        using var exchange = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+
+        var serving = Server(subprotocol).ServeAsync(connection, Context(new RecordingExchangeLog(), clock, exchange.Token) with { ShutdownToken = exchange.Token });
+
+        Assert.AreEqual(Head101Naming + "\x81\x0e" + "connection_ack", Latin1(connection.WrittenBytes));
+        Assert.IsFalse(serving.IsCompleted);
+        await exchange.CancelAsync();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => WithinTimeout(serving));
     }
 
     [TestMethod]

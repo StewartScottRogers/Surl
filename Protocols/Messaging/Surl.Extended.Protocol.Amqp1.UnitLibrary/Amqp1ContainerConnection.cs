@@ -233,7 +233,9 @@ public sealed partial class Amqp1ContainerConnection
     // the links send.
     private async ValueTask<bool> AnswerUnderGateAsync(Amqp1Frame frame)
     {
-        await stateGate.WaitAsync(CancellationToken);
+        // Never cancelled: a frame already read is acted on, so a transfer received as the server stops
+        // is published. The gate's other holder writes under the exchange's token, so it lets go.
+        await stateGate.WaitAsync(CancellationToken.None);
         try
         {
             var (body, refusal) = ReadPerformative(frame);

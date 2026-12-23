@@ -148,7 +148,7 @@ BL-513 amendment):
   (`Amqp1IncomingDelivery`), `aborted` discards; past the bus's `MaxMessageBytes` one message detaches
   with `amqp:link:message-size-exceeded`, and a connection's partial deliveries together close it with
   `amqp:resource-limit-exceeded`. A whole message is stored (topic publish, or `PublishToQueue`) and the
-  bus saved, a failed save noted; an unsettled delivery is settled with `disposition` `accepted`, or
+  bus saved (never cancelled, BL-2951), a failed save noted; an unsettled delivery is settled with `disposition` `accepted`, or
   `rejected` with `amqp:not-implemented` (`message-format` not 0), `amqp:decode-error`,
   `amqp:unauthorized-access`, `amqp:resource-limit-exceeded` or `amqp:not-found`; a pre-settled one
   gets none, a rejection noted.
