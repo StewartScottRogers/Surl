@@ -34,6 +34,7 @@
     <File Path="Publish-CurlPort.ps1" />
     <File Path="Record-CurlExchange.ps1" />
     <File Path="Test-ComputerSetup.ps1" />
+    <File Path="Test-ReadyToRetire.ps1" />
     <File Path="RunDarkFactory.ps1" />
     <File Path="Test-SourceLinkInPackages.ps1" />
     <File Path="RunDarkFactory.cmd" />

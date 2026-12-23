@@ -82,7 +82,7 @@ Windows x64:
 | Build | Where it goes | Where it comes from |
 | --- | --- | --- |
 | Reference 8.21.0 `curl.exe` and `libcurl-4.dll` | `C:\Program Files\Git\mingw64\bin\` | Git for Windows. Git 2.56 and later delete that folder: take `mingw64/` from `Git-2.55.0.5-64-bit.tar.bz2` of the git-for-windows release `v2.55.0.windows.5` and copy it to `C:\Program Files\Git\mingw64` (as administrator). Stewart approved this exact file on 2026-11-04; tell them when you do it again. A later Git update can delete it again ([Running the repository](Running-The-Repository.md), "Traps"). |
-| Supplementary 8.22.0 | `C:\UpstreamCurl\curl-8.22.0_2-win64-mingw\bin\curl.exe` | `curl-8.22.0_2-win64-mingw.zip` from curl.se ([ADR-0017](../Planning/Decisions/ADR-0017-curl-se-8-22-0-windows-build-as-a-supplementary-build.md), which records its SHA-256). curl.se may offer only its current release, so copy the folder from a computer that has it if the file is gone. |
+| Supplementary 8.22.0 | `C:\UpstreamCurl\curl-8.22.0_2-win64-mingw\bin\curl.exe` | `curl-8.22.0_2-win64-mingw.zip` from curl.se ([ADR-0017](../Planning/Decisions/ADR-0017-curl-se-8-22-0-windows-build-as-a-supplementary-build.md), which records its SHA-256). From <https://curl.se/windows/dl-8.22.0_2/curl-8.22.0_2-win64-mingw.zip>, which still answered on 2026-12-23. An old computer must never be the only source: if the file is ever gone, pin a newer build by ADR, with Stewart's approval. |
 | Supplementary static 8.21.0 | `C:\UpstreamCurl\static-curl-8.21.0-windows-x86_64\curl.exe` | `curl-windows-x86_64-8.21.0.tar.xz` of the stunnel/static-curl release `8.21.0` ([ADR-0030](../Planning/Decisions/ADR-0030-static-curl-8-21-0-windows-build-as-a-supplementary-build-for-smb.md), which records its SHA-256). |
 
 The other platforms' reference builds are stunnel/static-curl assets too
@@ -120,6 +120,52 @@ Nothing has to be copied from another computer:
 
 Personal plugins, skills, MCP servers and Claude's memory folder are not needed. A `.claude/settings.local.json` is one
 computer's own and is not committed.
+
+## Retiring a computer
+
+Before a computer is given up, settle everything about Surl that is only on it. Do this on the old computer, in its
+checkout:
+
+```powershell
+git fetch origin --tags
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Test-ReadyToRetire.ps1
+```
+
+[`Test-ReadyToRetire.ps1`](../../Test-ReadyToRetire.ps1) only reads. It looks at the main checkout and every worktree,
+asks origin which branches and tags it has (`git ls-remote`), and lists each kind of thing that may exist only here, with
+its count and a command that shows it. It exits 1 while any kind has something in it, or something could not be checked,
+and 0 when there is nothing. It cannot record what you decided, so once you have chosen to give something up it goes on
+reporting it until it is gone: retiring with exit 1 is your call, made item by item.
+
+| It lists | Settle it by |
+| --- | --- |
+| Uncommitted and untracked paths | committing and pushing what you want, to a branch of its own |
+| Operations left half done | finishing the merge, rebase, cherry-pick, revert or bisect, or aborting it (aborting discards the conflict resolutions made so far) |
+| Commits on no branch or tag of origin | `git push origin <commit>:refs/heads/<new branch>` for each line of work worth keeping. A patch already on `master` is evidence that it is not needed, not proof |
+| Stashes | `git push origin <stash commit>:refs/heads/<new branch>` keeps one, though not the untracked files saved in it, which are in its third parent (`<stash commit>^3`). That its task is Done is evidence that it is not needed, not proof |
+| Tags only here | `git push origin <tag>`. A `v*` tag starts a release ([Running the repository](Running-The-Repository.md), "Releasing"), so ask first |
+| Tasks in Tasks/Doing | finishing each, or moving it to Blocked or Backlog with what was learned, and pushing |
+| Integrate lock and queue tickets | letting the work that holds them finish |
+| Ignored paths | looking at each, and copying by hand what you want to keep. git never carries them. The script names `data/` and never opens it |
+| Files beside the checkout | looking in `..\<checkout>.lanes` and any other `<checkout>.*` folder. `<checkout>.logs` is noted and not counted |
+| Claude's memory notes | reading them, and committing what the repository does not already say ([ADR-0231](../Planning/Decisions/ADR-0231-the-repository-holds-everything-needed-to-work-on-surl.md)) |
+| `.claude/settings.local.json` | reading it, and carrying over any setting you want |
+
+A public repository: push nothing that holds a secret or a personal detail, and read a diff before pushing it.
+
+Safe to leave behind: `bin`, `obj` and `.vs` folders, worktrees that hold nothing uncommitted or ignored, and the logs.
+The script does not look for commits that no branch, tag or worktree names (a dropped stash, a deleted branch), files
+marked assume-unchanged or skip-worktree, this repository's own git settings and hooks, or anything outside the checkout,
+its worktrees, the folders beside it and Claude's memory folder.
+
+Last, sign out on the old computer, because the repository is public but your accounts are not:
+
+- `gh auth logout`.
+- The git credential for GitHub: in Windows, remove the `git:https://github.com` entries in Credential Manager. Revoke
+  any personal access token or SSH key made for this computer in your GitHub settings.
+- Claude Code: run `/logout` inside `claude`.
+
+Signing out and deleting the checkout cannot be undone for anything you did not push.
 
 ## Linux and macOS
 

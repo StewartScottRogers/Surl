@@ -5,6 +5,8 @@ What a session has to know to work the board, merge and release, beyond the rule
 ([ADR-0231](../Planning/Decisions/ADR-0231-the-repository-holds-everything-needed-to-work-on-surl.md)). Add to it in the
 session that learns something, and delete what stops being true. Open work belongs on the task board, not here.
 
+Giving up a computer: [Retiring a computer](New-Computer.md#retiring-a-computer).
+
 ## Stewart's standing choices
 
 | Choice | Said |
