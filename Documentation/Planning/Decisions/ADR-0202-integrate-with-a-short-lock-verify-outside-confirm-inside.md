@@ -191,3 +191,23 @@ Decided by Claude under Stewart's delegation. Amendment 1 measured the lock busy
 - **Counting.** Waiters are the tickets `.claude\skills\task-board\integrate-queue.ps1 list` prints (Amendment 2), less the holder's own, who has already removed its ticket. A ticket of the coordinator's own counts like any other.
 - **Coordinator's own pushes.** Since 2026-12-10 22:47 the coordinator takes a queue ticket and the lock, with the same steps, for each of its own pushes to `factory/phase-1` (claims, moves, merges), so it queues behind lanes instead of racing them.
 - **Unchanged.** At most 9 subagents, everything under 64 GB, and `task-board.ps1 capacity`.
+
+## Amendment 4 (2026-12-23): the script finds the lanes folder and takes and releases the lock (BL-2975)
+
+Decided by Claude under Stewart's delegation. [ADR-0231](ADR-0231-the-repository-holds-everything-needed-to-work-on-surl.md)
+decision 3 allows no fixed machine path; this replaces the `New-Item` snippet of Decision 2 and the path of Amendment 2.
+
+- **Folder.** `integrate-queue.ps1` puts the queue and the lock in `<main checkout>.lanes`, the main checkout being the
+  parent of `git rev-parse --git-common-dir` for the repository the script is in, so every worktree agrees. It asks with
+  `GIT_DIR`, `GIT_WORK_TREE` and `GIT_COMMON_DIR` removed. `-QueueRoot` overrides it. No brief or document names a path.
+- **Acquire.** `acquire -TaskId <id>` writes `holder.txt` into a new folder and renames that folder to `integrate.lock`.
+  The rename fails when the lock exists, so it is as exclusive as the old `New-Item` without `-Force`, and a lock never
+  appears without its holder. `ACQUIRED` (exit 0) is the acquire, and only then are the task's tickets removed; `REFUSED`
+  (exit 3) keeps them. A holder that asks again is told it holds the lock, so it never waits for itself.
+- **Holder.** The task id; the coordinator uses `coordinator`. `release -TaskId <id>` removes the lock only when
+  `holder.txt` names that id.
+- **Locks made by hand.** A lane that started before this change still runs `New-Item` and `Remove-Item` on the same
+  path, and each way fails on the other's lock. The script never takes or removes a lock without `holder.txt`.
+- **No stale rule for the lock.** A lock left by a dead subagent is cleared by the coordinator once it knows the holder
+  has stopped ([Running the Surl repository](../../Wiki/Running-The-Repository.md)).
+- **Tests.** `selftest` adds a temporary main checkout and worktree, in a path with a space.

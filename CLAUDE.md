@@ -205,15 +205,15 @@ is the coordinator:
 - **Integration** (verify outside the lock, confirm inside it; ADR-0202). Outside the lock
   a subagent rebases onto `origin/factory/phase-1`, gets a clean whole-solution
   `dotnet build -warnaserror` and green fast tests, and records the SHA it verified
-  against. It then takes the mkdir lock `Z:\repos\Surl.lanes\integrate.lock` (`New-Item
-  -ItemType Directory` without `-Force`, in the foreground; "already exists" means wait
+  against. It then takes the integrate lock with `integrate-queue.ps1 acquire` (`integrate.lock`
+  in `<main checkout>.lanes`, in the foreground; a refusal means wait
   with a sleep-only timer and retry, never a background loop), fetches, and: if origin has
   not moved, runs `task-board.ps1 dedupe`, moves the task, commits and pushes; if it has
   moved, rebases (on a conflict it aborts, releases the lock, resolves outside and starts
   over), runs `dedupe`, builds the solution, runs `Test-AffectedProjects.ps1 -From
   <verified SHA>` (only the test projects `Get-AffectedProjects.ps1` names, or the whole
   fast suite when it says the full suite is required), then moves, commits and pushes. The
-  lock is removed only by the subagent that made it, after the push or when giving up. The
+  lock is released only by the subagent that holds it, after the push or when giving up. The
   coordinator pastes the ready-made block from `.claude/commands/task-run.md` ("Integration
   steps") into each brief, runs the whole fast suite at least every 10 integrations, and
   times the first 10 integrations after ADR-0202 lands.

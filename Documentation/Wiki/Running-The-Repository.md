@@ -20,9 +20,13 @@ session that learns something, and delete what stops being true. Open work belon
 
 ## Working the board with subagents
 
-- **Paste the lock steps whole.** Use the block in `.claude/commands/task-run.md`. The `New-Item` that succeeds *is* the
-  acquire. A poll loop that made the lock itself once waited 33 minutes for its own lock, and a leftover retry loop once
-  took it again after its task had finished. Never pipe that `New-Item` into `Out-Null`: it hid a failure.
+- **Paste the lock steps whole.** Use the block in `.claude/commands/task-run.md`. The `integrate-queue.ps1 acquire` that
+  prints `ACQUIRED` *is* the acquire. A poll loop that made the lock itself once waited 33 minutes for its own lock, and a
+  leftover retry loop once took it again after its task had finished. Never pipe the acquire: piping the old `New-Item`
+  into `Out-Null` hid a failure.
+- **A lock left behind by a subagent that died** stays until someone clears it: nothing removes a lock as stale. Confirm
+  that its holder has stopped, then `integrate-queue.ps1 release -TaskId <holder>`. A lock with no `holder.txt` was made
+  by hand; delete that folder only when you know who made it and that it has stopped.
 - **Measure coverage before the lock, and before ticking the box.** Run `Measure-CodeQuality.ps1 -Library` with the full
   assembly name (`Surl.Content.UnitLibrary`). A short name reports "0 failing across 0 assemblies", which measured nothing.
 - **Never stop a process by name.** `taskkill /IM testhost.exe` ended other subagents' test runs. Stop only a PID you
