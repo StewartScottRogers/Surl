@@ -8,7 +8,7 @@ depends-on: []
 touches: [Foundation/Surl.Networking.UnitLibrary, Foundation/Surl.Networking.UnitTests, Foundation/Surl.Core.UnitLibrary, Foundation/Surl.Core.UnitTests, Foundation/Surl.Protocol.Abstractions.UnitLibrary, Foundation/Surl.Protocol.Abstractions.UnitTests, Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Ftp.UnitTests, Protocols/Messaging/Surl.Extended.Protocol.Xmpp.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Xmpp.UnitTests, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-23
 ---
 # BL-2979 — Say why a TLS handshake failed in the server log again
 
@@ -62,3 +62,4 @@ Follow-up filed: BL-2980 (accept, datagram and send-side `IOException`s lost the
 
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Doing.
+- 2026-12-23: Doing -> Done. A failed TLS handshake is logged with its reason: no SRP suite, no or untrusted client certificate, or the underlying cause.
