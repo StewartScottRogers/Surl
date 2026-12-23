@@ -36,7 +36,14 @@ branches and stashes were on one disk, and nothing checked whether a computer co
 
 ## Consequences
 
-- BL-2974 to BL-2978 bring the repository to this state. Until BL-2978 is done, decision 1 is intent and not yet proved.
+- BL-2974 to BL-2978 brought the repository to this state. For building, testing and the board scripts, decision 1 was
+  shown on 2026-12-23 (BL-2978): a new clone from GitHub, in a folder with another name and spaces in its path and with an
+  empty NuGet package folder, built without a warning, passed every fast test, and its scripts found the clone's own
+  folders. Not shown: installing the tools on a bare computer, the sign-ins, and merging or releasing from another
+  computer. The clone was on a computer that already had git, the SDK and the rest.
+- The integrate lock and queue sit beside one main checkout, so two clones, or two computers, do not see each other's.
+  Work the board from one at a time. When two do push, git refuses the second push until it has the first one's commits,
+  so nothing is overwritten, but the check inside the lock (ADR-0202) is not shared.
 - The setup is described for Windows, the shell the tooling is written for. The code itself is tested on Windows, Linux and
   macOS by CI.
 

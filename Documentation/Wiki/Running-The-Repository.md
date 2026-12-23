@@ -26,6 +26,8 @@ Giving up a computer: [Retiring a computer](New-Computer.md#retiring-a-computer)
   prints `ACQUIRED` *is* the acquire. A poll loop that made the lock itself once waited 33 minutes for its own lock, and a
   leftover retry loop once took it again after its task had finished. Never pipe the acquire: piping the old `New-Item`
   into `Out-Null` hid a failure.
+- **Work the board from one computer at a time.** The lock and queue sit beside one main checkout, so another clone does
+  not see them ([ADR-0231](../Planning/Decisions/ADR-0231-the-repository-holds-everything-needed-to-work-on-surl.md)).
 - **A lock left behind by a subagent that died** stays until someone clears it: nothing removes a lock as stale. Confirm
   that its holder has stopped, then `integrate-queue.ps1 release -TaskId <holder>`. A lock with no `holder.txt` was made
   by hand; delete that folder only when you know who made it and that it has stopped.
