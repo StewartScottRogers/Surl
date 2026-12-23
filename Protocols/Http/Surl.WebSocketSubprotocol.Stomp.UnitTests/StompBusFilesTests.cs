@@ -138,6 +138,7 @@ public sealed class StompBusFilesTests
         await ((StompSession)harness.Session).Pump.WaitAsync(TestContext.CancellationToken);
 
         Assert.IsEmpty(harness.Sender.Sent);
+        Assert.IsFalse(harness.SubprotocolEvents.Any(sent => sent.Phase == WebSocketSubprotocolPhase.SentMessage && sent.MessageType == "MESSAGE"));
         Assert.AreEqual(1, ReadyIn(await LoadedBusAsync(fileSystem)));
     }
 

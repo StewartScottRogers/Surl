@@ -41,9 +41,6 @@ internal sealed partial class StompSession : IWebSocketSubprotocolSession
     private long lastSequence;
     private bool connected;
 
-    // Set and read only while the delivery gate is held: once the session decided the close, the sender drops what it is given.
-    private bool closeDecided;
-
     // Both guarded by the gate. While an auto subscription's queue message is being sent, the session does not leave the bus:
     // leaving would put a message that is being sent back on its queue.
     private bool sendingAutoDelivery;
@@ -189,12 +186,7 @@ internal sealed partial class StompSession : IWebSocketSubprotocolSession
         Close(closeCode, error.Header("message")!);
     }
 
-    // Called only while the delivery gate is held.
-    private void Close(ushort closeCode, string reason)
-    {
-        closeDecided = true;
-        context.Sender.Close(closeCode, reason);
-    }
+    private void Close(ushort closeCode, string reason) => context.Sender.Close(closeCode, reason);
 
     private async Task BetweenDeliveriesAsync(Func<Task> action)
     {
@@ -209,11 +201,17 @@ internal sealed partial class StompSession : IWebSocketSubprotocolSession
         }
     }
 
-    private async Task SendAsync(StompFrame frame)
+    // Whether the connection took the whole frame; only then is it published as sent.
+    private async Task<WebSocketSendOutcome> SendAsync(StompFrame frame)
     {
         var text = StompFrameWriter.Encode(frame);
-        await context.Sender.SendTextAsync(text);
-        Publish(WebSocketSubprotocolPhase.SentMessage, frame.Command, IdOf(frame), text);
+        var outcome = await context.Sender.SendTextAsync(text);
+        if (outcome == WebSocketSendOutcome.TakenWhole)
+        {
+            Publish(WebSocketSubprotocolPhase.SentMessage, frame.Command, IdOf(frame), text);
+        }
+
+        return outcome;
     }
 
     private void Publish(WebSocketSubprotocolPhase phase, string type, string id, string text) =>
@@ -267,12 +265,12 @@ internal sealed partial class StompSession : IWebSocketSubprotocolSession
     private async Task DeliverAsync(StreamedMessage queued)
     {
         await queued.Subscription.Announced.Task;
-        await BetweenDeliveriesAsync(() => !closeDecided && IsLive(queued.Subscription) ? DeliverLiveAsync(queued) : Task.CompletedTask);
+        await BetweenDeliveriesAsync(() => IsLive(queued.Subscription) ? DeliverLiveAsync(queued) : Task.CompletedTask);
     }
 
     // A queue message is outstanding from before its MESSAGE is sent, so an ACK that follows at once finds it; an auto
-    // subscription's is acknowledged once sent, and its removal then written to the bus's files. One never sent (not text, the send
-    // failed, or the session had decided the close) goes back to the queue with the consumer.
+    // subscription's is acknowledged once the connection took all of it, and its removal then written to the bus's files. One not
+    // sent whole (not text, the send failed, or a close was decided first) goes back to the queue with the consumer.
     private async Task DeliverLiveAsync(StreamedMessage queued)
     {
         var frame = StompMessageFrames.ToMessageFrame(queued.Destination, Show(NextId()), queued.Subscription, queued.Message);
@@ -298,7 +296,7 @@ internal sealed partial class StompSession : IWebSocketSubprotocolSession
         }
     }
 
-    // Acknowledged only once sent, and the removal then written; a send that fails leaves the message unacknowledged.
+    // Acknowledged only once taken whole, and the removal then written; a send that fails or is dropped leaves the message unacknowledged.
     private async Task SendAutoDeliveryAsync(StompFrame frame, StompSubscription subscription, long tag)
     {
         if (!TryBeginAutoDelivery(subscription))
@@ -308,7 +306,11 @@ internal sealed partial class StompSession : IWebSocketSubprotocolSession
 
         try
         {
-            await SendAsync(frame);
+            if (await SendAsync(frame) != WebSocketSendOutcome.TakenWhole)
+            {
+                return;
+            }
+
             _ = subscription.Queue!.Acknowledge(tag);
         }
         finally

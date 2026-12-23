@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: []
-touches: [Protocols/Http/Surl.WebSocket.UnitLibrary, Protocols/Http/Surl.Protocol.Ws.UnitLibrary, Protocols/Http/Surl.Protocol.Ws.UnitTests, Protocols/Http/Surl.WebSocketSubprotocol.Stomp.UnitLibrary, Protocols/Http/Surl.WebSocketSubprotocol.Stomp.UnitTests]
+touches: [Protocols/Http/Surl.WebSocket.UnitLibrary, Protocols/Http/Surl.Protocol.Ws.UnitLibrary, Protocols/Http/Surl.Protocol.Ws.UnitTests, Protocols/Http/Surl.WebSocketSubprotocol.Stomp.UnitLibrary, Protocols/Http/Surl.WebSocketSubprotocol.Stomp.UnitTests, Protocols/Http/Surl.WebSocketSubprotocol.Wamp.UnitLibrary, Protocols/Http/Surl.WebSocketSubprotocol.Wamp.UnitTests, Protocols/Http/Surl.WebSocketSubprotocol.GraphqlTransportWs.UnitLibrary, Protocols/Http/Surl.WebSocketSubprotocol.GraphqlTransportWs.UnitTests, Documentation/Planning/Decisions/ADR-0225-the-websocket-server-speaks-a-subprotocol.md]
 requirement: none
 created: 2026-12-22
 completed:
@@ -22,9 +22,13 @@ Found doing BL-2959. `IWebSocketMessageSender.SendTextAsync` completes successfu
 
 ## Acceptance criteria
 
-- [ ] A no-network unit test drops an `ack:auto` `v12.stomp` delivery because the client sent `CLOSE`, restarts over the bus files and finds the message still queued.
+- [x] A no-network unit test drops an `ack:auto` `v12.stomp` delivery because the client sent `CLOSE`, restarts over the bus files and finds the message still queued.
 
 ## Notes
+
+- `SendTextAsync` answers `WebSocketSendOutcome` (`TakenWhole`/`NotTakenWhole`), decided under the write gate before each frame; see ADR-0225, 2026-12-22 entry. Proven first by `WsStompDeliveryTests` (both failed: 0 messages queued after a restart, expected 1).
+- `StompSession.closeDecided` removed: the sender itself now says a send after the close was not taken.
+- WAMP and graphql-transport-ws only published a `SentMessage` event for a dropped message; now only for one taken whole. STOMP heart-beats act on nothing.
 
 ## Log
 

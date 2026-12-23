@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Surl.WebSocketSubprotocol.Stomp.UnitTests" />
+    <InternalsVisibleTo Include="Surl.Protocol.Ws.UnitTests" />
   </ItemGroup>
 
   <ItemGroup>

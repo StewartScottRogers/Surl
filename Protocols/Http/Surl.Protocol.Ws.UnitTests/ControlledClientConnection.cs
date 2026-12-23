@@ -30,6 +30,9 @@ internal sealed class ControlledClientConnection(int writesBeforeStalling) : ICo
     /// <summary>Whether completing writes never ends and takes no notice of its token, as a TLS close_notify.</summary>
     public bool CompletingWritesHangs { get; init; }
 
+    /// <summary>What happens as the server completes its writes, before they are complete.</summary>
+    public Action? CompletingWrites { get; set; }
+
     public bool WritesCompleted { get; private set; }
 
     public bool Aborted { get; private set; }
@@ -93,6 +96,7 @@ internal sealed class ControlledClientConnection(int writesBeforeStalling) : ICo
             await new TaskCompletionSource().Task;
         }
 
+        CompletingWrites?.Invoke();
         WritesCompleted = true;
     }
 

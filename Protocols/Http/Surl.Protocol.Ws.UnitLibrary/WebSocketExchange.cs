@@ -37,6 +37,11 @@ namespace Surl.Protocol.Ws;
 /// cancelled at shutdown ends with nothing more written.
 /// </para>
 /// <para>
+/// A chosen subprotocol's session sends through <see cref="SendTextAsync"/>, which says whether every
+/// frame of its message was written: a close decided before the last frame, or the half-close, drops
+/// the rest and answers <see cref="WebSocketSendOutcome.NotTakenWhole"/>.
+/// </para>
+/// <para>
 /// A <c>CLOSE</c> <c>1009</c> has one second, from when surl reads the violation, for the data frame
 /// still being written ahead of it, the <c>CLOSE</c> and the completion of writes (ADR-0006 section
 /// 5 and amendment 3). Past it, or if the idle timeout or maximum duration comes first, surl gives
@@ -121,6 +126,10 @@ internal sealed class WebSocketExchange : IDisposable, IWebSocketMessageSender
     // The CLOSE 1009's write deadline, running from the violation; null while no limit was passed.
     private CancellationTokenSource? messageTooBigDeadline;
 
+    // Set, holding the write gate, once surl's half of the connection is being ended: no message
+    // frame is written after it, whether or not a CLOSE was decided.
+    private bool serverHalfEnded;
+
     // Set once that deadline, or the exchange's limit, came with a write unfinished: nothing more
     // is written.
     private bool gaveUpWriting;
@@ -185,7 +194,8 @@ internal sealed class WebSocketExchange : IDisposable, IWebSocketMessageSender
     /// <inheritdoc/>
     public void Dispose()
     {
-        writeGate.Dispose();
+        // Not the write gate: a session send may still wait on it, to be told its message was not taken,
+        // and a SemaphoreSlim whose wait handle was never asked for holds nothing to release.
         readCancellation.Dispose();
         writeCancellation.Dispose();
         messageTooBigDeadline?.Dispose();
@@ -202,7 +212,7 @@ internal sealed class WebSocketExchange : IDisposable, IWebSocketMessageSender
     }
 
     /// <inheritdoc/>
-    public async Task SendTextAsync(string text)
+    public async Task<WebSocketSendOutcome> SendTextAsync(string text)
     {
         var payload = Encoding.UTF8.GetBytes(text);
         await writeGate.WaitAsync(writeCancellation.Token);
@@ -212,9 +222,10 @@ internal sealed class WebSocketExchange : IDisposable, IWebSocketMessageSender
             do
             {
                 var count = Math.Min(MaxFramePayloadBytes, payload.Length - sent);
-                if (closeFrame is not null)
+                // Asked before every frame, holding the write gate: the one place that knows what was written.
+                if (closeFrame is not null || serverHalfEnded)
                 {
-                    return;
+                    return WebSocketSendOutcome.NotTakenWhole;
                 }
 
                 var frame = WebSocketFrameEncoder.EncodeFrame(sent + count >= payload.Length, sent == 0 ? WebSocketOpcode.Text : WebSocketOpcode.Continuation, payload.AsSpan(sent, count));
@@ -222,6 +233,8 @@ internal sealed class WebSocketExchange : IDisposable, IWebSocketMessageSender
                 sent += count;
             }
             while (sent < payload.Length);
+
+            return WebSocketSendOutcome.TakenWhole;
         }
         finally
         {
@@ -586,6 +599,7 @@ internal sealed class WebSocketExchange : IDisposable, IWebSocketMessageSender
                 await connection.WriteAsync(frame, cancellationToken);
             }
 
+            serverHalfEnded = true;
             await connection.CompleteWritesAsync(cancellationToken);
         }
         finally

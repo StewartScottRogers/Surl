@@ -227,8 +227,11 @@ internal sealed class GraphqlTransportWsSession : IWebSocketSubprotocolSession
 
     private async Task SendAsync(string type, string id, string json)
     {
-        await context.Sender.SendTextAsync(json);
-        Publish(WebSocketSubprotocolPhase.SentMessage, type, id, json);
+        // A message the connection did not take whole (a close was decided first) is not published as sent.
+        if (await context.Sender.SendTextAsync(json) == WebSocketSendOutcome.TakenWhole)
+        {
+            Publish(WebSocketSubprotocolPhase.SentMessage, type, id, json);
+        }
     }
 
     private void Publish(WebSocketSubprotocolPhase phase, string type, string id, string text) =>

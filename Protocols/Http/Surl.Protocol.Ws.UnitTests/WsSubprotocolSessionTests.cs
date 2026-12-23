@@ -23,11 +23,12 @@ public sealed class WsSubprotocolSessionTests
     [TestMethod]
     public async Task Session_Close_WritesThatCloseAndStopsAnsweringAndSending()
     {
+        WebSocketSendOutcome? outcome = null;
         var subprotocol = new ScriptedSubprotocol(async (context, _) =>
         {
             context.Sender.Close(4401, "Unauthorized");
             context.Sender.Close(4400, "ignored: the first close stands");
-            await context.Sender.SendTextAsync("dropped: a close was decided");
+            outcome = await context.Sender.SendTextAsync("dropped: a close was decided");
         });
 
         var (connection, log) = await ServeAsync(subprotocol, [Masked(0x81, "one"), Masked(0x81, "two")]);
@@ -36,14 +37,45 @@ public sealed class WsSubprotocolSessionTests
         Assert.Contains("Closing with 4401: Unauthorized", log.Notes);
         Assert.AreEqual(1, subprotocol.MessagesSeen);
         Assert.IsGreaterThanOrEqualTo(1, subprotocol.DisposedCount);
+        Assert.AreEqual(WebSocketSendOutcome.NotTakenWhole, outcome);
+    }
+
+    // BL-2962: the client's half-close decides no CLOSE, yet nothing may follow the server's own half-close.
+    [TestMethod]
+    public async Task Session_SendTextAsync_AsTheServersHalfIsEndedWithNoCloseDecided_IsNotTakenAndWritesNothing()
+    {
+        var clock = new ManualTimeProvider(Now);
+        IWebSocketMessageSender? sender = null;
+        Task<WebSocketSendOutcome>? late = null;
+        var subprotocol = new ScriptedSubprotocol((_, _) => Task.CompletedTask, context =>
+        {
+            sender = context.Sender;
+
+            return null;
+        });
+        var connection = new ControlledClientConnection(writesBeforeStalling: int.MaxValue);
+        connection.CompletingWrites = () => late = sender!.SendTextAsync("late");
+        connection.Send(RecordedUpgradeRequestWith("Connection: Upgrade\r\n", Offer));
+        // The client half-closes, and again for the lingering close.
+        connection.Send([]);
+        connection.Send([]);
+
+        await WithinTimeout(Server(subprotocol).ServeAsync(connection, Context(new RecordingExchangeLog(), clock, TestContext.CancellationToken)));
+
+        Assert.AreEqual(WebSocketSendOutcome.NotTakenWhole, await late!);
+        Assert.AreEqual(Head101Naming, Latin1(connection.WrittenBytes));
     }
 
     [TestMethod]
     public async Task Session_SendTextAsync_SplitsAMessagePastTheFrameSizeIntoContinuationFrames()
     {
-        var subprotocol = new ScriptedSubprotocol((context, _) => context.Sender.SendTextAsync(new string('x', WebSocketExchange.MaxFramePayloadBytes + 4464)));
+        WebSocketSendOutcome? outcome = null;
+        var subprotocol = new ScriptedSubprotocol(async (context, _) =>
+            outcome = await context.Sender.SendTextAsync(new string('x', WebSocketExchange.MaxFramePayloadBytes + 4464)));
 
         var (connection, _) = await ServeAsync(subprotocol, [Masked(0x81, "go"), Close(1000)]);
+
+        Assert.AreEqual(WebSocketSendOutcome.TakenWhole, outcome);
 
         var written = Latin1(connection.WrittenBytes)[Head101Naming.Length..];
         Assert.AreEqual('\x01', written[0]);
