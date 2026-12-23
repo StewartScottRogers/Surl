@@ -8,7 +8,7 @@ depends-on: [BL-2976]
 touches: [Test-ReadyToRetire.ps1, Documentation/Wiki/New-Computer.md, Surl.slnx]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-23
 ---
 # BL-2977 — Report what would be lost by retiring a computer
 
@@ -36,3 +36,4 @@ What to look for: uncommitted changes in every worktree; commits on no remote, n
 
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Doing.
+- 2026-12-23: Doing -> Done. Test-ReadyToRetire.ps1 reports what exists only on this computer, and New-Computer.md says how to retire one.
