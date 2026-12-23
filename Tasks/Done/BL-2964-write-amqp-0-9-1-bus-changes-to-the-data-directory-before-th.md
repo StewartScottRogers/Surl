@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Amqp0.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Amqp0.UnitTests]
 requirement: none
 created: 2026-12-22
-completed:
+completed: 2026-12-22
 ---
 # BL-2964 — Write AMQP 0-9-1 bus changes to the data directory before the client is answered and when a connection ends
 
@@ -42,3 +42,4 @@ Save without cancellation, noting a failed write.
 
 - 2026-12-22: Created.
 - 2026-12-22: Backlog -> Doing.
+- 2026-12-22: Doing -> Done. AMQP 0-9-1 bus changes are saved before the client is answered and when a connection ends
