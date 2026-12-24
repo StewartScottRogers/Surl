@@ -8,7 +8,7 @@ depends-on: []
 touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary, Foundation/Surl.Protocol.Abstractions.UnitTests, Documentation/Planning/Decisions, Foundation/Surl.Networking.UnitLibrary, Foundation/Surl.Networking.UnitTests, Foundation/Surl.Core.UnitLibrary, Foundation/Surl.Core.UnitTests, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-23
 ---
 # BL-2984 — Find why Surl resets some of many TLS connections opened at once
 
@@ -69,3 +69,4 @@ Fixed code, Linux: three full runs, 1505 passed each, 3207 among them.
 
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Doing.
+- 2026-12-23: Doing -> Done. The upstream test runner binds each case's listeners on numbers reserved before binding, so a rejected draw can no longer reset another case's connections; surl notes dropped connections
