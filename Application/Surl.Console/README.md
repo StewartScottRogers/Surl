@@ -7,10 +7,11 @@ what to listen on.
 ## Install it
 
 This is the .NET tool package of the `surl` command line. It needs the .NET 10 SDK.
+`--prerelease` lets `dotnet` take a preview version, which the newest one is.
 
 ```
-dotnet tool install -g Surly.Surl.Console            # installs the surl command
-dotnet dnx Surly.Surl.Console -- <options> <url>     # or runs surl without that install
+dotnet tool install -g Surly.Surl.Console --prerelease            # installs the surl command
+dotnet dnx Surly.Surl.Console --prerelease -- <options> <url>     # or runs surl without that install
 ```
 
 `surl`'s arguments go after `--`: `dnx` takes options such as `--version` and `--help` for itself.

@@ -45,10 +45,10 @@ Where it stands:
   decision records.
 - **Gates.** CI builds and runs the fast tests on Windows, Linux and macOS before anything
   merges to `master`.
-- **Releases.** `v0.1.0` was tagged on 2026-11-16. On 2026-11-27 the latest was `v0.1.12`, with binaries for
-  six platforms and both NuGet packages; later releases exist, so see the
-  [releases page](https://github.com/StewartScottRogers/Surl/releases) for the current one and
-  [Download](#download).
+- **Releases.** `v0.1.0` was tagged on 2026-11-16. On 2026-12-24 the latest is `v0.4.0-preview.32`, with
+  three NuGet packages and binaries for five platforms; it has none for macOS on Arm64
+  ([download page](DOWNLOAD.md)). The
+  [releases page](https://github.com/StewartScottRogers/Surl/releases) lists them all.
 
 ### What is built
 
@@ -556,15 +556,15 @@ refuse throws `SurlServerStartException`. With `RecordExchanges` set, `server.Ex
 bytes, its listen URL and its scheme. The [package's README](Application/Surl.Api/README.md) covers
 the rest: queries and waits, fault rules, hooks, seeding, reset and snapshots, and a test's own
 protocol server. The NuGet package `Surly.Surl.Api` is on nuget.org from 0.1.12
-(`dotnet add package Surly.Surl.Api`), and each GitHub release from `v0.1.10` carries it as a
+(`dotnet add package Surly.Surl.Api --prerelease`), and each GitHub release from `v0.1.10` carries it as a
 `.nupkg` file too (see [Download](#download)).
 
 **From an AI agent: `Surl.Mcp`.** `surl-mcp` is an MCP server on standard input and output. An MCP
 client starts it as a stdio server, for example with the `surl-mcp` binary from a release
 archive, which needs no .NET runtime. It is also packed as the NuGet package `Surly.Surl.Mcp`,
 a .NET tool of type `McpServer` that is on nuget.org from 0.1.12: install it with
-`dotnet tool install -g Surly.Surl.Mcp` and start `surl-mcp`, or run it with
-`dnx Surly.Surl.Mcp`. Each GitHub release from `v0.1.10` carries it as a `.nupkg` file too. It
+`dotnet tool install -g Surly.Surl.Mcp --prerelease` and start `surl-mcp`, or run it with
+`dnx Surly.Surl.Mcp --prerelease`. Each GitHub release from `v0.1.10` carries it as a `.nupkg` file too. It
 registers these tools:
 
 | To | Tools |
@@ -671,7 +671,8 @@ The lights stay off; a person sets direction and answers blocked questions.
 
 [GitHub releases](https://github.com/StewartScottRogers/Surl/releases) carry native binaries
 for Windows, Linux and macOS, on x64 and Arm64. The [**download page**](DOWNLOAD.md) lists
-every file. The one-line installers fetch `surl` from the newest release:
+every file, and the command an Apple silicon Mac needs now. The one-line installers fetch `surl`
+from the newest release:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/StewartScottRogers/Surl/master/install.sh | sh    # Linux, macOS
@@ -683,20 +684,20 @@ irm https://raw.githubusercontent.com/StewartScottRogers/Surl/master/install.ps1
 
 A release also holds `surl-mcp-<runtime identifier>` archives, the native `surl-mcp` MCP
 server, and `SHA256SUMS`. From `v0.1.10` it holds the NuGet packages `Surly.Surl.Api` and
-`Surly.Surl.Mcp` as `.nupkg` files too. Both packages are on nuget.org from 0.1.12:
+`Surly.Surl.Mcp` as `.nupkg` files too. Both packages are on nuget.org from 0.1.12. Give
+`--prerelease`, because without it `dotnet` takes 0.1.18, the newest version that is not a preview:
 
 ```
-dotnet add package Surly.Surl.Api
-dotnet tool install -g Surly.Surl.Mcp    # or run it with: dnx Surly.Surl.Mcp
+dotnet add package Surly.Surl.Api --prerelease
+dotnet tool install -g Surly.Surl.Mcp --prerelease    # or run it with: dnx Surly.Surl.Mcp --prerelease
 ```
 
-From the first release after `v0.1.12`, the `surl` command line is to be on nuget.org too, as the
-.NET tool `Surly.Surl.Console`, and that release is to hold its `.nupkg` file; as of 2026-11-27 no
-release had pushed it, so check nuget.org and the releases page before relying on it. It needs the .NET 10 SDK:
+From `v0.1.13` the `surl` command line is on nuget.org and in each release too, as the .NET tool
+`Surly.Surl.Console`. It needs the .NET 10 SDK:
 
 ```
-dotnet tool install -g Surly.Surl.Console            # installs the surl command
-dotnet dnx Surly.Surl.Console -- <options> <url>     # or runs surl without that install
+dotnet tool install -g Surly.Surl.Console --prerelease            # installs the surl command
+dotnet dnx Surly.Surl.Console --prerelease -- <options> <url>     # or runs surl without that install
 ```
 
 `surl`'s arguments go after `--`. A script or a test harness should install the tool rather than

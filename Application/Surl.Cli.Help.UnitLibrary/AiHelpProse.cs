@@ -27,8 +27,9 @@ internal static partial class AiHelpProse
     /// </summary>
     public const string OverviewNuGetTool =
         "Each surl release after 0.1.12 is published to nuget.org as the .NET tool `Surly.Surl.Console`, which needs the .NET 10 SDK: "
-        + "`dotnet tool install -g Surly.Surl.Console` installs the `surl` command, and "
-        + "`dotnet dnx Surly.Surl.Console -- <options> <url>` runs surl without that install, with surl's arguments after `--`.";
+        + "`dotnet tool install -g Surly.Surl.Console --prerelease` installs the `surl` command, and "
+        + "`dotnet dnx Surly.Surl.Console --prerelease -- <options> <url>` runs surl without that install, with surl's arguments after `--`. "
+        + "`--prerelease` lets each command take a preview version.";
 
     /// <summary>
     /// The overview's paragraph pointing at the two other hosts of the same servers, <c>Surl.Api</c> and
