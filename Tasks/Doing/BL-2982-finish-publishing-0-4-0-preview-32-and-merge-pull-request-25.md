@@ -39,3 +39,5 @@ Work for the coordinating session, not a lane; interrupted by a reboot on 2026-1
 - 2026-12-23: Backlog -> Doing.
 - 2026-12-23: Pull request 252 merged as ee1b8f7fc with its four required checks green; its frozen branch is deleted. Pull request 251 closed as superseded, on Stewart's word.
 - 2026-12-23: Release run 51466256310: 18 of 19 jobs passed, none failed; osx-x64 conformance is running, then the job that publishes.
+- 2026-12-23: All 19 build and test jobs of the preview.32 release run passed; its last job, Create the GitHub release, is queued.
+- 2026-12-23: GitHub gave preview.31's Publish osx-arm64 no Mac (attempt 3, not acquired by Runner), so that attempt cannot publish. Cancelled the rest of run 51417181455 to free runners for preview.32; it can be rerun.
