@@ -407,4 +407,9 @@ Each project folder may contain its own `CLAUDE.md` with project-specific rules;
   no web framework.
 - Do not use the Curl port to validate Surl, and do not run a curl that is not pinned in
   `UpstreamCurlBuilds.json`.
+- Do not delete with a wildcard, and never run a command that raises "Dangerous rm operation on '*'" (Stewart,
+  2026-12-24): no `rm *`, `rm -rf folder/*`, `Remove-Item *`, `find -delete` or `git clean`, and no list piped straight
+  into a delete. First list the exact items by full path and read the list, so that it can be judged safe. Then, in a
+  separate command, delete those items by name, with `rm -- <path> <path>` or `Remove-Item -LiteralPath`. When the list
+  holds anything unexpected, delete nothing and ask. When a delete is refused, do not reword it to get past the check.
 - Do not change `RunClaude.cmd` or `hrdrClaudeNative.cmd` unless asked.
