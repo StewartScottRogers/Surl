@@ -26,7 +26,7 @@ Work for the coordinating session, not a lane; interrupted by a reboot on 2026-1
 
 ## Acceptance criteria
 
-- [ ] The GitHub release has 26 files and `SHA256SUMS`, all matching, with notes saying what changed and that there is no Apple silicon build.
+- [x] The GitHub release has 26 files and `SHA256SUMS`, all matching, with notes saying what changed and that there is no Apple silicon build.
 - [ ] The three packages of 0.4.0-preview.32 are on nuget.org.
 - [ ] Stewart has been told the version, and Surly has a `release` message with the tag, the commit and the TLS log lines of ADR-0207 Amendment 5.
 - [x] Pull request 252 is merged.
@@ -41,3 +41,4 @@ Work for the coordinating session, not a lane; interrupted by a reboot on 2026-1
 - 2026-12-23: Release run 51466256310: 18 of 19 jobs passed, none failed; osx-x64 conformance is running, then the job that publishes.
 - 2026-12-23: All 19 build and test jobs of the preview.32 release run passed; its last job, Create the GitHub release, is queued.
 - 2026-12-23: GitHub gave preview.31's Publish osx-arm64 no Mac (attempt 3, not acquired by Runner), so that attempt cannot publish. Cancelled the rest of run 51417181455 to free runners for preview.32; it can be rerun.
+- 2026-12-23: Release run 51466256310 succeeded, 20 of 20 jobs. Downloaded the GitHub release: 26 files, all matching SHA256SUMS; its notes are written. nuget.org accepted the three packages and does not serve them yet.
