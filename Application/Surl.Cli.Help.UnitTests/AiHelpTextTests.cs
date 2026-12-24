@@ -1207,6 +1207,7 @@ public sealed partial class AiHelpTextTests
             ["surl: (2) --tcp-forwarding-destination: not a destination"] = "surl: " + CommandLineParser.Parse(["--allow-tcp-forwarding", "--tcp-forwarding-destination", "bad host", "sftp://127.0.0.1:0/"]).Failure!.Message,
             ["surl: (2) the --oauth2-* options need an --oauth2-client"] = "surl: " + CommandLineParser.Parse(["--oauth2-token-lifetime", "60", "https://127.0.0.1:0/"]).Failure!.Message,
             ["surl: (2) --oauth2-client needs an https listen URL; a plain http one needs --oauth2-allow-http"] = "surl: " + CommandLineParser.Parse(["--oauth2-client", "app:s3cret", "http://127.0.0.1:0/"]).Failure!.Message,
+            ["surl: (2) the wireguard peer needs a --wireguard-peer or --wireguard-accept-any-peer"] = "surl: " + CommandLineParser.Parse(["wireguard://127.0.0.1:0/"], ["wireguard"]).Failure!.Message,
             ["surl: (3) URL rejected: <reason>"] = "surl: " + CommandLineParser.Parse(["http://user@127.0.0.1/"]).Failure!.Message,
             ["surl: (1) Protocol \"<scheme>\" not supported"] = "surl: " + CommandLineParser.Parse(["nosuch://127.0.0.1/"]).Failure!.Message,
             ["surl: (37) Could not read config file <file>"] = "surl: " + CommandLineParser.Parse(["-K", "missing.cfg"]).Failure!.Message,

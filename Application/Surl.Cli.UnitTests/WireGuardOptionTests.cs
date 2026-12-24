@@ -184,6 +184,30 @@ public sealed class WireGuardOptionTests
     }
 
     [TestMethod]
+    public void Parse_AWireGuardListenUrlWithNoOption_IsRefusedForWantOfAPeer()
+    {
+        var result = CommandLineParser.Parse(["wireguard://127.0.0.1:0/"], ["wireguard"]);
+
+        Assert.AreEqual(CommandLineOutcome.Refused, result.Outcome);
+        Assert.AreEqual(new CommandLineFailure(SurlExitCode.FailedInit, WireGuardOptionReader.NeedsAPeer), result.Failure);
+    }
+
+    [TestMethod]
+    public void Parse_AWireGuardListenUrlWithAPeerOrAcceptAnyPeer_IsAccepted()
+    {
+        Assert.IsNotNull(CommandLineParser.Parse(["--wireguard-peer", KeyA, "wireguard://127.0.0.1:0/"], ["wireguard"]).CommandLine);
+        Assert.IsNotNull(CommandLineParser.Parse(["--wireguard-accept-any-peer", "wireguard://127.0.0.1:0/"], ["wireguard"]).CommandLine);
+    }
+
+    [TestMethod]
+    public void Parse_AWireGuardListenUrlWithTheExtensionsOff_IsAnUnsupportedProtocol() =>
+        Assert.AreEqual(SurlExitCode.UnsupportedProtocol, CommandLineParser.Parse(["wireguard://127.0.0.1:0/"]).Failure?.ExitCode);
+
+    [TestMethod]
+    public void Combination_NoOptionAndNoWireGuardUrl_IsAccepted() =>
+        Assert.IsNull(Combination(new SurlCommandLine(), new ListenUrl("http", "127.0.0.1", 80)));
+
+    [TestMethod]
     public void Parse_BadKey_IsRefusedNamingTheOptionNotTheKey()
     {
         var result = CommandLineParser.Parse(["--wireguard-peer", "secret-looking-text", Url]);
