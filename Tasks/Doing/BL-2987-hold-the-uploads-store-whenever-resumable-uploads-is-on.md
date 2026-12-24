@@ -22,12 +22,17 @@ Surly's report 1 (https://github.com/StewartScottRogers/Surly/blob/master/Docume
 
 ## Acceptance criteria
 
-- [ ] A test that failed before the fix shows the `uploads` store held with `--resumable-uploads` and an `http` listen URL, through `--seed` and through the control endpoint.
-- [ ] A seeded upload is listed, resumed by a `PATCH` and removed by a reset.
-- [ ] Without the option and without an object server there is still no `uploads` store.
-- [ ] New and changed code has 100% line and branch coverage, measured before this box is ticked.
+- [x] A test that failed before the fix shows the `uploads` store held with `--resumable-uploads` and an `http` listen URL, through `--seed` and through the control endpoint.
+- [x] A seeded upload is listed, resumed by a `PATCH` and removed by a reset.
+- [x] Without the option and without an object server there is still no `uploads` store.
+- [x] New and changed code has 100% line and branch coverage, measured before this box is ticked.
 
 ## Notes
+
+- Cause: `SameNameStores.Combine` built the joined `uploads` store without its parts' operations. With extensions on (the default) the S3, Azure, GCS and OCI upload entries are always composed, so the resumable entry was always joined and its operations were lost; `DescribeStores` then left `uploads` out. The older tests composed without extensions, so the resumable entry was alone and kept them.
+- Fix: `Combine` keeps the operations of every part, in order.
+- Tests: `SurlServerCompositionTests.ResumableUploadsStore.cs` (two tests, both failed before the fix) and `SameNameStoresTests`. "Without the option and without an object server" is the existing `ComposeAsync_HttpWithUploadsButNotResumableUploads_IsAsBefore` and `ComposeAsync_WithoutAnS3ListenUrl_RegistersNoUploadsStore`. Without the option but with the object servers, the instance still has their `uploads` store, which has no operations, as before.
+- Coverage measured: `Measure-CodeQuality.ps1 -Library Surl.Composition.Stores.UnitLibrary`, 100% line and 100% branch, 0 failing members (the only production code changed).
 
 ## Log
 
