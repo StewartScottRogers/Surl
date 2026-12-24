@@ -31,3 +31,4 @@ Found by BL-2991 by reading the code: `RedisPubSub` (`bus.Publish`, `bus.Connect
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing.
