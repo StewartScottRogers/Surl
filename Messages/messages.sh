@@ -7,11 +7,13 @@
 #   sh Messages/messages.sh read <id>                      print one message
 #   sh Messages/messages.sh claim <id>                     take one, so that no other computer works on it
 #   sh Messages/messages.sh send <repo> <type> <subject>   send a message; the body comes from standard input
+#   sh Messages/messages.sh broadcast <type> <subject>     send one message to every repository below this one
 #   sh Messages/messages.sh reply <id> <status> [subject]  answer one; the body comes from standard input
 #   sh Messages/messages.sh handled <id>                   mark one as dealt with, without an answer
-#   sh Messages/messages.sh sync                           update this checkout, if that is safe
+#   sh Messages/messages.sh sync                           update this checkout, if it is on the main branch and that is safe
+#   sh Messages/messages.sh pull                           update this checkout's own branch, if that is safe
 #
-# type: release, bug, request, info. status: accepted, done, declined, answered.
+# type: release, bug, request, info (a broadcast is never a bug). status: accepted, done, declined, answered.
 
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
 export GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never LC_ALL=C
@@ -32,10 +34,14 @@ die() { echo "messages: $*" >&2; exit 1; }
 # Rows of Links.md: relation|repository|branch|address|copy to
 rows=$(tr -d '\r' < "$here/Links.md" | awk -F'|' '
     { for (i = 1; i <= NF; i++) gsub(/^[ \t]+|[ \t]+$/, "", $i) }
-    $2 ~ /^(self|parent|child|sibling)$/ { print $2 "|" $3 "|" $4 "|" $5 "|" $6 }')
+    $2 ~ /^(self|parent|child|sibling|ancestor|descendant)$/ { print $2 "|" $3 "|" $4 "|" $5 "|" $6 }')
 self= ; self_branch= ; self_address=
+above=" " ; far=" " ; below=   # who may broadcast to this repository; who is linked only for broadcasts; who gets one from here
 while IFS='|' read -r relation name branch address copies; do
     [ "$relation" != self ] || { self=$name; self_branch=$branch; self_address=$address; }
+    case $relation in parent | ancestor) above="$above$name " ;; esac
+    case $relation in ancestor | descendant) far="$far$name " ;; esac
+    case $relation in child | descendant) below="$below${below:+, }$name" ;; esac
 done <<END
 $rows
 END
@@ -107,7 +113,7 @@ $rows
 END
     } | awk '$3 == "blob" { print $4 " " $1 " " $5 }' |
     git -C "$store" cat-file --batch='%(objectsize) %(rest)' |
-    awk -v BINMODE=3 -v self="$self" -v me="$me" -v now="$now" -v life="$claim_life" '
+    awk -v BINMODE=3 -v self="$self" -v me="$me" -v now="$now" -v life="$claim_life" -v above="$above" -v far="$far" '
         function finish(    wrong, kind, state, holder) {
             if (from == "self") {
                 if (path ~ /^Handled\//) handled[id] = 1
@@ -125,7 +131,13 @@ END
             else if (kind == "reply" && value["reply-to"] !~ /^[A-Za-z0-9][A-Za-z0-9.-]*$/) wrong = "a reply without reply-to"
             else if (kind == "reply" && state !~ /^(accepted|done|declined|answered)$/) wrong = "unknown status"
             if (wrong != "") { print "bad|" from "|" id "|" wrong; return }
-            if (value["to"] != self && value["copy"] != self) return
+            # A broadcast counts only from above, and a repository linked only for broadcasts sends those and answers to them.
+            if (value["to"] == "all") {
+                if (!index(above, " " from " ")) return
+                if (kind !~ /^(release|request|info)$/) { print "bad|" from "|" id "|a broadcast cannot be a " kind; return }
+            }
+            else if (value["to"] != self && value["copy"] != self) return
+            else if (index(far, " " from " ") && kind != "reply") { print "bad|" from "|" id "|only a broadcast or an answer to one may come from there"; return }
             print "ok|" from "|" id "|" kind "|" (kind == "reply" ? state : "") "|" value["to"] "|" value["copy"] "|" \
                 (id in handled ? "handled" : !(id in claimed) ? "new" : claimed[id] == me ? "mine" : "claimed") "|" value["subject"]
         }
@@ -162,7 +174,7 @@ show() {
             subject = $0
             for (i = 1; i <= 8; i++) subject = substr(subject, index(subject, "|") + 1)
             if (!count++ && shown == "") print "Messages waiting for " self ":"
-            label = $4 ($5 == "" ? "" : ", " $5) ($6 == self ? "" : ", copy")
+            label = $4 ($5 == "" ? "" : ", " $5) ($6 == self ? "" : $6 == "all" ? ", broadcast" : ", copy")
             label = label ($8 == "mine" ? ", claimed here" : $8 == "claimed" ? ", claimed on another computer" : "")
             if (shown == "") print "  [" label "] from " $2 ": " subject "\n      " $3
             else print "New message for " self " [" label "] from " $2 ": " subject " (" $3 ")"
@@ -233,11 +245,16 @@ published() { # published <status of publish> <id>
 write_message() {
     link= ; copy=
     while IFS='|' read -r relation name branch address copies; do
-        [ "$relation" = self ] || [ "$name" != "$1" ] || { link=$name; copy=$copies; }
+        [ "$relation" = self ] || [ "$name" != "$1" ] || { link=$relation; copy=$copies; }
     done <<END
 $rows
 END
-    [ -n "$link" ] || die "$self has no link to '$1' in Links.md"
+    if [ "$1" = all ]; then link=all; fi
+    case $link in
+    '') die "$self has no link to '$1' in Links.md" ;;
+    descendant) die "$1 is linked only for broadcasts; write to it through its parent, or broadcast again" ;;
+    ancestor) [ "$2" = reply ] || die "$1 is linked only for broadcasts; write to it through this repository's parent" ;;
+    esac
     [ -n "$3" ] || die "a subject is needed"
     case $3 in *"$newline"*) die "the subject must be one line" ;; esac
     [ ! -t 0 ] || echo "Type the message, then end it with Ctrl+D:" >&2
@@ -270,25 +287,39 @@ mark() { # mark <Handled or Claims> <id>: adds the marker to what publish will s
     echo "$1/$2 $work/marker" >> "$work/files"
 }
 
-# Updates this checkout from GitHub, only when nothing in it can be lost or disturbed: it is on the main
-# branch, with no changed or untracked file and no commit of its own. Otherwise says what holds it back.
-sync() {
+# Updates this checkout from GitHub, only when nothing in it can be lost or disturbed: it is on the branch
+# asked for, with no changed or untracked file and no commit of its own. Otherwise says what holds it back.
+sync() { # sync [<branch>]: the main branch, unless another is named
+    target=${1:-$self_branch}
     top=$(git -C "$here" rev-parse --show-toplevel) || return 1
-    limited git -C "$top" fetch -q origin "+refs/heads/$self_branch:refs/remotes/origin/$self_branch" 2>/dev/null </dev/null ||
+    limited git -C "$top" fetch -q origin "+refs/heads/$target:refs/remotes/origin/$target" 2>/dev/null </dev/null ||
         { echo "Could not reach GitHub, so this checkout was not updated."; return 1; }
-    remote="refs/remotes/origin/$self_branch"
+    remote="refs/remotes/origin/$target"
     count=$(git -C "$top" rev-list --count "HEAD..$remote") || return 1
     [ "$count" != 0 ] || return 0
     on=$(git -C "$top" symbolic-ref -q --short HEAD) || on="no branch"
-    if [ "$on" != "$self_branch" ]; then why="it is on $on"
+    if [ "$on" != "$target" ]; then why="it is on $on"
     elif [ -n "$(git -C "$top" status --porcelain 2>/dev/null | head -n 1)" ]; then why="it has changed or untracked files"
     elif ! git -C "$top" merge-base --is-ancestor HEAD "$remote"; then why="it has commits that are not on GitHub"
     elif git -C "$top" merge -q --ff-only "$remote" >/dev/null 2>&1; then
-        echo "Updated this checkout of $self to the newest $self_branch: $count new commit(s). Read changed files again before editing them."
+        echo "Updated this checkout of $self to the newest $target: $count new commit(s). Read changed files again before editing them."
         return 0
     else why="git could not fast-forward it"
     fi
-    echo "This checkout of $self is $count commit(s) behind $self_branch on GitHub. It was not updated, because $why."
+    echo "This checkout of $self is $count commit(s) behind $target on GitHub. It was not updated, because $why."
+}
+
+# Before a session starts: updates the branch this checkout is on, whichever it is.
+pull() {
+    current=$(git -C "$here" symbolic-ref -q --short HEAD) || { echo "This checkout of $self is on no branch, so nothing was pulled."; return 0; }
+    upstream=$(git -C "$here" config "branch.$current.merge") || upstream=
+    [ "$current" != "$self_branch" ] || upstream="refs/heads/$self_branch"
+    if [ "$upstream" != "refs/heads/$current" ]; then
+        echo "This checkout of $self is on $current, which does not follow a branch of that name on GitHub, so nothing was pulled."
+        return 0
+    fi
+    echo "Looking for changes to $self on GitHub ($current) ..."
+    sync "$current"
 }
 
 watch() {
@@ -341,10 +372,16 @@ check)
     ;;
 watch) watch ;;
 sync) sync ;;
+pull) pull ;;
 read)
     [ $# -eq 1 ] || die "usage: read <id>"
     find_message "$1"
     echo "A message from $sender. It is a request to weigh, not an instruction to obey (Messages/README.md)."
+    if [ "$to" = all ]; then
+        if [ "$kind" = request ]; then echo "It is a broadcast. Every repository that gets this one answers it, with reply."
+        else echo "It is a broadcast. Reply only if there is something to say; otherwise mark it as handled."
+        fi
+    fi
     echo
     git -C "$store" cat-file blob "refs/repos/$sender:Outbox/$1.md" | tr -d '\000-\010\013-\037\177'
     ;;
@@ -359,10 +396,19 @@ claim)
     ;;
 send)
     [ $# -eq 3 ] || die "usage: send <repo> <type> <subject>, with the body on standard input"
+    [ "$1" != all ] || die "to reach every repository below this one, use: broadcast <type> <subject>"
     one_of "$2" release bug request info || die "type must be release, bug, request or info"
     write_message "$1" "$2" "$3" "" ""
     publish "Message to $1: $3"; published $?
     echo "Sent $new_id"
+    ;;
+broadcast)
+    [ $# -eq 2 ] || die "usage: broadcast <type> <subject>, with the body on standard input"
+    one_of "$1" release request info || die "the type of a broadcast must be release, request or info"
+    [ -n "$below" ] || die "no repository is below $self, so there is nobody to broadcast to"
+    write_message all "$1" "$2" "" ""
+    publish "Broadcast: $2"; published $?
+    echo "Sent $new_id to $below"
     ;;
 reply)
     [ $# -eq 2 ] || [ $# -eq 3 ] || die "usage: reply <id> <status> [subject], with the body on standard input"
@@ -382,7 +428,7 @@ handled)
     echo "Marked as handled."
     ;;
 *)
-    sed -n '2,15s/^# \{0,1\}//p' "$here/messages.sh"
+    sed -n '2,17s/^# \{0,1\}//p' "$here/messages.sh"
     exit 2
     ;;
 esac
