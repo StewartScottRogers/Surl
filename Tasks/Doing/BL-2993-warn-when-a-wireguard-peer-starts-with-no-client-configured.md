@@ -22,10 +22,10 @@ Surly's report 7 (https://github.com/StewartScottRogers/Surly/blob/master/Docume
 
 ## Acceptance criteria
 
-- [ ] A `wireguard` listen URL with no client and without the option that accepts any client is refused at start (exit 2), naming the options (ADR-0219 decision 3).
-- [ ] With a client, or with that option, there is no refusal and no new warning.
-- [ ] The help says so.
-- [ ] New and changed code has 100% line and branch coverage, measured before this box is ticked.
+- [x] A `wireguard` listen URL with no client and without the option that accepts any client is refused at start (exit 2), naming the options (ADR-0219 decision 3).
+- [x] With a client, or with that option, there is no refusal and no new warning.
+- [x] The help says so.
+- [x] New and changed code has 100% line and branch coverage, measured before this box is ticked.
 
 ## Notes
 
@@ -39,6 +39,9 @@ Surly's report 7 (https://github.com/StewartScottRogers/Surly/blob/master/Docume
   and on standard error `surl: (2) the wireguard peer needs a --wireguard-peer or --wireguard-accept-any-peer`.
 - `Surl.Api` with an empty `WireGuardPeers` throws `SurlServerStartException` (FailedInit) with the same words.
 - No start-up line was added, so the order in `Application/Surl.Console/CLAUDE.md` stands.
+- Measured 2026-12-24 with `Measure-CodeQuality.ps1 -Library`: Surl.Cli and Surl.Cli.Help UnitLibrary each 100% line and
+  100% branch, 0 failing members. No production code changed elsewhere.
+- Whole fast suite: 40502 passed, 0 failed, 12 skipped; format and `-warnaserror` build clean.
 
 ## Log
 
