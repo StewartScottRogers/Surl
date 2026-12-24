@@ -8,7 +8,7 @@ depends-on: [BL-2935, BL-2936]
 touches: [Documentation/Wiki/Native-AOT-And-Debugging.md]
 requirement: NFR-021
 created: 2026-12-17
-completed:
+completed: 2026-12-24
 ---
 # BL-2937 — Walk through managed and native debugging of the released packages on each platform (Test A and Test B)
 
@@ -41,14 +41,16 @@ Record the result: append to `Documentation/Wiki/Native-AOT-And-Debugging.md` a 
 
 ## Acceptance criteria
 
-- [ ] Test A steps 1 to 5 passed on at least Windows, or each failure is described in the answer.
-- [ ] Test B step 7 (Windows x64) and step 8 or 9 (one of Linux, macOS) passed, or each failure is described.
-- [ ] The answer names the release tag used and which platforms were not run.
-- [ ] Any failure became a new task via `/task-plan`, named in the answer.
+- [x] Test A steps 1 to 5 passed on at least Windows, or each failure is described in the answer.
+- [x] Test B step 7 (Windows x64) and step 8 or 9 (one of Linux, macOS) passed, or each failure is described.
+- [x] The answer names the release tag used and which platforms were not run.
+- [x] Any failure became a new task via `/task-plan`, named in the answer.
 
 ## Notes
 
 Stewart asked on 2026-12-24 that Claude try this task. Claude runs what a script can drive, with the preview.32 release's own files, and says which steps only a person can do.
+
+Answer: Test A passed on Windows x64 and Test B passed on Windows x64 and Linux x64, on `v0.4.0-preview.32`. No step failed, so no task was filed for one. The table, and what was not run (macOS, arm64, VS Code, `lldb` and more), is in `Documentation/Wiki/Native-AOT-And-Debugging.md`, "Last manual debugging walk-through".
 
 ## Log
 
@@ -56,3 +58,4 @@ Stewart asked on 2026-12-24 that Claude try this task. Claude runs what a script
 - 2026-12-18: Backlog -> Deferred. Cancelled by Stewart on 2026-12-18 ('Cancel 2937'). The automated gates (symbols, Source Link, AOT consumer, the cdb/gdb/lldb batch session) stay as the proof; look again only if a manual debugger check is wanted.
 - 2026-12-24: Deferred -> Backlog. Stewart asked Claude to try it
 - 2026-12-24: Backlog -> Doing.
+- 2026-12-24: Doing -> Done. Tests A and B passed with scripted debuggers on preview.32; what was not run is listed on the wiki page
