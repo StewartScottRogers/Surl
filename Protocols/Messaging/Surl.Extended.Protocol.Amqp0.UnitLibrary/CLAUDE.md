@@ -70,6 +70,9 @@ Channels, exchanges, queues and the basic class (BL-506, ADR-0112 decisions 5, 6
   heartbeat goes through one ordered outbound queue, so a delivery the bus makes on another thread
   never overtakes the answer before it. Deliveries (`Deliver`) run on the bus's thread and only
   queue bytes, under the channel's `Gate`.
+- Every bus change names the exchange (the connection served, not an AMQP exchange) that made it
+  (ADR-0124 decision 1, BL-2997): the `BusConnection` is made with `BusExchange.Of(context)`, and
+  a publish straight to a queue passes it to `PublishToQueue`.
 - `Amqp0BrokerConnection.Channels` dispatches each method on an open channel through
   `MethodAnswers`. A handler throws `Amqp0ChannelException` (answered `channel.close` naming the
   method; the channel's consumers end and its deliveries go back) or `Amqp0ConnectionException`

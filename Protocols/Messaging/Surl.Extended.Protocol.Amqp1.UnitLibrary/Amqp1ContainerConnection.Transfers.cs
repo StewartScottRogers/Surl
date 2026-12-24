@@ -164,7 +164,7 @@ public sealed partial class Amqp1ContainerConnection
             return refusal;
         }
 
-        var outcome = entry.QueueName is { } queueName ? bus.PublishToQueue(queueName, entry.Message, accountName) : busConnection.Publish(entry.Message).Outcome;
+        var outcome = entry.QueueName is { } queueName ? bus.PublishToQueue(queueName, entry.Message, accountName, busConnection.Exchange) : busConnection.Publish(entry.Message).Outcome;
         await SaveBusAsync();
         return StoreRejection(outcome);
     }

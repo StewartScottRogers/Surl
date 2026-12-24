@@ -65,4 +65,11 @@ public sealed record HttpAnswer(
     bool DropsExchange = false,
     bool AsksForWriteDeadline = false,
     IReadOnlyList<HttpInterimResponse>? InterimResponses = null,
-    HttpAnswerBody.ContentFile? HeadSource = null);
+    HttpAnswerBody.ContentFile? HeadSource = null)
+{
+    /// <summary>
+    /// The cut a fault rule makes in the body, or <see langword="null"/> when none does (ADR-0141, amendment 6). Every
+    /// writer sends <see cref="Body"/> as <see cref="HttpAnswerBodyCut.Cutting"/> gives it; a refusal is never cut.
+    /// </summary>
+    public HttpAnswerBodyCut? BodyCut { get; init; }
+}

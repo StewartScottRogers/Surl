@@ -58,7 +58,7 @@ internal sealed class ResponseOverrideHook(
     /// <param name="point">The point it answers.</param>
     /// <param name="custom">The test's own protocol servers, which judge an error for their own scheme; null for none.</param>
     /// <returns>The rule.</returns>
-    /// <exception cref="ArgumentException"><c>surl</c> refuses the rule, or it cannot act at the point's stage.</exception>
+    /// <exception cref="ArgumentException"><c>surl</c> refuses the rule, or it cannot act at the point's stage, a response cut at a point that cannot cut included.</exception>
     internal static FaultRule ToRule(SurlFault answer, FaultPoint point, CustomProtocolServers? custom = null)
     {
         // The answer applies to the point it was asked at: its own scope is dropped, and the point's scheme picks
@@ -76,7 +76,7 @@ internal sealed class ResponseOverrideHook(
         var rule = custom is not null && scoped.Scheme is { } scheme && custom.IsCustomScheme(scheme)
             ? custom.Read(scoped, nameof(answer))
             : SurlServerFaults.Read(scoped, nameof(answer));
-        return FaultPlan.StageOf(rule) == point.Stage
+        return FaultPlan.StageOf(rule) == point.Stage && (!rule.CutsResponseBody || point.CutsResponseBody)
             ? rule
             : throw new ArgumentException($"A {rule.Kind} fault cannot act at the {point.Stage} stage.", nameof(answer));
     }

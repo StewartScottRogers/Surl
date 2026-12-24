@@ -317,8 +317,11 @@ What it holds now (BL-629):
 - **Events and the out-of-space fault (BL-790, ADR-0124 decisions 1 and 4).** The constructor's
   optional `ISurlEventPublisher` and `IFaultPlan` default to the discarding publisher and the
   empty plan; the composition passes the instance's (BL-803). Every change is a
-  `StoreChangedEvent` of `StoreKind.Bus` with `ExchangeId` null (the bus is not told which
-  exchange calls, BL-869), named by the canonical topic or by `MessageBus.QueueChangeName`
+  `StoreChangedEvent` of `StoreKind.Bus` naming the exchange that made it, or a null `ExchangeId`
+  when none was named (BL-869, BL-2995): a `BusConnection` names its `Exchange`, settable for a
+  connection that outlives an exchange, and `Publish`, `PublishToQueue`, `CreateLog` and `CommitOffset` outside a
+  connection take a `BusExchange`, which `BusExchange.Of` makes from an `ExchangeContext`.
+  A change is named by the canonical topic or by `MessageBus.QueueChangeName`
   (`$queue/<name>`, the access grants' form), `ByteCount` the payload's length:
   `Published` (topic, after its log append - the log append and the publish are one event),
   `Written`/`Deleted` (topic: the retained message set, or cleared or dropped on expiry; `Written`

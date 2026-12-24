@@ -67,14 +67,14 @@ public sealed class KafkaOffsetCommitAnswerer(KafkaGroupCoordinator coordinator,
             body.WriteInt32(0);
         }
 
-        WriteTopics(body, asked, groupError, account, context.Scheme);
+        WriteTopics(body, asked, groupError, account, context);
 
         // Written before the answer.
         await KafkaBusFiles.SaveChangesAsync(bus, context);
         return KafkaAnswer.Respond(body.ToArray());
     }
 
-    private void WriteTopics(KafkaPrimitiveWriter body, CommitRequest asked, KafkaErrorCode groupError, string? account, string scheme)
+    private void WriteTopics(KafkaPrimitiveWriter body, CommitRequest asked, KafkaErrorCode groupError, string? account, ExchangeContext context)
     {
         body.WriteArrayLength(asked.Topics.Count);
         foreach (var topic in asked.Topics)
@@ -84,7 +84,7 @@ public sealed class KafkaOffsetCommitAnswerer(KafkaGroupCoordinator coordinator,
             foreach (var partition in topic.Partitions)
             {
                 body.WriteInt32(partition.Index);
-                body.WriteInt16((short)(groupError != KafkaErrorCode.None ? groupError : Commit(asked.Group, topic.Name, partition, account, scheme)));
+                body.WriteInt16((short)(groupError != KafkaErrorCode.None ? groupError : Commit(asked.Group, topic.Name, partition, account, context)));
             }
         }
     }
@@ -94,9 +94,9 @@ public sealed class KafkaOffsetCommitAnswerer(KafkaGroupCoordinator coordinator,
         : !bus.MayUseGroup(account, asked.Group) ? KafkaErrorCode.GroupAuthorizationFailed
         : coordinator.CheckCommit(asked.Group, asked.GenerationId, asked.MemberId, asked.InstanceId);
 
-    private KafkaErrorCode Commit(string group, string name, CommitPartition partition, string? account, string scheme)
+    private KafkaErrorCode Commit(string group, string name, CommitPartition partition, string? account, ExchangeContext context)
     {
-        var (topic, error) = KafkaFetchableTopic.Find(bus, name, partition.Index, account, scheme);
+        var (topic, error) = KafkaFetchableTopic.Find(bus, name, partition.Index, account, context.Scheme);
         if (error != KafkaErrorCode.None)
         {
             return error;
@@ -107,7 +107,7 @@ public sealed class KafkaOffsetCommitAnswerer(KafkaGroupCoordinator coordinator,
             return KafkaErrorCode.OffsetMetadataTooLarge;
         }
 
-        var outcome = bus.CommitOffset(account, group, topic!, partition.Offset, partition.LeaderEpoch, partition.Metadata);
+        var outcome = bus.CommitOffset(account, group, topic!, partition.Offset, partition.LeaderEpoch, partition.Metadata, BusExchange.Of(context));
         return outcome == MessageBusOutcome.Succeeded ? KafkaErrorCode.None : KafkaErrorCode.PolicyViolation;
     }
 

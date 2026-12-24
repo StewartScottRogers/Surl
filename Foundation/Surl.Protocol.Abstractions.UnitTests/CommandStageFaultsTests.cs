@@ -162,6 +162,24 @@ public sealed class CommandStageFaultsTests
     }
 
     [TestMethod]
+    public async Task FindAndApplyAsync_AResponseCutAtAPointThatCanCut_IsHandedBackUntouched()
+    {
+        var drop = new FaultRule("f6", FaultKind.Drop) { Stage = FaultStage.Command, AfterBytes = 10 };
+        var (context, events, _, log) = NewContext(new ScriptedFaultPlan(drop), TimeProvider.System, TestContext.CancellationToken);
+        var connection = new InMemoryConnection([]);
+        var point = RetrPoint with { CutsResponseBody = true };
+
+        var withConnection = await CommandStageFaults.FindAndApplyAsync(context, connection, point, "/f");
+        var withoutConnection = await CommandStageFaults.FindAndApplyAsync(context, point, "/f");
+
+        Assert.AreSame(drop, withConnection);
+        Assert.AreSame(drop, withoutConnection);
+        Assert.IsFalse(connection.Aborted);
+        Assert.IsEmpty(events.Events);
+        Assert.IsEmpty(log.Notes);
+    }
+
+    [TestMethod]
     public async Task FindAndApplyAsync_DropAfterReceivedBytes_IsHandedBackUntouched()
     {
         var drop = new FaultRule("f6", FaultKind.Drop) { Stage = FaultStage.Command, AfterReceivedBytes = 10 };

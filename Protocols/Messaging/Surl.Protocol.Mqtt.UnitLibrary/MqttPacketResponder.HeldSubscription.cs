@@ -1,3 +1,5 @@
+using Surl.MessageBus;
+
 namespace Surl.Protocol.Mqtt;
 
 /// <summary>
@@ -68,7 +70,7 @@ internal sealed partial class MqttPacketResponder
     private async ValueTask<bool> HoldSubscriptionAsync(ushort packetIdentifier, List<string?> filters, int publishCount)
     {
         var isFirstSubscribe = held is null;
-        held ??= new MqttHeldSubscription(bus, account, context.Scheme, publishCount, context.CancellationToken);
+        held ??= new MqttHeldSubscription(bus, account, BusExchange.Of(context), context.Scheme, publishCount, context.CancellationToken);
         var (reading, pastBoundCount) = held.Subscribe([.. filters.OfType<string>().Zip(CanonicalFiltersOf(filters))]);
         var returnCodes = ReturnCodesFor(filters, reading.Granted);
         await WriteAsync(MqttPacketEncoder.SubscribeAcknowledgement(packetIdentifier, returnCodes));

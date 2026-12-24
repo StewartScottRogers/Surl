@@ -24,7 +24,8 @@ public static class AddFaultTool
         + "delay;ms=500;stage=command;path=/slow or error;scheme=http;reply=503 Busy. Returns the rule's ID for "
         + "remove_fault. Read the surl://aihelp/testing resource for every kind and key. The optional close argument "
         + "(reset or graceful) adds the item key close: drop;after-bytes=1000 with close graceful ends the connection "
-        + "cleanly after 1000 bytes instead of resetting it.";
+        + "cleanly after 1000 bytes instead of resetting it. drop;stage=command;path=/orders;after-bytes=300;times=1 cuts one http or "
+        + "https response after 300 bytes of its body and leaves every other whole.";
 
     /// <summary>The tool's input schema.</summary>
     internal const string InputSchema = """

@@ -109,6 +109,18 @@ public sealed partial class SurlServerTests
     }
 
     [TestMethod]
+    public async Task StartAsync_WireGuardWithNoPeerAndNothingElseSet_IsFailedInitNamingBothWaysIn()
+    {
+        var noPeer = ApiTestSeams.Options("wireguard://127.0.0.1:0/");
+        noPeer.AreExtensionsTurnedOn = true;
+
+        var refused = await Assert.ThrowsExactlyAsync<SurlServerStartException>(() => SurlServer.StartAsync(noPeer, new ApiTestSeams().Host, TestContext.CancellationToken));
+
+        Assert.AreEqual(SurlExitCode.FailedInit, refused.ExitCode);
+        StringAssert.Contains(refused.Message, "the wireguard peer needs a --wireguard-peer or --wireguard-accept-any-peer");
+    }
+
+    [TestMethod]
     public async Task StartAsync_ServerWithoutAWireGuardListenUrl_HasNoWireGuardPublicKey()
     {
         var options = ApiTestSeams.Options("http://127.0.0.1:0/");

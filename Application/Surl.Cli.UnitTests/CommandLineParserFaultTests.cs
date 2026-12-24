@@ -4,7 +4,7 @@ namespace Surl.Cli;
 
 /// <summary><c>--fault</c> read into <see cref="SurlCommandLine.Faults"/> (ADR-0124 decision 4, BL-785).</summary>
 [TestClass]
-public sealed class CommandLineParserFaultTests
+public sealed partial class CommandLineParserFaultTests
 {
     private const string Url = "http://127.0.0.1:8080/";
 
@@ -285,7 +285,6 @@ public sealed class CommandLineParserFaultTests
     [DataRow("drop;account=alice", "option --fault: key account cannot be given at stage accept", DisplayName = "Account on a drop at accept")]
     [DataRow("delay;ms=1;path=/slow", "option --fault: key path cannot be given at stage accept", DisplayName = "Path on a delay at accept")]
     [DataRow("delay;ms=1;stage=accept;command=GET", "option --fault: key command cannot be given at stage accept", DisplayName = "Command at a named accept")]
-    [DataRow("drop;stage=command;after-bytes=5", "option --fault: key after-bytes cannot be given with stage=command", DisplayName = "After-bytes at command")]
     [DataRow("error;reply=503", "option --fault: kind error needs key scheme or key listener", DisplayName = "Error without scheme")]
     [DataRow("error;scheme=oci;reply=503 SlowDown", "option --fault: key reply does not fit the oci error shape", DisplayName = "OCI code off the specification")]
     [DataRow("error;scheme=oci;reply=399 DENIED", "option --fault: key reply does not fit the oci error shape", DisplayName = "OCI status below 400")]

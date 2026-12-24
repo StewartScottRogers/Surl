@@ -318,7 +318,7 @@ internal sealed partial class MqttPacketResponder : IAsyncDisposable
             Retain = retain,
             QualityOfService = (BusQualityOfService)qualityOfService,
         };
-        return bus.Publish(message, account).Outcome switch
+        return bus.Publish(message, account, BusExchange.Of(context)).Outcome switch
         {
             MessageBusOutcome.Succeeded => SaveAndAcknowledgePublishAsync(qualityOfService, packetIdentifier),
             MessageBusOutcome.AccessDenied => DropDeniedPublishAsync(topic, qualityOfService, packetIdentifier),
@@ -415,7 +415,7 @@ internal sealed partial class MqttPacketResponder : IAsyncDisposable
     private async ValueTask<bool> DeliverRetainedAndDisconnectAsync(ushort packetIdentifier, List<string?> filters)
     {
         await WaitForEarlierConnectionsAsync();
-        var reading = MqttBusRetainedMessages.Read(bus, account, CanonicalFiltersOf(filters));
+        var reading = MqttBusRetainedMessages.Read(bus, account, CanonicalFiltersOf(filters), BusExchange.Of(context));
         await WriteAsync(MqttPacketEncoder.SubscribeAcknowledgement(packetIdentifier, ReturnCodesFor(filters, reading.Granted)));
         var deliverable = NamedForThisScheme(reading.Matching);
         foreach (var (topicName, payload) in deliverable)

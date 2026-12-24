@@ -22,14 +22,16 @@ public sealed class SurlServerFaults
     private readonly TimeProvider timeProvider;
     private readonly TimeSpan hookTimeLimit;
     private readonly CustomProtocolServers custom;
+    private readonly IReadOnlyList<string> listenerSchemes;
 
-    internal SurlServerFaults(FaultPlan plan, ISurlEventPublisher events, TimeProvider timeProvider, TimeSpan hookTimeLimit, CustomProtocolServers custom)
+    internal SurlServerFaults(FaultPlan plan, ISurlEventPublisher events, TimeProvider timeProvider, TimeSpan hookTimeLimit, CustomProtocolServers custom, IReadOnlyList<string> listenerSchemes)
     {
         this.plan = plan;
         this.events = events;
         this.timeProvider = timeProvider;
         this.hookTimeLimit = hookTimeLimit;
         this.custom = custom;
+        this.listenerSchemes = listenerSchemes;
     }
 
     /// <summary>
@@ -44,7 +46,11 @@ public sealed class SurlServerFaults
     public string Add(SurlFault fault)
     {
         ArgumentNullException.ThrowIfNull(fault);
-        return plan.Add(custom.Read(fault, nameof(fault))).Id;
+        var rule = custom.Read(fault, nameof(fault));
+
+        return ResponseCutListeners.Refusal(rule.CutsResponseBody, rule.Scheme, rule.Listener, listenerSchemes) is { } refusal
+            ? throw new ArgumentException($"option --fault: {refusal}", nameof(fault))
+            : plan.Add(rule).Id;
     }
 
     /// <summary>

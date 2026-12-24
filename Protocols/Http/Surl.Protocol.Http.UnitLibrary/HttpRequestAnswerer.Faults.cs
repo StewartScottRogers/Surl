@@ -58,17 +58,18 @@ internal sealed partial class HttpRequestAnswerer
     // one) that keeps the connection as a 404 does, or, when the
     // request announced a body that is never read, a refusal that closes it. A drop rule, or a
     // client that left during a delay, gives the dropped answer instead. Null when no rule
-    // applies, or when the rule's reply does not fit the HTTP error shape. The WWW-Authenticate
+    // applies, or when the rule's reply does not fit the HTTP error shape. A drop rule that cuts
+    // the response gives no answer either: it is kept, to cut the answer made next. The WWW-Authenticate
     // fields are those WwwAuthenticateValuesForChosenError gives for the chosen status.
-    internal async Task<HttpAnswer?> AnswerChosenErrorAsync(HttpRequest request, string? accountName, IReadOnlyList<string> verdictValues) =>
-        (await FindChosenErrorAsync(request, accountName, verdictValues, readsRequestBody: false)).Answer;
+    internal Task<ChosenError> AnswerChosenErrorAsync(HttpRequest request, string? accountName, IReadOnlyList<string> verdictValues) =>
+        FindChosenErrorAsync(request, accountName, verdictValues, readsRequestBody: false);
 
     // AnswerChosenErrorAsync for a request whose body is still to be read: a drop rule with after-received-bytes (ADR-0221
     // decision 9) answers nothing yet and hands back the request with its body wrapped so the read is cut at that count.
     private async Task<ChosenError> FindChosenErrorAsync(HttpRequest request, string? accountName, IReadOnlyList<string> verdictValues, bool readsRequestBody)
     {
         var path = RequestPath(request.Target);
-        var found = await HttpCommandFaults.FindAndApplyWithClientOutcomeAsync(context, request.Method, path, accountName, holdConnection, readsRequestBody);
+        var found = await HttpCommandFaults.FindAndApplyWithClientOutcomeAsync(context, request.Method, path, accountName, holdConnection, readsRequestBody, cutsResponseBody: true);
         if (found.ClientLeft is PeerWatchOutcome.PeerClosed or PeerWatchOutcome.PeerReset)
         {
             return new ChosenError(DroppedAnswer, request);
@@ -105,7 +106,7 @@ internal sealed partial class HttpRequestAnswerer
     }
 
     // A drop rule: with after-received-bytes it cuts the request body read; with after-bytes on a GET of an event stream it is
-    // handed back as the cut to make while the stream is written (ADR-0220 amendment 1); any other drop ends the exchange.
+    // handed back as the cut to make in the answer; any other drop ends the exchange.
     private ChosenError DropOrCut(HttpRequest request, FaultRule rule, string path)
     {
         if (rule.AfterReceivedBytes is { } received)
@@ -113,7 +114,7 @@ internal sealed partial class HttpRequestAnswerer
             return new ChosenError(null, request with { Body = new ReceivedBytesCutBody(request.Body, received, () => PublishBodyCut(rule, request.Method, path, received)) });
         }
 
-        return IsCutOfEventStream(request, rule) ? new ChosenError(null, request, rule) : new ChosenError(DroppedAnswer, request);
+        return rule.CutsResponseBody ? new ChosenError(null, request, rule) : new ChosenError(DroppedAnswer, request);
     }
 
     // The body read reached the rule's count: one note and one FaultAppliedEvent; the answerer then ends the exchange unanswered.
@@ -123,8 +124,18 @@ internal sealed partial class HttpRequestAnswerer
         context.Events.Publish(new FaultAppliedEvent(rule.Id, rule.Kind, FaultStage.Command, context.ExchangeId, path));
     }
 
-    // What the chosen-error step decided: the answer to give, or none, the request to go on with, and the cut of an event stream to make.
-    private sealed record ChosenError(HttpAnswer? Answer, HttpRequest Request, FaultRule? Cut = null);
+    // The answer with the rule's cut of its body, if one is to be made. A refusal is sent whole: it closes the connection anyway.
+    internal HttpAnswer CutShort(ChosenError chosen, HttpAnswer answer) =>
+        chosen.Cut is not { } rule || answer.IsRefusal
+            ? answer
+            : answer with { BodyCut = new HttpAnswerBodyCut(rule.AfterBytes!.Value, () => PublishResponseCut(chosen.Request, rule)) };
+
+    // One note and one FaultAppliedEvent, made when the response reaches the rule's count.
+    private void PublishResponseCut(HttpRequest request, FaultRule rule) =>
+        HttpCommandFaults.PublishApplied(context, rule, request.Method, RequestPath(request.Target), $"a response cut after {rule.AfterBytes} body bytes");
+
+    // What the chosen-error step decided: the answer to give, or none, the request to go on with, and the cut of the answer to make.
+    internal sealed record ChosenError(HttpAnswer? Answer, HttpRequest Request, FaultRule? Cut = null);
 
     // The WWW-Authenticate values a chosen error goes with. A let-in verdict's values are only login
     // success tokens (Negotiate's final token), never challenges, so a chosen 401 always replaces them

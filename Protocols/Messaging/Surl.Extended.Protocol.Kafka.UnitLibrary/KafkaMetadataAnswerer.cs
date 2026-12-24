@@ -86,7 +86,7 @@ public sealed class KafkaMetadataAnswerer : IKafkaApiAnswerer
         var asked = MetadataRequest.Read(request.Fields, version);
         var account = request.Connection.AccountName;
         var topics = asked.TopicNames is { } names
-            ? names.Select(name => Named(name, asked.AllowsAutoCreation, account, context.Scheme)).ToList()
+            ? names.Select(name => Named(name, asked.AllowsAutoCreation, account, context)).ToList()
             : Listed(account, context.Scheme);
 
         // A topic created by being named is written before the answer.
@@ -128,9 +128,9 @@ public sealed class KafkaMetadataAnswerer : IKafkaApiAnswerer
         return (local.Address.IsIPv4MappedToIPv6 ? local.Address.MapToIPv4() : local.Address).ToString();
     }
 
-    private TopicRow Named(string name, bool allowsAutoCreation, string? account, string scheme)
+    private TopicRow Named(string name, bool allowsAutoCreation, string? account, ExchangeContext context)
     {
-        var mapping = bus.Names.ToCanonicalTopic(scheme, name);
+        var mapping = bus.Names.ToCanonicalTopic(context.Scheme, name);
         if (!mapping.IsMapped)
         {
             return new(name, KafkaErrorCode.InvalidTopicException, TopicAccessRights.None);
@@ -143,7 +143,7 @@ public sealed class KafkaMetadataAnswerer : IKafkaApiAnswerer
         }
 
         var error = allowsAutoCreation
-            ? (bus.CreateLog(mapping.Name) == MessageBusOutcome.Succeeded ? KafkaErrorCode.None : KafkaErrorCode.PolicyViolation)
+            ? (bus.CreateLog(mapping.Name, BusExchange.Of(context)) == MessageBusOutcome.Succeeded ? KafkaErrorCode.None : KafkaErrorCode.PolicyViolation)
             : (bus.GetLogTopics().Contains(mapping.Name, StringComparer.Ordinal) ? KafkaErrorCode.None : KafkaErrorCode.UnknownTopicOrPartition);
         return new(name, error, rights);
     }

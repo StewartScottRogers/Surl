@@ -184,6 +184,7 @@ public sealed class Mqtt5BrokerState
                 {
                     session.Clock = timeProvider;
                     session.ExpiryTimer = timeProvider.CreateTimer(_ => ExpireSession(session), null, session.Expiry, Timeout.InfiniteTimeSpan);
+                    session.BusConnection.Exchange = null;
                     return;
                 }
 
@@ -422,9 +423,10 @@ public sealed class Mqtt5BrokerState
     /// <param name="message">The message, its topic canonical.</param>
     /// <param name="account">The publishing client's account; <see langword="null"/> for an anonymous one.</param>
     /// <param name="now">When it is published; its Message Expiry Interval counts from here.</param>
+    /// <param name="exchange">The exchange that made the message, which its changes name; <see langword="null"/> when none did.</param>
     /// <returns>What the bus did with it.</returns>
-    internal BusPublishResult Publish(Mqtt5ApplicationMessage message, string? account, DateTimeOffset now) =>
-        Bus.Publish(Mqtt5BusMessages.ToBusMessage(message, now), account);
+    internal BusPublishResult Publish(Mqtt5ApplicationMessage message, string? account, DateTimeOffset now, BusExchange? exchange = null) =>
+        Bus.Publish(Mqtt5BusMessages.ToBusMessage(message, now), account, exchange);
 
     /// <summary>
     /// Publishes a Will on <see cref="Bus"/> now and writes what it changed to the bus's files.
@@ -433,10 +435,11 @@ public sealed class Mqtt5BrokerState
     /// <param name="account">The account of the client whose Will it is; <see langword="null"/> for an anonymous one.</param>
     /// <param name="now">When it is published.</param>
     /// <param name="log">The log of the client's exchange, which a failed write is noted in.</param>
+    /// <param name="exchange">The exchange of the client whose Will it is, which its changes name.</param>
     /// <returns>A task that completes once the files are written; the Will is published before it is returned.</returns>
-    internal Task PublishWillAsync(Mqtt5ApplicationMessage will, string? account, DateTimeOffset now, IExchangeLog log)
+    internal Task PublishWillAsync(Mqtt5ApplicationMessage will, string? account, DateTimeOffset now, IExchangeLog log, BusExchange? exchange = null)
     {
-        Publish(will, account, now);
+        Publish(will, account, now, exchange);
         return SaveBusChangesAsync(log);
     }
 
@@ -467,10 +470,11 @@ public sealed class Mqtt5BrokerState
     /// <param name="delay">How long to wait; more than zero.</param>
     /// <param name="timeProvider">The clock the delay is measured on.</param>
     /// <param name="log">The log of the client's exchange, which a failed write of the published Will is noted in.</param>
+    /// <param name="exchange">The exchange of the client whose Will it is, which its changes name when it is published.</param>
     /// <returns>The writing of a replaced Will, published now, to the bus's files.</returns>
-    internal Task ScheduleWill(string clientIdentifier, Mqtt5ApplicationMessage will, string? account, TimeSpan delay, TimeProvider timeProvider, IExchangeLog log)
+    internal Task ScheduleWill(string clientIdentifier, Mqtt5ApplicationMessage will, string? account, TimeSpan delay, TimeProvider timeProvider, IExchangeLog log, BusExchange? exchange = null)
     {
-        var pending = new PendingWill(will, account, timeProvider, log);
+        var pending = new PendingWill(will, account, timeProvider, log, exchange);
         PendingWill? replaced;
         lock (pendingWillsGate)
         {
@@ -571,9 +575,9 @@ public sealed class Mqtt5BrokerState
         }
     }
 
-    private Task PublishWillAsync(PendingWill pending) => PublishWillAsync(pending.Will, pending.Account, pending.TimeProvider.GetUtcNow(), pending.Log);
+    private Task PublishWillAsync(PendingWill pending) => PublishWillAsync(pending.Will, pending.Account, pending.TimeProvider.GetUtcNow(), pending.Log, pending.Exchange);
 
-    private sealed class PendingWill(Mqtt5ApplicationMessage will, string? account, TimeProvider timeProvider, IExchangeLog log)
+    private sealed class PendingWill(Mqtt5ApplicationMessage will, string? account, TimeProvider timeProvider, IExchangeLog log, BusExchange? exchange)
     {
         public Mqtt5ApplicationMessage Will { get; } = will;
 
@@ -582,6 +586,8 @@ public sealed class Mqtt5BrokerState
         public TimeProvider TimeProvider { get; } = timeProvider;
 
         public IExchangeLog Log { get; } = log;
+
+        public BusExchange? Exchange { get; } = exchange;
 
         public ITimer? Timer { get; set; }
     }

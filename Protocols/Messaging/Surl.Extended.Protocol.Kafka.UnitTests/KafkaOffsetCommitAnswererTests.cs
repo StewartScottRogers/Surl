@@ -21,7 +21,7 @@ public sealed class KafkaOffsetCommitAnswererTests
 
     private static MessageBusConfiguration Grants(params TopicAccessGrant[] grants) => new() { AccessGrants = grants };
 
-    private static StoreChangedEvent Committed(string name) => new(StoreKind.Bus, StoreChange.Committed, name, ByteCount: null, ExchangeId: null);
+    private static StoreChangedEvent Committed(string name) => new(StoreKind.Bus, StoreChange.Committed, name, ByteCount: null, ExchangeId: 1);
 
     private static async Task<KafkaGroupHarness> StableGroupAsync(CancellationToken cancellationToken)
     {

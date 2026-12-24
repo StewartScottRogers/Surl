@@ -286,3 +286,6 @@ Decided by Claude under Stewart's delegation.
   the last one cut short, and the write then fails as on a dropped connection (an `IOException`, so HTTP/1.x aborts the
   connection without the last chunk and HTTP/2 and HTTP/3 reset the stream). A stream shorter than `<n>` is not cut.
 - The rule's application is published as a `FaultAppliedEvent` at the cut.
+
+*Amended 2026-12-24 (BL-2988): the same cut now applies to every `http` and `https` response, not only a stream, and
+`--fault` accepts the rule ([ADR-0141](ADR-0141-how-a-server-applies-a-command-stage-delay-or-drop.md) amendment 6).*

@@ -12,8 +12,9 @@ namespace Surl.Composition.Stores;
 public static class SameNameStores
 {
     /// <summary>
-    /// Combines <paramref name="stores"/> into one store whose reset, snapshot, restore and save run
-    /// each in the order given; one that throws stops those after it.
+    /// Combines <paramref name="stores"/> into one store that describes the operations of each, in the order
+    /// given, and whose reset, snapshot, restore and save run
+    /// each in that order; one that throws stops those after it.
     /// </summary>
     /// <param name="name">The combined store's name, which every store given is expected to
     /// have; this is not checked.</param>
@@ -40,6 +41,7 @@ public static class SameNameStores
                 },
                 async (freeBytes, cancellationToken) => await TakeAllAsync(name, present, freeBytes, cancellationToken))
             {
+                Operations = [.. present.SelectMany(store => store.Operations)],
                 SaveIntoAsync = (folder, cancellationToken) => SaveAllAsync(present, folder, cancellationToken),
             },
         };

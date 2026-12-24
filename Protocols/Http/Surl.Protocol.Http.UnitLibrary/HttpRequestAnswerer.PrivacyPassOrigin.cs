@@ -29,7 +29,9 @@ internal sealed partial class HttpRequestAnswerer
             return chosen.Answer;
         }
 
-        return JudgePrivateToken(chosen.Request, origin) ?? await AnswerPastChosenErrorAsync(chosen, accountName: null, challenges: [], cancellationToken);
+        return JudgePrivateToken(chosen.Request, origin) is { } judged
+            ? CutShort(chosen, judged)
+            : await AnswerPastChosenErrorAsync(chosen, accountName: null, challenges: [], cancellationToken);
     }
 
 

@@ -24,5 +24,21 @@ public static partial class AiHelpExamples
             ],
             [])
             with { Precondition = AiHelpExamplePrecondition.HostKeyFileExists },
+        Serving(
+            "ssh",
+            "For a test: a bastion to a named service, listing the name and the address it resolves to",
+            [
+                "--hostkey", "host.key", "--allow-anonymous", "--allow-tcp-forwarding",
+                "--tcp-forwarding-destination", "db.test:5432", "--tcp-forwarding-destination", "10.1.0.5:5432", "sftp://127.0.0.1:0/",
+            ],
+            ["Listening on sftp://127.0.0.1:<port>/"],
+            [
+                "surl: warning: --allow-anonymous: most requests and logins are accepted without checking credentials (see surl --help --allow-anonymous)",
+                "surl: warning: --allow-tcp-forwarding: a logged-in SSH client may open TCP connections to loopback",
+                "surl: warning: --tcp-forwarding-destination db.test:5432: a logged-in SSH client may also open TCP connections to db.test:5432, but only at an address it resolves to that is loopback or listed too",
+                "surl: warning: --tcp-forwarding-destination 10.1.0.5:5432: a logged-in SSH client may also open TCP connections to 10.1.0.5:5432",
+            ],
+            [])
+            with { Precondition = AiHelpExamplePrecondition.HostKeyFileExists },
     ];
 }

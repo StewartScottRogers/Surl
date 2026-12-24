@@ -42,16 +42,17 @@ internal sealed class MqttHeldSubscription : IAsyncDisposable
     /// </summary>
     /// <param name="bus">The bus the server publishes to.</param>
     /// <param name="account">The connection's checked account, or <see langword="null"/> for an anonymous caller.</param>
+    /// <param name="exchange">The exchange being served, which every change the subscription makes to the bus names.</param>
     /// <param name="scheme">The connection's scheme, which names a topic.</param>
     /// <param name="publishCount">How many <c>PUBLISH</c> packets end the subscription; 0 for no count.</param>
     /// <param name="exchangeEnded">The exchange's cancellation token.</param>
-    public MqttHeldSubscription(MessageBus.MessageBus bus, string? account, string scheme, int publishCount, CancellationToken exchangeEnded)
+    public MqttHeldSubscription(MessageBus.MessageBus bus, string? account, BusExchange? exchange, string scheme, int publishCount, CancellationToken exchangeEnded)
     {
         this.bus = bus;
         this.scheme = scheme;
         this.publishCount = publishCount;
         stop = CancellationTokenSource.CreateLinkedTokenSource(exchangeEnded);
-        busConnection = bus.Connect(account);
+        busConnection = bus.Connect(account, exchange);
         busConnection.AfterMessageDelivered = Offer;
     }
 

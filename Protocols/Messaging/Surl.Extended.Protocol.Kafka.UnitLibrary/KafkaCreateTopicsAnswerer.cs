@@ -22,7 +22,7 @@ namespace Surl.Extended.Protocol.Kafka;
 /// <c>num_partitions</c> other than 1 or -1 <c>INVALID_PARTITIONS</c> (37); <c>replication_factor</c>
 /// other than 1 or -1 <c>INVALID_REPLICATION_FACTOR</c> (38); <c>assignments</c> other than none or
 /// exactly partition 0 on node <c>[0]</c> <c>INVALID_REPLICA_ASSIGNMENT</c> (39); then
-/// <see cref="MessageBus.MessageBus.CreateLog"/> makes the empty log, and the bus's most topics is
+/// <see cref="MessageBus.MessageBus.CreateLog(string, BusExchange?)"/> makes the empty log, its change naming the exchange, and the bus's most topics is
 /// <c>POLICY_VIOLATION</c> (44).
 /// </para>
 /// <para>
@@ -70,7 +70,7 @@ public sealed class KafkaCreateTopicsAnswerer(MessageBus.MessageBus bus) : IKafk
 
             NoteIgnoredConfigs(topic, context);
             var chosen = ChosenError(rule, topic.Name, context);
-            answers.Add((topic.Name, chosen ?? Answer(topic, duplicates.Contains(topic.Name), asked.ValidateOnly, request.Connection.AccountName, context.Scheme)));
+            answers.Add((topic.Name, chosen ?? Answer(topic, duplicates.Contains(topic.Name), asked.ValidateOnly, request.Connection.AccountName, context)));
 
             // Written at once: a later topic's fault rule may end the exchange before the answer.
             await KafkaBusFiles.SaveChangesAsync(bus, context);
@@ -121,14 +121,14 @@ public sealed class KafkaCreateTopicsAnswerer(MessageBus.MessageBus bus) : IKafk
         }
     }
 
-    private KafkaErrorCode Answer(TopicRequest topic, bool isDuplicate, bool validateOnly, string? account, string scheme)
+    private KafkaErrorCode Answer(TopicRequest topic, bool isDuplicate, bool validateOnly, string? account, ExchangeContext context)
     {
         if (isDuplicate)
         {
             return KafkaErrorCode.InvalidRequest;
         }
 
-        var mapping = bus.Names.ToCanonicalTopic(scheme, topic.Name);
+        var mapping = bus.Names.ToCanonicalTopic(context.Scheme, topic.Name);
         if (!mapping.IsMapped)
         {
             return KafkaErrorCode.InvalidTopicException;
@@ -140,7 +140,7 @@ public sealed class KafkaCreateTopicsAnswerer(MessageBus.MessageBus bus) : IKafk
             return refusal;
         }
 
-        return bus.CreateLog(mapping.Name) == MessageBusOutcome.Succeeded ? KafkaErrorCode.None : KafkaErrorCode.PolicyViolation;
+        return bus.CreateLog(mapping.Name, BusExchange.Of(context)) == MessageBusOutcome.Succeeded ? KafkaErrorCode.None : KafkaErrorCode.PolicyViolation;
     }
 
     private KafkaErrorCode Refusal(TopicRequest topic, string canonical, string? account) =>

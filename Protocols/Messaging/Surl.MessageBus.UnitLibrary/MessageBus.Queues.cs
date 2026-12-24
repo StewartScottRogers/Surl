@@ -53,6 +53,40 @@ public sealed partial class MessageBus
 
     /// <summary>
     /// Puts <paramref name="message"/> straight into one named queue as
+    /// <see cref="PublishToQueue(string, BusMessage, string?)"/> does, for a server sending outside
+    /// a <see cref="BusConnection"/>: every change and out-of-space fault it causes names
+    /// <paramref name="exchange"/> (ADR-0124, decisions 1 and 4).
+    /// </summary>
+    /// <param name="queueName">The queue's name.</param>
+    /// <param name="message">The message. The bus keeps its own copy of every byte.</param>
+    /// <param name="account">The sender's account, or <see langword="null"/> for an anonymous one.</param>
+    /// <param name="exchange">The exchange being served, or <see langword="null"/> when none is.</param>
+    /// <returns>As <see cref="PublishToQueue(string, BusMessage, string?)"/>.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="queueName"/> or
+    /// <paramref name="message"/> is <see langword="null"/>.</exception>
+    public MessageBusOutcome PublishToQueue(string queueName, BusMessage message, string? account, BusExchange? exchange) =>
+        PublishToQueue(queueName, message, account, onlyWhenConsumed: false, exchange);
+
+    /// <summary>
+    /// Puts <paramref name="message"/> straight into one named queue as
+    /// <see cref="PublishToQueue(string, BusMessage, string?, bool)"/> does, naming
+    /// <paramref name="exchange"/> on every change and out-of-space fault it causes (ADR-0124,
+    /// decisions 1 and 4).
+    /// </summary>
+    /// <param name="queueName">The queue's name.</param>
+    /// <param name="message">The message. The bus keeps its own copy of every byte.</param>
+    /// <param name="account">The sender's account, or <see langword="null"/> for an anonymous one.</param>
+    /// <param name="onlyWhenConsumed">Whether the queue takes the message only when a consumer of it
+    /// could take it now.</param>
+    /// <param name="exchange">The exchange being served, or <see langword="null"/> when none is.</param>
+    /// <returns>As <see cref="PublishToQueue(string, BusMessage, string?, bool)"/>.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="queueName"/> or
+    /// <paramref name="message"/> is <see langword="null"/>.</exception>
+    public MessageBusOutcome PublishToQueue(string queueName, BusMessage message, string? account, bool onlyWhenConsumed, BusExchange? exchange) =>
+        RunAs(exchange, () => PublishToQueue(queueName, message, account, onlyWhenConsumed));
+
+    /// <summary>
+    /// Puts <paramref name="message"/> straight into one named queue as
     /// <see cref="PublishToQueue(string, BusMessage, string?)"/> says, and with
     /// <paramref name="onlyWhenConsumed"/> only when one of the queue's consumers could take it now
     /// (AMQP 0-9-1 <c>basic.publish</c>'s <c>immediate</c>, ADR-0112 decision 6).

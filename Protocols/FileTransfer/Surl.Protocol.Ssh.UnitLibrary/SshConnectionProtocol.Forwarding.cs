@@ -62,6 +62,8 @@ internal sealed partial class SshConnectionProtocol
     {
         if (!allowed.Rule.Admits(request.Host, request.Port))
         {
+            log.Note($"SSH direct-tcpip to {request.LoggedTarget} refused: the host and port are neither loopback nor listed");
+
             return SshChannelOpenFailureReason.AdministrativelyProhibited;
         }
 
@@ -135,11 +137,17 @@ internal sealed partial class SshConnectionProtocol
         }
         catch (OriginConnectionException failure)
         {
-            log.Note($"SSH direct-tcpip to {request.Target} failed: {failure.Failure}");
+            log.Note(DescribeConnectFailure(request, failure.Failure));
 
             return null;
         }
     }
+
+    // NotAllowed is the connector's check on the resolved addresses, after the rule admitted the host and port.
+    private static string DescribeConnectFailure(DirectTcpIpRequest request, OriginConnectionFailure connectorAnswer) =>
+        connectorAnswer == OriginConnectionFailure.NotAllowed
+            ? $"SSH direct-tcpip to {request.LoggedTarget} refused: the host and port pass, but none of the addresses the host resolves to is loopback or listed"
+            : $"SSH direct-tcpip to {request.LoggedTarget} failed: {connectorAnswer}";
 
     private async ValueTask OpenForwardedChannelAsync(IConnection origin, DirectTcpIpRequest request, ChannelOffer offer, CancellationToken cancellationToken)
     {
@@ -150,7 +158,7 @@ internal sealed partial class SshConnectionProtocol
             return;
         }
 
-        log.Note($"SSH direct-tcpip channel {channel.Number} opened to {request.Target}");
+        log.Note($"SSH direct-tcpip channel {channel.Number} opened to {request.LoggedTarget}");
         context.Events.Publish(ForwardedChannelEvent(request, SshForwardedChannelPhase.Opened));
         await ConfirmOpenAsync(channel, cancellationToken);
         await RunForwardedChannelAsync(new SshForwardedChannelRun(this, channel, origin), request, cancellationToken);
@@ -182,6 +190,9 @@ internal sealed partial class SshConnectionProtocol
     private readonly record struct DirectTcpIpRequest(string Host, uint Port, string Originator)
     {
         public string Target => $"{Host}:{Port}";
+
+        // The host is the client's text, so the log gets it with no control characters (ADR-0006 section 3).
+        public string LoggedTarget => SshLogText.Render(Encoding.UTF8.GetBytes(Target));
     }
 
     private readonly record struct ForwardAttempt(IConnection? Origin, SshChannelOpenFailureReason? Refusal)

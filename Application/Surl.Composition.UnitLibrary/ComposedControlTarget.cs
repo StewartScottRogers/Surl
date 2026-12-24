@@ -25,14 +25,15 @@ namespace Surl.Composition;
 /// <param name="faults">The instance's fault plan.</param>
 /// <param name="stores">The instance's stores.</param>
 /// <param name="log">The instance log, where removing the last account or proxy account is warned (BL-1477).</param>
-internal sealed class ComposedControlTarget(SurlEventStream events, FaultPlan faults, ComposedStores stores, TextWriter log) : IControlTarget
+/// <param name="listenerSchemes">The schemes the instance listens on, which a response cut must suit (ADR-0141, amendment 6).</param>
+internal sealed class ComposedControlTarget(SurlEventStream events, FaultPlan faults, ComposedStores stores, TextWriter log, IReadOnlyList<string> listenerSchemes) : IControlTarget
 {
     /// <summary>Creates a target whose warnings go nowhere.</summary>
     /// <param name="events">The instance's event stream.</param>
     /// <param name="faults">The instance's fault plan.</param>
     /// <param name="stores">The instance's stores.</param>
     public ComposedControlTarget(SurlEventStream events, FaultPlan faults, ComposedStores stores)
-        : this(events, faults, stores, TextWriter.Null)
+        : this(events, faults, stores, TextWriter.Null, [])
     {
     }
 
@@ -61,9 +62,15 @@ internal sealed class ComposedControlTarget(SurlEventStream events, FaultPlan fa
             throw new ControlRefusalException(failure.Message);
         }
 
+        var fault = parsed.CommandLine!.Faults[0];
+        if (ResponseCutListeners.Refusal(fault.CutsResponseBody, fault.Scheme, fault.Listener, listenerSchemes) is { } refusal)
+        {
+            throw new ControlRefusalException($"option --fault: {refusal}");
+        }
+
         try
         {
-            return faults.Add(FaultPlanComposition.ToRule(parsed.CommandLine!.Faults[0])).Id;
+            return faults.Add(FaultPlanComposition.ToRule(fault)).Id;
         }
         catch (InvalidOperationException full)
         {

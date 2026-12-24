@@ -176,7 +176,7 @@ internal static class WireGuardOptionReader
     }
 
     /// <summary>
-    /// Refuses the <c>--wireguard-*</c> options that cannot work together, in this order: any of them without a
+    /// Refuses the <c>--wireguard-*</c> options and listen URLs that cannot work together, in this order: any option without a
     /// <c>wireguard</c> listen URL, a client past <see cref="MaxPeers"/>, a client given twice, a preshared key for a client no
     /// option lists or given twice, no client and no <c>--wireguard-accept-any-peer</c>, then a tunnel address a client uses.
     /// </summary>
@@ -185,12 +185,10 @@ internal static class WireGuardOptionReader
     /// <returns>The refusal, or <see langword="null"/>.</returns>
     public static CommandLineFailure? RefuseCombination(SurlCommandLine commandLine, IReadOnlyList<ListenUrl> listenUrls)
     {
-        if (!IsGiven(commandLine))
-        {
-            return null;
-        }
-
-        var reason = listenUrls.Any(listenUrl => listenUrl.Scheme == Scheme) ? FindClientConflict(commandLine) : NeedsAListenUrl;
+        // A wireguard listen URL is checked even with no option: without a client the peer would answer nobody.
+        var reason = listenUrls.Any(listenUrl => listenUrl.Scheme == Scheme)
+            ? FindClientConflict(commandLine)
+            : IsGiven(commandLine) ? NeedsAListenUrl : null;
         return reason is null ? null : new CommandLineFailure(SurlExitCode.FailedInit, reason);
     }
 

@@ -152,6 +152,9 @@ BL-513 amendment):
   `rejected` with `amqp:not-implemented` (`message-format` not 0), `amqp:decode-error`,
   `amqp:unauthorized-access`, `amqp:resource-limit-exceeded` or `amqp:not-found`; a pre-settled one
   gets none, a rejection noted.
+- Every bus change names the exchange that made it (ADR-0124 decision 1, BL-2997): the
+  `BusConnection` is made with `BusExchange.Of(context)`, and a publish straight to a queue passes
+  it to `PublishToQueue`.
 - `Amqp1BusMessages` turns a message into a `BusMessage` - payload, expiry (an `absolute-expiry-time`
   beyond a `DateTimeOffset` sets none), content type, a topic `reply-to`, correlation, string
   application properties, QoS 1 or 0 - with every section but the delivery annotations as the `amqp1` native form, and back: a native form unchanged, its header's

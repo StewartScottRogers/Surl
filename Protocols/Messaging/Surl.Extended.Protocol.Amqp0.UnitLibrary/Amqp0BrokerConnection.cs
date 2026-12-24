@@ -100,7 +100,7 @@ internal sealed partial class Amqp0BrokerConnection
     {
         if (await NegotiateWithinHeadTimeoutAsync())
         {
-            busConnection = bus.Connect(AccountName);
+            busConnection = bus.Connect(AccountName, BusExchange.Of(context));
             outbound = Channel.CreateUnbounded<Amqp0OutgoingWrite>(new UnboundedChannelOptions { SingleReader = true });
             outboundPumping = WriteOutboundAsync(outbound.Reader);
             await ServeOpenedUntilCancelledAsync();

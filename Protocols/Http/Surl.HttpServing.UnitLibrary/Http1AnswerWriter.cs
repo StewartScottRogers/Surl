@@ -117,7 +117,7 @@ internal sealed class Http1AnswerWriter
 
         await connection.WriteAsync(responseHead.ToBytes(), cancellationToken);
 
-        if (!await WriteBodyAsync(answer.Body, isChunked, cancellationToken))
+        if (!await WriteBodyOrCutAsync(answer, isChunked, cancellationToken))
         {
             connection.Abort();
 
@@ -261,6 +261,23 @@ internal sealed class Http1AnswerWriter
         return head.AddField("Connection", connectionFieldValue);
     }
 
+    // False when a fault rule cut the body, or it could not be sent whole, and the connection must be aborted. A cut
+    // body keeps the answer's framing: its Content-Length, or the chunks of a streamed body.
+    private async Task<bool> WriteBodyOrCutAsync(HttpAnswer answer, bool isChunked, CancellationToken cancellationToken)
+    {
+        var body = answer.BodyCut?.Cutting(answer.Body) ?? answer.Body;
+        try
+        {
+            return await WriteBodyAsync(body, isChunked, cancellationToken);
+        }
+        catch (HttpAnswerBodyCutException cut)
+        {
+            context.Log.Note($"{cut.Message} The connection was aborted.");
+
+            return false;
+        }
+    }
+
     // False when the body could not be sent whole and the connection must be aborted.
     private async Task<bool> WriteBodyAsync(HttpAnswerBody body, bool isChunked, CancellationToken cancellationToken)
     {
@@ -306,7 +323,7 @@ internal sealed class Http1AnswerWriter
     // transfer failed. A failure of the connection itself is not the file's and is rethrown.
     private async Task<bool> CopyFileAsync(HttpAnswerBody.ContentFileParts parts, CancellationToken cancellationToken)
     {
-        await using var body = new ConnectionWriteStream(connection);
+        await using var body = new ChunkWriterStream(connection.WriteAsync);
         try
         {
             var copied = await parts.CopyToAsync(body, cancellationToken);

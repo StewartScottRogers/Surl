@@ -114,8 +114,4 @@ internal sealed partial class HttpRequestAnswerer
         FieldValue(request, "Last-Event-ID") is { Length: <= LastEventIdMaxLength } value && value.AsSpan().IndexOfAny('\0', '\r', '\n') < 0
             ? value
             : null;
-
-    // A drop rule with after-bytes that meets a GET of a stream cuts the stream, where any other drop ends the exchange.
-    private bool IsCutOfEventStream(HttpRequest request, FaultRule rule) =>
-        rule.AfterBytes is > 0 && request.Method == "GET" && eventStreams is not null && eventStreams.TryGet(RequestPath(request.Target), out _);
 }

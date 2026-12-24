@@ -77,7 +77,7 @@ internal sealed class Http3StreamAnswerWriter(IHttpRequestHandler answerer, Exch
             await stream.WriteHeadersAsync(FieldLines(interim.Status, interim.Fields), endStream: false, cancellationToken);
         }
 
-        switch (answer.Body)
+        switch (answer.BodyCut?.Cutting(answer.Body) ?? answer.Body)
         {
             case HttpAnswerBody.Bytes { Content.IsEmpty: false } bytes:
                 await stream.WriteHeadersAsync(FieldLines(answer), endStream: false, cancellationToken);

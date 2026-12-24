@@ -18,13 +18,15 @@ internal static class MqttBusRetainedMessages
     /// <param name="bus">The bus the server publishes to.</param>
     /// <param name="account">The connection's checked account, or <see langword="null"/> for an anonymous caller.</param>
     /// <param name="filters">Canonical topic filters, as <see cref="TopicNameLookup.ToCanonicalFilter"/> answers them.</param>
+    /// <param name="exchange">The exchange being served, which a change the read makes (an expired
+    /// retained message removed) names; <see langword="null"/> outside one.</param>
     /// <returns>Whether each filter was granted, in the order given, and every retained message
     /// a granted filter matches, each canonical topic once, in ordinal order of topic.</returns>
-    public static MqttRetainedReading Read(MessageBus.MessageBus bus, string? account, IReadOnlyList<string> filters)
+    public static MqttRetainedReading Read(MessageBus.MessageBus bus, string? account, IReadOnlyList<string> filters, BusExchange? exchange = null)
     {
         var matching = new SortedDictionary<string, byte[]>(StringComparer.Ordinal);
         var granted = new List<bool>(filters.Count);
-        using var connection = bus.Connect(account);
+        using var connection = bus.Connect(account, exchange);
         foreach (var filter in filters)
         {
             var subscribed = connection.Subscribe(filter, IgnoreLiveMessage, includeRetained: true);

@@ -97,7 +97,7 @@ public sealed class KafkaFetchAnswerer(MessageBus.MessageBus bus, KafkaCompressi
     {
         using var deadline = new CancellationTokenSource(wait, context.TimeProvider);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, deadline.Token);
-        using var listener = bus.Connect(account);
+        using var listener = bus.Connect(account, BusExchange.Of(context));
         var appended = NewSignal();
         foreach (var topic in read.Topics)
         {

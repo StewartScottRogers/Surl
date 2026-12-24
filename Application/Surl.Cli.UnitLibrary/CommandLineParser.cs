@@ -1024,7 +1024,18 @@ public static class CommandLineParser
         ?? RefuseRepeatedName(reading.CommandLine.Groups.Select(group => group.Name), reading.GroupOptionNames, name => ConfiguredGroupReader.GroupGivenTwice(name))
         ?? RefuseMailCombination(reading)
         ?? RefuseContentCombination(reading)
-        ?? RefuseMessagingCombination(reading);
+        ?? RefuseMessagingCombination(reading)
+        ?? RefuseResponseCutBesideOtherListeners(reading);
+
+    /// <summary>Refuses an unscoped response cut beside a listener that cannot cut one (<see cref="ResponseCutListeners"/>); null otherwise.</summary>
+    private static CommandLineParseResult? RefuseResponseCutBesideOtherListeners(CommandLineReading reading)
+    {
+        var schemes = ResponseCutListeners.SchemesOf(reading.CommandLine with { ListenUrls = reading.ListenUrls });
+
+        return reading.CommandLine.Faults.Any(fault => ResponseCutListeners.Refusal(fault.CutsResponseBody, fault.Scheme, fault.Listener, schemes) is not null)
+            ? RefusedOption("--fault", ResponseCutListeners.NameASchemeOrListenOnlyOnHttp)
+            : null;
+    }
 
     private static string UserGivenTwice(string userName) => userName.Length == 0
         ? "a Bearer token (empty user name) is given twice"

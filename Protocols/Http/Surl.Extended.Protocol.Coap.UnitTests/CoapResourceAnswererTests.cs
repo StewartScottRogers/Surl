@@ -114,7 +114,7 @@ public sealed class CoapResourceAnswererTests
 
         await using var uploads = new CoapBlock1Uploads(store.Store, new ManualTimeProvider(), CoapBlockOption.LargestSizeExponent);
 
-        var response = await answerer.AnswerAsync(put, CoapRequestOptions.Read(put), "coaps", peerIsAuthenticated: true, uploads, CancellationToken.None);
+        var response = await answerer.AnswerAsync(put, CoapRequestOptions.Read(put), ContentCaller.Anonymous("coaps"), peerIsAuthenticated: true, uploads, CancellationToken.None);
 
         Assert.AreEqual(CoapCode.Changed, response.Code);
     }
@@ -166,7 +166,7 @@ public sealed class CoapResourceAnswererTests
             var store = new ContentStore(InMemoryContentFileSystem.RootPath, new UnitTestThrowingContentFileSystem(InMemoryContentFileSystem.RootPath, failure), new ContentExposureOptions());
             var answerer = new CoapResourceAnswerer(store, Anonymous, new UnitTestCoapRandomSource());
             var get = Request(CoapCode.Get, Path("f.txt"));
-            return answerer.AnswerAsync(get, CoapRequestOptions.Read(get), "coap", false, new CoapBlock1Uploads(store, new ManualTimeProvider(), 6), CancellationToken.None);
+            return answerer.AnswerAsync(get, CoapRequestOptions.Read(get), ContentCaller.Anonymous("coap"), false, new CoapBlock1Uploads(store, new ManualTimeProvider(), 6), CancellationToken.None);
         }
 
         Assert.AreEqual(CoapCode.InternalServerError, (await GetThrough(new UnauthorizedAccessException("denied"))).Code);
@@ -257,7 +257,7 @@ public sealed class CoapResourceAnswererTests
 
         await using var uploads = new CoapBlock1Uploads(store, new ManualTimeProvider(), 6);
 
-        var response = await answerer.AnswerAsync(delete, CoapRequestOptions.Read(delete), "coap", false, uploads, CancellationToken.None);
+        var response = await answerer.AnswerAsync(delete, CoapRequestOptions.Read(delete), ContentCaller.Anonymous("coap"), false, uploads, CancellationToken.None);
 
         Assert.AreEqual(CoapCode.MethodNotAllowed, response.Code);
     }
@@ -438,6 +438,6 @@ public sealed class CoapResourceAnswererTests
         var answerer = new CoapResourceAnswerer(store.Store, rules ?? Anonymous, random ?? new UnitTestCoapRandomSource());
         await using var uploads = new CoapBlock1Uploads(store.Store, new ManualTimeProvider(), CoapBlockOption.LargestSizeExponent);
         var request = Request(method, options, body);
-        return await answerer.AnswerAsync(request, CoapRequestOptions.Read(request), "coap", peerIsAuthenticated: false, uploads, CancellationToken.None);
+        return await answerer.AnswerAsync(request, CoapRequestOptions.Read(request), ContentCaller.Anonymous("coap"), peerIsAuthenticated: false, uploads, CancellationToken.None);
     }
 }

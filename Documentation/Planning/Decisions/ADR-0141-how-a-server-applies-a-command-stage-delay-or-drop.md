@@ -177,3 +177,46 @@ until the server answers).
 **Alternative rejected:** letting the watch's late report end the exchange unserved. It changes what a delay of
 zero does for a client that half-closed, and makes the `Accept` stage differ from the `Command` stage, to decide
 a tie that no test can arrange on a real socket.
+
+## Amendment 6 — a command-stage drop with `after-bytes` cuts a response part way (BL-2988)
+
+- **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-24, in BL-2988.
+- **Why:** the Surly cookbook's report of 2026-12-24 (report 2): `surl --aihelp http` told people to cut one event
+  stream with `drop` and `after-bytes` at the command stage, and `--fault` refused it
+  (`key after-bytes cannot be given with stage=command`); without the stage the rule's `path` was refused. So a test
+  could cut every response or none. A stand-in must misbehave per path (ADR-0124), so the help is made true.
+- **Supersedes:** decision 2's "`after-bytes` has no meaning at a command and is ignored there",
+  [ADR-0124](ADR-0124-surl-is-a-stand-in-for-tests.md) decision 4's refusal `key after-bytes cannot be given with
+  stage=command`, and [ADR-0220](ADR-0220-the-http-server-serves-a-server-sent-events-stream.md) amendment 1's limit
+  of the cut to event streams. No rule accepted before this changes its meaning: every one with both keys was refused.
+
+1. **What the rule does.** `drop;stage=command;after-bytes=<n>` (n 1 or more) lets the request be answered, sends
+   the head whole with its fields unchanged (`Content-Length` included), then n bytes of the body, and fails the
+   response. HTTP/1.x aborts the connection, as a reset; HTTP/2 and HTTP/3 reset that request's stream with
+   `INTERNAL_ERROR` and the connection carries on. The count is of body bytes, after any content coding, never of the
+   head, chunk sizes or frames, so one n means the same over every version, and it is what ADR-0220 amendment 1
+   already counted for a stream.
+2. **What is not cut.** A body of n bytes or fewer, an answer with no body (`HEAD`, `304`) and a refusal that closes
+   the connection are sent whole. The rule was still found, so one of its `times` is spent; one `FaultAppliedEvent`
+   is published only when a cut is made, at the cut. An Oblivious HTTP inner response, which is one sealed message,
+   carries only the first n body bytes.
+3. **Which servers cut.** `http` and `https`, over HTTP/1.x, HTTP/2 and HTTP/3, for every answer their request
+   answerer gives: files, listings, routes, uploads' answers, WebDAV, event streams and the claimed endpoints
+   (OpenID, Privacy Pass, Oblivious HTTP, OTLP). The proxy, RTSP, WebSocket, the S3, Azure, GCS, OCI and other
+   servers, and custom protocol servers, do not.
+4. **Refused, never ignored.** The reader refuses the rule when its `scheme`, or its `listener`'s, is not `http` or
+   `https` (`key after-bytes with stage=command cuts only http and https responses, not scheme <scheme>`),
+   `after-bytes=0` (`key after-bytes must be 1 or more with stage=command`; a drop with no `after-bytes` already
+   answers nothing) and `close=graceful` (`key close=graceful cannot be given with stage=command`: HTTP/2 and HTTP/3
+   have no graceful way to end a short stream; `close=reset` is accepted). A rule naming no scheme and no listener is
+   refused on an instance with any listener that is not `http` or `https`, a `--proxy` listener included
+   (`...; give scheme=http or scheme=https, or listen only on http and https`), at start and when added through
+   `Surl.Api`, `Surl.Mcp` or the control endpoint. `Surl.Api` also refuses it, naming the custom server's case,
+   where a custom protocol server would be handed it.
+5. **The seam.** `FaultPoint.CutsResponseBody` says a server can cut what it is about to send, and `FaultPlan` never
+   hands a `FaultRule.CutsResponseBody` rule, or an override's answer of one, to a point that cannot, so a server
+   needs no code to be safe and opts in by setting the flag and cutting. `HttpAnswer.BodyCut` carries the cut to the
+   three HTTP writers. An instance with `--proxy` beside `http` accepts an unscoped rule only if it names
+   `scheme=http`; the proxy never cuts.
+6. **Not measured against upstream curl as a conformance case.** No byte before the cut changes, and the cut is the
+   abort or stream reset the server already makes.

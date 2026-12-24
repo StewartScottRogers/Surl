@@ -7,7 +7,8 @@ public sealed partial class ComposedStores
 {
     /// <summary>
     /// Describes the operations of each held store that has at least one, in registered order. A store that
-    /// describes no operation, as <c>exchanges</c>, <c>producers</c>, <c>sessions</c> and <c>uploads</c> do, is left out.
+    /// describes no operation, as <c>exchanges</c>, <c>producers</c> and <c>sessions</c> do, and <c>uploads</c> without
+    /// <c>--resumable-uploads</c>, is left out.
     /// </summary>
     /// <returns>One description per store with operations.</returns>
     public IReadOnlyList<StoreDescription> DescribeStores() =>

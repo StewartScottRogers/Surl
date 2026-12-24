@@ -165,6 +165,7 @@ internal sealed class CustomProtocolServers
     public SurlFault ToReadable(SurlFault fault, string parameterName)
     {
         var customSchemes = CustomSchemesOf(fault);
+        ThrowIfCutNoCustomServerCanMake(fault, customSchemes, parameterName);
         if (customSchemes.Count == 0)
         {
             return fault;
@@ -187,6 +188,21 @@ internal sealed class CustomProtocolServers
 
         // The stand-in scheme's own shape must accept the reply; the rule's real reply is put back after reading.
         return readable with { Reply = fault.Reply is null ? null : StandInReply };
+    }
+
+    // A custom protocol server cuts no response, so a cut naming its scheme, or naming no scheme or listener beside it,
+    // would be a rule it was handed and did not obey (ADR-0141, amendment 6).
+    private void ThrowIfCutNoCustomServerCanMake(SurlFault fault, IReadOnlyList<string> customSchemes, string parameterName)
+    {
+        var isCut = fault is { Kind: FaultKind.Drop, Stage: FaultStage.Command, AfterBytes: > 0 };
+        var reachesACustomServer = customSchemes.Count > 0
+            || (fault is { Scheme: null, Listener: null } && AdditionalProtocolServers.Any(server => server.ListenUrls.Count > 0));
+        if (isCut && reachesACustomServer)
+        {
+            throw new ArgumentException(
+                $"A response cut (stage command with after-bytes) is made on http and https only, not by a custom protocol server: give the fault {fault.ToItem()} a scheme of http or https.",
+                parameterName);
+        }
     }
 
     private bool IsListenerCustom(SurlFault fault) => fault.Listener is { } listener && fitsErrorReplies.ContainsKey(SchemeOf(listener));

@@ -161,6 +161,16 @@ public sealed partial class MessageBus
     }
 
     /// <summary>
+    /// Makes <paramref name="topic"/>'s log as <see cref="CreateLog(string)"/> does, naming
+    /// <paramref name="exchange"/> on the change it causes (ADR-0124, decision 1).
+    /// </summary>
+    /// <param name="topic">The canonical topic name.</param>
+    /// <param name="exchange">The exchange being served, or <see langword="null"/> when none is.</param>
+    /// <returns>As <see cref="CreateLog(string)"/>.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="topic"/> is <see langword="null"/>.</exception>
+    public MessageBusOutcome CreateLog(string topic, BusExchange? exchange) => RunAs(exchange, () => CreateLog(topic));
+
+    /// <summary>
     /// Whether <paramref name="published"/> can be appended to its topic's log: refused with
     /// <see cref="MessageBusOutcome.TooManyTopics"/> when its topic is new and
     /// <see cref="MaxTopics"/> topics already have a log, and with
