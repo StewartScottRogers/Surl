@@ -8,7 +8,7 @@ depends-on: [BL-2995]
 touches: [Protocols/Messaging/Surl.Protocol.Mqtt.UnitLibrary, Protocols/Messaging/Surl.Protocol.Mqtt.UnitTests, Protocols/Messaging/Surl.Extended.Protocol.Mqtt5.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Mqtt5.UnitTests]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-24
 ---
 # BL-2996 — Give a store change made over MQTT the ID of its exchange
 
@@ -44,3 +44,4 @@ Found by BL-2991 by reading the code: no server passes a `BusExchange`. `MqttHel
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing.
+- 2026-12-24: Doing -> Done. A bus change made over MQTT or MQTT 5 names its exchange, a kept session's following the connection that takes it up
