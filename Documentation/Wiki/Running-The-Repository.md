@@ -44,7 +44,10 @@ Giving up a computer: [Retiring a computer](New-Computer.md#retiring-a-computer)
 - **Look for duplicate IDs** after filing while others work: `task-board.ps1 status` shows them, and `dedupe` renumbers.
 - **`task-board.ps1` takes one command** of `status`, `next`, `capacity`, `next-id`, `next-adr`, `new`, `move`,
   `close-split`, `archive` and `dedupe`.
-- **Keep the board page current** with `.claude\skills\task-board\publish-board.ps1` after a claim or a landing.
+- **Keep the board page current** with `.claude\skills\task-board\publish-board.ps1`: on its own after a claim, move or
+  landing, with `-Id` and `-Step` when what is being done on a task changes, and with `-Watch` in the background while a
+  task is in `Doing`. The watch ends after two hours, so start it again. Without it the page marks every lane stale after
+  10 minutes. "no step recorded" on a lane means nobody has said what it is doing.
 
 ## Merging to `master`
 

@@ -69,3 +69,18 @@ is copying code, which ADR-0003 allows.
   it, and lane rebases would conflict on it.
 - **A different `status.json` shape for Surl.** Nothing in Surl needs one, and it would
   fork a page that is otherwise the same file in both repositories.
+
+
+## Amendment 1 (BL-2983, 2026-12-23): subagent lanes publish their step
+
+Decided by Claude under Stewart's delegation. Stewart manages the work from this page, and `RunDarkFactory.ps1`, which
+wrote the heartbeats, no longer runs. `publish-board.ps1` publishes instead, still in schema 1:
+
+1. There is one lane per task in `Tasks/Doing` on `factory/phase-1`. A lane's number is its place in that list.
+2. `step` is what was last recorded for the task, with the time it began, or `no step recorded`.
+3. `heartbeatAt` is the time of publishing. It says the coordinating session is alive, not that a lane has made progress;
+   the step's own time says that. The coordinator republishes every 4 minutes. The watch dies with its session or, if
+   left running, stops by itself after two hours; 10 minutes later the page marks the lanes stale.
+4. `taskStartedAt` is when the task entered `Doing`, not when its file was last edited.
+5. Subagents publish their own steps, so item 6's "by the shift's coordinator alone" no longer holds. Every publisher
+   writes the whole file from the same sources, so the last one to push is right.
