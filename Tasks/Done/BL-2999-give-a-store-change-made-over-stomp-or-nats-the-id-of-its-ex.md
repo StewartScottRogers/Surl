@@ -8,7 +8,7 @@ depends-on: [BL-2995]
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Stomp.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Stomp.UnitTests, Protocols/Messaging/Surl.Extended.Protocol.Nats.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Nats.UnitTests]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-24
 ---
 # BL-2999 — Give a store change made over STOMP or NATS the ID of its exchange
 
@@ -48,3 +48,4 @@ Found by BL-2991 by reading the code: `StompServerConnection` and `NatsServerCon
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing.
+- 2026-12-24: Doing -> Done. A bus change made over STOMP or NATS names the exchange of the request that made it
