@@ -31,8 +31,9 @@ public sealed class OAuth2CodeBook(TimeProvider timeProvider, IProviderRandom ra
     /// Issues a code bound to what the authorize request named.
     /// </summary>
     /// <param name="issue">What the code is bound to.</param>
+    /// <param name="exchangeId">The exchange of the request that asks, which the change names; <see langword="null"/> when no request does.</param>
     /// <returns>The code, with its value.</returns>
-    public OAuth2IssuedCode Issue(OAuth2CodeIssue issue)
+    public OAuth2IssuedCode Issue(OAuth2CodeIssue issue, long? exchangeId = null)
     {
         var value = Convert.ToBase64String(random.NextBytes(ProviderRandomKind.AuthorizationCode, CodeValueByteCount))
             .TrimEnd('=').Replace('+', '-').Replace('/', '_');
@@ -43,7 +44,7 @@ public sealed class OAuth2CodeBook(TimeProvider timeProvider, IProviderRandom ra
             entriesByValueHash[HashValue(value)] = new CodeEntry(id, WithoutPlainVerifier(issue), timeProvider.GetUtcNow().AddSeconds(CodeLifetimeSeconds));
         }
 
-        Changed?.Invoke(new OAuth2BookChange(OAuth2BookChangeKind.Written, CodeName(issue.ClientId, id)));
+        Changed?.Invoke(new OAuth2BookChange(OAuth2BookChangeKind.Written, CodeName(issue.ClientId, id), exchangeId));
 
         return new OAuth2IssuedCode(id, value);
     }
@@ -54,13 +55,14 @@ public sealed class OAuth2CodeBook(TimeProvider timeProvider, IProviderRandom ra
     /// </summary>
     /// <param name="value">The code presented.</param>
     /// <param name="clientId">The client presenting it.</param>
+    /// <param name="exchangeId">The exchange of the request that asks, which the change names; <see langword="null"/> when no request does.</param>
     /// <returns>What was found.</returns>
-    public OAuth2CodeRedemption Redeem(string value, string clientId)
+    public OAuth2CodeRedemption Redeem(string value, string clientId, long? exchangeId = null)
     {
         var redemption = RedeemHeld(value, clientId);
         if (redemption.Outcome == OAuth2CodeRedemptionOutcome.Redeemed)
         {
-            Changed?.Invoke(new OAuth2BookChange(OAuth2BookChangeKind.Written, CodeName(clientId, redemption.CodeId!)));
+            Changed?.Invoke(new OAuth2BookChange(OAuth2BookChangeKind.Written, CodeName(clientId, redemption.CodeId!), exchangeId));
         }
 
         return redemption;

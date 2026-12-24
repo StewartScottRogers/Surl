@@ -22,8 +22,9 @@ internal sealed class RefreshTokenGrant(
     /// <param name="form">The token request's parameters.</param>
     /// <param name="issuer">The issuer, or <see langword="null"/> when none is known.</param>
     /// <param name="keys">The keys the access token and the refresh token are bound to by the request's DPoP proof (RFC 9449 section 5).</param>
+    /// <param name="exchangeId">The exchange of the token request, which each book change names; <see langword="null"/> when none is given.</param>
     /// <returns>The tokens, or why not.</returns>
-    public AuthorizationCodeOutcome Exchange(string clientId, Dictionary<string, string> form, string? issuer, DpopTokenKeys keys)
+    public AuthorizationCodeOutcome Exchange(string clientId, Dictionary<string, string> form, string? issuer, DpopTokenKeys keys, long? exchangeId)
     {
         var scope = form.GetValueOrDefault("scope");
         if (!form.TryGetValue("refresh_token", out var refreshToken))
@@ -41,25 +42,25 @@ internal sealed class RefreshTokenGrant(
             return AuthorizationCodeOutcome.NoIssuer;
         }
 
-        var redemption = refreshTokens.Redeem(refreshToken, clientId, scope, keys.Access);
+        var redemption = refreshTokens.Redeem(refreshToken, clientId, scope, keys.Access, exchangeId);
 
         return redemption.Outcome switch
         {
-            OAuth2RefreshOutcome.Redeemed => Issue(clientId, issuer, redemption, scope ?? redemption.Scope, keys),
+            OAuth2RefreshOutcome.Redeemed => Issue(clientId, issuer, redemption, scope ?? redemption.Scope, keys, exchangeId),
             OAuth2RefreshOutcome.ScopeExceeded => AuthorizationCodeOutcome.Refused(OAuth2Error.InvalidScope),
             _ => AuthorizationCodeOutcome.Refused(OAuth2Error.InvalidGrant),
         };
     }
 
-    private AuthorizationCodeOutcome Issue(string clientId, string? issuer, OAuth2RefreshRedemption redeemed, string? accessScope, DpopTokenKeys keys)
+    private AuthorizationCodeOutcome Issue(string clientId, string? issuer, OAuth2RefreshRedemption redeemed, string? accessScope, DpopTokenKeys keys, long? exchangeId)
     {
         var subject = redeemed.Subject!;
         var token = accessTokenIssuer is null
-            ? tokens.Issue(clientId, subject, accessScope, tokenLifetimeSeconds, keys.Access)
+            ? tokens.Issue(clientId, subject, accessScope, tokenLifetimeSeconds, keys.Access, exchangeId)
             : tokens.Seed(
                 accessTokenIssuer.IssueAccessToken(issuer!, clientId, subject, accessScope, tokenLifetimeSeconds, keys.Access),
-                clientId, subject, accessScope, tokenLifetimeSeconds, keys.Access);
+                clientId, subject, accessScope, tokenLifetimeSeconds, keys.Access, exchangeId);
 
-        return new AuthorizationCodeOutcome(null, false, token, null, refreshTokens.Issue(clientId, subject, redeemed.Scope, keys.Refresh).Value);
+        return new AuthorizationCodeOutcome(null, false, token, null, refreshTokens.Issue(clientId, subject, redeemed.Scope, keys.Refresh, exchangeId).Value);
     }
 }

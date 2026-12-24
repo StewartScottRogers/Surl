@@ -116,19 +116,20 @@ public sealed class ClientCredentialsTokenEndpoint(
     /// <param name="cancellationToken">Cuts the body read off.</param>
     /// <param name="issuer">The issuer a JWT access token names; needed only when JWT access tokens are issued.</param>
     /// <param name="scheme">The scheme of the listener the request arrived on, which a DPoP proof's <c>htu</c> must match; <c>http</c> when not given.</param>
+    /// <param name="exchangeId">The exchange of the request, which each book change names; <see langword="null"/> when none is given.</param>
     /// <returns>
     /// The answer: <c>200</c> with a token, a section 5.2 error, or <c>503</c> when JWT access tokens are issued and no issuer is known.
     /// </returns>
-    public async Task<HttpAnswer> AnswerAsync(HttpRequest request, CancellationToken cancellationToken, string? issuer = null, string scheme = "http")
+    public async Task<HttpAnswer> AnswerAsync(HttpRequest request, CancellationToken cancellationToken, string? issuer = null, string scheme = "http", long? exchangeId = null)
     {
         var read = await OAuth2FormRequest.ReadAsync(request, cancellationToken);
 
         return read is null
             ? OAuth2Answers.Error(request, OAuth2Error.InvalidRequest, challenges: false)
-            : Answer(request, read.Authorization, read.Form, issuer, scheme);
+            : Answer(request, read.Authorization, read.Form, issuer, scheme, exchangeId);
     }
 
-    private HttpAnswer Answer(HttpRequest request, string? authorization, Dictionary<string, string> form, string? issuer, string scheme)
+    private HttpAnswer Answer(HttpRequest request, string? authorization, Dictionary<string, string> form, string? issuer, string scheme, long? exchangeId)
     {
         var usedBasic = authorization is not null;
         var requestError = FindRequestError(usedBasic, form);
@@ -155,10 +156,10 @@ public sealed class ClientCredentialsTokenEndpoint(
 
         var answer = grantType switch
         {
-            "authorization_code" => AnswerGrant(request, codeGrant!.Exchange(clientId, form, issuer, keys)),
-            DeviceCodeGrantType => AnswerGrant(request, deviceGrant!.Exchange(clientId, form, issuer, keys)),
-            RefreshGrantType => AnswerGrant(request, refreshGrant!.Exchange(clientId, form, issuer, keys)),
-            _ => AnswerClientCredentials(request, clientId, form, issuer, keys.Access),
+            "authorization_code" => AnswerGrant(request, codeGrant!.Exchange(clientId, form, issuer, keys, exchangeId)),
+            DeviceCodeGrantType => AnswerGrant(request, deviceGrant!.Exchange(clientId, form, issuer, keys, exchangeId)),
+            RefreshGrantType => AnswerGrant(request, refreshGrant!.Exchange(clientId, form, issuer, keys, exchangeId)),
+            _ => AnswerClientCredentials(request, clientId, form, issuer, keys.Access, exchangeId),
         };
 
         // A token was issued bound to the proof's key (RFC 9449 section 5): tell whoever watches, naming the key and never the token.
@@ -206,7 +207,7 @@ public sealed class ClientCredentialsTokenEndpoint(
         });
     }
 
-    private HttpAnswer AnswerClientCredentials(HttpRequest request, string clientId, Dictionary<string, string> form, string? issuer, string? keyThumbprint)
+    private HttpAnswer AnswerClientCredentials(HttpRequest request, string clientId, Dictionary<string, string> form, string? issuer, string? keyThumbprint, long? exchangeId)
     {
         var scope = form.GetValueOrDefault("scope");
         if (scope is not null && !OAuth2Scope.IsValid(scope))
@@ -219,7 +220,7 @@ public sealed class ClientCredentialsTokenEndpoint(
             return NoIssuerAnswer(request);
         }
 
-        var token = IssueToken(clientId, scope, issuer, keyThumbprint);
+        var token = IssueToken(clientId, scope, issuer, keyThumbprint, exchangeId);
 
         return OAuth2Answers.Json(request, HttpStatus.Ok, challenges: false, writer =>
         {
@@ -236,12 +237,12 @@ public sealed class ClientCredentialsTokenEndpoint(
     // RFC 9449 section 5: token_type DPoP signals that the access token was bound to the proof's key.
     private static string TokenTypeOf(OAuth2IssuedToken token) => token.KeyThumbprint is null ? "Bearer" : "DPoP";
 
-    private OAuth2IssuedToken IssueToken(string clientId, string? scope, string? issuer, string? keyThumbprint) =>
+    private OAuth2IssuedToken IssueToken(string clientId, string? scope, string? issuer, string? keyThumbprint, long? exchangeId) =>
         jwtIssuer is null
-            ? tokens.Issue(clientId, clientId, scope, tokenLifetimeSeconds, keyThumbprint)
+            ? tokens.Issue(clientId, clientId, scope, tokenLifetimeSeconds, keyThumbprint, exchangeId)
             : tokens.Seed(
                 jwtIssuer.IssueAccessToken(issuer!, clientId, clientId, scope, tokenLifetimeSeconds, keyThumbprint),
-                clientId, clientId, scope, tokenLifetimeSeconds, keyThumbprint);
+                clientId, clientId, scope, tokenLifetimeSeconds, keyThumbprint, exchangeId);
 
     private static HttpAnswer NoIssuerAnswer(HttpRequest request) =>
         new(

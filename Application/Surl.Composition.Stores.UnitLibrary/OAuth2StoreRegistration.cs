@@ -196,7 +196,7 @@ public static class OAuth2StoreRegistration
             change.Kind == OAuth2BookChangeKind.Written ? StoreChange.Written : StoreChange.Deleted,
             change.Name,
             null,
-            null));
+            change.ExchangeId));
 
     // What the snapshot keeps alive, counted as the characters of every id, hash, subject and scope it holds.
     private static long CountBytes(OAuth2ClientBookSnapshot clients, OAuth2TokenBookSnapshot tokens, OAuth2CodeBookSnapshot? codes) =>

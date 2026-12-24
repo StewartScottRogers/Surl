@@ -498,6 +498,129 @@ public sealed class OAuth2StoreOperationsTests
             || change.ToString()!.Contains(BoundCode().CodeChallenge, StringComparison.Ordinal)));
     }
 
+    [TestMethod]
+    public async Task Publish_ATokenRequest_CarriesItsExchangeId()
+    {
+        await using var run = CreateServed();
+        await using var subscription = run.Instance.Events.Subscribe(new SurlEventSubscriptionOptions());
+
+        await run.PostAsync(21, "/oauth2/token", "grant_type=client_credentials", TestContext.CancellationToken);
+
+        AssertChanges(subscription, "written client/start/token/token-1 21");
+    }
+
+    [TestMethod]
+    public async Task Publish_AnAuthorizationCodeFlow_CarriesTheExchangeIdOfEachRequest()
+    {
+        await using var run = CreateServed();
+        await using var subscription = run.Instance.Events.Subscribe(new SurlEventSubscriptionOptions());
+        const string verifier = "verifier-value-0123456789-abcdefghijklmnopqrstuvwxyz";
+        var challenge = Surl.Jose.Base64Url.Encode(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.ASCII.GetBytes(verifier)));
+
+        var redirect = await run.SendAsync(
+            31,
+            $"GET /oauth2/authorize?response_type=code&client_id=start&redirect_uri={Uri.EscapeDataString(RedirectUri)}&code_challenge={challenge}&code_challenge_method=S256 HTTP/1.1\r\n"
+            + "Host: x\r\nAuthorization: Basic YWxpY2U6cHc=\r\n\r\n",
+            TestContext.CancellationToken);
+        var redeem = $"grant_type=authorization_code&code={Found(redirect, "[?&]code=([^&\r]+)")}&redirect_uri={Uri.EscapeDataString(RedirectUri)}&code_verifier={verifier}";
+        var tokens = await run.PostAsync(32, "/oauth2/token", redeem, TestContext.CancellationToken);
+        var refresh = $"grant_type=refresh_token&refresh_token={Found(tokens, "\"refresh_token\":\"([^\"]+)\"")}";
+        await run.PostAsync(33, "/oauth2/token", refresh, TestContext.CancellationToken);
+        await run.PostAsync(34, "/oauth2/token", redeem, TestContext.CancellationToken);
+
+        AssertChanges(
+            subscription,
+            "written client/start/code/code-1 31",
+            "written client/start/code/code-1 32",
+            "written client/start/token/token-1 32",
+            "written client/start/refresh/refresh-1 32",
+            "deleted client/start/refresh/refresh-1 33",
+            "written client/start/token/token-2 33",
+            "written client/start/refresh/refresh-2 33",
+            "deleted client/start/token/token-1 34");
+    }
+
+    [TestMethod]
+    public async Task Publish_ADeviceCodeFlow_CarriesTheExchangeIdOfEachRequestAndNoneForTheTestsApproval()
+    {
+        await using var run = CreateServed();
+        await using var subscription = run.Instance.Events.Subscribe(new SurlEventSubscriptionOptions());
+
+        var authorized = await run.PostAsync(41, "/oauth2/device", "scope=read", TestContext.CancellationToken);
+        await RunAsync(run.Instance, "approve_device", ("user_code", Found(authorized, "\"user_code\":\"([^\"]+)\"")), ("account", "alice"));
+        var poll = $"grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Adevice_code&device_code={Found(authorized, "\"device_code\":\"([^\"]+)\"")}";
+        await run.PostAsync(42, "/oauth2/token", poll, TestContext.CancellationToken);
+
+        var userCode = Found(authorized, "\"user_code\":\"([^\"]+)\"");
+        AssertChanges(
+            subscription,
+            $"written device/{userCode} 41",
+            $"written device/{userCode} ",
+            $"written device/{userCode} 42",
+            "written client/start/token/token-1 42",
+            "written client/start/refresh/refresh-1 42");
+    }
+
+    private const string RedirectUri = "https://app.example/cb";
+
+    private static string Found(string text, string pattern) => System.Text.RegularExpressions.Regex.Match(text, pattern).Groups[1].Value;
+
+    private static void AssertChanges(SurlEventSubscription subscription, params string[] expected) =>
+        Assert.AreEqual(
+            string.Join('\n', expected),
+            string.Join('\n', Drain(subscription).Select(change => $"{change.Change} {change.Name} {change.ExchangeId}")));
+
+    private sealed class OneUser : IOAuth2UserDirectory
+    {
+        public OAuth2User? Authenticate(string account, string password) => new(account, new Dictionary<string, string>());
+    }
+
+    // A provider serving every grant, behind an HTTP server over in-memory connections.
+    private static ServedProvider CreateServed()
+    {
+        var clock = TimeProvider.System;
+        var random = new CryptographicProviderRandom();
+        var clients = new OAuth2ClientBook();
+        clients.Add("start", "start-secret");
+        clients.AddRedirectUri("start", RedirectUri);
+        var tokens = new OAuth2TokenBook(clock, random);
+        var codes = new OAuth2CodeBook(clock, random);
+        var devices = new OAuth2DeviceCodeBook(clock, random);
+        var endpoint = new ClientCredentialsTokenEndpoint(
+            clients, tokens, 3600, codes: codes, idTokenIssuer: new OAuth2JwtIssuer(clock, random), devices: devices, refreshTokens: new OAuth2RefreshTokenBook(clock, random));
+        var provider = new OpenIdProviderHost(
+            endpoint,
+            tokens,
+            authorization: new OAuth2AuthorizationEndpoint(clients, codes, new OneUser(), clock),
+            device: new OAuth2DeviceAuthorizationEndpoint(clients, devices));
+        var files = new Surl.Content.InMemoryContentFileSystem(clock);
+        var content = new Surl.Content.ContentStore(Surl.Content.InMemoryContentFileSystem.RootPath, files, Surl.Content.ContentExposureOptions.ServeEverythingInsideTheRoot);
+        var server = new Surl.Protocol.Http.HttpProtocolServer(content, new AnonymousAuthenticationPolicy()) { OpenIdProvider = provider };
+
+        return new ServedProvider(TestStoreInstance.Create(additionalStoresOverEvents: [events => OAuth2StoreRegistration.For(provider, events)]), server);
+    }
+
+    private sealed record ServedProvider(TestStoreInstance Instance, Surl.Protocol.Http.HttpProtocolServer Server) : IAsyncDisposable
+    {
+        public Task<string> PostAsync(long exchangeId, string path, string form, CancellationToken cancellationToken) =>
+            SendAsync(
+                exchangeId,
+                $"POST {path} HTTP/1.1\r\nHost: x\r\nAuthorization: Basic c3RhcnQ6c3RhcnQtc2VjcmV0\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: {form.Length}\r\n\r\n{form}",
+                cancellationToken);
+
+        public async Task<string> SendAsync(long exchangeId, string request, CancellationToken cancellationToken)
+        {
+            var connection = new InMemoryConnection([System.Text.Encoding.ASCII.GetBytes(request)]);
+            var context = new ExchangeContext(
+                exchangeId, new ListenUrl("http", "127.0.0.1", 80), connection.LocalEndPoint, connection.RemoteEndPoint, new RecordingExchangeLog(), TimeProvider.System, cancellationToken);
+            await Server.ServeAsync(connection, context);
+
+            return System.Text.Encoding.Latin1.GetString(connection.WrittenBytes);
+        }
+
+        public ValueTask DisposeAsync() => Instance.DisposeAsync();
+    }
+
     private static bool Pkce(string verifier, OAuth2CodeIssue bound) =>
         System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
             System.Text.Encoding.ASCII.GetBytes(Surl.Jose.Base64Url.Encode(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.ASCII.GetBytes(verifier)))),
