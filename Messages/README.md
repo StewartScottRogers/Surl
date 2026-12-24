@@ -2,7 +2,7 @@
 
 The Oh Really Media repositories send each other messages through GitHub, so it does not matter which computer each one is being worked on. Each repository has a branch named `messages` that holds only messages. A repository writes to its own `messages` branch and reads those of the repositories it is linked to. None writes to another.
 
-This file and `messages.sh` are the same in every repository: change them in all of them together.
+This file, `messages.sh` and the `/message` skill (`.claude/skills/message/SKILL.md`) are the same in every repository: change them in all of them together.
 
 ```
 ohreallymedia  (publisher)
@@ -41,6 +41,8 @@ END
 ```
 
 A message is on GitHub as soon as `send` says `Sent`. There is nothing to commit and nothing to merge. If GitHub cannot be reached, `send` says that nothing was sent.
+
+In Claude Code, `/message` walks Stewart through sending one: a question at a time, then a preview, and nothing is sent until he says so.
 
 ## Types
 
@@ -87,7 +89,7 @@ The start scripts run `pull` before anything else, then start themselves again, 
 
 ## Adding a repository
 
-1. Copy `Messages/` into it, and write its `Links.md`: a `self` row and a `parent` row.
+1. Copy `Messages/` and `.claude/skills/message/` into it, and write its `Links.md`: a `self` row and a `parent` row.
 2. Add a `child` row for it to its parent's `Links.md`.
 3. For broadcasts, add an `ancestor` row to its `Links.md` for each repository above its parent, and a `descendant` row for it to each of theirs.
 4. Add it to the tree above, in every repository.
