@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Amqp0.UnitTests]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-24
 ---
 # BL-3005 — Stop the AMQP restart test reading the bus files while the broker writes them
 
@@ -45,3 +45,4 @@ It failed once in a whole fast suite run on 2026-12-24 (BL-3004) with `MessageBu
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing.
+- 2026-12-24: Doing -> Done. The no-ack restart test waits for the bus's save before loading its files
