@@ -538,7 +538,9 @@ public sealed partial class ServingEngineTests
         Assert.IsTrue(connection.Aborted);
         CollectionAssert.Contains(
             harness.Logs.LogOf(1).Notes.ToList(),
-            "Exchange 1 ended because the protocol server threw IOException: Own failure.");
+            code is { } expected
+                ? $"Exchange 1 ended because the protocol server threw IOException: Own failure. Cause: {new SocketException((int)expected).Message}"
+                : "Exchange 1 ended because the protocol server threw IOException: Own failure.");
         await harness.StopAsync();
     }
 

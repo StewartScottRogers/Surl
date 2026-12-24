@@ -24,7 +24,7 @@ public sealed partial class ServingEngine
             {
                 var route = new AcceptedFlowRoute(listener.ListenUrl, server, state.Admission, state.ShutdownToken);
 
-                return AcceptUntilStoppedAsync(token => AcceptFlowAsync(listener, route, token), state);
+                return AcceptUntilStoppedAsync(listener.ListenUrl, token => AcceptFlowAsync(listener, route, token), state);
             });
 
     // Accepts one flow and hands back what to run for it. A flow past a connection limit is

@@ -67,6 +67,10 @@ short lock: verify outside, confirm inside. The coordinator pastes the block bel
 each subagent brief; keep the two in step.
 
 ```
+BOARD STEPS. Stewart manages the work from the board page, so say what you are doing each time it changes
+(reading, writing tests, writing code, whole fast suite, coverage, waiting for the lock, integrating), before you start it:
+   powershell -NoProfile -File .claude\skills\task-board\publish-board.ps1 -Id <ID> -Step "<a few plain words>"
+   A failure to publish never stops your work. After the task is moved and pushed, run it once without -Id and -Step.
 INTEGRATION STEPS (short lock, ADR-0202). Use PowerShell only.
 A. Outside the lock (as long as it takes; others keep landing meanwhile):
    1. git fetch origin; git rebase origin/factory/phase-1 (resolve conflicts here).

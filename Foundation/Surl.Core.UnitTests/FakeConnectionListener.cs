@@ -36,6 +36,15 @@ internal sealed class FakeConnectionListener(ListenUrl listenUrl) : IConnectionL
 
     public void ReportRefusedPeersTo(Action<EndPoint?, string> report) => refusalReport.TrySetResult(report);
 
+    private readonly TaskCompletionSource<Action<string>> dropReport = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>
+    /// Completes with the report the engine gave the listener for the connections it drops.
+    /// </summary>
+    public Task<Action<string>> WhenAskedToReportDrops => dropReport.Task;
+
+    public void ReportDroppedConnectionsTo(Action<string> report) => dropReport.TrySetResult(report);
+
     public void FailNextAccept(Exception exception) => arrivals.Writer.TryWrite(() => throw exception);
 
     public async ValueTask<IConnection> AcceptAsync(CancellationToken cancellationToken)

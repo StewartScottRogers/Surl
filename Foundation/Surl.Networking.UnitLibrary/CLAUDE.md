@@ -33,6 +33,8 @@ protocol server.
   `NoDelay` and its endpoints could be read; the socket is already released) - and accepts
   again. Any other `SocketException` is `IOException`, so `TcpConnectionListener.AcceptAsync`
   throws only when the listening socket itself failed, on cancellation, or after disposal.
+  Every connection dropped this way, or accepted as the listener stopped, is reported through
+  `ReportDroppedConnectionsTo` and the engine notes it (ADR-0022 Amendment 1, BL-2984).
 - The members of `TcpConnectionListener` and `SocketTransportControl`, which touch a socket, are fast-tested
   on `127.0.0.1` (and `[::1]` where the machine has it), port 0. The `SocketException` arms of a client that reset after accept
   (`DescribeAccepted`, `TransportOfAccepted`, `RefuseToLinger`, the Unix and VM `RemoteEndPointOf`) go through

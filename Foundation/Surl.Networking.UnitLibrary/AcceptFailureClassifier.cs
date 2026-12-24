@@ -26,6 +26,16 @@ internal static class AcceptFailureClassifier
     }.ToFrozenSet();
 
     /// <summary>
+    /// What the operator's log says about a per-connection failure: the socket call's message, followed by the
+    /// socket error's name when a socket call failed.
+    /// </summary>
+    /// <param name="exception">What the accept threw.</param>
+    /// <returns>The text for the log.</returns>
+    public static string Describe(Exception exception) => exception.GetBaseException() is SocketException socketException
+        ? $"{socketException.Message} ({socketException.SocketErrorCode})"
+        : exception.Message;
+
+    /// <summary>
     /// Says whether an accept that failed with <paramref name="socketError"/> failed for one
     /// client only.
     /// </summary>

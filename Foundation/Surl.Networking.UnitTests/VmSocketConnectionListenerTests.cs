@@ -16,6 +16,18 @@ public sealed class VmSocketConnectionListenerTests
 {
     public TestContext TestContext { get; set; } = null!;
 
+    [TestMethod]
+    public async Task ReportDroppedConnectionsTo_AReport_ReachesTheAccepts()
+    {
+        await using var listener = await StartOverLoopbackAsync(VsockUrl(), TestContext.CancellationToken);
+        Action<string> report = static _ => { };
+
+        listener.ReportDroppedConnectionsTo(report);
+
+        Assert.AreSame(report, listener.DroppedConnectionReport);
+        Assert.ThrowsExactly<ArgumentNullException>(() => listener.ReportDroppedConnectionsTo(null!));
+    }
+
     private static ListenUrl HyperVUrl(Guid vmId) =>
         new("http", "localhost", 80) { VmSocket = VmSocketAddress.ForHyperV(vmId, Guid.NewGuid()) };
 

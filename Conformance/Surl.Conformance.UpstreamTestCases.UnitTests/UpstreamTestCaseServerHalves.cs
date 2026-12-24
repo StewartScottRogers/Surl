@@ -118,6 +118,7 @@ internal sealed class UpstreamTestCaseServerHalves : IAsyncDisposable
     private readonly NoteCollectingExchangeLogFactory log;
     private readonly IReadOnlyDictionary<string, int> ports;
     private UpstreamTestCasePortRegistry? registry;
+    private int[] reservedPorts = [];
 
     private UpstreamTestCaseServerHalves(
         CaseServer[] servers, CaseDatagramServer tftp, CaseDatagramServer dns, CaseDatagramServer http3, CancellationTokenSource stop, Task<SurlExitCode> serving, NoteCollectingExchangeLogFactory log, IReadOnlyDictionary<string, int> ports)
@@ -262,48 +263,51 @@ internal sealed class UpstreamTestCaseServerHalves : IAsyncDisposable
     /// case's <c>%HTTPUNIXPATH</c>, or <see langword="null"/> for none.
     /// </param>
     /// <param name="socksUnixSocketPath">The socket file the SOCKS5 server half also listens on, for a <c>socks5unix</c> case's <c>%SOCKSUNIXPATH</c>, or <see langword="null"/> for none.</param>
-    /// <param name="portRegistry">The ports the cases running side by side hold; this case holds its own until it is disposed, so none shares a number with another (BL-2912).</param>
+    /// <param name="portRegistry">Hands out the port numbers this case's listeners bind and holds until it is disposed, so no two cases running side by side share one (BL-2912, BL-2984).</param>
     /// <param name="cancellationToken">Stops the serving engine.</param>
     public static async Task<UpstreamTestCaseServerHalves> StartAsync(
         ServerTlsSettings tlsSettings, ServerTlsSettings mutualTlsSettings, string? httpUnixSocketPath, string? socksUnixSocketPath, UpstreamTestCasePortRegistry portRegistry, CancellationToken cancellationToken)
     {
-        // `localhost` resolves to ::1 first, and the operating system numbers each listener on its own: an
-        // IPv4-only TLS listener can draw the very number a plaintext ::1 listener drew, so curl reaches the
-        // wrong server and fails "wrong version number" (BL-1414, test 2090). Draw again until no two
-        // listeners of different schemes on different hosts share a number.
+        // Each listener binds a number the registry gave this case before anything bound it, so no listener of
+        // this case is ever, even briefly, on another case's number: `localhost` resolves to ::1 first, and a
+        // client reaches whatever listens there (BL-1414, BL-2912, BL-2984). A bind the system refuses, a number
+        // some other program holds, draws again.
+        var portCount = Listeners.Sum(listener => listener.Hosts.Length) + DatagramListenerCount;
         for (var attempt = 1; ; attempt++)
         {
-            var halves = await StartOnceAsync(tlsSettings, mutualTlsSettings, httpUnixSocketPath, socksUnixSocketPath, cancellationToken);
-            if (!UpstreamTestCasePortCollisions.AnyAcrossHosts(halves.ports) && portRegistry.TryHold(halves.ports.Values))
+            var reserved = portRegistry.Reserve(portCount);
+            try
             {
+                var halves = await StartOnceAsync(tlsSettings, mutualTlsSettings, httpUnixSocketPath, socksUnixSocketPath, reserved, cancellationToken);
                 halves.registry = portRegistry;
+                halves.reservedPorts = reserved;
                 return halves;
             }
-
-            if (attempt == MostPortDraws)
+            catch (InvalidOperationException) when (attempt < MostPortDraws)
             {
-                return halves;
+                portRegistry.Release(reserved);
             }
-
-            await halves.DisposeAsync();
         }
     }
 
     private const int MostPortDraws = 20;
 
+    private const int DatagramListenerCount = 3;
+
     private static async Task<UpstreamTestCaseServerHalves> StartOnceAsync(
-        ServerTlsSettings tlsSettings, ServerTlsSettings mutualTlsSettings, string? httpUnixSocketPath, string? socksUnixSocketPath, CancellationToken cancellationToken)
+        ServerTlsSettings tlsSettings, ServerTlsSettings mutualTlsSettings, string? httpUnixSocketPath, string? socksUnixSocketPath, int[] reserved, CancellationToken cancellationToken)
     {
+        var next = 0;
         CaseServer[] servers = [.. Listeners.Select(listener => new CaseServer(listener.Scheme))];
         var tftp = new CaseDatagramServer("tftp");
         var dns = new CaseDatagramServer("dns");
         var http3 = new CaseDatagramServer(Http3Scheme);
         ListenUrl[] urls =
         [
-            .. Listeners.SelectMany(listener => listener.Hosts.Select(host => ListenUrlFor(listener.Scheme, host))),
-            new("tftp", LoopbackIPv4, 0),
-            new("dns", LoopbackIPv4, 0),
-            new(Http3Scheme, LoopbackIPv4, 0),
+            .. Listeners.SelectMany(listener => listener.Hosts.Select(host => ListenUrlFor(listener.Scheme, host, reserved[next++]))),
+            new("tftp", LoopbackIPv4, reserved[^3]),
+            new("dns", LoopbackIPv4, reserved[^2]),
+            new(Http3Scheme, LoopbackIPv4, reserved[^1]),
             .. HttpUnixSocketListenUrls(httpUnixSocketPath),
             .. SocksUnixSocketListenUrls(socksUnixSocketPath),
         ];
@@ -379,16 +383,16 @@ internal sealed class UpstreamTestCaseServerHalves : IAsyncDisposable
         await stop.CancelAsync();
         await serving;
         stop.Dispose();
-        registry?.Release(ports.Values);
+        registry?.Release(reservedPorts);
     }
 
     private static string PortKey(string scheme, string host) => $"{scheme} {host}";
 
-    private static ListenUrl ListenUrlFor(string scheme, string host) => scheme switch
+    private static ListenUrl ListenUrlFor(string scheme, string host, int port) => scheme switch
     {
-        HttpProxyScheme => new ListenUrl(scheme, host, 0) { IsImplicitTls = false },
-        HttpsProxyScheme => new ListenUrl(scheme, host, 0) { IsProxy = true },
-        _ => new ListenUrl(scheme, host, 0),
+        HttpProxyScheme => new ListenUrl(scheme, host, port) { IsImplicitTls = false },
+        HttpsProxyScheme => new ListenUrl(scheme, host, port) { IsProxy = true },
+        _ => new ListenUrl(scheme, host, port),
     };
 
     // The HTTP listener on a Unix socket shares the http scheme, so the plaintext HTTP case server

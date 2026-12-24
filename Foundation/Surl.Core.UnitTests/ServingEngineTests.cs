@@ -257,6 +257,9 @@ public sealed partial class ServingEngineTests
 
         Assert.AreEqual(SurlExitCode.Ok, await serving.WaitAsync(Patience.Timeout));
         Assert.IsTrue(connection.Aborted);
+        Assert.AreEqual(
+            $"Aborted the connection from {connection.RemoteEndPoint}: its exchange could not be opened or logged (IOException: stderr is gone)",
+            logs.NotesOutsideExchanges.Single());
     }
 
     [TestMethod]

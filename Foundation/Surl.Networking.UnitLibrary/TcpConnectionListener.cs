@@ -48,6 +48,15 @@ public sealed class TcpConnectionListener : IConnectionListener
         get;
     }
 
+    /// <inheritdoc/>
+    public void ReportDroppedConnectionsTo(Action<string> report)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        acceptRace.ReportDropped = report;
+    }
+
+    // The report the listener was given, so the fast tests can see it reached the accepts.
+    internal Action<string> DroppedConnectionReport => acceptRace.ReportDropped;
     /// <summary>
     /// Binds every address <paramref name="listenUrl"/> names and starts listening for TCP
     /// connections. An IP literal binds that address; a host name is resolved with

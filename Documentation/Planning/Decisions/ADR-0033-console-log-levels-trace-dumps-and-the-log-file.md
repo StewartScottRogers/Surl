@@ -38,7 +38,7 @@ Where the code is on 2026-09-29:
   - `Exchange <id> opened: <scheme> from <remote>.` (amended: see "Amendment 1" below; the note now also names the listen URL) when a connection or a datagram flow starts
     an exchange (one form for both);
   - `Exchange <id> ended; closing the connection.` or `Exchange <id> ended; closing the flow.`;
-  - `Exchange <id> ended because the protocol server threw <exception type name>: <message>`;
+  - `Exchange <id> ended because the protocol server threw <exception type name>: <message>` (an `IOException` whose message does not say why is followed by ` Cause: <cause>`: ADR-0207, Amendment 6);
   - `Exchange <id> cancelled: no byte moved for the idle timeout of <n> s.`,
     `Exchange <id> cancelled: it reached the maximum exchange duration of <n> s.` and
     `Exchange <id> cancelled at shutdown.`;

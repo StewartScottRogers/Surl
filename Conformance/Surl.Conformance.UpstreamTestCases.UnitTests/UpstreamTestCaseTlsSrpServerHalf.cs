@@ -33,11 +33,11 @@ internal sealed class UpstreamTestCaseTlsSrpServerHalf : IAsyncDisposable
     private readonly TcpListener ipv6;
     private readonly CancellationTokenSource stop;
     private readonly Task[] accepting;
-    private readonly UpstreamTestCasePortRegistry? registry;
+    private readonly UpstreamTestCasePortRegistry registry;
     private readonly int[] heldPorts;
     private int disposed;
 
-    private UpstreamTestCaseTlsSrpServerHalf(TlsSrpAccounts accounts, TcpListener ipv4, TcpListener ipv6, UpstreamTestCasePortRegistry? registry, CancellationToken cancellationToken)
+    private UpstreamTestCaseTlsSrpServerHalf(TlsSrpAccounts accounts, TcpListener ipv4, TcpListener ipv6, UpstreamTestCasePortRegistry registry, CancellationToken cancellationToken)
     {
         this.accounts = accounts;
         this.registry = registry;
@@ -66,32 +66,30 @@ internal sealed class UpstreamTestCaseTlsSrpServerHalf : IAsyncDisposable
     }
 
     /// <summary>
-    /// Binds both listeners on ephemeral ports and starts answering. The operating system numbers each
-    /// listener on its own, so it draws again until neither port is one another live case (or this case's
-    /// other server halves) holds in <paramref name="portRegistry"/>, and holds them until it is disposed
-    /// (BL-2913, as BL-2912 does for the other server halves).
+    /// Binds both listeners on two numbers <paramref name="portRegistry"/> gives, held until this half is
+    /// disposed, and starts answering. A bind the system refuses, a number some other program holds, draws
+    /// again (BL-2913, BL-2984).
     /// </summary>
+    /// <exception cref="SocketException">No pair of numbers could be bound in any draw.</exception>
     public static UpstreamTestCaseTlsSrpServerHalf Start(TlsSrpAccounts accounts, UpstreamTestCasePortRegistry portRegistry, CancellationToken cancellationToken)
     {
         for (var attempt = 1; ; attempt++)
         {
-            var ipv4 = new TcpListener(IPAddress.Loopback, 0);
-            var ipv6 = new TcpListener(IPAddress.IPv6Loopback, 0);
-            ipv4.Start();
-            ipv6.Start();
-            var ports = new[] { ((IPEndPoint)ipv4.LocalEndpoint).Port, ((IPEndPoint)ipv6.LocalEndpoint).Port };
-            if (portRegistry.TryHold(ports))
+            var reserved = portRegistry.Reserve(2);
+            var ipv4 = new TcpListener(IPAddress.Loopback, reserved[0]);
+            var ipv6 = new TcpListener(IPAddress.IPv6Loopback, reserved[1]);
+            try
             {
+                ipv4.Start();
+                ipv6.Start();
                 return new UpstreamTestCaseTlsSrpServerHalf(accounts, ipv4, ipv6, portRegistry, cancellationToken);
             }
-
-            if (attempt == MostPortDraws)
+            catch (SocketException) when (attempt < MostPortDraws)
             {
-                return new UpstreamTestCaseTlsSrpServerHalf(accounts, ipv4, ipv6, null, cancellationToken);
+                ipv4.Stop();
+                ipv6.Stop();
+                portRegistry.Release(reserved);
             }
-
-            ipv4.Stop();
-            ipv6.Stop();
         }
     }
 
@@ -108,7 +106,7 @@ internal sealed class UpstreamTestCaseTlsSrpServerHalf : IAsyncDisposable
         ipv6.Stop();
         await Task.WhenAll(accepting);
         stop.Dispose();
-        registry?.Release(heldPorts);
+        registry.Release(heldPorts);
     }
 
     private async Task AcceptAsync(TcpListener listener, CancellationToken cancellationToken)

@@ -169,6 +169,49 @@ public sealed class AcceptRaceTests
     }
 
     [TestMethod]
+    public async Task AcceptNextAsync_AcceptAbsorbedForOneClient_ReportsWhyItWasDropped()
+    {
+        var sources = new FakeSources(1);
+        var race = sources.CreateRace();
+        var reports = new List<string>();
+        race.ReportDropped = reports.Add;
+        var reset = new SocketException((int)SocketError.ConnectionReset);
+        var lost = new SocketException((int)SocketError.InvalidArgument);
+
+        var next = race.AcceptNextAsync(TestContext.CancellationToken);
+        sources.Fail(0, reset);
+        await sources.WaitForStartAsync(0, 2, TestContext.CancellationToken);
+        sources.Fail(0, new AcceptedSocketLostException(lost));
+        await sources.WaitForStartAsync(0, 3, TestContext.CancellationToken);
+        sources.Accept(0, "next client");
+        await next;
+
+        CollectionAssert.AreEqual(
+            new[] { $"{reset.Message} (ConnectionReset)", $"{lost.Message} (InvalidArgument)" }, reports);
+    }
+
+    [TestMethod]
+    public async Task StopAsync_AcceptedButUnclaimed_ReportsItAsDropped()
+    {
+        var sources = new FakeSources(2);
+        var race = sources.CreateRace();
+        var reports = new List<string>();
+        race.ReportDropped = reports.Add;
+        var first = race.AcceptNextAsync(TestContext.CancellationToken);
+        sources.Accept(0, "claimed");
+        await first;
+        sources.Accept(1, "unclaimed");
+
+        await race.StopAsync();
+
+        CollectionAssert.AreEqual(new[] { "it was accepted as the listener stopped" }, reports);
+    }
+
+    [TestMethod]
+    public void Describe_AFailureWithNoSocketError_IsItsMessage() =>
+        Assert.AreEqual("gone", AcceptFailureClassifier.Describe(new IOException("gone")));
+
+    [TestMethod]
     public async Task StopAsync_AcceptedButUnclaimed_ReleasesIt()
     {
         var sources = new FakeSources(2);

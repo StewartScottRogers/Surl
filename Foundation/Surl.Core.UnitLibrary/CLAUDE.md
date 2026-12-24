@@ -88,3 +88,5 @@ shutdown included.
 Each connection listener the engine starts is handed a report through `IConnectionListener.ReportRefusedPeersTo` (ADR-0218 amendment 1; BL-2865): a listener that closes a peer unanswered (the VM socket listener, for the wrong VM or an unreadable peer) calls it, and the engine publishes a `PeerRefusedEvent` and notes it outside any exchange. Connection-limit refusals stay a note only.
 
 Sent bytes are redacted too when the server's redactor is an `ISentBytesRedactor` (`RedactingExchangeLog.BytesSent`) or, for a stream's `Decrypted` bytes and `SentFramePayload` pieces, an `IStreamSentBytesRedactor` (`EventPublishingDecryptedBytesSink`, through the one stream redactor); events stay raw (ADR-0182, amendment 38; BL-2787).
+
+A transport failure's message is fixed text, so the log also says why (ADR-0207, amendment 6): `LoggedFailure.Describe` adds `Cause: <innermost message>` to an `IOException`'s message, the engine notes a failed accept outside any exchange, and `RecordingConnection` (half-close) and `RecordingDatagramFlow` (receive, send, move) note a failure over a `SocketException` before rethrowing it.

@@ -214,6 +214,11 @@ is the coordinator:
   `isolation: worktree`, in the background. The brief tells the subagent the task is
   already claimed, to follow `.claude/commands/task-run.md`, and to start no subagents of
   its own.
+- **Keep the board and lanes current with every change** (Stewart, 2026-12-23): they manage the work from it.
+  `publish-board.ps1 -Watch` runs in the background for as long as the session has a task in `Doing`. Each claim,
+  move and landing is followed by `publish-board.ps1`, and each new step of a task, the coordinator's own included, by
+  `publish-board.ps1 -Id <ID> -Step "<what is being done now, or what it waits for>"`. The task file's boxes and Log
+  are updated as things happen, not at the end. Never publish a step that is not true.
 - **Limits.** At most as many tasks as `task-board.ps1 capacity` allows, never two whose
   `touches` overlap, never more than 9 subagents, and everything Surl runs together under
   64 GB of RAM. The machine's 128 GB is shared with other agents.

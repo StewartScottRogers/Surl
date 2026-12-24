@@ -29,70 +29,57 @@ public sealed class UpstreamTestCaseTlsSrpServerHalfTests
     }
 
     [TestMethod]
-    public async Task Start_RegistryRefusesTheFirstDraws_DrawsAgainUntilItHoldsThePorts()
+    public async Task Start_ANumberTheRegistryGaveIsInUse_DrawsAgainAndListensOnTheNextPair()
     {
-        var registry = new RefuseFirstDrawsRegistry(2);
+        using var occupant = new TcpListener(IPAddress.Loopback, 0);
+        occupant.Start();
+        var registry = new OccupiedFirstRegistry(((IPEndPoint)occupant.LocalEndpoint).Port, occupiedDraws: 1);
 
         await using var half = UpstreamTestCaseTlsSrpServerHalf.Start(NoAccounts(), registry, CancellationToken.None);
 
-        Assert.AreEqual(3, registry.Asked);
-        Assert.IsTrue(registry.Held.Contains(half.Port));
-        Assert.IsTrue(registry.Held.Contains(half.IPv6Port));
+        Assert.HasCount(2, registry.Given);
+        CollectionAssert.AreEqual(registry.Given[1], new[] { half.Port, half.IPv6Port });
     }
 
     [TestMethod]
-    public async Task Start_AnotherLiveCaseHoldsAPort_TheHalfNeverDrawsIt()
+    public void Start_EveryDrawIsInUse_GivesUpAfterTheMostDraws()
     {
-        var registry = new UpstreamTestCasePortRegistry();
-        await using var first = UpstreamTestCaseTlsSrpServerHalf.Start(NoAccounts(), registry, CancellationToken.None);
-        await using var second = UpstreamTestCaseTlsSrpServerHalf.Start(NoAccounts(), registry, CancellationToken.None);
+        using var occupant = new TcpListener(IPAddress.Loopback, 0);
+        occupant.Start();
+        var registry = new OccupiedFirstRegistry(((IPEndPoint)occupant.LocalEndpoint).Port, int.MaxValue);
 
-        var firstPorts = new HashSet<int> { first.Port, first.IPv6Port };
-        Assert.IsFalse(firstPorts.Contains(second.Port));
-        Assert.IsFalse(firstPorts.Contains(second.IPv6Port));
-    }
+        Assert.ThrowsExactly<SocketException>(() => UpstreamTestCaseTlsSrpServerHalf.Start(NoAccounts(), registry, CancellationToken.None));
 
-    [TestMethod]
-    public async Task Start_RegistryNeverAccepts_GivesUpAfterTheMostDrawsAndStillListens()
-    {
-        var registry = new RefuseFirstDrawsRegistry(int.MaxValue);
-
-        var half = UpstreamTestCaseTlsSrpServerHalf.Start(NoAccounts(), registry, CancellationToken.None);
-        using var client = new TcpClient();
-        await client.ConnectAsync(IPAddress.Loopback, half.Port);
-        await half.DisposeAsync();
-
-        Assert.AreEqual(20, registry.Asked);
+        Assert.HasCount(20, registry.Given);
     }
 
     [TestMethod]
     public async Task DisposeAsync_ReleasesThePortsTheHalfHeld()
     {
-        var registry = new UpstreamTestCasePortRegistry();
+        var registry = new UpstreamTestCasePortRegistry(0);
         var half = UpstreamTestCaseTlsSrpServerHalf.Start(NoAccounts(), registry, CancellationToken.None);
-        var ports = new[] { half.Port, half.IPv6Port };
 
         await half.DisposeAsync();
 
-        Assert.IsTrue(registry.TryHold(ports));
+        var all = registry.Reserve(UpstreamTestCasePortRegistry.PortCount);
+        Assert.HasCount(UpstreamTestCasePortRegistry.PortCount, all);
     }
 
-    private sealed class RefuseFirstDrawsRegistry(int refusals) : UpstreamTestCasePortRegistry
+    // Gives the occupied number as the first of each of its first draws.
+    private sealed class OccupiedFirstRegistry(int occupied, int occupiedDraws) : UpstreamTestCasePortRegistry
     {
-        public int Asked { get; private set; }
+        public List<int[]> Given { get; } = [];
 
-        public HashSet<int> Held { get; } = [];
-
-        public override bool TryHold(IEnumerable<int> ports)
+        public override int[] Reserve(int count)
         {
-            Asked++;
-            if (Asked <= refusals || !base.TryHold(ports))
+            var reserved = base.Reserve(count);
+            if (Given.Count < occupiedDraws)
             {
-                return false;
+                reserved[0] = occupied;
             }
 
-            Held.UnionWith(ports);
-            return true;
+            Given.Add(reserved);
+            return reserved;
         }
     }
 }

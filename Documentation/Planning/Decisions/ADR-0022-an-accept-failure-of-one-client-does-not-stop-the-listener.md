@@ -47,6 +47,7 @@ upstream curl sees only whether the server is still listening for its next conne
    the listener itself, for cancellation, or after disposal.
 4. Nothing is logged for an absorbed failure. `Networking` has no log seam, and a client
    that gave up before it was accepted never became an exchange for the log to describe.
+   (Replaced by Amendment 1: it is noted.)
 
 ## Consequences
 
@@ -57,3 +58,22 @@ upstream curl sees only whether the server is still listening for its next conne
   now means the listener really failed.
 - The decision is fast-tested without a socket (`AcceptFailureClassifierTests`,
   `AcceptRaceTests`), as ADR-0004, section 8 asks.
+
+## Amendment 1 - a dropped connection is noted (2026-12-23, BL-2984)
+
+Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions").
+
+A client's connections were reset with nothing in surl's log, and nothing could say whether surl had
+dropped them. So every connection a listener drops before an exchange opens is now noted, outside any
+exchange (ADR-0028), which replaces decision 4:
+
+- `IConnectionListener.ReportDroppedConnectionsTo` gives the listener the engine's report; its default
+  does nothing. The TCP, Unix domain socket and virtual machine socket listeners implement it.
+- It is told of each failure `AcceptRace` absorbs, of a connection accepted as the listener stopped and
+  released, and of a Unix domain socket client the macOS runtime could not accept (BL-1565).
+- The engine also notes an accepted connection it aborts because its exchange could not be opened or
+  logged.
+
+The note carries the socket call's message and error name, for the operator alone (ADR-0207);
+the reader, `AcceptFailureClassifier.Describe`, has its row in `PeerDisclosureExceptionTextSites`
+(ADR-0207 Amendment 4).

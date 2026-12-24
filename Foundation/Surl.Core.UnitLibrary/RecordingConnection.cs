@@ -1,11 +1,14 @@
 using System.Net;
+using System.Net.Sockets;
 using Surl.Protocol.Abstractions;
 
 namespace Surl.Core;
 
 /// <summary>
 /// Wraps the connection a protocol server is handed and reports every byte it reads or
-/// writes to the exchange log, so a server cannot forget to log one (ADR-0004, section 5).
+/// writes to the exchange log, so a server cannot forget to log one (ADR-0004, section 5). It also
+/// notes why a half-close failed, which the server reading the failure's message is not told
+/// (ADR-0207, Amendment 6).
 /// </summary>
 /// <param name="connection">The accepted connection.</param>
 /// <param name="log">The exchange's log.</param>
@@ -69,8 +72,18 @@ internal sealed class RecordingConnection(IConnection connection, IExchangeLog l
     }
 
     /// <inheritdoc/>
-    public ValueTask CompleteWritesAsync(CancellationToken cancellationToken) =>
-        connection.CompleteWritesAsync(cancellationToken);
+    public async ValueTask CompleteWritesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await connection.CompleteWritesAsync(cancellationToken);
+        }
+        catch (Exception failure) when (failure is IOException { InnerException: SocketException })
+        {
+            log.Note(LoggedFailure.Describe(failure));
+            throw;
+        }
+    }
 
     /// <inheritdoc/>
     public void Abort() => connection.Abort();

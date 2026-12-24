@@ -1,37 +1,57 @@
+using System.Net;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Surl.Networking;
 
 namespace Surl.Conformance.UpstreamTestCases;
 
-/// <summary>BL-2912: two cases running at once never share a port, so one case's curl cannot reach another case's server half.</summary>
+/// <summary>BL-2912: two cases running at once never share a port; BL-2984: nor is a listener ever bound, even briefly, on another case's number.</summary>
 [TestClass]
 public sealed class UpstreamTestCaseServerHalvesPortTests
 {
     [TestMethod]
-    public async Task StartAsync_RegistryRefusesTheFirstDraws_DrawsAgainUntilItHoldsThePorts()
+    public async Task StartAsync_ListensOnlyOnTheNumbersTheRegistryGaveBeforeAnythingWasBound()
     {
         var tls = SelfSignedSettings();
-        var registry = new RefuseFirstDrawsRegistry(2);
+        var registry = new RecordingRegistry();
 
         await using var halves = await UpstreamTestCaseServerHalves.StartAsync(tls, tls, null, null, registry, CancellationToken.None);
 
-        Assert.AreEqual(3, registry.Asked);
-        Assert.AreEqual(1, registry.Held.Count);
-        Assert.IsTrue(registry.Held[0].Contains(halves.HttpPort));
+        var reserved = registry.Given.Single();
+        int[] bound =
+        [
+            halves.HttpPort, halves.HttpIPv6Port, halves.HttpsPort, halves.FtpIPv6Port, halves.GopherIPv6Port,
+            halves.ImapIPv6Port, halves.Pop3IPv6Port, halves.SmtpIPv6Port, halves.TftpPort, halves.DnsPort, halves.Http3Port,
+        ];
+        CollectionAssert.IsSubsetOf(bound, reserved);
+        Assert.AreEqual(bound.Length, bound.Distinct().Count());
+    }
+
+    [TestMethod]
+    public async Task StartAsync_ANumberTheRegistryGaveIsInUse_DrawsAgain()
+    {
+        var tls = SelfSignedSettings();
+        using var occupant = new TcpListener(IPAddress.Loopback, 0);
+        occupant.Start();
+        var registry = new RecordingRegistry(((IPEndPoint)occupant.LocalEndpoint).Port);
+
+        await using var halves = await UpstreamTestCaseServerHalves.StartAsync(tls, tls, null, null, registry, CancellationToken.None);
+
+        Assert.HasCount(2, registry.Given);
+        Assert.AreEqual(registry.Given[1][0], halves.HttpPort);
     }
 
     [TestMethod]
     public async Task StartAsync_TwoCasesAtOnce_ShareNoPort()
     {
         var tls = SelfSignedSettings();
-        var registry = new RefuseFirstDrawsRegistry(0);
+        var registry = new RecordingRegistry();
 
         await using var first = await UpstreamTestCaseServerHalves.StartAsync(tls, tls, null, null, registry, CancellationToken.None);
         await using var second = await UpstreamTestCaseServerHalves.StartAsync(tls, tls, null, null, registry, CancellationToken.None);
 
-        Assert.AreEqual(2, registry.Held.Count);
-        Assert.IsFalse(registry.Held[0].Overlaps(registry.Held[1]));
+        Assert.IsFalse(registry.Given[0].Intersect(registry.Given[1]).Any());
         Assert.AreNotEqual(first.HttpPort, second.HttpIPv6Port);
         Assert.AreNotEqual(second.HttpPort, first.HttpIPv6Port);
     }
@@ -42,11 +62,10 @@ public sealed class UpstreamTestCaseServerHalvesPortTests
         var tls = SelfSignedSettings();
         var registry = new UpstreamTestCasePortRegistry();
         var halves = await UpstreamTestCaseServerHalves.StartAsync(tls, tls, null, null, registry, CancellationToken.None);
-        var port = halves.HttpPort;
 
         await halves.DisposeAsync();
 
-        Assert.IsTrue(registry.TryHold([port]));
+        Assert.HasCount(UpstreamTestCasePortRegistry.PortCount, registry.Reserve(UpstreamTestCasePortRegistry.PortCount));
     }
 
     [TestMethod]
@@ -78,22 +97,21 @@ public sealed class UpstreamTestCaseServerHalvesPortTests
         return new ServerTlsSettings(issued, [], [], TimeProvider.System);
     }
 
-    private sealed class RefuseFirstDrawsRegistry(int refusals) : UpstreamTestCasePortRegistry
+    // Records what it gave; the first draw starts with the occupied number, when there is one.
+    private sealed class RecordingRegistry(int occupied = 0) : UpstreamTestCasePortRegistry
     {
-        public int Asked { get; private set; }
+        public List<int[]> Given { get; } = [];
 
-        public List<HashSet<int>> Held { get; } = [];
-
-        public override bool TryHold(IEnumerable<int> ports)
+        public override int[] Reserve(int count)
         {
-            Asked++;
-            if (Asked <= refusals || !base.TryHold(ports))
+            var reserved = base.Reserve(count);
+            if (occupied != 0 && Given.Count == 0)
             {
-                return false;
+                reserved[0] = occupied;
             }
 
-            Held.Add([.. ports.Where(port => port != 0)]);
-            return true;
+            Given.Add(reserved);
+            return reserved;
         }
     }
 }
