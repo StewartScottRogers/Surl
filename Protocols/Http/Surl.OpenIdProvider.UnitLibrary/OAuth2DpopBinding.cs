@@ -21,16 +21,17 @@ public sealed class OAuth2DpopBinding(DpopProofChecker checker, DpopNonceSource?
 
     /// <summary>
     /// Publishes that a token was issued bound to a proof's key: the request's path without its query, the key's thumbprint, no
-    /// token, proof, nonce or <c>jti</c>. The request carries no exchange id, so the event has none.
+    /// token, proof, nonce or <c>jti</c>.
     /// </summary>
     /// <param name="request">The token request.</param>
     /// <param name="thumbprint">The RFC 7638 thumbprint of the proof's key.</param>
-    internal void PublishTokenBound(HttpRequest request, string thumbprint)
+    /// <param name="exchangeId">The exchange the token request arrived on, or <see langword="null"/> when the caller has none.</param>
+    internal void PublishTokenBound(HttpRequest request, string thumbprint, long? exchangeId)
     {
         var query = request.Target.IndexOf('?', StringComparison.Ordinal);
         var path = query < 0 ? request.Target : request.Target[..query];
 
-        events?.Publish(new DpopEvent(null, DpopEvent.TokenBound, path, thumbprint, string.Empty));
+        events?.Publish(new DpopEvent(exchangeId, DpopEvent.TokenBound, path, thumbprint, string.Empty));
     }
 
     /// <summary>
