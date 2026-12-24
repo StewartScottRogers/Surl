@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary, Protocols/Http/Surl.Quic.UnitLibrary, Protocols/Http/Surl.Http3.UnitLibrary]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-24
 ---
 # BL-2994 — Find why HTTP/3 through masque sometimes fails when curl checks the certificate
 
@@ -24,7 +24,7 @@ Number 2 in Surly's Curl report (https://github.com/StewartScottRogers/Surly/blo
 
 - [x] Notes record what Surl sent, in order, in a failing run and in a good run.
 - [x] A fault in Surl has a test that failed before its fix; if there is none, Notes say what was checked and what in the client explains the alert.
-- [ ] Curl is told the finding, through the coordinator.
+- [x] Curl is told the finding, through the coordinator (message 20261224T163216Z).
 - [x] No code changed (no fault found in Surl), so there is no changed code to measure for coverage.
 
 ## Notes
@@ -102,3 +102,5 @@ Surl cannot avoid this: it already sends each capsule in one write.
 - 2026-12-24: Backlog -> Doing.
 - 2026-12-24: Reproduced with the pinned port; no fault found in Surl, cause inferred in the port's TLS read under cancellation. Text for Curl is in Notes.
 - 2026-12-24: Doing -> Blocked. Waiting for the coordinator to send Curl the text in Notes, then tick that box and move to Done; everything else is finished
+- 2026-12-24: Blocked -> Doing.
+- 2026-12-24: Doing -> Done. no fault found in Surl, and Curl has been told where its client loses bytes

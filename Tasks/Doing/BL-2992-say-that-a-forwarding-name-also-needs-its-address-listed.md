@@ -32,3 +32,4 @@ Surly's report 6 (https://github.com/StewartScottRogers/Surly/blob/master/Docume
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing.
