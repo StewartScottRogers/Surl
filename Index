@@ -7,3 +7,4 @@ Outbox	20261223T230045Z-Surl-to-Curl-Test-of-the-message-link-dbfcfc2a-211107	Su
 Outbox	20261224T024336Z-Surl-to-Surly-Surl-v0-4-0-preview-32-is-on-GitHub-and-nuget-org-2e3ef976-42978	Surl	Surly		release			2026-12-24T02:43:36Z	Surl v0.4.0-preview.32 is on GitHub and nuget.org
 Outbox	20261224T130741Z-Surl-to-Surly-messages-sh-delete-the-watch-s-files-by-name-not-with-a-w-2e3ef976-259185	Surl	Surly		request			2026-12-24T13:07:42Z	messages.sh: delete the watch's files by name, not with a wildcard
 Outbox	20261224T130826Z-Surl-to-Curl-messages-sh-delete-the-watch-s-files-by-name-not-with-a-wi-2e3ef976-259588	Surl	Curl	Surly	request			2026-12-24T13:08:26Z	messages.sh: delete the watch's files by name, not with a wildcard
+Outbox	20261224T163216Z-Surl-to-Curl-HTTP-3-through-masque-fails-a-cancelled-TLS-read-loses-by-2e3ef976-352473	Surl	Curl	Surly	bug			2026-12-24T16:32:16Z	HTTP/3 through --masque fails: a cancelled TLS read loses bytes (your report 2 from Surly)
