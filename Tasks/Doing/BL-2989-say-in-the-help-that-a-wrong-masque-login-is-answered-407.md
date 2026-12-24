@@ -5,7 +5,7 @@ priority: Low
 assignee: Claude
 pipeline: direct
 depends-on: []
-touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Masque.cs, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary]
+touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Masque.cs, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests, Application/Surl.Cli.Help.UnitLibrary/ManualText/ManualText.ProxyOptions.cs, Application/Surl.Cli.Help.UnitTests, Foundation/Surl.Networking.UnitTests/TlsApplicationProtocolsTests.cs, Documentation/Planning/Decisions/ADR-0216-the-masque-proxy.md]
 requirement: none
 created: 2026-12-24
 completed:
@@ -27,6 +27,16 @@ Surly's report 3 (https://github.com/StewartScottRogers/Surly/blob/master/Docume
 - [ ] New and changed code has 100% line and branch coverage, measured before this box is ticked.
 
 ## Notes
+
+- The server needed no change. Under surl's own policy a wrong password is answered 407 with a `proxy-authenticate`
+  challenge over HTTP/3 and over the HTTP/1.1 Upgrade, as a missing login is. Both are now pinned with the real policy.
+- The 403 in the help came from the tests' scripted policy, which answered other credentials `Forbidden`; surl's own
+  session challenges them. The fake now does the same and keeps one named value that is forbidden.
+- `Forbidden` (403) is left for a request no challenge can be offered to; ADR-0216 decision 3 now says so.
+- There is no HTTP/2 form: the masque TCP port offers no ALPN protocol (pinned in `TlsApplicationProtocolsTests`), and an
+  HTTP/2 preface sent anyway is answered `HTTP/1.1 400 Bad Request` with no login judged (pinned). So box 1's "HTTP/2"
+  is met by pinning that there is none.
+- The manual had no MASQUE text; `PROXY OPTIONS` now has three lines.
 
 ## Log
 

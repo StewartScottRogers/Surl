@@ -1194,6 +1194,15 @@ public sealed partial class AiHelpTextTests
     }
 
     [TestMethod]
+    public void Answer_Masque_SaysAWrongLoginIsAnswered407AndThatThereIsNoHttp2Form()
+    {
+        var text = AiHelpText.Answer("masque").Output;
+
+        StringAssert.Contains(text, "a request without a login, or with a wrong one, is refused `407` with a `proxy-authenticate` challenge");
+        StringAssert.Contains(text, "There is no HTTP/2 form");
+    }
+
+    [TestMethod]
     public void Prose_EverySurlLineQuoted_IsOneTheCodeWrites()
     {
         // Written by Surl.Cli: each template is matched against what the parser writes.
