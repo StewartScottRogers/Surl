@@ -22,11 +22,24 @@ It failed once in a whole fast suite run on 2026-12-24 (BL-3004) with `MessageBu
 
 ## Acceptance criteria
 
-- [ ] The cause is shown by making the failure happen on purpose, and is written in the Notes.
-- [ ] The test waits for the broker's write to finish instead of loading files that are still changing, or the production fault is fixed with a test that failed first.
-- [ ] No other test in the project loads bus files while a broker may be writing them, or each that did is fixed.
+- [x] The cause is shown by making the failure happen on purpose, and is written in the Notes.
+- [x] The test waits for the broker's write to finish instead of loading files that are still changing, or the production fault is fixed with a test that failed first.
+- [x] No other test in the project loads bus files while a broker may be writing them, or each that did is fixed.
 
 ## Notes
+
+- Cause, reproduced on purpose with a throwaway test (not committed): a file system wrapper let the broker save after the
+  second bus had read the queue index and before it read the message file. The load threw the same
+  `MessageBusLoadException: missing, though the queue index names it`, every time.
+- Not a fault a restart can meet, by reading `MessageBus.SaveQueuesAsync`: a save writes new message files, then renames
+  the new index over the old one, then deletes the files the new index does not name, and saves run one at a time. A
+  process that stops at any point leaves an index whose files all exist (at worst an orphan file beside it). Only a load
+  running while another bus is saving sees the gap, and a restart loads once the old process has stopped. Power loss
+  reordering unflushed writes was not examined. `Surl.MessageBus` is unchanged.
+- Fix: the test waits for the file system to report the message file deleted (the save's last step), then loads once.
+- The project's other loads of bus files run after `ServeAsync` has ended, or inside the write of an answer while the
+  only connection is waiting on that write (`QueueDeclareAndDelete_...`, BL-2973). None needed changing.
+- The project passed 479 tests in each of 10 runs after the fix.
 
 ## Log
 
