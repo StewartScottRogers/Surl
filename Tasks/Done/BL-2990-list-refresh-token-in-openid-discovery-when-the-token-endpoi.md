@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.OpenIdProvider.UnitLibrary]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-24
 ---
 # BL-2990 — List refresh_token in OpenID discovery when the token endpoint accepts it
 
@@ -39,3 +39,4 @@ Surly's report 4 (https://github.com/StewartScottRogers/Surly/blob/master/Docume
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing.
 - 2026-12-24: Fixed, measured and checked against pinned upstream curl.
+- 2026-12-24: Doing -> Done. Discovery lists refresh_token exactly when the token endpoint accepts it; the other members that differed are fixed (ADR-0211 amendment).
