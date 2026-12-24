@@ -62,6 +62,7 @@ internal static class PeerDisclosureExceptionTextSites
         new("Foundation/Surl.Authentication.UnitLibrary/LdapCheckRefusedException.cs", "Reason", ExceptionTextUse.OperatorOnly, Ldap),
         new("Foundation/Surl.Compression.UnitLibrary/DecompressionRefusedException.cs", "ToResult", ExceptionTextUse.SurlAuthored, Http),
         new("Foundation/Surl.Content.UnitLibrary/ObjectMetadataIndexLoadException.cs", "FilePath", ExceptionTextUse.OperatorOnly, S3),
+        new("Foundation/Surl.Core.UnitLibrary/LoggedFailure.cs", "Describe", ExceptionTextUse.OperatorOnly, Http),
         new("Foundation/Surl.Core.UnitLibrary/SurlEventSubscription.cs", "ReportFilterFailureOnce", ExceptionTextUse.OperatorOnly, Http),
         new("Foundation/Surl.Networking.UnitLibrary/AcceptedSocketLostException.cs", "AcceptedSocketLostException", ExceptionTextUse.OperatorOnly, Http),
         new("Foundation/Surl.Networking.UnitLibrary/ClientTrustAnchorFileLoader.cs", "IsMissingFile", ExceptionTextUse.TypeTestOnly, HttpProxy),

@@ -228,3 +228,23 @@ written anywhere.
    `PeerDisclosureExceptionTextSites`, proved by the FTP server's `PeerDisclosureTests`, which plants a reason on a
    failed data connection and finds none of it in the bytes sent. The `ServingEngine` row is gone: its note no longer
    reads a declared exception's message outside a log call. `KnownHits` stays empty and no rule changed.
+
+## Amendment 6 (BL-2980, 2026-12-23): a transport failure's cause is written to the operator's log
+
+Decided by Claude under Stewart's delegation. Amendment 2's fixed messages also hid why an accept, a datagram or a
+half-close failed. Amendment 5's rule (fixed `Message` for a server, the innermost exception's message for the operator)
+now covers them. No new exception type is needed: the cause already rides as `InnerException`, and the engine reads it.
+
+1. **One reader.** `LoggedFailure.Describe` in `Surl.Core` gives an `IOException`'s message followed by
+   `Cause: <innermost exception's message>`, when the message does not already hold that text and the cause is not an
+   `ObjectDisposedException` (a connection closed on purpose). Its result goes to the log alone; its row in
+   `PeerDisclosureExceptionTextSites` says so.
+2. **Where it is written.**
+   - An accept that fails, which belongs to no exchange:
+     `Accepting on <listen URL> failed: <message> Cause: <cause>`. A failed datagram receive loop arrives this way.
+   - The recording wrappers note `<message> Cause: <cause>` in the exchange's log when a half-close, or a datagram
+     receive, send or move to a new port, throws an `IOException` over a `SocketException`. They note it whether or
+     not the server then catches it, so a server's own note that quotes only the fixed message has the reason beside it.
+   - The engine's `protocol server threw`, `refusal ... could not be written` and `could not close a connection after
+     the cut` notes, which quoted the message alone.
+3. **Messages are unchanged.** No server reads anything new, and `KnownHits` stays empty.

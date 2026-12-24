@@ -502,7 +502,7 @@ public sealed partial class ServingEngine
                 when IsClientClose(closeCode) =>
                 ($"Exchange {exchangeId} ended: the client closed the connection ({closeCode}).", false),
             ({ } thrown, _) =>
-                ($"Exchange {exchangeId} ended because the protocol server threw {thrown.GetType().Name}: {thrown.Message}", true),
+                ($"Exchange {exchangeId} ended because the protocol server threw {thrown.GetType().Name}: {LoggedFailure.Describe(thrown)}", true),
         };
 
     // The socket errors a peer going away leaves behind, the same three AcceptFailureClassifier
@@ -619,7 +619,7 @@ public sealed partial class ServingEngine
             {
                 var route = new AcceptedConnectionRoute(listener.ListenUrl, server, state.Admission, state.ShutdownToken, state.StopAccepting.Token);
 
-                return AcceptUntilStoppedAsync(token => AcceptConnectionAsync(listener, route, token), state);
+                return AcceptUntilStoppedAsync(listener.ListenUrl, token => AcceptConnectionAsync(listener, route, token), state);
             });
     }
 
@@ -656,9 +656,10 @@ public sealed partial class ServingEngine
 
     // Accepts until stopAccepting is cancelled, starting each exchange or refusal the listener
     // hands over. A listener that fails to accept cancels it, so every other listener stops
-    // too, and the failure reaches the caller of ServeAsync.
-    private static async Task AcceptUntilStoppedAsync(
-        Func<CancellationToken, Task<Func<Task>>> acceptNextAsync, ServingState state)
+    // too, and the failure reaches the caller of ServeAsync. An IOException is also noted, with
+    // why, since its own message does not say (ADR-0207, Amendment 6).
+    private async Task AcceptUntilStoppedAsync(
+        ListenUrl listenUrl, Func<CancellationToken, Task<Func<Task>>> acceptNextAsync, ServingState state)
     {
         try
         {
@@ -669,6 +670,12 @@ public sealed partial class ServingEngine
         }
         catch (OperationCanceledException) when (state.StopAccepting.IsCancellationRequested)
         {
+        }
+        catch (IOException failure)
+        {
+            state.StopAccepting.Cancel();
+            NoteOutsideExchange($"Accepting on {ReportedListenUrl.Format(listenUrl)} failed: {LoggedFailure.Describe(failure)}");
+            throw;
         }
         catch
         {
@@ -710,7 +717,7 @@ public sealed partial class ServingEngine
             if (failure is { SourceException: not OperationCanceledException and var writeFailure })
             {
                 NoteOutsideExchange(
-                    $"The refusal for {connection.RemoteEndPoint} could not be written ({writeFailure.GetType().Name}: {writeFailure.Message}); closing the connection gracefully.");
+                    $"The refusal for {connection.RemoteEndPoint} could not be written ({writeFailure.GetType().Name}: {LoggedFailure.Describe(writeFailure)}); closing the connection gracefully.");
 
                 // A failure to complete the writes is ignored: the connection is disposed next either way.
                 await CaptureFailureAsync(() => WaitWithinRefusalDeadlineAsync(connection.CompleteWritesAsync, route.ShutdownToken));
@@ -850,7 +857,7 @@ public sealed partial class ServingEngine
                 () => NoteAndPublishAfterBytes(drop, context, afterBytes, graceful),
                 graceful,
                 failure => context.Log.Note(
-                    $"Exchange {context.ExchangeId} could not close a connection after the cut by fault rule {drop.Id}: {failure.GetType().Name}: {failure.Message}"));
+                    $"Exchange {context.ExchangeId} could not close a connection after the cut by fault rule {drop.Id}: {failure.GetType().Name}: {LoggedFailure.Describe(failure)}"));
             dataConnections.DropBudget = budget;
             var dropping = new DroppingAfterBytesConnection(connection, budget);
             await SecureThenServeAsync(dropping, route, deadlines, context);
