@@ -29,7 +29,7 @@ Work for the coordinating session, not a lane; interrupted by a reboot on 2026-1
 - [ ] The GitHub release has 26 files and `SHA256SUMS`, all matching, with notes saying what changed and that there is no Apple silicon build.
 - [ ] The three packages of 0.4.0-preview.32 are on nuget.org.
 - [ ] Stewart has been told the version, and Surly has a `release` message with the tag, the commit and the TLS log lines of ADR-0207 Amendment 5.
-- [ ] Pull request 252 is merged.
+- [x] Pull request 252 is merged.
 
 ## Notes
 
@@ -37,3 +37,5 @@ Work for the coordinating session, not a lane; interrupted by a reboot on 2026-1
 
 - 2026-12-23: Created.
 - 2026-12-23: Backlog -> Doing.
+- 2026-12-23: Pull request 252 merged as ee1b8f7fc with its four required checks green; its frozen branch is deleted. Pull request 251 closed as superseded, on Stewart's word.
+- 2026-12-23: Release run 51466256310: 18 of 19 jobs passed, none failed; osx-x64 conformance is running, then the job that publishes.
