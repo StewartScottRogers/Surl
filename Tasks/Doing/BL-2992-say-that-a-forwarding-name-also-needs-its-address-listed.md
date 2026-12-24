@@ -22,12 +22,27 @@ Surly's report 6 (https://github.com/StewartScottRogers/Surly/blob/master/Docume
 
 ## Acceptance criteria
 
-- [ ] The start warning for a listed name says that it works only when each address it resolves to is loopback or listed.
-- [ ] `surl --aihelp ssh`, `surl --aihelp security` and the manual say the same, with an example that lists a name and its address.
-- [ ] The `-v` log line of a refusal says which check refused it: the name was not listed, or its address was not.
-- [ ] New and changed code has 100% line and branch coverage, measured before this box is ticked.
+- [x] The start warning for a listed name says that it works only when each address it resolves to is loopback or listed.
+- [x] `surl --aihelp ssh`, `surl --aihelp security` and the manual say the same, with an example that lists a name and its address.
+- [x] The `-v` log line of a refusal says which check refused it: the name was not listed, or its address was not.
+- [x] New and changed code has 100% line and branch coverage, measured before this box is ticked.
 
 ## Notes
+
+- A listed name's start warning now ends ", but only at an address it resolves to that is loopback or listed too".
+- Box 1 says "each address it resolves to". The connector keeps the admitted addresses and refuses only when none is
+  (`OriginResolution.AdmittedEndPoints`), so the words say what the code does: surl connects only to addresses that are
+  loopback or listed. The check itself is unchanged.
+- `-v` log, not listed: "SSH direct-tcpip to <target> refused: the host and port are neither loopback nor listed".
+  Address check: "... refused: the host and port pass, but none of the addresses the host resolves to is loopback or listed".
+- The client is told what it was before: reason 1 or 2 and the same descriptions.
+- The target in these log lines, and in the "opened to" line, is now rendered (ADR-0006 section 3): the host is the
+  client's text and was logged raw.
+- ADR-0051 Amendment 3 decision 5 records the new warning words.
+- The example was not run against a real name, and no upstream curl was run (curl has no jump-host client).
+- Measured 2026-12-24 with `Measure-CodeQuality.ps1 -Library`: Surl.Composition, Surl.Cli.Help and Surl.Protocol.Ssh
+  UnitLibrary each 100% line and 100% branch, 0 failing members. Surl.Api changed in a doc comment only.
+- Whole fast suite: 40483 passed, 0 failed, 12 skipped; format and `-warnaserror` build clean.
 
 ## Log
 
