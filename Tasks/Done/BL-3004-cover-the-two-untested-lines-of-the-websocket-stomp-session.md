@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.WebSocketSubprotocol.Stomp.UnitLibrary, Protocols/Http/Surl.WebSocketSubprotocol.Stomp.UnitTests]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-24
 ---
 # BL-3004 — Cover the two untested lines of the WebSocket STOMP session
 
@@ -38,3 +38,4 @@ Measured by BL-3000 on 2026-12-24: 100% branch coverage, but two lines of `Stomp
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing.
+- 2026-12-24: Doing -> Done. An auto delivery not taken whole is tested by the STOMP library's own tests; 100% line and branch coverage
