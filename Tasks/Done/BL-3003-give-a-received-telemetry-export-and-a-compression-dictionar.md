@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Composition.Stores.UnitLibrary, Application/Surl.Composition.Stores.UnitTests, Protocols/Http/Surl.Otlp.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitLibrary]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-24
 ---
 # BL-3003 — Give a received telemetry export and a compression dictionary use the ID of their exchange
 
@@ -35,3 +35,4 @@ Found by BL-2991 by reading the code: `OtlpTelemetryStore` publishes a received 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing.
 - 2026-12-24: Fixed; format and build clean, fast suite 40601 passed, 0 failed, 12 skipped.
+- 2026-12-24: Doing -> Done. Telemetry exports and compression dictionary uses carry the ID of their request
