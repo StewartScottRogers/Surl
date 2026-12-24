@@ -8,7 +8,7 @@ depends-on: []
 touches: [Foundation/Surl.Networking.UnitLibrary, Foundation/Surl.Networking.UnitTests, Foundation/Surl.Core.UnitLibrary, Foundation/Surl.Core.UnitTests]
 requirement: none
 created: 2026-12-23
-completed:
+completed: 2026-12-23
 ---
 # BL-2980 — Say why an accept, datagram or send-side failure happened in the server log
 
@@ -36,3 +36,4 @@ Done in Surl.Core alone (ADR-0207, Amendment 6): the transports' messages and In
 - 2026-12-23: Backlog -> Doing.
 - 2026-12-23: Doing -> Backlog. Stopped for a reboot before any file was changed
 - 2026-12-23: Backlog -> Doing.
+- 2026-12-23: Doing -> Done. The server log now says why an accept, datagram or half-close failed; exception messages stay fixed.
