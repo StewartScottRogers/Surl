@@ -162,7 +162,7 @@ internal sealed partial class Amqp0BrokerConnection
         var (routed, taken) = (false, false);
         foreach (var queue in queues)
         {
-            var (queueRouted, queueTaken) = QueueOutcome(bus.PublishToQueue(queue, message, AccountName, immediate), persistent);
+            var (queueRouted, queueTaken) = QueueOutcome(bus.PublishToQueue(queue, message, AccountName, immediate, Bus.Exchange), persistent);
             routed |= queueRouted;
             taken |= queueTaken;
         }

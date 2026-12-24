@@ -112,7 +112,7 @@ public sealed partial class Amqp1ContainerConnection
         this.bus = bus;
         this.accountName = accountName;
         this.afterSubscriptionQueueBound = afterSubscriptionQueueBound;
-        busConnection = bus.Connect(accountName);
+        busConnection = bus.Connect(accountName, BusExchange.Of(context));
         nodes = nodesFor is null ? new Amqp1BusNodeDirectory(bus, busConnection, context.Identifiers) : nodesFor(busConnection);
         progress = bus.PublishingConnections.Join();
         reader = new Amqp1FrameReader(connection, progress);
