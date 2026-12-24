@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Cli.UnitLibrary/ConfiguredFaultReader.cs, Foundation/Surl.Core.UnitLibrary, Protocols/Http, Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Http.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Testing.cs]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-24
 ---
 # BL-2988 — Let a drop fault cut a response part way on one path
 
@@ -41,3 +41,4 @@ Surly's report 2 (https://github.com/StewartScottRogers/Surly/blob/master/Docume
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing.
 - 2026-12-24: Implemented, measured and checked against pinned upstream curl.
+- 2026-12-24: Doing -> Done. A command-stage drop with after-bytes cuts an http or https response; other schemes refuse it (ADR-0141 amendment 6).
