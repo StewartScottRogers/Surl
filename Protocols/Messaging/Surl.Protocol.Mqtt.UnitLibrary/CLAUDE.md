@@ -63,6 +63,10 @@ published; each publishes one `FaultAppliedEvent`. A `delay` or `drop` rule ther
 drop aborts the connection with no answer and nothing published. A reply that does not fit, or another
 kind, is noted and not applied.
 
+Every change a request makes to the bus names its exchange (`BusExchange.Of(context)`, ADR-0124
+decision 1, BL-2996): a publish, a held subscription's place on the bus, and a one-shot read,
+which may remove an expired retained message.
+
 After every publish the server calls the bus's `SaveChangesAsync`; a `StorageFailed` result
 is noted in the exchange log and the change stays in memory. The save is not cancelled with the
 exchange (BL-2950): a publish received as shutdown cancels the exchange is still written.

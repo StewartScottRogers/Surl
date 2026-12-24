@@ -58,6 +58,10 @@ The broker so far answers CONNECT and what follows it (BL-496, ADR-0093 decision
   `Surl.MessageBus` of the run (ADR-0100 decision 3.9), on which
   every Will is published for the client's account. A client PUBLISH goes through the client's own
   `BusConnection.Publish`, so its No Local subscriptions miss it.
+  Every bus change names the exchange that made it (ADR-0124 decision 1, BL-2996). A session's
+  `BusConnection` outlives an exchange, so the connection that takes the session up sets its
+  `Exchange`, and `CloseSession` sets it to `null` when it keeps the session with no connection.
+  A Will, delayed or not, names the exchange of the client whose Will it is.
 - Session takeover (BL-679, `[MQTT-3.1.4-3]`): `RegisterClient` for a connected identifier
   cancels the older connection's `Mqtt5ClientRegistration.TakenOverToken`, which its packet read
   is linked to, so it sends `DISCONNECT` `0x8E` and closes, settling its session and Will as for

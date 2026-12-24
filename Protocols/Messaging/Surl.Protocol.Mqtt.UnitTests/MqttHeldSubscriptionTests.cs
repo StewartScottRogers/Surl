@@ -77,7 +77,7 @@ public sealed class MqttHeldSubscriptionTests
     [TestMethod]
     public async Task CountPublishToSend_CountOfTwo_IsTrueAtTheSecondAndNothingIsQueuedAfter()
     {
-        await using var subscription = new MqttHeldSubscription(TestMessageBus.New(), null, "mqtt", 2, TestContext.CancellationToken);
+        await using var subscription = new MqttHeldSubscription(TestMessageBus.New(), null, null, "mqtt", 2, TestContext.CancellationToken);
 
         var first = subscription.CountPublishToSend();
         var second = subscription.CountPublishToSend();
@@ -89,5 +89,5 @@ public sealed class MqttHeldSubscriptionTests
     }
 
     private MqttHeldSubscription Held(MessageBus.MessageBus bus) =>
-        new(bus, account: null, "mqtt", publishCount: 0, TestContext.CancellationToken);
+        new(bus, account: null, exchange: null, "mqtt", publishCount: 0, TestContext.CancellationToken);
 }

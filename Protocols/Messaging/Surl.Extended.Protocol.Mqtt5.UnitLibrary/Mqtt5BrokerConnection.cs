@@ -363,6 +363,8 @@ internal sealed partial class Mqtt5BrokerConnection
             return null;
         }
 
+        // A kept session's place on the bus outlives the exchange that made it (ADR-0124 decision 1).
+        session.BusConnection.Exchange = BusExchange.Of(context);
         try
         {
             await state.SettlePendingWill(clientIdentifier, resumed);
@@ -908,8 +910,8 @@ internal sealed partial class Mqtt5BrokerConnection
     {
         var delay = client.WillDelay < sessionExpiry ? client.WillDelay : sessionExpiry;
         return delay == TimeSpan.Zero
-            ? state.PublishWillAsync(will, client.Account, context.TimeProvider.GetUtcNow(), context.Log)
-            : state.ScheduleWill(client.ClientIdentifier, will, client.Account, delay, context.TimeProvider, context.Log);
+            ? state.PublishWillAsync(will, client.Account, context.TimeProvider.GetUtcNow(), context.Log, BusExchange.Of(context))
+            : state.ScheduleWill(client.ClientIdentifier, will, client.Account, delay, context.TimeProvider, context.Log, BusExchange.Of(context));
     }
 
     private ValueTask WriteAsync(Mqtt5Packet packet) => WriteBytesAsync(Mqtt5PacketEncoder.Encode(packet), context.CancellationToken);
