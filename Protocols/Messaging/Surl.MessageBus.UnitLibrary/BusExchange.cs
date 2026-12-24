@@ -6,9 +6,10 @@ namespace Surl.MessageBus;
 /// The exchange a server is serving, as the bus names it on every change and fault an operation
 /// causes (ADR-0124, decisions 1 and 4): a <see cref="BusConnection"/> names its own, and the forms
 /// of <see cref="MessageBus.Publish(BusMessage, string?, BusExchange?)"/>,
-/// <see cref="MessageBus.PublishToQueue(string, BusMessage, string?, BusExchange?)"/> and
-/// <see cref="MessageBus.CreateLog(string, BusExchange?)"/> outside a connection name the one they
-/// are given.
+/// <see cref="MessageBus.PublishToQueue(string, BusMessage, string?, BusExchange?)"/>,
+/// <see cref="MessageBus.CreateLog(string, BusExchange?)"/> and
+/// <see cref="MessageBus.CommitOffset(string?, string, string, long, int, string?, BusExchange?)"/>
+/// outside a connection name the one they are given.
 /// </summary>
 /// <param name="ExchangeId">The exchange's <c>ExchangeContext.ExchangeId</c>.</param>
 /// <param name="ListenUrl">The listen URL that accepted the exchange, bound port included.</param>

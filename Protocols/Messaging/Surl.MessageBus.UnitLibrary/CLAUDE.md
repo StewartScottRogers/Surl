@@ -319,7 +319,7 @@ What it holds now (BL-629):
   empty plan; the composition passes the instance's (BL-803). Every change is a
   `StoreChangedEvent` of `StoreKind.Bus` naming the exchange that made it, or a null `ExchangeId`
   when none was named (BL-869, BL-2995): a `BusConnection` names its `Exchange`, settable for a
-  connection that outlives an exchange, and `Publish`, `PublishToQueue` and `CreateLog` outside a
+  connection that outlives an exchange, and `Publish`, `PublishToQueue`, `CreateLog` and `CommitOffset` outside a
   connection take a `BusExchange`, which `BusExchange.Of` makes from an `ExchangeContext`.
   A change is named by the canonical topic or by `MessageBus.QueueChangeName`
   (`$queue/<name>`, the access grants' form), `ByteCount` the payload's length:

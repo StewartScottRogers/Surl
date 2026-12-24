@@ -113,7 +113,7 @@ public sealed class KafkaProduceAnswerer(MessageBus.MessageBus bus, KafkaProduce
         var sequence = producerStates.Check(topic, batches.Batches);
         return sequence.Error != KafkaErrorCode.None ? PartitionAnswer.Failed(partition.Index, sequence.Error)
             : sequence.DuplicateBaseOffset is { } original ? Duplicate(topic, partition.Index, original)
-            : bus.CreateLog(topic) != MessageBusOutcome.Succeeded ? PartitionAnswer.Failed(partition.Index, KafkaErrorCode.PolicyViolation)
+            : bus.CreateLog(topic, BusExchange.Of(context)) != MessageBusOutcome.Succeeded ? PartitionAnswer.Failed(partition.Index, KafkaErrorCode.PolicyViolation)
             : Publish(topic, partition.Index, batches, account, context);
     }
 
@@ -143,7 +143,7 @@ public sealed class KafkaProduceAnswerer(MessageBus.MessageBus bus, KafkaProduce
     // store bound met by any of them is POLICY_VIOLATION and none is appended.
     private PartitionAnswer Publish(string topic, int index, KafkaRecordBatchReadResult batches, string? account, ExchangeContext context)
     {
-        using var connection = bus.Connect(account);
+        using var connection = bus.Connect(account, BusExchange.Of(context));
         var entries = batches.Records.Select(record => BusBatchEntry.ToTopic(ToBusMessage(topic, record))).ToList();
         var published = connection.PublishBatch(entries);
         if (published.Outcome != MessageBusOutcome.Succeeded)

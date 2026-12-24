@@ -174,6 +174,11 @@ SaslHandshake whole to see whether it names `PLAIN`, then holds each SaslAuthent
 handshake, the raw token) and logs `authzid NUL authcid NUL ****`; every other request is passed through as soon as its
 API key is known, and SCRAM is logged as received (ADR-0182 decision 8).
 
+Exchange naming (BL-2998, ADR-0124 decision 1): every bus change names the exchange whose request made it, through
+`BusExchange.Of(context)`: a Produce's connection and its automatic topic creation, a CreateTopics, a Metadata request
+that creates a topic and an OffsetCommit. A Fetch's waiting connection is named too, though it changes nothing: a
+record delivered to it names the producer's exchange.
+
 Bus files (BL-2955, BL-2956): every answerer that changes something the bus persists writes it through
 `KafkaBusFiles.SaveChangesAsync` (`MessageBus.SaveChangesAsync`, never cancelled) before answering: Produce
 (`acks` 0 too), CreateTopics (also when a fault rule ends the exchange at a later topic), OffsetCommit and a

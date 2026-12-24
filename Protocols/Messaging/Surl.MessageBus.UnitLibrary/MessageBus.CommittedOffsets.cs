@@ -112,6 +112,23 @@ public sealed partial class MessageBus
         }
     }
 
+    /// <summary>
+    /// Commits as <see cref="CommitOffset(string?, string, string, long, int, string?)"/> does, naming
+    /// <paramref name="exchange"/> on the change or fault it causes (ADR-0124, decisions 1 and 4).
+    /// </summary>
+    /// <param name="account">The committer's account, or <see langword="null"/> for an anonymous one.</param>
+    /// <param name="group">The consumer group's id.</param>
+    /// <param name="topic">The canonical topic name.</param>
+    /// <param name="offset">The offset, kept as given.</param>
+    /// <param name="leaderEpoch">The leader epoch, -1 when none was given.</param>
+    /// <param name="metadata">The metadata, <see langword="null"/> kept null.</param>
+    /// <param name="exchange">The exchange being served, or <see langword="null"/> when none is.</param>
+    /// <returns>As <see cref="CommitOffset(string?, string, string, long, int, string?)"/>.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="group"/> or <paramref name="topic"/>
+    /// is <see langword="null"/>.</exception>
+    public MessageBusOutcome CommitOffset(string? account, string group, string topic, long offset, int leaderEpoch, string? metadata, BusExchange? exchange) =>
+        RunAs(exchange, () => CommitOffset(account, group, topic, offset, leaderEpoch, metadata));
+
     /// <summary>What refuses a commit before the table is looked at: the topic, the access grants
     /// and an out-of-space rule, in that order; <see cref="MessageBusOutcome.Succeeded"/> for none.
     /// Called outside the bus's lock, since the fault plan may run a test's code.</summary>

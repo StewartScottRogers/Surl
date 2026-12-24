@@ -96,6 +96,19 @@ public sealed class MessageBusExchangeNamingTests
     }
 
     [TestMethod]
+    public void CommitOffset_GivenAnExchange_PutsItsIdOnTheChangeAndWithoutOnePutsNull()
+    {
+        var bus = new MessageBus(clock, events: events);
+
+        bus.CommitOffset("alice", "g", "a/b", 1, -1, metadata: null, Exchange);
+        bus.CommitOffset("alice", "g", "a/b", 2, -1, metadata: null);
+
+        CollectionAssert.AreEqual(
+            new long?[] { 7, null },
+            events.Events.OfType<StoreChangedEvent>().Select(change => change.ExchangeId).ToArray());
+    }
+
+    [TestMethod]
     public void Of_AnExchangeContext_TakesItsIdTheListenUrlAsReportedAndItsScheme()
     {
         var context = new ExchangeContext(
