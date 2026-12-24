@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.MessageBus.UnitLibrary, Protocols/Messaging/Surl.MessageBus.UnitTests]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-24
 ---
 # BL-2995 — Let a message bus publish outside a connection name its exchange
 
@@ -45,3 +45,4 @@ Found by BL-2991. BL-869 gave `MessageBus.Connect(account, exchange)` a `BusExch
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing.
+- 2026-12-24: Doing -> Done. A message bus publish, queue send or log creation outside a connection names its exchange, and a kept connection can be given the one it serves now
