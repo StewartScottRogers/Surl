@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.WebDav.UnitLibrary, Protocols/Http/Surl.WebDav.UnitTests, Application/Surl.Composition.Stores.UnitLibrary, Application/Surl.Composition.Stores.UnitTests]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-24
 ---
 # BL-3002 — Give a WebDAV state change the ID of its exchange
 
@@ -34,3 +34,4 @@ Found by BL-2991 by reading the code: `WebDavState.Changed` carries a `WebDavSta
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing.
 - 2026-12-24: Fixed; build and format clean, fast suite 40585 passed, 0 failed, 12 skipped.
+- 2026-12-24: Doing -> Done. A WebDAV state change carries the ID of the request that made it
