@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Wireguard.cs, Application/Surl.Cli.UnitLibrary/WireGuardOptionReader.cs, Application/Surl.Cli.UnitTests/WireGuardOptionTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.WireGuard.cs, Application/Surl.Cli.Help.UnitTests/AiHelpTextTests.cs]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-24
 ---
 # BL-2993 — Warn when a WireGuard peer starts with no client configured
 
@@ -47,3 +47,4 @@ Surly's report 7 (https://github.com/StewartScottRogers/Surly/blob/master/Docume
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing.
+- 2026-12-24: Doing -> Done. A wireguard listen URL with no peer and no accept-any-peer is now refused at start (exit 2), as ADR-0219 decision 3 says, and the wireguard help says so
