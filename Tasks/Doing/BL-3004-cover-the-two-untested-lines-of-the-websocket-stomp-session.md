@@ -22,10 +22,17 @@ Measured by BL-3000 on 2026-12-24: 100% branch coverage, but two lines of `Stomp
 
 ## Acceptance criteria
 
-- [ ] Each of the two lines is covered by a test of the behaviour it gives, or removed because nothing can reach it.
-- [ ] The library has 100% line and branch coverage, measured before this box is ticked.
+- [x] Each of the two lines is covered by a test of the behaviour it gives, or removed because nothing can reach it.
+- [x] The library has 100% line and branch coverage, measured before this box is ticked.
 
 ## Notes
+
+- The two lines are `StompSession.cs` 332-333: the return in `SendAutoDeliveryAsync` when the send answers
+  `NotTakenWhole` (a close was decided first, such as the client's `CLOSE`). Reachable, so kept and tested:
+  `StompBusFilesTests.AutoDelivery_NotTakenWholeBecauseACloseWasDecided_StaysOnTheQueueAndIsNotPublishedAsSent`.
+  With that return disabled the test fails. `Surl.Protocol.Ws.UnitTests` ran it end to end; the library's own tests did not.
+- Coverage measured by `Surl.WebSocketSubprotocol.Stomp.UnitTests` alone (161 tests): 100% line and branch.
+  No production code changed.
 
 ## Log
 
