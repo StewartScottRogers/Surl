@@ -39,7 +39,7 @@ public sealed class UnlockAnswerer(ContentStore store, WebDavState state)
         }
 
         string key = WebDavHref.KeyOf(WebDavHref.Of(request.RequestPath, false));
-        return state.Locks.Release(key, token, request.Caller.AccountName) switch
+        return state.Locks.Release(key, token, request.Caller.AccountName, request.Caller.ExchangeId) switch
         {
             WebDavUnlock.Released => WebDavWriteTarget.Plain(204),
             WebDavUnlock.NotYours => WebDavWriteTarget.Plain(403),

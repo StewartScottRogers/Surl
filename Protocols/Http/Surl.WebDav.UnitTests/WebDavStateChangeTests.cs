@@ -122,6 +122,22 @@ public sealed class WebDavStateChangeTests
     }
 
     [TestMethod]
+    public void DropTree_OfAnExchange_NamesItForALiveLockAndNoExchangeForAnExpiredOne()
+    {
+        (WebDavState state, ManualTimeProvider clock) = LockTestKit.NewState();
+        state.Locks.TryGrant("/d/old", true, false, null, null, 10, out _);
+        state.Locks.TryGrant("/d/live", true, false, null, null, 60, out _);
+        clock.Advance(TimeSpan.FromSeconds(11));
+        List<WebDavStateChange> seen = Watch(state);
+
+        state.DropTree("/d", exchangeId: 4);
+
+        CollectionAssert.AreEqual(
+            new[] { new WebDavStateChange(WebDavChangeKind.Deleted, "/d/old"), new WebDavStateChange(WebDavChangeKind.Deleted, "/d/live", 4) },
+            seen);
+    }
+
+    [TestMethod]
     public void ReleaseByToken_FreesALockWhoeverMadeIt_AndAnUnknownTokenIsFalse()
     {
         (WebDavState state, _) = LockTestKit.NewState();

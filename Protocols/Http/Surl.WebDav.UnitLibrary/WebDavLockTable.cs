@@ -53,13 +53,14 @@ public sealed class WebDavLockTable
     /// <param name="account">The account that asks, or <see langword="null"/>.</param>
     /// <param name="seconds">The timeout granted.</param>
     /// <param name="granted">The new lock when the answer is <see cref="WebDavLockGrant.Granted"/>.</param>
+    /// <param name="exchangeId">The exchange that asks, which the change names; <see langword="null"/> when no request does.</param>
     /// <returns>Whether it was made.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="key"/> is null.</exception>
-    public WebDavLockGrant TryGrant(string key, bool exclusive, bool deep, string? ownerXml, string? account, int seconds, out WebDavLock? granted) =>
-        TryGrant(key, exclusive, deep, ownerXml, account, seconds, out granted, out _);
+    public WebDavLockGrant TryGrant(string key, bool exclusive, bool deep, string? ownerXml, string? account, int seconds, out WebDavLock? granted, long? exchangeId = null) =>
+        TryGrant(key, exclusive, deep, ownerXml, account, seconds, out granted, out _, exchangeId);
 
     /// <summary>
-    /// Makes a lock as <see cref="TryGrant(string, bool, bool, string?, string?, int, out WebDavLock?)"/> does and, when it
+    /// Makes a lock as <see cref="TryGrant(string, bool, bool, string?, string?, int, out WebDavLock?, long?)"/> does and, when it
     /// conflicts, names every lock held that it conflicts with.
     /// </summary>
     /// <param name="key">The resource key.</param>
@@ -70,9 +71,10 @@ public sealed class WebDavLockTable
     /// <param name="seconds">The timeout granted.</param>
     /// <param name="granted">The new lock when the answer is <see cref="WebDavLockGrant.Granted"/>.</param>
     /// <param name="conflicting">The locks in the way, oldest first, when the answer is <see cref="WebDavLockGrant.Conflict"/>; otherwise empty.</param>
+    /// <param name="exchangeId">The exchange that asks, which the change names; <see langword="null"/> when no request does.</param>
     /// <returns>Whether it was made.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="key"/> is null.</exception>
-    public WebDavLockGrant TryGrant(string key, bool exclusive, bool deep, string? ownerXml, string? account, int seconds, out WebDavLock? granted, out IReadOnlyList<WebDavLock> conflicting)
+    public WebDavLockGrant TryGrant(string key, bool exclusive, bool deep, string? ownerXml, string? account, int seconds, out WebDavLock? granted, out IReadOnlyList<WebDavLock> conflicting, long? exchangeId = null)
     {
         ArgumentNullException.ThrowIfNull(key);
         lock (gate)
@@ -92,7 +94,7 @@ public sealed class WebDavLockTable
 
             granted = new WebDavLock(NewToken(), key, exclusive, deep, ownerXml, account, Now.AddSeconds(seconds));
             locks.Add(granted);
-            Changed(new WebDavStateChange(WebDavChangeKind.Written, key));
+            Changed(new WebDavStateChange(WebDavChangeKind.Written, key, exchangeId));
             return WebDavLockGrant.Granted;
         }
     }
@@ -103,9 +105,10 @@ public sealed class WebDavLockTable
     /// <param name="key">The resource key.</param>
     /// <param name="tokens">The tokens the request submitted.</param>
     /// <param name="seconds">The timeout.</param>
+    /// <param name="exchangeId">The exchange that asks, which the change names; <see langword="null"/> when no request does.</param>
     /// <returns>The refreshed lock; <see langword="null"/> when no lock on or reaching the resource has one of the tokens.</returns>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
-    public WebDavLock? Refresh(string key, IReadOnlyCollection<string> tokens, int seconds)
+    public WebDavLock? Refresh(string key, IReadOnlyCollection<string> tokens, int seconds, long? exchangeId = null)
     {
         ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(tokens);
@@ -119,7 +122,7 @@ public sealed class WebDavLockTable
             }
 
             locks[at] = locks[at] with { Expires = Now.AddSeconds(seconds) };
-            Changed(new WebDavStateChange(WebDavChangeKind.Written, locks[at].Key));
+            Changed(new WebDavStateChange(WebDavChangeKind.Written, locks[at].Key, exchangeId));
             return locks[at];
         }
     }
@@ -130,9 +133,10 @@ public sealed class WebDavLockTable
     /// <param name="key">The resource key.</param>
     /// <param name="token">The token.</param>
     /// <param name="account">The account that asks, or <see langword="null"/>.</param>
+    /// <param name="exchangeId">The exchange that asks, which the change names; <see langword="null"/> when no request does.</param>
     /// <returns>What became of it.</returns>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
-    public WebDavUnlock Release(string key, string token, string? account)
+    public WebDavUnlock Release(string key, string token, string? account, long? exchangeId = null)
     {
         ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(token);
@@ -150,7 +154,7 @@ public sealed class WebDavLockTable
                 return WebDavUnlock.NotYours;
             }
 
-            Remove(locks[at]);
+            Remove(locks[at], exchangeId);
             return WebDavUnlock.Released;
         }
     }
@@ -174,7 +178,7 @@ public sealed class WebDavLockTable
                 return false;
             }
 
-            Remove(held);
+            Remove(held, null);
             return true;
         }
     }
@@ -236,15 +240,17 @@ public sealed class WebDavLockTable
     /// Drops the locks of a resource and of everything under it.
     /// </summary>
     /// <param name="key">The resource key.</param>
+    /// <param name="exchangeId">The exchange that asks, which the change names; <see langword="null"/> when no request does.</param>
     /// <exception cref="ArgumentNullException"><paramref name="key"/> is null.</exception>
-    public void DropTree(string key)
+    public void DropTree(string key, long? exchangeId = null)
     {
         ArgumentNullException.ThrowIfNull(key);
         lock (gate)
         {
+            DropExpired();
             foreach (WebDavLock held in locks.Where(held => held.Key == key || IsUnder(held.Key, key)).ToList())
             {
-                Remove(held);
+                Remove(held, exchangeId);
             }
         }
     }
@@ -294,14 +300,14 @@ public sealed class WebDavLockTable
         DateTimeOffset now = Now;
         foreach (WebDavLock held in locks.Where(held => held.Expires <= now).ToList())
         {
-            Remove(held);
+            Remove(held, null);
         }
     }
 
-    private void Remove(WebDavLock held)
+    private void Remove(WebDavLock held, long? exchangeId)
     {
         locks.Remove(held);
-        Changed(new WebDavStateChange(WebDavChangeKind.Deleted, held.Key));
+        Changed(new WebDavStateChange(WebDavChangeKind.Deleted, held.Key, exchangeId));
     }
 
     private string NewToken()

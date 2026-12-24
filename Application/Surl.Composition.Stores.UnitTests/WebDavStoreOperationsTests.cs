@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text;
 using Surl.Content;
 using Surl.Core;
@@ -290,6 +291,118 @@ public sealed class WebDavStoreOperationsTests
 
         await Assert.ThrowsExactlyAsync<OperationCanceledException>(
             () => operation.RunAsync(StoreArgumentValues.Check(operation, new Dictionary<string, StoreArgumentValue>()), new TestStoreResultWriter(), cancelled.Token));
+    }
+
+    [TestMethod]
+    public async Task Publish_AProppatchAndALockOfARequest_CarryItsExchangeId()
+    {
+        await using var run = Create();
+        var content = WritableContent();
+        await using var subscription = run.Instance.Events.Subscribe(new SurlEventSubscriptionOptions());
+
+        new ProppatchAnswerer(content, run.State).Answer(RequestOf(7, "/readme.txt", SetTag));
+        await new LockAnswerer(content, run.State).AnswerAsync(RequestOf(8, "/readme.txt", ExclusiveLock), TestContext.CancellationToken);
+
+        CollectionAssert.AreEqual(new long?[] { 7, 8 }, WebDavExchangeIds(subscription));
+    }
+
+    [TestMethod]
+    public async Task Publish_ALockRefreshedAndUnlockedByRequests_CarryTheirExchangeIds()
+    {
+        await using var run = Create();
+        var content = WritableContent();
+        await new LockAnswerer(content, run.State).AnswerAsync(RequestOf(1, "/readme.txt", ExclusiveLock), TestContext.CancellationToken);
+        var token = run.State.Locks.All().Single().Token;
+        await using var subscription = run.Instance.Events.Subscribe(new SurlEventSubscriptionOptions());
+
+        await new LockAnswerer(content, run.State).AnswerAsync(RequestOf(2, "/readme.txt") with { IfField = $"(<{token}>)" }, TestContext.CancellationToken);
+        new UnlockAnswerer(content, run.State).Answer(RequestOf(3, "/readme.txt") with { LockTokenField = $"<{token}>" });
+
+        CollectionAssert.AreEqual(new long?[] { 2, 3 }, WebDavExchangeIds(subscription));
+    }
+
+    [TestMethod]
+    public async Task Publish_ACopyAMoveAndADeleteOfARequest_CarryTheirExchangeIds()
+    {
+        await using var run = Create();
+        var content = WritableContent();
+        new ProppatchAnswerer(content, run.State).Answer(RequestOf(1, "/readme.txt", SetTag));
+        await using var subscription = run.Instance.Events.Subscribe(new SurlEventSubscriptionOptions());
+
+        await new CopyMoveAnswerer(content, run.State).AnswerCopyAsync(RequestOf(2, "/readme.txt") with { DestinationField = "/copy.txt" }, TestContext.CancellationToken);
+        await new CopyMoveAnswerer(content, run.State).AnswerMoveAsync(RequestOf(3, "/copy.txt") with { DestinationField = "/moved.txt" }, TestContext.CancellationToken);
+        new DeleteAnswerer(content, run.State).Answer(RequestOf(4, "/moved.txt"), TestContext.CancellationToken);
+
+        CollectionAssert.AreEqual(new long?[] { 2, 3, 3, 4 }, WebDavExchangeIds(subscription));
+    }
+
+    [TestMethod]
+    public async Task Publish_AContentChangeOfAnotherProtocolsExchange_CarriesThatExchangeId()
+    {
+        await using var run = Create();
+        await RunAsync(run, "set_property", ("path", "/gone"), ("namespace", "urn:t"), ("name", "tag"));
+        await RunAsync(run, "set_property", ("path", "/old"), ("namespace", "urn:t"), ("name", "tag"));
+        run.State.Locks.TryGrant("/old", true, false, null, null, 60, out _);
+        await using var subscription = run.Instance.Events.Subscribe(new SurlEventSubscriptionOptions());
+
+        run.Instance.Events.Publish(new StoreChangedEvent(StoreKind.Content, StoreChange.Deleted, "/gone", null, 5));
+        run.Instance.Events.Publish(new StoreChangedEvent(StoreKind.Content, StoreChange.Renamed, "/new", null, 6) { PreviousName = "/old" });
+        run.Follower.Drain();
+
+        CollectionAssert.AreEqual(new long?[] { 5, 6, 6, 6 }, WebDavExchangeIds(subscription));
+    }
+
+    [TestMethod]
+    public async Task Publish_ALockExpiringDuringARequest_CarriesNoExchangeId()
+    {
+        var clock = new ManualTimeProvider();
+        await using var run = Create(clock);
+        run.State.Locks.TryGrant("/readme.txt", true, false, null, null, 60, out _);
+        clock.Advance(TimeSpan.FromSeconds(61));
+        await using var subscription = run.Instance.Events.Subscribe(new SurlEventSubscriptionOptions());
+
+        await new LockAnswerer(WritableContent(), run.State).AnswerAsync(RequestOf(9, "/readme.txt", ExclusiveLock), TestContext.CancellationToken);
+
+        CollectionAssert.AreEqual(new long?[] { null, 9 }, WebDavExchangeIds(subscription));
+    }
+
+    private const string SetTag =
+        "<D:propertyupdate xmlns:D=\"DAV:\" xmlns:t=\"urn:t\"><D:set><D:prop><t:tag>v</t:tag></D:prop></D:set></D:propertyupdate>";
+
+    private const string ExclusiveLock =
+        "<D:lockinfo xmlns:D=\"DAV:\"><D:lockscope><D:exclusive/></D:lockscope><D:locktype><D:write/></D:locktype></D:lockinfo>";
+
+    private static ContentStore WritableContent()
+    {
+        var files = new InMemoryContentFileSystem(TimeProvider.System);
+        using (var file = files.CreateFileForAsyncWrite(Path.Join(InMemoryContentFileSystem.RootPath, "readme.txt")))
+        {
+            file.Write("hello"u8);
+        }
+
+        return new ContentStore(InMemoryContentFileSystem.RootPath, files, new ContentExposureOptions { AllowUploads = true });
+    }
+
+    private WebDavRequest RequestOf(long exchangeId, string path, string? body = null)
+    {
+        var endPoint = new IPEndPoint(IPAddress.Loopback, 80);
+        var exchange = new ExchangeContext(
+            exchangeId, new ListenUrl("http", "127.0.0.1", 80), endPoint, endPoint, new RecordingExchangeLog(), TimeProvider.System, TestContext.CancellationToken);
+        return new WebDavRequest(path, null, body is null ? [] : Encoding.UTF8.GetBytes(body), ContentCaller.ForExchange(exchange, null));
+    }
+
+    private static long?[] WebDavExchangeIds(SurlEventSubscription subscription)
+    {
+        var ids = new List<long?>();
+        while (subscription.TryRead(out var next))
+        {
+            if (next is StoreChangedEvent changed && changed.Store == WebDavName)
+            {
+                ids.Add(changed.ExchangeId);
+            }
+        }
+
+        return [.. ids];
     }
 
     private Running Create(TimeProvider? clock = null)

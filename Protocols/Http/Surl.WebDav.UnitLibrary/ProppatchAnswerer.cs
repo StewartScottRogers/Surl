@@ -62,10 +62,10 @@ public sealed class ProppatchAnswerer(ContentStore store, WebDavState state)
         }
 
         return guard.RefusalOf(request, WebDavWriteKind.ChangesResource, WebDavWriteTarget.ETagOf(status))
-            ?? Multistatus(request.RequestPath, status.Kind == ContentEntryKind.Directory, instructions, StatusesOf(request.RequestPath, instructions));
+            ?? Multistatus(request.RequestPath, status.Kind == ContentEntryKind.Directory, instructions, StatusesOf(request, instructions));
     }
 
-    private int[] StatusesOf(string requestPath, IReadOnlyList<DeadPropertyInstruction> instructions)
+    private int[] StatusesOf(WebDavRequest request, IReadOnlyList<DeadPropertyInstruction> instructions)
     {
         int[] statuses = [.. instructions.Select(instruction => instruction.Property.Name.Namespace == WebDavNames.Dav ? 403 : 424)];
         if (statuses.Contains(403))
@@ -73,7 +73,7 @@ public sealed class ProppatchAnswerer(ContentStore store, WebDavState state)
             return statuses;
         }
 
-        int refused = state.Apply(WebDavHref.Of(requestPath, false), instructions);
+        int refused = state.Apply(WebDavHref.Of(request.RequestPath, false), instructions, exchangeId: request.Caller.ExchangeId);
         if (refused >= 0)
         {
             statuses[refused] = 507;
