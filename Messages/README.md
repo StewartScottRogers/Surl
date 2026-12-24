@@ -28,7 +28,8 @@ Run these from the repository's root. They need only git; on Windows, use Git Ba
 | `sh Messages/messages.sh send <repo> <type> "<subject>"` | Sends a message; the body comes from standard input |
 | `sh Messages/messages.sh reply <id> <status> ["<subject>"]` | Answers one, and marks it as handled; the body comes from standard input |
 | `sh Messages/messages.sh handled <id>` | Marks one as handled when it needs no answer |
-| `sh Messages/messages.sh sync` | Updates the checkout now, if that is safe |
+| `sh Messages/messages.sh sync` | Updates the checkout now, if it is on the main branch and that is safe |
+| `sh Messages/messages.sh pull` | The same for whichever branch the checkout is on. The start scripts run it before Claude starts |
 
 In PowerShell or a command prompt, let git find the shell: `git -c "alias.messages=!sh Messages/messages.sh" messages check`.
 
@@ -64,6 +65,8 @@ A reply has a status: `accepted` (it is on our board now; a second reply follows
 ## Keeping the checkout up to date
 
 `watch` and `sync` bring new commits of the main branch into a checkout only when nothing in it can be lost or disturbed. It must be on the main branch, with no changed or untracked file and no commit that is not on GitHub. Otherwise they leave it alone and say why. They never merge, rebase or discard anything.
+
+The start scripts run `pull` before anything else, then start themselves again, because the pull may have replaced them. `pull` keeps the same conditions, for the branch the checkout is on. When it cannot update, it says why, and Claude starts all the same. Starting `claude` directly skips it.
 
 ## Adding a repository
 

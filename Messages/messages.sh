@@ -9,7 +9,8 @@
 #   sh Messages/messages.sh send <repo> <type> <subject>   send a message; the body comes from standard input
 #   sh Messages/messages.sh reply <id> <status> [subject]  answer one; the body comes from standard input
 #   sh Messages/messages.sh handled <id>                   mark one as dealt with, without an answer
-#   sh Messages/messages.sh sync                           update this checkout, if that is safe
+#   sh Messages/messages.sh sync                           update this checkout, if it is on the main branch and that is safe
+#   sh Messages/messages.sh pull                           update this checkout's own branch, if that is safe
 #
 # type: release, bug, request, info. status: accepted, done, declined, answered.
 
@@ -270,25 +271,39 @@ mark() { # mark <Handled or Claims> <id>: adds the marker to what publish will s
     echo "$1/$2 $work/marker" >> "$work/files"
 }
 
-# Updates this checkout from GitHub, only when nothing in it can be lost or disturbed: it is on the main
-# branch, with no changed or untracked file and no commit of its own. Otherwise says what holds it back.
-sync() {
+# Updates this checkout from GitHub, only when nothing in it can be lost or disturbed: it is on the branch
+# asked for, with no changed or untracked file and no commit of its own. Otherwise says what holds it back.
+sync() { # sync [<branch>]: the main branch, unless another is named
+    target=${1:-$self_branch}
     top=$(git -C "$here" rev-parse --show-toplevel) || return 1
-    limited git -C "$top" fetch -q origin "+refs/heads/$self_branch:refs/remotes/origin/$self_branch" 2>/dev/null </dev/null ||
+    limited git -C "$top" fetch -q origin "+refs/heads/$target:refs/remotes/origin/$target" 2>/dev/null </dev/null ||
         { echo "Could not reach GitHub, so this checkout was not updated."; return 1; }
-    remote="refs/remotes/origin/$self_branch"
+    remote="refs/remotes/origin/$target"
     count=$(git -C "$top" rev-list --count "HEAD..$remote") || return 1
     [ "$count" != 0 ] || return 0
     on=$(git -C "$top" symbolic-ref -q --short HEAD) || on="no branch"
-    if [ "$on" != "$self_branch" ]; then why="it is on $on"
+    if [ "$on" != "$target" ]; then why="it is on $on"
     elif [ -n "$(git -C "$top" status --porcelain 2>/dev/null | head -n 1)" ]; then why="it has changed or untracked files"
     elif ! git -C "$top" merge-base --is-ancestor HEAD "$remote"; then why="it has commits that are not on GitHub"
     elif git -C "$top" merge -q --ff-only "$remote" >/dev/null 2>&1; then
-        echo "Updated this checkout of $self to the newest $self_branch: $count new commit(s). Read changed files again before editing them."
+        echo "Updated this checkout of $self to the newest $target: $count new commit(s). Read changed files again before editing them."
         return 0
     else why="git could not fast-forward it"
     fi
-    echo "This checkout of $self is $count commit(s) behind $self_branch on GitHub. It was not updated, because $why."
+    echo "This checkout of $self is $count commit(s) behind $target on GitHub. It was not updated, because $why."
+}
+
+# Before a session starts: updates the branch this checkout is on, whichever it is.
+pull() {
+    current=$(git -C "$here" symbolic-ref -q --short HEAD) || { echo "This checkout of $self is on no branch, so nothing was pulled."; return 0; }
+    upstream=$(git -C "$here" config "branch.$current.merge") || upstream=
+    [ "$current" != "$self_branch" ] || upstream="refs/heads/$self_branch"
+    if [ "$upstream" != "refs/heads/$current" ]; then
+        echo "This checkout of $self is on $current, which does not follow a branch of that name on GitHub, so nothing was pulled."
+        return 0
+    fi
+    echo "Looking for changes to $self on GitHub ($current) ..."
+    sync "$current"
 }
 
 watch() {
@@ -341,6 +356,7 @@ check)
     ;;
 watch) watch ;;
 sync) sync ;;
+pull) pull ;;
 read)
     [ $# -eq 1 ] || die "usage: read <id>"
     find_message "$1"
@@ -382,7 +398,7 @@ handled)
     echo "Marked as handled."
     ;;
 *)
-    sed -n '2,15s/^# \{0,1\}//p' "$here/messages.sh"
+    sed -n '2,16s/^# \{0,1\}//p' "$here/messages.sh"
     exit 2
     ;;
 esac

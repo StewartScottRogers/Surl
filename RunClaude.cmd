@@ -1,4 +1,17 @@
 @echo off
+REM  Pull this repository's changes first (Messages\README.md), then start this file again, because the
+REM  pull may have replaced it. The brackets make cmd read all of it before the pull. It never stops the launch.
+if defined MESSAGES_PULLED goto :messages_pulled
+setlocal DisableDelayedExpansion
+set "MESSAGES_PULLED=1"
+where git >nul 2>nul && if exist "%~dp0Messages\messages.sh" (
+    git -C "%~dp0." -c "alias.messages=!sh Messages/messages.sh" messages pull
+    call "%~f0" %*
+    exit /b
+)
+endlocal
+:messages_pulled
+set "MESSAGES_PULLED="
 setlocal
 pushd "%~dp0"
 REM Always run the best available coding model. "opus" is a moving alias that Claude
