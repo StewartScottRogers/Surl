@@ -85,10 +85,11 @@ public sealed class WebDavState
     /// <param name="instructions">The instructions.</param>
     /// <param name="seeded">Whether a store operation that seeds applies them, so the change is <see cref="WebDavChangeKind.Seeded"/>
     /// and not <see cref="WebDavChangeKind.Written"/>.</param>
+    /// <param name="exchangeId">The exchange that asks, which the change names; <see langword="null"/> when no request does.</param>
     /// <returns>-1 when all were applied; otherwise the index of the first <c>set</c> that a limit refuses, and nothing
     /// was changed.</returns>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
-    public int Apply(string path, IReadOnlyList<DeadPropertyInstruction> instructions, bool seeded = false)
+    public int Apply(string path, IReadOnlyList<DeadPropertyInstruction> instructions, bool seeded = false, long? exchangeId = null)
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(instructions);
@@ -105,7 +106,7 @@ public sealed class WebDavState
             }
 
             Commit(path, working, running);
-            Changed?.Invoke(new WebDavStateChange(seeded ? WebDavChangeKind.Seeded : WebDavChangeKind.Written, path));
+            Changed?.Invoke(new WebDavStateChange(seeded ? WebDavChangeKind.Seeded : WebDavChangeKind.Written, path, exchangeId));
             return -1;
         }
     }
@@ -114,19 +115,20 @@ public sealed class WebDavState
     /// Drops the dead properties of a resource and of everything under it.
     /// </summary>
     /// <param name="path">The resource key.</param>
+    /// <param name="exchangeId">The exchange that asks, which the change names; <see langword="null"/> when no request does.</param>
     /// <exception cref="ArgumentNullException"><paramref name="path"/> is null.</exception>
-    public void DropTree(string path)
+    public void DropTree(string path, long? exchangeId = null)
     {
         ArgumentNullException.ThrowIfNull(path);
         string below = path.TrimEnd('/') + "/";
-        Locks.DropTree(path);
+        Locks.DropTree(path, exchangeId);
         lock (gate)
         {
             foreach (string key in deadProperties.Keys.Where(key => key == path || key.StartsWith(below, StringComparison.Ordinal)).ToList())
             {
                 total -= deadProperties[key].Count;
                 deadProperties.Remove(key);
-                Changed?.Invoke(new WebDavStateChange(WebDavChangeKind.Deleted, key));
+                Changed?.Invoke(new WebDavStateChange(WebDavChangeKind.Deleted, key, exchangeId));
             }
         }
     }
@@ -137,9 +139,10 @@ public sealed class WebDavState
     /// </summary>
     /// <param name="from">The key of the resource copied.</param>
     /// <param name="to">The key of the copy.</param>
+    /// <param name="exchangeId">The exchange that asks, which the change names; <see langword="null"/> when no request does.</param>
     /// <returns><see langword="false"/> when the copy would pass <see cref="MaxPropertiesInAll"/>; nothing was copied.</returns>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
-    public bool CopyProperties(string from, string to)
+    public bool CopyProperties(string from, string to, long? exchangeId = null)
     {
         ArgumentNullException.ThrowIfNull(from);
         ArgumentNullException.ThrowIfNull(to);
@@ -158,7 +161,7 @@ public sealed class WebDavState
 
             deadProperties[to] = [.. held.Select(property => new XElement(property))];
             total += held.Count - replaced;
-            Changed?.Invoke(new WebDavStateChange(WebDavChangeKind.Written, to));
+            Changed?.Invoke(new WebDavStateChange(WebDavChangeKind.Written, to, exchangeId));
             return true;
         }
     }
@@ -169,8 +172,9 @@ public sealed class WebDavState
     /// </summary>
     /// <param name="from">The key of the resource moved.</param>
     /// <param name="to">The key it now has.</param>
+    /// <param name="exchangeId">The exchange that asks, which the change names; <see langword="null"/> when no request does.</param>
     /// <exception cref="ArgumentNullException">An argument is null.</exception>
-    public void MoveProperties(string from, string to)
+    public void MoveProperties(string from, string to, long? exchangeId = null)
     {
         ArgumentNullException.ThrowIfNull(from);
         ArgumentNullException.ThrowIfNull(to);
@@ -183,8 +187,8 @@ public sealed class WebDavState
                 deadProperties.Remove(key);
                 string movedTo = to.TrimEnd('/') + key[from.TrimEnd('/').Length..];
                 deadProperties[movedTo] = moved;
-                Changed?.Invoke(new WebDavStateChange(WebDavChangeKind.Deleted, key));
-                Changed?.Invoke(new WebDavStateChange(WebDavChangeKind.Written, movedTo));
+                Changed?.Invoke(new WebDavStateChange(WebDavChangeKind.Deleted, key, exchangeId));
+                Changed?.Invoke(new WebDavStateChange(WebDavChangeKind.Written, movedTo, exchangeId));
             }
         }
     }

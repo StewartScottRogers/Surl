@@ -23,3 +23,6 @@ sender; no network.
 
 Bus files (BL-2955): a publication the bus took saves it (`MessageBus.SaveChangesAsync`, never cancelled)
 before `PUBLISHED`; `StorageFailed` is noted and the session goes on.
+
+Exchange naming (BL-3000, ADR-0124 decision 1): the session's bus connection is made with the upgrade's exchange
+(`context.ExchangeId`, `ListenUrl`, `Scheme`), so every bus change a `PUBLISH` makes names it.

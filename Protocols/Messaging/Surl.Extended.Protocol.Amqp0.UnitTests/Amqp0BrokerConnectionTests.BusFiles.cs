@@ -50,7 +50,7 @@ public sealed partial class Amqp0BrokerConnectionTests
     [TestMethod]
     public async Task Consume_NoAckDeliveryOfWhatAnotherConnectionGaveBack_IsNotInTheQueueAfterARestart()
     {
-        var fileSystem = new InMemoryContentFileSystem(new ManualTimeProvider());
+        var fileSystem = new UnitTestDeleteSignallingContentFileSystem();
         var broker = NewBroker(await LoadedBusAsync(fileSystem));
         await ServeAsync(broker, QueueDeclare(1, "orders", DurableQueue), PublishText(1, string.Empty, "orders", "hello"));
         var (holding, releaseHolder, held) = ServeGated(broker, Get(1, "orders"));
@@ -63,14 +63,9 @@ public sealed partial class Amqp0BrokerConnectionTests
         await held;
         await UntilWrittenAsync(consuming, "hello");
 
-        var ready = -1;
-        for (var attempt = 0; attempt < 1000 && ready != 0; attempt++)
-        {
-            await Task.Delay(1, TestContext.CancellationToken);
-            ready = ReadyCount(await LoadedBusAsync(fileSystem), "orders");
-        }
-
-        Assert.AreEqual(0, ready);
+        // Files are not loaded while the broker may be saving them: the message's file is deleted last, after the queue index.
+        await fileSystem.FileDeleted.WaitAsync(TimeSpan.FromSeconds(30), TestContext.CancellationToken);
+        Assert.AreEqual(0, ReadyCount(await LoadedBusAsync(fileSystem), "orders"));
         releaseConsumer.SetResult();
         await consumed;
     }

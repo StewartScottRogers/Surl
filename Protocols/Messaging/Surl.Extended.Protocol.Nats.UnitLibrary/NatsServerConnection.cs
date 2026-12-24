@@ -343,7 +343,7 @@ internal sealed partial class NatsServerConnection : IDisposable
         context.Log.Note(
             $"CONNECT accepted: name {connect.Name ?? "(none)"}, lang {connect.Lang ?? "(none)"}, version {connect.Version ?? "(none)"}, verbose {connect.Verbose}, pedantic {connect.Pedantic}.");
         connected = connect;
-        busConnection = bus.Connect(account);
+        busConnection = bus.Connect(account, BusExchange.Of(context));
         WriteOkIfVerbose();
     }
 

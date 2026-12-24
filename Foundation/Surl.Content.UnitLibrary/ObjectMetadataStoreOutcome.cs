@@ -1,7 +1,7 @@
 namespace Surl.Content;
 
 /// <summary>
-/// What <see cref="ObjectMetadataIndex.StoreAsync"/> did with an upload's metadata (ADR-0100,
+/// What <see cref="ObjectMetadataIndex.StoreAsync(string, ObjectMetadata, CancellationToken)"/> did with an upload's metadata (ADR-0100,
 /// decision 2.3). Each object-storage server words a refusal in its own service's terms.
 /// </summary>
 public enum ObjectMetadataStoreOutcome

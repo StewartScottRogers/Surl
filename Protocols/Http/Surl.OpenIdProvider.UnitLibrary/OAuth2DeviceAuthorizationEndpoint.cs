@@ -37,8 +37,9 @@ public sealed class OAuth2DeviceAuthorizationEndpoint(OAuth2ClientBook clients, 
     /// <param name="request">The request, whichever HTTP version carried it.</param>
     /// <param name="cancellationToken">Cuts the body read off.</param>
     /// <param name="issuer">The issuer the verification URI is made from; <c>503</c> when it is not known yet.</param>
+    /// <param name="exchangeId">The exchange of the request, which each book change names; <see langword="null"/> when none is given.</param>
     /// <returns>The answer.</returns>
-    public async Task<HttpAnswer> AnswerAsync(HttpRequest request, CancellationToken cancellationToken, string? issuer)
+    public async Task<HttpAnswer> AnswerAsync(HttpRequest request, CancellationToken cancellationToken, string? issuer, long? exchangeId = null)
     {
         if (request.Method == "GET")
         {
@@ -68,12 +69,12 @@ public sealed class OAuth2DeviceAuthorizationEndpoint(OAuth2ClientBook clients, 
             return OAuth2Answers.Error(request, OAuth2Error.InvalidScope, challenges: false);
         }
 
-        return issuer is null ? Plain(request, HttpStatus.ServiceUnavailable, []) : Issue(request, clientId, scope, issuer);
+        return issuer is null ? Plain(request, HttpStatus.ServiceUnavailable, []) : Issue(request, clientId, scope, issuer, exchangeId);
     }
 
-    private HttpAnswer Issue(HttpRequest request, string clientId, string? scope, string issuer)
+    private HttpAnswer Issue(HttpRequest request, string clientId, string? scope, string issuer, long? exchangeId)
     {
-        var issued = devices.Issue(clientId, scope);
+        var issued = devices.Issue(clientId, scope, exchangeId);
 
         return OAuth2Answers.Json(request, HttpStatus.Ok, challenges: false, writer =>
         {

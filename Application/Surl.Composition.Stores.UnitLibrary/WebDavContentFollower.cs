@@ -9,7 +9,8 @@ namespace Surl.Composition.Stores;
 /// Makes the <c>webdav</c> store follow what other protocols do to the shared content (ADR-0213 decision 6): it subscribes to the
 /// instance's event stream for the content store's <c>Deleted</c> and <c>Renamed</c> changes, and <see cref="Drain"/> applies them to
 /// the <see cref="WebDavState"/>, dropping or moving the dead properties of the path and of everything under it and dropping its
-/// locks. A change WebDAV's own request already applied is a no-op, and a path that exists again by the time the change is
+/// locks. What it changes names the exchange the content change names, so a change another protocol's request caused is tied to
+/// that request. A change WebDAV's own request already applied is a no-op, and a path that exists again by the time the change is
 /// applied (a <c>COPY</c> or <c>MOVE</c> that deleted its destination first, then wrote it) is left alone, so applying is idempotent.
 /// </summary>
 /// <remarks>
@@ -67,23 +68,23 @@ public sealed class WebDavContentFollower : IAsyncDisposable
     {
         if (changed.Change == StoreChange.Deleted)
         {
-            DropIfGone(WebDavState.KeyOfPath(changed.Name));
+            DropIfGone(WebDavState.KeyOfPath(changed.Name), changed.ExchangeId);
             return;
         }
 
         string previous = WebDavState.KeyOfPath(changed.PreviousName!);
         if (!Exists(previous))
         {
-            state.MoveProperties(previous, WebDavState.KeyOfPath(changed.Name));
-            state.Locks.DropTree(previous);
+            state.MoveProperties(previous, WebDavState.KeyOfPath(changed.Name), changed.ExchangeId);
+            state.Locks.DropTree(previous, changed.ExchangeId);
         }
     }
 
-    private void DropIfGone(string key)
+    private void DropIfGone(string key, long? exchangeId)
     {
         if (!Exists(key))
         {
-            state.DropTree(key);
+            state.DropTree(key, exchangeId);
         }
     }
 

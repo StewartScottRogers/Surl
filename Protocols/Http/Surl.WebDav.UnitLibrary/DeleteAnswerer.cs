@@ -68,7 +68,7 @@ public sealed class DeleteAnswerer(ContentStore store, WebDavState? state = null
 
         if (status.Kind == ContentEntryKind.File)
         {
-            return WebDavWriteTarget.Plain(DeleteFileAndItsProperties(mapping, request.RequestPath) ? 204 : 403);
+            return WebDavWriteTarget.Plain(DeleteFileAndItsProperties(mapping, request.RequestPath, request.Caller.ExchangeId) ? 204 : 403);
         }
 
         if (WebDavHref.LastSegmentOf(request.RequestPath).Length == 0)
@@ -112,7 +112,7 @@ public sealed class DeleteAnswerer(ContentStore store, WebDavState? state = null
         bool removed = store.RemoveEmptyDirectory(mapping) == ContentChangeResult.Done;
         if (removed)
         {
-            state?.DropTree(WebDavHref.Of(requestPath, false));
+            state?.DropTree(WebDavHref.Of(requestPath, false), walk.Caller.ExchangeId);
         }
         else
         {
@@ -122,12 +122,12 @@ public sealed class DeleteAnswerer(ContentStore store, WebDavState? state = null
         return removed;
     }
 
-    private bool DeleteFileAndItsProperties(ContentPathMapping mapping, string requestPath)
+    private bool DeleteFileAndItsProperties(ContentPathMapping mapping, string requestPath, long? exchangeId)
     {
         bool removed = store.DeleteFile(mapping) == ContentChangeResult.Done;
         if (removed)
         {
-            state?.DropTree(WebDavHref.Of(requestPath, false));
+            state?.DropTree(WebDavHref.Of(requestPath, false), exchangeId);
         }
 
         return removed;
@@ -144,7 +144,7 @@ public sealed class DeleteAnswerer(ContentStore store, WebDavState? state = null
             return RemoveFolder(walk, memberPath, mapping, depth);
         }
 
-        bool removed = DeleteFileAndItsProperties(mapping, memberPath);
+        bool removed = DeleteFileAndItsProperties(mapping, memberPath, walk.Caller.ExchangeId);
         if (!removed)
         {
             walk.Fail(memberPath, false);

@@ -82,7 +82,7 @@ public sealed class LockAnswerer(ContentStore store, WebDavState state)
             return WebDavWriteTarget.Plain(400);
         }
 
-        WebDavLock? refreshed = state.Locks.Refresh(key, WebDavIfField.PositiveTokens(lists), WebDavTimeoutField.Read(request.TimeoutField));
+        WebDavLock? refreshed = state.Locks.Refresh(key, WebDavIfField.PositiveTokens(lists), WebDavTimeoutField.Read(request.TimeoutField), request.Caller.ExchangeId);
         return refreshed is null ? WebDavWriteTarget.Plain(412) : Answered(200, refreshed, withToken: false);
     }
 
@@ -105,7 +105,7 @@ public sealed class LockAnswerer(ContentStore store, WebDavState state)
             return answer;
         }
 
-        state.Locks.Release(key, granted.Token, request.Caller.AccountName);
+        state.Locks.Release(key, granted.Token, request.Caller.AccountName, request.Caller.ExchangeId);
         return WebDavWriteTarget.Plain(written == ContentUploadResult.TooLarge ? 507 : ParentIsMissing(request) ? 409 : 403);
     }
 
@@ -119,7 +119,8 @@ public sealed class LockAnswerer(ContentStore store, WebDavState state)
             request.Caller.AccountName,
             WebDavTimeoutField.Read(request.TimeoutField),
             out granted,
-            out IReadOnlyList<WebDavLock> conflicting);
+            out IReadOnlyList<WebDavLock> conflicting,
+            request.Caller.ExchangeId);
         return result switch
         {
             WebDavLockGrant.Granted => Answered(successStatus, granted!, withToken: true),

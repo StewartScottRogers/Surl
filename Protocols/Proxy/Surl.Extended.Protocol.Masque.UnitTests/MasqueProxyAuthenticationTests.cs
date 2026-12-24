@@ -28,7 +28,8 @@ public sealed class MasqueProxyAuthenticationTests
 
     [TestMethod]
     [DataRow(UnitTestScriptedAuthentication.GoodAuthorization, null)]
-    [DataRow("Basic d3Jvbmc6d3Jvbmc=", "403")]
+    [DataRow("Basic d3Jvbmc6d3Jvbmc=", "407")]
+    [DataRow(UnitTestScriptedAuthentication.ForbiddenAuthorization, "403")]
     [DataRow("NTLM TlRMTVNTUAAB", "407")]
     [DataRow(null, "407")]
     public async Task JudgeAsync_PolicyThatAnswersAfterAYield_IsJudgedTheSame(string? credentials, string? status)
@@ -73,9 +74,9 @@ public sealed class MasqueProxyAuthenticationTests
     }
 
     [TestMethod]
-    public async Task JudgeAsync_OtherCredentials_Is403()
+    public async Task JudgeAsync_ForbiddenCredentials_Is403()
     {
-        var refusal = await Judge(new UnitTestScriptedAuthentication(), ("proxy-authorization", "Basic d3Jvbmc6d3Jvbmc="));
+        var refusal = await Judge(new UnitTestScriptedAuthentication(), ("proxy-authorization", UnitTestScriptedAuthentication.ForbiddenAuthorization));
 
         CollectionAssert.AreEqual(new[] { ":status=403" }, refusal!.Select(line => $"{line.Name}={line.Value}").ToArray());
     }

@@ -18,7 +18,7 @@ public sealed class MasqueRequestJudgeTests
     [DataRow("CONNECT", "https", null, "/x/", null, "400", null, DisplayName = "No authority")]
     [DataRow("CONNECT", "https", "", "/x/", Good, "400", null, DisplayName = "Empty authority")]
     [DataRow("CONNECT", "https", "proxy:443", "/x/", null, "407", null, DisplayName = "Login second: 407 before a bad path")]
-    [DataRow("CONNECT", "https", "proxy:443", "/x/", "Basic d3Jvbmc6", "403", null, DisplayName = "A refused login")]
+    [DataRow("CONNECT", "https", "proxy:443", "/x/", "Basic d3Jvbmc6", "407", null, DisplayName = "A wrong login")]
     [DataRow("CONNECT", "https", "proxy:443", "/x/", Good, "404", "http_request_error", DisplayName = "A path outside both templates")]
     [DataRow("CONNECT", "https", "proxy:443", "/.well-known/masque/udp/h/99999/", Good, "400", "http_request_error", DisplayName = "A malformed variable")]
     [DataRow("CONNECT", "https", "proxy:443", "/.well-known/masque/ip/*/*/", Good, "400", "http_request_error", DisplayName = "connect-udp on the ip path")]

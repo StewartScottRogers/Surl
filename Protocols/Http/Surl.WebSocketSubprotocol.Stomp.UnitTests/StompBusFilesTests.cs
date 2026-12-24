@@ -142,6 +142,23 @@ public sealed class StompBusFilesTests
         Assert.AreEqual(1, ReadyIn(await LoadedBusAsync(fileSystem)));
     }
 
+    // BL-3004: the exchange can decide a close (the client's CLOSE) under a delivery; the message was not sent, so it is kept.
+    [TestMethod]
+    public async Task AutoDelivery_NotTakenWholeBecauseACloseWasDecided_StaysOnTheQueueAndIsNotPublishedAsSent()
+    {
+        var fileSystem = new InMemoryContentFileSystem(TimeProvider.System);
+        var harness = await SubscribedWithASendHeldAsync(await LoadedBusAsync(fileSystem));
+
+        harness.Sender.Close(1000, string.Empty);
+        harness.Sender.ReleaseHeldSend();
+        await harness.EndAsync();
+        await ((StompSession)harness.Session).Pump.WaitAsync(TestContext.CancellationToken);
+
+        Assert.IsFalse(harness.SubprotocolEvents.Any(sent => sent.Phase == WebSocketSubprotocolPhase.SentMessage && sent.MessageType == "MESSAGE"));
+        Assert.AreEqual(1, ReadyIn(harness.Bus));
+        Assert.AreEqual(1, ReadyIn(await LoadedBusAsync(fileSystem)));
+    }
+
     [TestMethod]
     public async Task Dispose_AsAnAutoDeliveryIsAboutToBeSent_ItIsNotSentAndStaysOnTheQueue()
     {

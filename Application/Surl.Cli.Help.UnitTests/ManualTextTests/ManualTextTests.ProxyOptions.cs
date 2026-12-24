@@ -23,6 +23,10 @@ public sealed partial class ManualTextTests
         "    --auth's words for the HTTP and HTTPS proxy alone, not SOCKS; digest,basic",
         "    by default. surl --aihelp proxy and surl --aihelp socks say more.",
         "",
+        "    A masque listen URL judges each CONNECT and Upgrade by the same accounts.",
+        "    A missing or wrong login is answered 407, over HTTP/3 and over HTTP/1.1;",
+        "    there is no HTTP/2 form. surl --aihelp masque says more.",
+        "",
     ];
 
     [TestMethod]

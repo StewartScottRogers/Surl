@@ -36,6 +36,8 @@ public sealed class OpenIdProvider(
     private readonly OpenIdDocumentEndpoint documents = new(
         tokenPath,
         jwtIssuer?.SigningKey ?? tokenEndpoint.IdTokenIssuer?.SigningKey ?? new OAuth2SigningKey(random ?? new CryptographicProviderRandom()),
+        tokenEndpoint.ServedGrantTypes,
+        tokenEndpoint.DpopAlgorithmNames,
         authorization,
         device is not null);
     private readonly object issuerGate = new();
@@ -99,25 +101,26 @@ public sealed class OpenIdProvider(
     /// The origin of the listener the request arrived on (see <see cref="ListenerOrigin"/>), which the first request fixes as the
     /// issuer unless one was given; never the request's <c>Host</c>, which a peer chooses.
     /// </param>
+    /// <param name="exchangeId">The exchange of the request, which each book change names; <see langword="null"/> when none is given.</param>
     /// <returns>The answer.</returns>
-    public Task<HttpAnswer> AnswerAsync(HttpRequest request, CancellationToken cancellationToken, string? listenerOrigin = null)
+    public Task<HttpAnswer> AnswerAsync(HttpRequest request, CancellationToken cancellationToken, string? listenerOrigin = null, long? exchangeId = null)
     {
         var path = PathOf(request.Target);
         var knownIssuer = FixIssuer(listenerOrigin);
 
         if (string.Equals(path, tokenPath, StringComparison.Ordinal))
         {
-            return tokenEndpoint.AnswerAsync(request, cancellationToken, knownIssuer, SchemeOf(listenerOrigin));
+            return tokenEndpoint.AnswerAsync(request, cancellationToken, knownIssuer, SchemeOf(listenerOrigin), exchangeId);
         }
 
         if (device is not null && path == OAuth2DeviceAuthorizationEndpoint.DevicePath)
         {
-            return device.AnswerAsync(request, cancellationToken, knownIssuer);
+            return device.AnswerAsync(request, cancellationToken, knownIssuer, exchangeId);
         }
 
         return Task.FromResult(
             authorization is not null && path == OAuth2AuthorizationEndpoint.AuthorizePath
-                ? authorization.Answer(request)
+                ? authorization.Answer(request, exchangeId)
                 : documents.Answer(request, path, knownIssuer));
     }
 

@@ -32,7 +32,7 @@ internal sealed class GcsServerHarness
         TimeProvider = new FixedTimeProvider(Now);
         FileSystem = new InMemoryContentFileSystem(TimeProvider, maxTotalBytes);
         Store = new ContentStore(InMemoryContentFileSystem.RootPath, FileSystem, exposure ?? new ContentExposureOptions(), shares ?? [], buckets ?? [], events: storePublishesEvents ? Events : null, faults: storeFaults);
-        Index = new ObjectMetadataIndex(FileSystem, InMemoryContentFileSystem.RootPath, persistsIndex, maxIndexEntries);
+        Index = new ObjectMetadataIndex(FileSystem, InMemoryContentFileSystem.RootPath, persistsIndex, maxIndexEntries, events: Events);
         Policy = new UnitTestGcsAuthenticationPolicy(allowsAnonymous) { AccountName = accountName };
         Server = new GoogleCloudStorageProtocolServer(Store, Index, Policy, TimeProvider);
         ListenHost = listenHost;

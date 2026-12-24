@@ -1,5 +1,4 @@
 using System.Net;
-using Surl.Authentication;
 using Surl.Protocol.Abstractions;
 
 namespace Surl.Extended.Protocol.Masque;
@@ -63,12 +62,28 @@ public sealed class MasqueRefusalTests
     }
 
     [TestMethod]
-    public async Task Connect_WrongCredentials_Is403WithNoProxyStatus()
+    public async Task Connect_WrongPasswordUnderSurlsOwnPolicy_Is407WithTheChallengeAsAMissingLoginIs()
+    {
+        var events = new RecordingSurlEventPublisher();
+        using var client = new Http3TestQuicClient(UnitTestMasque.ClientOfferingDatagramFrames);
+        var server = await UnitTestMasque.StartAsync(client, Token, authenticationPolicy: UnitTestRealAuthentication.ForAlice(events));
+
+        var response = await UnitTestMasque.ConnectAsync(client, Token, extra: ("proxy-authorization", UnitTestRealAuthentication.WrongPassword));
+
+        Assert.AreEqual("407", response.Status);
+        CollectionAssert.Contains(response.RegularFields, "proxy-authenticate: Basic realm=\"surl\", charset=\"UTF-8\"");
+        Assert.IsFalse(response.RegularFields.Any(field => field.StartsWith("proxy-status", StringComparison.Ordinal)));
+        Assert.IsEmpty(server.Origin.Requests);
+        Assert.IsFalse(events.Events.OfType<LoginJudgedEvent>().Single().IsAccepted);
+    }
+
+    [TestMethod]
+    public async Task Connect_LoginThePolicyForbids_Is403WithNoProxyStatus()
     {
         using var client = new Http3TestQuicClient(UnitTestMasque.ClientOfferingDatagramFrames);
         _ = await UnitTestMasque.StartAsync(client, Token, authenticationPolicy: new UnitTestScriptedAuthentication());
 
-        var response = await UnitTestMasque.ConnectAsync(client, Token, extra: ("proxy-authorization", "Basic d3Jvbmc6d3Jvbmc="));
+        var response = await UnitTestMasque.ConnectAsync(client, Token, extra: ("proxy-authorization", UnitTestScriptedAuthentication.ForbiddenAuthorization));
 
         Assert.AreEqual("403", response.Status);
         Assert.IsFalse(response.RegularFields.Any(field => field.StartsWith("proxy-status", StringComparison.Ordinal)));
@@ -142,17 +157,12 @@ public sealed class MasqueRefusalTests
     [TestMethod]
     public async Task Connect_RealPolicy_PublishesLoginJudgedEventsUnderSchemeMasque()
     {
-        var accounts = new AccountBook([new Account("alice", "secret")]);
         var events = new RecordingSurlEventPublisher();
-        var policy = new AuthenticationPolicy(
-            new AuthenticationSettings(accounts, AllowAnonymous: false, AllowPlaintextAuthentication: true, AuthenticationMethods.DefaultAccepted),
-            [new BasicAuthenticationMethod(accounts)],
-            TimeProvider.System,
-            events);
+        var policy = UnitTestRealAuthentication.ForAlice(events);
         using var client = new Http3TestQuicClient(UnitTestMasque.ClientOfferingDatagramFrames);
         _ = await UnitTestMasque.StartAsync(client, Token, authenticationPolicy: policy);
 
-        var response = await UnitTestMasque.ConnectAsync(client, Token, extra: ("proxy-authorization", "Basic YWxpY2U6c2VjcmV0"));
+        var response = await UnitTestMasque.ConnectAsync(client, Token, extra: ("proxy-authorization", UnitTestRealAuthentication.RightPassword));
 
         await UnitTestMasque.UntilAsync(client, () => events.Events.OfType<LoginJudgedEvent>().Any(), Token);
 

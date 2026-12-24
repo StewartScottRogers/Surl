@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using Surl.MessageBus;
 
 namespace Surl.Extended.Protocol.Redis;
 
@@ -38,7 +39,7 @@ internal static class RedisPubSubCommands
     // What the publish put on the bus is written before it is answered.
     private static async ValueTask<RespValue> PublishAsync(RedisCommandCall call)
     {
-        var reply = call.PubSub.Publish(call.Arguments[1], call.Arguments[2], call.Session.UserName);
+        var reply = call.PubSub.Publish(call.Arguments[1], call.Arguments[2], call.Session.UserName, BusExchange.Of(call.Context));
         await call.PubSub.SaveBusAsync(call.Context.Log);
         return reply;
     }

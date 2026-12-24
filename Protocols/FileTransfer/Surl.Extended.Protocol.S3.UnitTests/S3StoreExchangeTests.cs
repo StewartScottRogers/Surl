@@ -35,6 +35,6 @@ public sealed class S3StoreExchangeTests
 
         StringAssert.StartsWith(response, "HTTP/1.1 200 OK\r\n");
         Assert.IsEmpty(harness.Events.Events.OfType<FaultAppliedEvent>());
-        Assert.AreEqual(1L, harness.Events.Events.OfType<StoreChangedEvent>().Single(change => change.ToString()!.Contains("a.txt")).ExchangeId);
+        Assert.AreEqual(1L, harness.Events.Events.OfType<StoreChangedEvent>().Single(change => change.Change == StoreChange.Written && change.ToString()!.Contains("a.txt")).ExchangeId);
     }
 }

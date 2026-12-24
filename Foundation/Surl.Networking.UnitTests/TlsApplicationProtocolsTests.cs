@@ -16,6 +16,7 @@ public sealed class TlsApplicationProtocolsTests
     [DataRow("abfss", "http/1.1")]
     [DataRow("grpcs", "h2,http/1.1")]
     [DataRow("abfs", "")]
+    [DataRow("masque", "")]
     [DataRow("ftp", "")]
     [DataRow("ftps", "")]
     [DataRow("imaps", "")]

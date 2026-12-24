@@ -241,7 +241,7 @@ internal sealed class GcsPutObject(ContentStore store, ObjectMetadataIndex index
             return Stored(reply, digests, generation);
         }
 
-        var stored = await index.StoreFolderObjectAsync(indexKey, MetadataOf(request.Fields) with { ETag = digests.ETag, Crc32c = digests.Crc32cValue, Generation = generation }, cancellationToken);
+        var stored = await index.StoreFolderObjectAsync(indexKey, MetadataOf(request.Fields) with { ETag = digests.ETag, Crc32c = digests.Crc32cValue, Generation = generation }, caller, cancellationToken);
         if (stored.StorageFailure is { } failure)
         {
             log.Note($"The object metadata index could not be written: {failure}");
@@ -323,7 +323,7 @@ internal sealed class GcsPutObject(ContentStore store, ObjectMetadataIndex index
         }
 
         var generation = GcsGeneration.Of(now);
-        var stored = await index.StoreAsync(indexKey, metadata with { ETag = eTag, Crc32c = crc32c, Generation = generation }, cancellationToken);
+        var stored = await index.StoreAsync(indexKey, metadata with { ETag = eTag, Crc32c = crc32c, Generation = generation }, caller, cancellationToken);
         if (stored.StorageFailure is { } failure)
         {
             log.Note($"The object metadata index could not be written: {failure}");

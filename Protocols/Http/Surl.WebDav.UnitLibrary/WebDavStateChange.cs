@@ -6,4 +6,6 @@ namespace Surl.WebDav;
 /// </summary>
 /// <param name="Kind">What happened.</param>
 /// <param name="Path">The resource key, as <see cref="WebDavState"/> keys it.</param>
-public sealed record WebDavStateChange(WebDavChangeKind Kind, string Path);
+/// <param name="ExchangeId">The exchange whose request made the change; <see langword="null"/> for a change the test or a lock's
+/// expiry made.</param>
+public sealed record WebDavStateChange(WebDavChangeKind Kind, string Path, long? ExchangeId = null);

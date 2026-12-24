@@ -46,8 +46,9 @@ public sealed class OtlpReceiver
     /// <param name="contentEncoding">The <c>Content-Encoding</c> field, or <see langword="null" /> when none (or more than one) was sent.</param>
     /// <param name="body">The body as far as it was kept.</param>
     /// <param name="bodyWasTruncated">Whether the body was longer than the bytes in <paramref name="body" />.</param>
+    /// <param name="exchangeId">The exchange of the request that sent the export; <see langword="null"/> when no request did.</param>
     /// <returns>The reply.</returns>
-    public OtlpReply Receive(string path, string? contentType, string? contentEncoding, ReadOnlyMemory<byte> body, bool bodyWasTruncated)
+    public OtlpReply Receive(string path, string? contentType, string? contentEncoding, ReadOnlyMemory<byte> body, bool bodyWasTruncated, long? exchangeId = null)
     {
         var signal = SignalOf(path) ?? throw new ArgumentException("The path is not one the receiver owns.", nameof(path));
         var encoding = EncodingOf(contentType);
@@ -64,7 +65,7 @@ public sealed class OtlpReceiver
         }
 
         return failure == OtlpMalformed.None
-            ? Decode(signal, path, encoding.Value, body)
+            ? Decode(signal, new OtlpExport(path, encoding.Value, body.Length, exchangeId), body)
             : Failure(encoding.Value, failure);
     }
 
@@ -123,9 +124,8 @@ public sealed class OtlpReceiver
         }
     }
 
-    private OtlpReply Decode(OtlpSignal signal, string path, OtlpEncoding encoding, ReadOnlyMemory<byte> body)
+    private OtlpReply Decode(OtlpSignal signal, OtlpExport export, ReadOnlyMemory<byte> body)
     {
-        var export = new OtlpExport(path, encoding, body.Length);
         var malformed = signal switch
         {
             OtlpSignal.Traces => DecodeTraces(export, body),
@@ -134,8 +134,8 @@ public sealed class OtlpReceiver
         };
 
         return malformed == OtlpMalformed.None
-            ? new OtlpReply(200, MediaTypeOf(encoding), OtlpResponseWriter.WriteEmptyResponse(encoding))
-            : Failure(encoding, malformed);
+            ? new OtlpReply(200, MediaTypeOf(export.Encoding), OtlpResponseWriter.WriteEmptyResponse(export.Encoding))
+            : Failure(export.Encoding, malformed);
     }
 
     private OtlpMalformed DecodeTraces(OtlpExport export, ReadOnlyMemory<byte> body)

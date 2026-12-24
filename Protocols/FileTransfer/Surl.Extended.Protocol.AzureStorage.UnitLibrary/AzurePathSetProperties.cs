@@ -59,7 +59,7 @@ internal sealed class AzurePathSetProperties(ContentStore store, ObjectMetadataI
 
         var indexKey = AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob, caller);
         var before = (await properties.ReadAsync(mapping, indexKey, cancellationToken))!;
-        if (indexKey is not null && await StoreAsync(indexKey, MetadataOf(request.Fields, before, userMetadata), cancellationToken) is { } refusal)
+        if (indexKey is not null && await StoreAsync(indexKey, MetadataOf(request.Fields, before, userMetadata), caller, cancellationToken) is { } refusal)
         {
             return reply.Error(AzureRefusal.Of(refusal));
         }
@@ -86,9 +86,9 @@ internal sealed class AzurePathSetProperties(ContentStore store, ObjectMetadataI
         UserMetadata = userMetadata,
     };
 
-    private async Task<AzureError?> StoreAsync(string indexKey, ObjectMetadata metadata, CancellationToken cancellationToken)
+    private async Task<AzureError?> StoreAsync(string indexKey, ObjectMetadata metadata, ContentCaller caller, CancellationToken cancellationToken)
     {
-        var stored = await index.StoreAsync(indexKey, metadata, cancellationToken);
+        var stored = await index.StoreAsync(indexKey, metadata, caller, cancellationToken);
         if (stored.StorageFailure is { } failure)
         {
             log.Note($"The object metadata index could not be written: {failure}");

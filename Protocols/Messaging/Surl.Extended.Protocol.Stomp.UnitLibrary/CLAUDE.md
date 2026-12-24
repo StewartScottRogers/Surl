@@ -90,6 +90,12 @@ The exchange log never holds a CONNECT or STOMP `passcode` (ADR-0182, BL-1459): 
 `LineBytesRedactor`) holds a header line of the first frame until its LF, masks `passcode`'s value as `****`, keeps
 `login` and everything else as received, and passes every byte after that frame's headers through at once.
 
+Exchange naming (BL-2999, ADR-0124 decision 1): the bus connection is made with `BusExchange.Of(context)`, and a
+SEND to `/queue/<q>` passes it to `PublishToQueue`, so every bus change names the exchange whose request made it:
+SEND (a COMMIT's held SENDs and ACKs name the committing connection's), a queue's declaration, ACK, NACK, an `auto`
+acknowledgement, and what a subscription's or connection's end causes. A delivery names the exchange whose request
+caused it.
+
 Bus files (BL-2955): after each frame it answers, the connection calls `MessageBus.SaveChangesAsync`, never
 cancelled, before the RECEIPT (or before the ERROR of a `COMMIT` refused partway), noting `StorageFailed` and
 going on. An `auto` queue delivery is acknowledged and the bus saved again by the outbox's writer, after the

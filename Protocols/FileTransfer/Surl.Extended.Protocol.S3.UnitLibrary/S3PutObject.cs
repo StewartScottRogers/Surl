@@ -280,7 +280,7 @@ internal sealed class S3PutObject(ContentStore store, ObjectMetadataIndex index,
             return null;
         }
 
-        var stored = await index.StoreAsync(indexKey, MetadataOf(fields, eTag), cancellationToken);
+        var stored = await index.StoreAsync(indexKey, MetadataOf(fields, eTag), caller, cancellationToken);
         if (stored.StorageFailure is { } failure)
         {
             log.Note($"The object metadata index could not be written: {failure}");
@@ -307,7 +307,7 @@ internal sealed class S3PutObject(ContentStore store, ObjectMetadataIndex index,
             return Stored(reply, ETagOf(digest));
         }
 
-        var stored = await index.StoreFolderObjectAsync(indexKey, MetadataOf(fields, ETagOf(digest)), cancellationToken);
+        var stored = await index.StoreFolderObjectAsync(indexKey, MetadataOf(fields, ETagOf(digest)), caller, cancellationToken);
         if (stored.StorageFailure is { } failure)
         {
             log.Note($"The object metadata index could not be written: {failure}");

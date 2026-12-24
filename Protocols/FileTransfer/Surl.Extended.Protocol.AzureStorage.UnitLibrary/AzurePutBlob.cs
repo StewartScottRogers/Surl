@@ -252,7 +252,7 @@ internal sealed class AzurePutBlob(ContentStore store, ObjectMetadataIndex index
             return null;
         }
 
-        var stored = await index.StoreAsync(indexKey, MetadataOf(fields, ETagOf(digest)), cancellationToken);
+        var stored = await index.StoreAsync(indexKey, MetadataOf(fields, ETagOf(digest)), caller, cancellationToken);
         if (stored.StorageFailure is { } failure)
         {
             log.Note($"The object metadata index could not be written: {failure}");

@@ -26,6 +26,9 @@ internal sealed class RedisSubscriber(RedisSession session, RedisReplyWriter wri
     /// </summary>
     public BusConnection? BusConnection { get; set; }
 
+    /// <summary>The exchange serving the connection, which its bus connection names (ADR-0124).</summary>
+    public BusExchange? Exchange { get; init; }
+
     /// <summary>The bus subscription of each channel that is a bus topic, by channel name.</summary>
     public Dictionary<string, BusSubscription> ChannelBusSubscriptions { get; } = new(StringComparer.Ordinal);
 

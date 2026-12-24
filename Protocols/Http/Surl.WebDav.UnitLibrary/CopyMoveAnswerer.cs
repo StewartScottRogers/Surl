@@ -196,8 +196,8 @@ public sealed class CopyMoveAnswerer(ContentStore store, WebDavState? state = nu
     {
         if (store.RenameEntry(job.Source, job.Destination) == ContentChangeResult.Done)
         {
-            state?.MoveProperties(KeyOf(job.Request.RequestPath), KeyOf(job.DestinationRequest.RequestPath));
-            state?.Locks.DropTree(KeyOf(job.Request.RequestPath));
+            state?.MoveProperties(KeyOf(job.Request.RequestPath), KeyOf(job.DestinationRequest.RequestPath), job.Request.Caller.ExchangeId);
+            state?.Locks.DropTree(KeyOf(job.Request.RequestPath), job.Request.Caller.ExchangeId);
             return Succeeded(job);
         }
 
@@ -222,7 +222,7 @@ public sealed class CopyMoveAnswerer(ContentStore store, WebDavState? state = nu
         int code = status.Kind == ContentEntryKind.Directory
             ? await CopyFolderAsync(walk, sourcePath, destinationPath, source, destination, depth)
             : await CopyFileAsync(walk, source, destination, status.Length ?? 0);
-        bool propertiesFit = code != Created || state is null || state.CopyProperties(KeyOf(sourcePath), KeyOf(destinationPath));
+        bool propertiesFit = code != Created || state is null || state.CopyProperties(KeyOf(sourcePath), KeyOf(destinationPath), walk.Caller.ExchangeId);
         return propertiesFit ? code : 507;
     }
 

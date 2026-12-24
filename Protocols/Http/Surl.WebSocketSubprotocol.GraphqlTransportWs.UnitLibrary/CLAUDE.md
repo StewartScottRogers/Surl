@@ -21,3 +21,7 @@ References `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.MessageBus.UnitLibrar
 `Surl.WebSocket.UnitLibrary` only (its row in ADR-0002's table and `ProtocolIsolationTests`), never another
 subprotocol library or a protocol server. Its tests are written from `PROTOCOL.md`, never from a client's
 output, and drive a session with a recording sender and a manual clock; no network.
+
+Exchange naming (BL-3000, ADR-0124 decision 1): the session's bus connection is made with the upgrade's exchange
+(`context.ExchangeId`, `ListenUrl`, `Scheme`), so the one bus change a session can make, dropping an expired retained message a
+`query` or `mutation` reads, names it. The subprotocol publishes nothing.

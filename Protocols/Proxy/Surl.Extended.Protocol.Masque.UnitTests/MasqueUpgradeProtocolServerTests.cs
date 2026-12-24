@@ -253,6 +253,34 @@ public sealed class MasqueUpgradeProtocolServerTests
     }
 
     [TestMethod]
+    public async Task Login_WrongPasswordUnderSurlsOwnPolicy_Is407WithTheChallengeAsAMissingLoginIs()
+    {
+        var policy = UnitTestRealAuthentication.ForAlice(new RecordingSurlEventPublisher());
+        var run = Start([Bytes(UpgradeRequest(UdpPath, extra: $"Proxy-Authorization: {UnitTestRealAuthentication.WrongPassword}\r\n"))], policy: policy);
+
+        await run.Serving;
+
+        var answer = Text(run.Connection);
+        Assert.StartsWith("HTTP/1.1 407 Proxy Authentication Required\r\n", answer);
+        StringAssert.Contains(answer, "proxy-authenticate: Basic realm=\"surl\", charset=\"UTF-8\"\r\n");
+        Assert.IsEmpty(run.Server.Origin.Requests);
+    }
+
+    // The TCP port agrees no ALPN protocol, so there is no HTTP/2 form; a client that sends the preface anyway is not HTTP/1.x.
+    [TestMethod]
+    public async Task Connection_SendingTheHttp2Preface_IsAnswered400WithNoLoginJudged()
+    {
+        var policy = new UnitTestScriptedAuthentication();
+        var run = Start([Bytes("PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n")], policy: policy);
+
+        await run.Serving;
+
+        Assert.StartsWith("HTTP/1.1 400 Bad Request\r\n", Text(run.Connection));
+        Assert.IsEmpty(policy.Requests);
+        Assert.IsEmpty(run.Server.Origin.Requests);
+    }
+
+    [TestMethod]
     public async Task Login_GoodProxyCredentials_OpenTheTunnel()
     {
         var policy = new UnitTestScriptedAuthentication();

@@ -106,6 +106,26 @@ public sealed class WsStompDeliveryTests
         Assert.IsTrue(await redelivered.Task.WaitAsync(ExchangeEndTimeout, TestContext.CancellationToken));
     }
 
+    // BL-3000: the session is told the listen URL, so what it changes on the bus names the whole exchange.
+    [TestMethod]
+    public async Task Subprotocol_Chosen_IsStartedWithTheExchangesIdAndListenUrlAsReported()
+    {
+        var fileSystem = new InMemoryContentFileSystem(TimeProvider.System);
+        WebSocketSubprotocolContext? started = null;
+        var subprotocol = new SendWatchingSubprotocol(await StompOverAsync(fileSystem, heartBeatMilliseconds: 0), _ => { })
+        {
+            Started = context => started = context,
+        };
+        var connection = new ControlledClientConnection(writesBeforeStalling: int.MaxValue);
+        var serving = Serve(subprotocol, connection, new ManualTimeProvider(Now));
+        connection.Send(Close(1000));
+        await EndAsync(connection, serving);
+
+        var exchange = Context(new RecordingExchangeLog(), new ManualTimeProvider(Now), TestContext.CancellationToken);
+        Assert.AreEqual(exchange.ExchangeId, started!.ExchangeId);
+        Assert.AreEqual(ReportedListenUrl.Format(exchange.ListenUrl), started.ListenUrl);
+    }
+
     private static byte[] StompFrame(string command, string headers, string body = "") =>
         Masked(0x81, $"{command}\n{headers}\n\n{body}\0");
 
@@ -157,8 +177,14 @@ public sealed class WsStompDeliveryTests
 
         public string Name => stomp.Name;
 
-        public IWebSocketSubprotocolSession StartSession(WebSocketSubprotocolContext context) =>
-            session = stomp.StartSession(context with { Sender = new WatchingSender(context.Sender, handedToTheSender) });
+        public Action<WebSocketSubprotocolContext>? Started { get; init; }
+
+        public IWebSocketSubprotocolSession StartSession(WebSocketSubprotocolContext context)
+        {
+            Started?.Invoke(context);
+
+            return session = stomp.StartSession(context with { Sender = new WatchingSender(context.Sender, handedToTheSender) });
+        }
 
         // Disposing a session does not wait for the delivery it is making; this does.
         public async Task PumpEndedAsync() => await ((StompSession)session!).Pump.WaitAsync(ExchangeEndTimeout);

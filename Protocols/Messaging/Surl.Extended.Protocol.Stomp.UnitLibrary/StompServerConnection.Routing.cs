@@ -136,7 +136,7 @@ internal sealed partial class StompServerConnection
     private MessageBusOutcome SendToQueue(string queue, BusMessage message)
     {
         var declared = DeclareQueue(queue, TopicAccessRights.Publish);
-        return declared is MessageBusOutcome.Succeeded ? bus.PublishToQueue(queue, message, account) : declared;
+        return declared is MessageBusOutcome.Succeeded ? bus.PublishToQueue(queue, message, account, OnBus.Exchange) : declared;
     }
 
     // ADR-0118 decision 4: access is judged before the queue is made, so a refused caller creates

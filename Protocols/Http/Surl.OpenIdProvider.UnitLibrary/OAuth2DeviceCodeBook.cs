@@ -50,8 +50,9 @@ public sealed class OAuth2DeviceCodeBook(TimeProvider timeProvider, IProviderRan
     /// </summary>
     /// <param name="clientId">The client that asked.</param>
     /// <param name="scope">The scope asked for, or <see langword="null"/>.</param>
+    /// <param name="exchangeId">The exchange of the request that asks, which the change names; <see langword="null"/> when no request does.</param>
     /// <returns>The codes, with the device code's value.</returns>
-    public OAuth2IssuedDeviceCode Issue(string clientId, string? scope)
+    public OAuth2IssuedDeviceCode Issue(string clientId, string? scope, long? exchangeId = null)
     {
         var deviceCode = Convert.ToBase64String(random.NextBytes(ProviderRandomKind.DeviceCode, DeviceCodeByteCount))
             .TrimEnd('=').Replace('+', '-').Replace('/', '_');
@@ -70,7 +71,7 @@ public sealed class OAuth2DeviceCodeBook(TimeProvider timeProvider, IProviderRan
         }
 
         var shown = Show(userCode);
-        Changed?.Invoke(new OAuth2BookChange(OAuth2BookChangeKind.Written, NameOf(shown)));
+        Changed?.Invoke(new OAuth2BookChange(OAuth2BookChangeKind.Written, NameOf(shown), exchangeId));
 
         return new OAuth2IssuedDeviceCode(deviceCode, shown, DeviceCodeLifetimeSeconds, InitialIntervalSeconds);
     }
@@ -82,8 +83,9 @@ public sealed class OAuth2DeviceCodeBook(TimeProvider timeProvider, IProviderRan
     /// </summary>
     /// <param name="deviceCode">The device code polled with.</param>
     /// <param name="clientId">The authenticated client polling.</param>
+    /// <param name="exchangeId">The exchange of the request that asks, which the change names; <see langword="null"/> when no request does.</param>
     /// <returns>What the poll found.</returns>
-    public OAuth2DevicePoll Poll(string deviceCode, string clientId)
+    public OAuth2DevicePoll Poll(string deviceCode, string clientId, long? exchangeId = null)
     {
         OAuth2DevicePoll poll;
         string? collectedUserCode = null;
@@ -103,7 +105,7 @@ public sealed class OAuth2DeviceCodeBook(TimeProvider timeProvider, IProviderRan
 
         if (collectedUserCode is not null)
         {
-            Changed?.Invoke(new OAuth2BookChange(OAuth2BookChangeKind.Written, NameOf(Show(collectedUserCode))));
+            Changed?.Invoke(new OAuth2BookChange(OAuth2BookChangeKind.Written, NameOf(Show(collectedUserCode)), exchangeId));
         }
 
         return poll;

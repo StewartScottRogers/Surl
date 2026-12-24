@@ -29,7 +29,7 @@ internal sealed partial class S3ServerHarness
         Faults = faults ?? new ScriptedFaultPlan();
         Store = new ContentStore(InMemoryContentFileSystem.RootPath, FileSystem, exposure ?? new ContentExposureOptions(), shares ?? [], buckets ?? [], Events, Faults);
         ListenHost = listenHost;
-        Index = new ObjectMetadataIndex(FileSystem, InMemoryContentFileSystem.RootPath, persistsIndex, maxIndexEntries);
+        Index = new ObjectMetadataIndex(FileSystem, InMemoryContentFileSystem.RootPath, persistsIndex, maxIndexEntries, events: Events);
         Policy = policy ?? new UnitTestS3AuthenticationPolicy();
         Server = new S3ProtocolServer(Store, Index, Policy, TimeProvider, serverIdentifiers);
     }

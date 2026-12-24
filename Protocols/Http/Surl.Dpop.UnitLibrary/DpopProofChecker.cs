@@ -26,6 +26,9 @@ public sealed class DpopProofChecker
         _replaySet = replaySet;
     }
 
+    /// <summary>The names of the signature algorithms a proof may use, sorted ordinally.</summary>
+    public IReadOnlyList<string> AlgorithmNames => _policy.AlgorithmNames;
+
     /// <summary>Checks a request's proof.</summary>
     /// <param name="request">The proof fields and the request they arrived on.</param>
     /// <returns>Valid with the key's RFC 7638 thumbprint, or the one reason the proof was refused.</returns>

@@ -29,9 +29,10 @@ public sealed class OAuth2TokenBook(TimeProvider timeProvider, IProviderRandom r
     /// <param name="scope">The scope granted, or <see langword="null"/>.</param>
     /// <param name="lifetimeSeconds">The lifetime in whole seconds.</param>
     /// <param name="keyThumbprint">The thumbprint of the DPoP key the token is bound to (RFC 9449 section 6.1), or <see langword="null"/> for a Bearer token.</param>
+    /// <param name="exchangeId">The exchange of the request that asks, which the change names; <see langword="null"/> when no request does.</param>
     /// <returns>The issued token, with its value.</returns>
-    public OAuth2IssuedToken Issue(string clientId, string subject, string? scope, int lifetimeSeconds, string? keyThumbprint = null) =>
-        Seed(EncodeBase64Url(random.NextBytes(ProviderRandomKind.AccessToken, TokenValueByteCount)), clientId, subject, scope, lifetimeSeconds, keyThumbprint);
+    public OAuth2IssuedToken Issue(string clientId, string subject, string? scope, int lifetimeSeconds, string? keyThumbprint = null, long? exchangeId = null) =>
+        Seed(EncodeBase64Url(random.NextBytes(ProviderRandomKind.AccessToken, TokenValueByteCount)), clientId, subject, scope, lifetimeSeconds, keyThumbprint, exchangeId);
 
     /// <summary>
     /// Puts a token of a chosen value into the book, so a test can use a known token. A value already
@@ -43,8 +44,9 @@ public sealed class OAuth2TokenBook(TimeProvider timeProvider, IProviderRandom r
     /// <param name="scope">The scope granted, or <see langword="null"/>.</param>
     /// <param name="lifetimeSeconds">The lifetime in whole seconds, counted from the injected clock now.</param>
     /// <param name="keyThumbprint">The thumbprint of the DPoP key the token is bound to, or <see langword="null"/> for a Bearer token.</param>
+    /// <param name="exchangeId">The exchange of the request that asks, which the change names; <see langword="null"/> when no request does.</param>
     /// <returns>The token as seeded.</returns>
-    public OAuth2IssuedToken Seed(string value, string clientId, string subject, string? scope, int lifetimeSeconds, string? keyThumbprint = null)
+    public OAuth2IssuedToken Seed(string value, string clientId, string subject, string? scope, int lifetimeSeconds, string? keyThumbprint = null, long? exchangeId = null)
     {
         OAuth2IssuedToken issued;
         lock (gate)
@@ -55,7 +57,7 @@ public sealed class OAuth2TokenBook(TimeProvider timeProvider, IProviderRandom r
             issued = new OAuth2IssuedToken(id, value, clientId, subject, scope, lifetimeSeconds, keyThumbprint);
         }
 
-        Changed?.Invoke(new OAuth2BookChange(OAuth2BookChangeKind.Written, TokenName(clientId, issued.Id)));
+        Changed?.Invoke(new OAuth2BookChange(OAuth2BookChangeKind.Written, TokenName(clientId, issued.Id), exchangeId));
 
         return issued;
     }
@@ -97,8 +99,9 @@ public sealed class OAuth2TokenBook(TimeProvider timeProvider, IProviderRandom r
     /// Revokes a token by its id.
     /// </summary>
     /// <param name="tokenId">The id <see cref="OAuth2IssuedToken.Id"/> gave.</param>
+    /// <param name="exchangeId">The exchange of the request that asks, which the change names; <see langword="null"/> when no request does.</param>
     /// <returns><see langword="false"/> when the book holds no token of that id.</returns>
-    public bool Revoke(string tokenId)
+    public bool Revoke(string tokenId, long? exchangeId = null)
     {
         string clientId;
         lock (gate)
@@ -113,7 +116,7 @@ public sealed class OAuth2TokenBook(TimeProvider timeProvider, IProviderRandom r
             clientId = match.Value.ClientId;
         }
 
-        Changed?.Invoke(new OAuth2BookChange(OAuth2BookChangeKind.Deleted, TokenName(clientId, tokenId)));
+        Changed?.Invoke(new OAuth2BookChange(OAuth2BookChangeKind.Deleted, TokenName(clientId, tokenId), exchangeId));
 
         return true;
     }

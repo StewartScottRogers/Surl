@@ -13,15 +13,18 @@ namespace Surl.OpenIdProvider;
 /// </summary>
 /// <param name="tokenPath">The token endpoint's path, which the document names as <c>token_endpoint</c>.</param>
 /// <param name="key">The signing key, whose public half the JWK Set publishes.</param>
+/// <param name="grantTypes">The grant types the token endpoint accepts, which the document names as <c>grant_types_supported</c>.</param>
+/// <param name="dpopAlgorithms">The algorithms a DPoP proof may use at the token endpoint; <see langword="null"/> when it ignores proofs.</param>
 /// <param name="authorization">The authorization endpoint, which the document then names; <see langword="null"/> when the code grant is not served.</param>
 /// <param name="servesDeviceGrant">Whether the device grant is served, so the document names the device authorization endpoint.</param>
 internal sealed class OpenIdDocumentEndpoint(
     string tokenPath,
     OAuth2SigningKey key,
+    string[] grantTypes,
+    IReadOnlyList<string>? dpopAlgorithms,
     OAuth2AuthorizationEndpoint? authorization = null,
     bool servesDeviceGrant = false)
 {
-
     /// <summary>The path of the OpenID Connect discovery document (OpenID Connect Discovery 1.0 section 4).</summary>
     public const string OpenIdConfigurationPath = "/.well-known/openid-configuration";
 
@@ -77,22 +80,29 @@ internal sealed class OpenIdDocumentEndpoint(
 
             writer.WriteString("token_endpoint", issuer + tokenPath);
             writer.WriteString("jwks_uri", issuer + JwksPath);
-            WriteStrings(writer, "response_types_supported", ["code"]);
+            WriteStrings(writer, "response_types_supported", authorization is null ? [] : ["code"]);
             if (servesDeviceGrant)
             {
                 writer.WriteString("device_authorization_endpoint", issuer + OAuth2DeviceAuthorizationEndpoint.DevicePath);
             }
 
-            WriteStrings(writer, "grant_types_supported", GrantTypes());
+            WriteStrings(writer, "grant_types_supported", grantTypes);
+            if (authorization is not null || servesDeviceGrant)
+            {
+                // The scopes that change an answer: openid asks for an ID token, the others for its claims.
+                WriteStrings(writer, "scopes_supported", ["openid", "profile", "email"]);
+            }
+
             WriteStrings(writer, "subject_types_supported", ["public"]);
             WriteStrings(writer, "id_token_signing_alg_values_supported", [key.PublicKey.Algorithm!]);
             WriteStrings(
                 writer,
                 "token_endpoint_auth_methods_supported",
                 authorization is null && !servesDeviceGrant ? ["client_secret_basic", "client_secret_post"] : ["client_secret_basic", "client_secret_post", "none"]);
-            if (authorization is not null)
+            WriteAuthorizationRequestSupport(writer);
+            if (dpopAlgorithms is not null)
             {
-                WriteStrings(writer, "code_challenge_methods_supported", authorization.AllowsPlainChallenge ? ["S256", "plain"] : ["S256"]);
+                WriteStrings(writer, "dpop_signing_alg_values_supported", dpopAlgorithms);
             }
 
             writer.WriteEndObject();
@@ -101,23 +111,21 @@ internal sealed class OpenIdDocumentEndpoint(
         return System.Text.Encoding.UTF8.GetString(json.WrittenSpan);
     }
 
-    private string[] GrantTypes()
+    // What an authorization request may use, written only when there is an authorization endpoint. Response modes and
+    // request_uri default to more than it takes (RFC 8414 section 2, OpenID Connect Discovery section 3).
+    private void WriteAuthorizationRequestSupport(Utf8JsonWriter writer)
     {
-        List<string> grants = ["client_credentials"];
-        if (authorization is not null)
+        if (authorization is null)
         {
-            grants.Add("authorization_code");
+            return;
         }
 
-        if (servesDeviceGrant)
-        {
-            grants.Add(ClientCredentialsTokenEndpoint.DeviceCodeGrantType);
-        }
-
-        return [.. grants];
+        WriteStrings(writer, "response_modes_supported", ["query"]);
+        writer.WriteBoolean("request_uri_parameter_supported", false);
+        WriteStrings(writer, "code_challenge_methods_supported", authorization.AllowsPlainChallenge ? ["S256", "plain"] : ["S256"]);
     }
 
-    private static void WriteStrings(Utf8JsonWriter writer, string name, string[] values)
+    private static void WriteStrings(Utf8JsonWriter writer, string name, IReadOnlyList<string> values)
     {
         writer.WriteStartArray(name);
         foreach (var value in values)

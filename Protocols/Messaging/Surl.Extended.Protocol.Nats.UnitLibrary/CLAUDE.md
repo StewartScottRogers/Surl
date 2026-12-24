@@ -65,6 +65,8 @@ Publishing and subscribing through the shared bus (BL-526, ADR-0113 decisions 4 
   subject or reply-to is `-ERR 'Invalid Publish Subject'`; an unmappable SUB subject, or one with
   `*` or `>` inside a longer token (`NatsSubjects.HasOnlyWholeTokenWildcards`), is
   `-ERR 'Invalid Subject'`; both keep the connection.
+- The bus connection names its exchange (`BusExchange.Of`, BL-2999), so a PUB or HPUB, and the deliveries and queue
+  copies it causes, carry the publisher's ID; SUB, UNSUB and the connection's end change nothing on the bus.
 - The bus connection is made for the login's account (the empty name for a token, none when
   anonymous). A publish or subscribe `--topic-access` refuses is
   `-ERR 'Permissions Violation for Publish to <subject>'` / `... Subscription to <subject>`, a SUB

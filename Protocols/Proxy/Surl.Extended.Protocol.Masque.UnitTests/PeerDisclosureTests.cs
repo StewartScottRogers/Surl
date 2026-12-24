@@ -61,7 +61,7 @@ public sealed class PeerDisclosureTests
         var response = await UnitTestMasque.ConnectAsync(client, Token, extra: ("proxy-authorization", login));
         await client.UntilAsync(() => client.Response(0).Fin, Token);
 
-        Assert.AreEqual("403", response.Status);
+        Assert.AreEqual("407", response.Status);
         Assert.IsEmpty(client.Response(0).Body);
         Assert.IsFalse(PlantedPeerSecrets.ContainsAny(EverythingReceived(client)), "A refused login told the client a planted value.");
     }

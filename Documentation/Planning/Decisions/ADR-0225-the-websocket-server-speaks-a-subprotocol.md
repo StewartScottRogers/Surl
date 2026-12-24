@@ -288,3 +288,5 @@ over `v12.stomp` and consume over `stomp://` or MQTT, or the reverse; `reset`, `
 - 2026-12-12 (BL-2763): decided. The planning's tasks BL-2764 to BL-2771 stand; their `touches` and notes are corrected here:
   BL-2764 also changes `Surl.WebSocket` (the seam and `WebSocketSubprotocolSet`) and waits for BL-2876; BL-2765 to BL-2767 each create
   their own library instead of living in `Surl.Protocol.Ws`; BL-2768 adds `--ws-subprotocol-required`.
+- 2026-12-24 (BL-3000): `WebSocketSubprotocolContext` also carries the listen URL as the instance reports it, so each session
+  names its exchange (ID, listen URL and scheme) on the bus changes and faults it causes (ADR-0124 decisions 1 and 4).

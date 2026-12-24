@@ -7,7 +7,7 @@ namespace Surl.Composition.Stores;
 /// The spans, metrics and log records the OTLP receiver accepted, kept in memory for a test to read (ADR-0212 decisions 5 to 7).
 /// It is the receiver's <see cref="IOtlpExportSink"/>: each accepted export gets the next sequence number (from 1, shared by the
 /// three signals), is kept with the instant the injected clock gave, and publishes one <c>Written</c> change named
-/// <c>&lt;signal&gt;/&lt;sequence&gt;/&lt;record count&gt;</c> with the body size. Each signal holds at most
+/// <c>&lt;signal&gt;/&lt;sequence&gt;/&lt;record count&gt;</c> with the body size and the exchange of the request that sent it. Each signal holds at most
 /// <see cref="MaxRecordsPerSignal"/> records and as many export summaries; past it the oldest are dropped and counted, and a read
 /// reports the count. Nothing is written to disk, and no change carries an attribute value or a log body.
 /// </summary>
@@ -49,15 +49,15 @@ public sealed class OtlpTelemetryStore : IOtlpExportSink
 
     /// <inheritdoc />
     public void AcceptSpans(OtlpExport export, IReadOnlyList<OtlpSpan> spans) =>
-        PublishWritten(Keep(OtlpSignal.Traces, export, this.spans, spans, span => span.ResourceAttributes));
+        PublishWritten(Keep(OtlpSignal.Traces, export, this.spans, spans, span => span.ResourceAttributes), export.ExchangeId);
 
     /// <inheritdoc />
     public void AcceptMetrics(OtlpExport export, IReadOnlyList<OtlpMetric> metrics) =>
-        PublishWritten(Keep(OtlpSignal.Metrics, export, this.metrics, metrics, metric => metric.ResourceAttributes));
+        PublishWritten(Keep(OtlpSignal.Metrics, export, this.metrics, metrics, metric => metric.ResourceAttributes), export.ExchangeId);
 
     /// <inheritdoc />
     public void AcceptLogs(OtlpExport export, IReadOnlyList<OtlpLogRecord> logs) =>
-        PublishWritten(Keep(OtlpSignal.Logs, export, this.logs, logs, log => log.ResourceAttributes));
+        PublishWritten(Keep(OtlpSignal.Logs, export, this.logs, logs, log => log.ResourceAttributes), export.ExchangeId);
 
     /// <summary>Gets the spans after a sequence that a test passes, oldest first.</summary>
     /// <param name="after">Only exports numbered above this.</param>
@@ -201,7 +201,7 @@ public sealed class OtlpTelemetryStore : IOtlpExportSink
         }
     }
 
-    private void PublishWritten(OtlpStoredExport export)
+    private void PublishWritten(OtlpStoredExport export, long? exchangeId)
     {
         var signal = export.Signal switch
         {
@@ -209,7 +209,7 @@ public sealed class OtlpTelemetryStore : IOtlpExportSink
             OtlpSignal.Metrics => "metrics",
             _ => "logs",
         };
-        events.Publish(new StoreChangedEvent(OtlpStoreRegistration.Name, StoreChange.Written, $"{signal}/{export.Sequence}/{export.RecordCount}", export.ByteCount, null));
+        events.Publish(new StoreChangedEvent(OtlpStoreRegistration.Name, StoreChange.Written, $"{signal}/{export.Sequence}/{export.RecordCount}", export.ByteCount, exchangeId));
     }
 
     // Keeps what the receiver decoded without publishing, for add_export, which publishes Seeded itself.

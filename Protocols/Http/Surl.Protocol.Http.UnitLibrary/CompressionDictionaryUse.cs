@@ -12,6 +12,7 @@ namespace Surl.Protocol.Http;
 /// <param name="DictionaryId">The <c>Dictionary-ID</c> as the request sent it; <see langword="null"/> when it sent none.</param>
 /// <param name="OriginalBytes">The page's bytes before coding; 0 for a miss.</param>
 /// <param name="EncodedBytes">The encoded body's bytes; 0 for a miss.</param>
+/// <param name="ExchangeId">The exchange of the request answered; <see langword="null"/> when none was given.</param>
 public sealed record CompressionDictionaryUse(
     string Path,
     string? DictionaryPath,
@@ -19,7 +20,8 @@ public sealed record CompressionDictionaryUse(
     string? Reason,
     string? DictionaryId,
     long OriginalBytes,
-    long EncodedBytes)
+    long EncodedBytes,
+    long? ExchangeId = null)
 {
     /// <summary>Whether a dictionary was used.</summary>
     public bool WasUsed => Reason is null;

@@ -103,7 +103,9 @@ WebTransport (which closes a client that takes no datagrams), the proxy never re
 - **The login.** `Proxy-Authorization`, judged by the same `IAuthenticationPolicy` the HTTP proxy is composed with (`-U`/`--proxy-user`
   and `--proxy-user-file`), reading `Proxy-Authorization` as `Authorization` as `ProxyFieldRules.ProxyLoginFields` does and the
   `CONNECT`'s authority-form target as the Digest `uri`. A challenge is `407` with one `proxy-authenticate` per value, and
-  `Forbidden` is `403`. A request stream is a whole exchange, so only mechanisms that finish on one stream are offered
+  `Forbidden` is `403`. A wrong login is a challenge, so it is `407` as a missing one is;
+  `Forbidden` is left for a request no challenge can be offered to. There is no HTTP/2 form: the TCP port of Amendment 1
+  agrees no ALPN protocol (stated 2026-12-24, BL-2989). A request stream is a whole exchange, so only mechanisms that finish on one stream are offered
   (Basic, Digest, Bearer; the policy's connection-bound ones, NTLM and Negotiate, are left out of the challenge, as `WebTransportConnectAuthentication`
   leaves them). Each judgement is a `LoginJudgedEvent` with scheme `masque`. With no account composed there is no login.
 - **Allowed targets: loopback unless listed.** The proxy relays to loopback addresses only, widened by `--proxy-allow-origin

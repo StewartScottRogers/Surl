@@ -37,8 +37,9 @@ public sealed class OAuth2RefreshTokenBook(TimeProvider timeProvider, IProviderR
     /// <param name="subject">Who the refresh token stands for.</param>
     /// <param name="scope">The scope granted, or <see langword="null"/>.</param>
     /// <param name="keyThumbprint">The thumbprint of the DPoP key a public client's refresh token is bound to (RFC 9449 section 5), or <see langword="null"/> for an unbound one.</param>
+    /// <param name="exchangeId">The exchange of the request that asks, which the change names; <see langword="null"/> when no request does.</param>
     /// <returns>The refresh token, with its value.</returns>
-    public OAuth2IssuedRefreshToken Issue(string clientId, string subject, string? scope, string? keyThumbprint = null)
+    public OAuth2IssuedRefreshToken Issue(string clientId, string subject, string? scope, string? keyThumbprint = null, long? exchangeId = null)
     {
         var value = Convert.ToBase64String(random.NextBytes(ProviderRandomKind.RefreshToken, RefreshTokenByteCount))
             .TrimEnd('=').Replace('+', '-').Replace('/', '_');
@@ -50,7 +51,7 @@ public sealed class OAuth2RefreshTokenBook(TimeProvider timeProvider, IProviderR
                 id, clientId, subject, scope, timeProvider.GetUtcNow().AddSeconds(lifetimeSeconds), IsSpentOrRevoked: false, keyThumbprint);
         }
 
-        Changed?.Invoke(new OAuth2BookChange(OAuth2BookChangeKind.Written, NameOf(clientId, id)));
+        Changed?.Invoke(new OAuth2BookChange(OAuth2BookChangeKind.Written, NameOf(clientId, id), exchangeId));
 
         return new OAuth2IssuedRefreshToken(id, value);
     }
@@ -63,8 +64,9 @@ public sealed class OAuth2RefreshTokenBook(TimeProvider timeProvider, IProviderR
     /// <param name="clientId">The authenticated client presenting it.</param>
     /// <param name="requestedScope">The scope asked for, or <see langword="null"/> to keep the scope granted.</param>
     /// <param name="proofThumbprint">The thumbprint of the key of the DPoP proof sent with the request, or <see langword="null"/> when none was; a refresh token bound to a key is invalid without a proof by that key, and is not spent by one.</param>
+    /// <param name="exchangeId">The exchange of the request that asks, which the change names; <see langword="null"/> when no request does.</param>
     /// <returns>Whether it was spent and, if so, who it stood for and with what scope.</returns>
-    public OAuth2RefreshRedemption Redeem(string value, string clientId, string? requestedScope, string? proofThumbprint = null)
+    public OAuth2RefreshRedemption Redeem(string value, string clientId, string? requestedScope, string? proofThumbprint = null, long? exchangeId = null)
     {
         string id;
         OAuth2RefreshRedemption redemption;
@@ -86,7 +88,7 @@ public sealed class OAuth2RefreshTokenBook(TimeProvider timeProvider, IProviderR
             redemption = new OAuth2RefreshRedemption(OAuth2RefreshOutcome.Redeemed, entry.Subject, entry.Scope);
         }
 
-        Changed?.Invoke(new OAuth2BookChange(OAuth2BookChangeKind.Deleted, NameOf(clientId, id)));
+        Changed?.Invoke(new OAuth2BookChange(OAuth2BookChangeKind.Deleted, NameOf(clientId, id), exchangeId));
 
         return redemption;
     }

@@ -49,8 +49,9 @@ public sealed class OAuth2AuthorizationEndpoint(
     /// Answers a request made to <see cref="AuthorizePath"/>.
     /// </summary>
     /// <param name="request">The request.</param>
+    /// <param name="exchangeId">The exchange of the request, which each book change names; <see langword="null"/> when none is given.</param>
     /// <returns>The answer.</returns>
-    public HttpAnswer Answer(HttpRequest request)
+    public HttpAnswer Answer(HttpRequest request, long? exchangeId = null)
     {
         if (request.Method != "GET")
         {
@@ -69,7 +70,7 @@ public sealed class OAuth2AuthorizationEndpoint(
 
         return FindParameterError(parameters) is { } error
             ? Redirect(request, redirectUri, state, ("error", OAuth2ErrorText.Code(error)))
-            : Authenticate(request, parameters, clientId, redirectUri, state);
+            : Authenticate(request, parameters, clientId, redirectUri, state, exchangeId);
     }
 
     private static string QueryOf(string target)
@@ -113,7 +114,7 @@ public sealed class OAuth2AuthorizationEndpoint(
             && (method == Pkce.S256 || (method == Pkce.Plain && allowPlainChallenge));
     }
 
-    private HttpAnswer Authenticate(HttpRequest request, Dictionary<string, string> parameters, string clientId, string redirectUri, string? state)
+    private HttpAnswer Authenticate(HttpRequest request, Dictionary<string, string> parameters, string clientId, string redirectUri, string? state, long? exchangeId)
     {
         var authorization = request.Fields.FirstOrDefault(field => string.Equals(field.Key, "Authorization", StringComparison.OrdinalIgnoreCase)).Value;
         if (authorization is null)
@@ -136,7 +137,7 @@ public sealed class OAuth2AuthorizationEndpoint(
             parameters.GetValueOrDefault("code_challenge_method", Pkce.Plain),
             parameters.GetValueOrDefault("nonce"),
             timeProvider.GetUtcNow(),
-            user.Claims));
+            user.Claims), exchangeId);
 
         return Redirect(request, redirectUri, state, ("code", issued.Value));
     }

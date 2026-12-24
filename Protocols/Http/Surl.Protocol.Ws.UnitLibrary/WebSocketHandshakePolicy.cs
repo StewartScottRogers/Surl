@@ -150,7 +150,7 @@ internal sealed class WebSocketHandshakePolicy(
     /// <param name="sender">What the session sends its messages through.</param>
     /// <returns>The session context.</returns>
     public WebSocketSubprotocolContext SessionContextOf(string? accountName, IWebSocketMessageSender sender) =>
-        new(context.TimeProvider, context.Log, context.Events, context.ExchangeId, context.Scheme, accountName, sender);
+        new(context.TimeProvider, context.Log, context.Events, context.ExchangeId, ReportedListenUrl.Format(context.ListenUrl), context.Scheme, accountName, sender);
 
     /// <summary>
     /// Check 6 of ADR-0227 decision 2, the same over HTTP/2 and HTTP/3: exactly one <c>sec-websocket-version</c> field, <c>13</c>

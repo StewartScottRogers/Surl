@@ -34,3 +34,6 @@ only when it was taken whole.
 Ending a session puts its unacknowledged queue messages back, marked redelivered. The session is `IAsyncDisposable`
 too: the exchange awaits it, and it saves the bus (never cancelled, a failed write noted) once it has left the bus, which
 an `auto` delivery being sent puts off (BL-2966). An `UNSUBSCRIBE` is saved by its own frame's save.
+
+Exchange naming (BL-3000, ADR-0124 decision 1): the session's bus connection is made with the upgrade's exchange
+(`context.ExchangeId`, `ListenUrl`, `Scheme`), so every bus change a frame makes names it, a SEND to `/queue/<q>` included.

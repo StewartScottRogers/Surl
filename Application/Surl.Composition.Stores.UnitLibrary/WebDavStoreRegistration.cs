@@ -78,7 +78,7 @@ public static class WebDavStoreRegistration
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(events);
         ArgumentNullException.ThrowIfNull(follower);
-        state.Changed += change => events.Publish(new StoreChangedEvent(Name, ChangeOf(change.Kind), Uri.UnescapeDataString(change.Path), null, null));
+        state.Changed += change => events.Publish(new StoreChangedEvent(Name, ChangeOf(change.Kind), Uri.UnescapeDataString(change.Path), null, change.ExchangeId));
         return new DelegateStoreAdapter(
             Name,
             _ =>

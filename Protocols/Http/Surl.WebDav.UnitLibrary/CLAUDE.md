@@ -37,7 +37,8 @@ the Curl port is never a client.
   `WebDavStateChange` (`WebDavChangeKind` `Written`, `Deleted` or `Seeded`, and the resource key: never a token or a value)
   for each set, copy, move, drop, lock grant, refresh, release and expiry, while the state's lock is held; `Apply` takes
   `seeded: true` for a store operation's seed; `KeyOfPath` turns a decoded path into a key; `WebDavLockTable.ReleaseByToken` frees
-  a lock whoever made it. `Surl.Composition.Stores`' `WebDavStoreRegistration` registers the state as the `webdav` store.
+  a lock whoever made it. A change carries the `ExchangeId` of the request that made it (BL-3002): the answerers pass
+  `request.Caller.ExchangeId` to the state's methods, and a lock's expiry, a store operation and a test leave it null. `Surl.Composition.Stores`' `WebDavStoreRegistration` registers the state as the `webdav` store.
 - Locks (BL-2660) - `WebDavState.Locks` is a `WebDavLockTable` (public): exclusive and shared write locks, `Depth` 0 or
   infinity, tokens `urn:uuid:` from the injected `IIdentifierRandom` (`new WebDavState(timeProvider, random)`), expiry on
   the injected `TimeProvider`, at most 10,000. `Timeout: Second-N` is granted up to 3,600 s, else 600 s. Reset drops locks,

@@ -27,8 +27,9 @@ internal sealed class DeviceCodeTokenGrant(
     /// <param name="form">The token request's parameters.</param>
     /// <param name="issuer">The issuer, or <see langword="null"/> when none is known.</param>
     /// <param name="keys">The keys the access token and the refresh token are bound to by the request's DPoP proof (RFC 9449 section 5).</param>
+    /// <param name="exchangeId">The exchange of the token request, which each book change names; <see langword="null"/> when none is given.</param>
     /// <returns>The tokens, or why not.</returns>
-    public AuthorizationCodeOutcome Exchange(string clientId, Dictionary<string, string> form, string? issuer, DpopTokenKeys keys)
+    public AuthorizationCodeOutcome Exchange(string clientId, Dictionary<string, string> form, string? issuer, DpopTokenKeys keys, long? exchangeId)
     {
         if (!form.TryGetValue("device_code", out var deviceCode))
         {
@@ -40,11 +41,11 @@ internal sealed class DeviceCodeTokenGrant(
             return AuthorizationCodeOutcome.NoIssuer;
         }
 
-        var poll = devices.Poll(deviceCode, clientId);
+        var poll = devices.Poll(deviceCode, clientId, exchangeId);
 
         return poll.Outcome switch
         {
-            OAuth2DevicePollOutcome.Approved => Issue(clientId, issuer, poll, keys),
+            OAuth2DevicePollOutcome.Approved => Issue(clientId, issuer, poll, keys, exchangeId),
             OAuth2DevicePollOutcome.Pending => AuthorizationCodeOutcome.Refused(OAuth2Error.AuthorizationPending),
             OAuth2DevicePollOutcome.SlowDown => AuthorizationCodeOutcome.Refused(OAuth2Error.SlowDown),
             OAuth2DevicePollOutcome.Denied => AuthorizationCodeOutcome.Refused(OAuth2Error.AccessDenied),
@@ -53,20 +54,20 @@ internal sealed class DeviceCodeTokenGrant(
         };
     }
 
-    private AuthorizationCodeOutcome Issue(string clientId, string? issuer, OAuth2DevicePoll approved, DpopTokenKeys keys)
+    private AuthorizationCodeOutcome Issue(string clientId, string? issuer, OAuth2DevicePoll approved, DpopTokenKeys keys, long? exchangeId)
     {
         var subject = approved.Subject!;
         var token = accessTokenIssuer is null
-            ? tokens.Issue(clientId, subject, approved.Scope, tokenLifetimeSeconds, keys.Access)
+            ? tokens.Issue(clientId, subject, approved.Scope, tokenLifetimeSeconds, keys.Access, exchangeId)
             : tokens.Seed(
                 accessTokenIssuer.IssueAccessToken(issuer!, clientId, subject, approved.Scope, tokenLifetimeSeconds, keys.Access),
-                clientId, subject, approved.Scope, tokenLifetimeSeconds, keys.Access);
+                clientId, subject, approved.Scope, tokenLifetimeSeconds, keys.Access, exchangeId);
 
         var idToken = idTokenIssuer is not null && OAuth2Scope.IncludesOpenId(approved.Scope)
             ? idTokenIssuer.IssueIdToken(new OAuth2IdTokenRequest(
                 issuer!, clientId, subject, approved.ApprovedAt!.Value, tokenLifetimeSeconds, null, token.Value, new Dictionary<string, string>()))
             : null;
 
-        return new AuthorizationCodeOutcome(null, false, token, idToken, refreshTokens?.Issue(clientId, subject, approved.Scope, keys.Refresh).Value);
+        return new AuthorizationCodeOutcome(null, false, token, idToken, refreshTokens?.Issue(clientId, subject, approved.Scope, keys.Refresh, exchangeId).Value);
     }
 }
