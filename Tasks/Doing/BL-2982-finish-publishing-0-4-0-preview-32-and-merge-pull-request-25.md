@@ -36,3 +36,4 @@ Work for the coordinating session, not a lane; interrupted by a reboot on 2026-1
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing.
