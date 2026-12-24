@@ -1,5 +1,14 @@
 @echo off
 setlocal
+REM  First bring this checkout up to date from GitHub, then start this file again, because the update may have
+REM  replaced it and cmd reads a batch file as it runs. The block is read whole, so replacing the file is safe.
+if not defined SURL_CHECKOUT_UPDATED (
+    set "SURL_CHECKOUT_UPDATED=1"
+    if exist "%~dp0.claude\hooks\update-checkout.ps1" powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0.claude\hooks\update-checkout.ps1"
+    call "%~f0" %*
+    exit /b
+)
+set "SURL_CHECKOUT_UPDATED="
 pushd "%~dp0"
 REM Always run the best available coding model. "opus" is a moving alias that Claude
 REM Code resolves to the newest Opus release at launch (today: Opus 5.5), so this file

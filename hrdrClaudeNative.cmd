@@ -43,8 +43,10 @@ REM  are installed, running each install unless status confirms it already is.
 REM
 REM  WHERE IT RUNS THE REPO FROM
 REM  ---------------------------
-REM  * Launched from inside ANY git checkout -> uses that checkout as-is, whatever
-REM    repository it belongs to. No path in this file is hard-coded.
+REM  * Launched from inside ANY git checkout -> uses that checkout, whatever
+REM    repository it belongs to. No path in this file is hard-coded. It is first
+REM    brought up to date from GitHub by .claude\hooks\update-checkout.ps1, when the
+REM    checkout has that script; unsaved and unpushed work is left alone.
 REM  * Launched from anywhere else (e.g. Downloads) -> clones a fresh copy into
 REM    %USERPROFILE%\Surl.
 REM
@@ -90,6 +92,25 @@ set "SELF_DIR=%~dp0"
 if "%SELF_DIR:~-1%"=="\" set "SELF_DIR=%SELF_DIR:~0,-1%"
 set "REPO_DIR=%DEFAULT_REPO_DIR%"
 if exist "%SELF_DIR%\.git" set "REPO_DIR=%SELF_DIR%"
+
+REM  Bring that checkout up to date from GitHub before anything else, then start this
+REM  file again, because the update may have replaced it and cmd reads a batch file as
+REM  it runs. The block is read whole, so replacing the file is safe. Without git yet,
+REM  step 6 or Claude's own session-start hook does it. The mark is cleared so that
+REM  nothing started from here inherits it.
+set "CHECKOUT_UPDATED="
+if defined SURL_CHECKOUT_UPDATED set "CHECKOUT_UPDATED=1"
+set "SURL_CHECKOUT_UPDATED="
+where git >nul 2>nul || goto :checkout_done
+if not exist "%REPO_DIR%\.claude\hooks\update-checkout.ps1" goto :checkout_done
+if not defined CHECKOUT_UPDATED (
+    set "SURL_CHECKOUT_UPDATED=1"
+    echo Bringing "%REPO_DIR%" up to date from GitHub ...
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%REPO_DIR%\.claude\hooks\update-checkout.ps1"
+    call "%~f0" %*
+    exit /b
+)
+:checkout_done
 
 REM  winget is our installer for git and Node.js. Locate it once; a blank WINGET means
 REM  "not available", and both are then downloaded from their official sites instead.
@@ -292,10 +313,12 @@ if errorlevel 1 (
 REM -----------------------------------------------------------------------------
 REM  [6/8]  Clone or update the repo  (skipped when using an in-place checkout)
 REM -----------------------------------------------------------------------------
-REM  We only touch the DEFAULT clone location. If REPO_DIR points at a checkout the
-REM  script was launched from, we leave that working tree strictly alone.
+REM  A checkout that was there at the start is already up to date (see Configuration).
+REM  This clones the DEFAULT location when it is missing, and pulls it when it could
+REM  not be updated then, because git was not installed yet or the clone is an old one.
 echo [6/8] Preparing the repository ...
 if /I not "%REPO_DIR%"=="%DEFAULT_REPO_DIR%" goto :repo_ready
+if defined CHECKOUT_UPDATED goto :repo_ready
 
 if exist "%REPO_DIR%\.git" (
     echo       updating existing checkout ...
