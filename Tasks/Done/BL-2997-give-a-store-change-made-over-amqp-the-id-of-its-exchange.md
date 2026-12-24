@@ -8,7 +8,7 @@ depends-on: [BL-2995]
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Amqp0.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Amqp0.UnitTests, Protocols/Messaging/Surl.Extended.Protocol.Amqp1.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Amqp1.UnitTests]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-24
 ---
 # BL-2997 — Give a store change made over AMQP the ID of its exchange
 
@@ -48,3 +48,4 @@ Found by BL-2991 by reading the code: `Amqp0BrokerConnection` and `Amqp1Containe
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing.
+- 2026-12-24: Doing -> Done. A bus change made over AMQP 0-9-1 or AMQP 1.0 names the exchange that made it
