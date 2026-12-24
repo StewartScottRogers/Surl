@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Extended.Protocol.Coap.UnitLibrary]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-24
 ---
 # BL-2991 — Give a store change made over CoAP the ID of its exchange
 
@@ -38,3 +38,4 @@ Coverage (Microsoft code coverage, `Surl.Extended.Protocol.Coap.UnitTests`, 420 
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing.
+- 2026-12-24: Doing -> Done. A store change made over CoAP names its exchange; the same gap elsewhere is filed as BL-2995 to BL-3003
