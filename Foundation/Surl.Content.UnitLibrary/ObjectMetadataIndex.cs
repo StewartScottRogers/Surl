@@ -38,7 +38,7 @@ namespace Surl.Content;
 /// <para>
 /// <b>Bounds</b> (ADR-0006): at most <see cref="MaxEntries"/> entries and
 /// <see cref="MaxMetadataBytes"/> bytes of metadata per object; past either, nothing is stored and
-/// <see cref="StoreAsync"/> answers <see cref="ObjectMetadataStoreOutcome.MetadataIndexFull"/> or
+/// <see cref="StoreAsync(string, ObjectMetadata, CancellationToken)"/> answers <see cref="ObjectMetadataStoreOutcome.MetadataIndexFull"/> or
 /// <see cref="ObjectMetadataStoreOutcome.MetadataTooLarge"/>. Stale entries are dropped before the
 /// index is called full. A computed ETag that finds the index full is answered but not cached.
 /// </para>
@@ -56,7 +56,7 @@ namespace Surl.Content;
 /// </para>
 /// <para>
 /// <b>Folder objects.</b> A folder a client put as an object (S3's zero-byte <c>x/</c>) is kept
-/// under the folder's key and a final <c>/</c> by <see cref="StoreFolderObjectAsync"/>, and lasts
+/// under the folder's key and a final <c>/</c> by <see cref="StoreFolderObjectAsync(string, ObjectMetadata, CancellationToken)"/>, and lasts
 /// while the folder exists (ADR-0108 Amendment 3).
 /// </para>
 /// <para>
@@ -308,7 +308,7 @@ public sealed class ObjectMetadataIndex
     public async Task<ObjectMetadataStoreResult> StoreAsync(string key, ObjectMetadata metadata, CancellationToken cancellationToken)
     {
         RequireValidKey(key);
-        return await StoreEntryAsync(key, metadata, cancellationToken);
+        return await StoreEntryAsync(key, metadata, null, cancellationToken);
     }
 
     /// <summary>
@@ -330,11 +330,11 @@ public sealed class ObjectMetadataIndex
     public async Task<ObjectMetadataStoreResult> StoreFolderObjectAsync(string key, ObjectMetadata metadata, CancellationToken cancellationToken)
     {
         RequireStorableFolderObjectKey(key);
-        return await StoreEntryAsync(key, metadata, cancellationToken);
+        return await StoreEntryAsync(key, metadata, null, cancellationToken);
     }
 
     /// <summary>
-    /// Drops the folder object at <paramref name="key"/> (<see cref="StoreFolderObjectAsync"/>)
+    /// Drops the folder object at <paramref name="key"/> (<see cref="StoreFolderObjectAsync(string, ObjectMetadata, CancellationToken)"/>)
     /// from the index, whether or not its folder still holds keys, as a client's DeleteObject of
     /// <c>x/</c> forgets the object <c>x/</c> and leaves the keys under it. A key with no entry
     /// changes nothing.
@@ -346,7 +346,10 @@ public sealed class ObjectMetadataIndex
     /// the change, it is written and published whatever this says.</param>
     /// <returns>The failure to rewrite the index file, or <see langword="null"/>.</returns>
     /// <exception cref="ArgumentException"><paramref name="key"/> is not valid.</exception>
-    public async Task<string?> ForgetFolderObjectAsync(string key, CancellationToken cancellationToken)
+    public Task<string?> ForgetFolderObjectAsync(string key, CancellationToken cancellationToken) =>
+        ForgetAsync(key, null, cancellationToken);
+
+    private async Task<string?> ForgetAsync(string key, long? exchangeId, CancellationToken cancellationToken)
     {
         RequireStorableFolderObjectKey(key);
         await gate.WaitAsync(cancellationToken);
@@ -358,7 +361,7 @@ public sealed class ObjectMetadataIndex
             }
 
             var failure = await WriteIndexAsync();
-            events.Publish(new StoreChangedEvent(StoreKind.Content, StoreChange.Deleted, PublishedNameOf(key), null, null));
+            events.Publish(new StoreChangedEvent(StoreKind.Content, StoreChange.Deleted, PublishedNameOf(key), null, exchangeId));
             return failure;
         }
         finally
@@ -368,7 +371,7 @@ public sealed class ObjectMetadataIndex
     }
 
     /// <summary>
-    /// Every folder object (<see cref="StoreFolderObjectAsync"/>) whose folder still exists, by
+    /// Every folder object (<see cref="StoreFolderObjectAsync(string, ObjectMetadata, CancellationToken)"/>) whose folder still exists, by
     /// its key; one whose folder is gone is dropped.
     /// </summary>
     /// <param name="cancellationToken">Cancels the wait for the index's lock.</param>
@@ -455,7 +458,53 @@ public sealed class ObjectMetadataIndex
         }
     }
 
-    private async Task<ObjectMetadataStoreResult> StoreEntryAsync(string key, ObjectMetadata metadata, CancellationToken cancellationToken)
+    /// <summary>
+    /// <see cref="StoreAsync(string, ObjectMetadata, CancellationToken)"/> for a server's upload: the change names
+    /// <paramref name="caller"/>'s exchange.
+    /// </summary>
+    /// <param name="key">As there.</param>
+    /// <param name="metadata">As there.</param>
+    /// <param name="caller">Who uploaded, on which exchange.</param>
+    /// <param name="cancellationToken">As there.</param>
+    /// <returns>As there.</returns>
+    public Task<ObjectMetadataStoreResult> StoreAsync(string key, ObjectMetadata metadata, ContentCaller caller, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(caller);
+        RequireValidKey(key);
+        return StoreEntryAsync(key, metadata, caller.ExchangeId, cancellationToken);
+    }
+
+    /// <summary>
+    /// <see cref="StoreFolderObjectAsync(string, ObjectMetadata, CancellationToken)"/> for a server's upload: the change
+    /// names <paramref name="caller"/>'s exchange.
+    /// </summary>
+    /// <param name="key">As there.</param>
+    /// <param name="metadata">As there.</param>
+    /// <param name="caller">Who uploaded, on which exchange.</param>
+    /// <param name="cancellationToken">As there.</param>
+    /// <returns>As there.</returns>
+    public Task<ObjectMetadataStoreResult> StoreFolderObjectAsync(string key, ObjectMetadata metadata, ContentCaller caller, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(caller);
+        RequireStorableFolderObjectKey(key);
+        return StoreEntryAsync(key, metadata, caller.ExchangeId, cancellationToken);
+    }
+
+    /// <summary>
+    /// <see cref="ForgetFolderObjectAsync(string, CancellationToken)"/> for a client's delete: the change names
+    /// <paramref name="caller"/>'s exchange.
+    /// </summary>
+    /// <param name="key">As there.</param>
+    /// <param name="caller">Who deletes, on which exchange.</param>
+    /// <param name="cancellationToken">As there.</param>
+    /// <returns>As there.</returns>
+    public Task<string?> ForgetFolderObjectAsync(string key, ContentCaller caller, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(caller);
+        return ForgetAsync(key, caller.ExchangeId, cancellationToken);
+    }
+
+    private async Task<ObjectMetadataStoreResult> StoreEntryAsync(string key, ObjectMetadata metadata, long? exchangeId, CancellationToken cancellationToken)
     {
         RequireValidMetadata(metadata);
 
@@ -486,7 +535,7 @@ public sealed class ObjectMetadataIndex
                 fields[0], fields[1], fields[2], fields[3], fields[4], fields[5], userMetadata, crc32c);
             entries[key] = entry;
             var failure = await WriteIndexAsync();
-            events.Publish(new StoreChangedEvent(StoreKind.Content, StoreChange.MetadataStored, PublishedNameOf(key), null, null));
+            events.Publish(new StoreChangedEvent(StoreKind.Content, StoreChange.MetadataStored, PublishedNameOf(key), null, exchangeId));
             return new ObjectMetadataStoreResult(ObjectMetadataStoreOutcome.Stored, PropertiesOf(key, entry), failure);
         }
         finally

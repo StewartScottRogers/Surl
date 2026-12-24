@@ -1,7 +1,7 @@
 namespace Surl.Content;
 
 /// <summary>
-/// The result of <see cref="ObjectMetadataIndex.StoreAsync"/>.
+/// The result of <see cref="ObjectMetadataIndex.StoreAsync(string, ObjectMetadata, CancellationToken)"/>.
 /// </summary>
 /// <param name="Outcome">Whether the metadata is stored, and why not when it is not.</param>
 /// <param name="Properties">What the object now answers with; <see langword="null"/> unless

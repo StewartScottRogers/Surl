@@ -32,7 +32,7 @@ internal sealed partial class AzureServerHarness
         TimeProvider = new FixedTimeProvider(Now);
         FileSystem = new InMemoryContentFileSystem(TimeProvider, maxTotalBytes);
         Store = new ContentStore(InMemoryContentFileSystem.RootPath, FileSystem, exposure ?? new ContentExposureOptions(), shares ?? [], buckets ?? [], faults: storeFaults);
-        Index = new ObjectMetadataIndex(FileSystem, InMemoryContentFileSystem.RootPath, persistsIndex, maxIndexEntries);
+        Index = new ObjectMetadataIndex(FileSystem, InMemoryContentFileSystem.RootPath, persistsIndex, maxIndexEntries, events: Events);
         Policy = new UnitTestBearerAuthenticationPolicy(allowsAnonymous) { AccountName = accountName };
         Server = new AzureStorageProtocolServer(Store, Index, Policy, TimeProvider, serverIdentifiers, allowsPlaintextAuthentication);
     }

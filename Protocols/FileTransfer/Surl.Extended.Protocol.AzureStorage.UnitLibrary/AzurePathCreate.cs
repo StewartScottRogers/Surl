@@ -159,7 +159,7 @@ internal sealed class AzurePathCreate(ContentStore store, ObjectMetadataIndex in
             return Created(reply, EmptyFileETag, lastModified);
         }
 
-        var stored = await index.StoreAsync(indexKey, MetadataOf(request.Fields, userMetadata), cancellationToken);
+        var stored = await index.StoreAsync(indexKey, MetadataOf(request.Fields, userMetadata), caller, cancellationToken);
         if (stored.StorageFailure is { } failure)
         {
             log.Note($"The object metadata index could not be written: {failure}");

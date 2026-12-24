@@ -65,7 +65,7 @@ internal sealed class GcsJsonObjectUpdate(ContentStore store, ObjectMetadataInde
             return reply.JsonError(GcsJsonError.Invalid);
         }
 
-        var stored = await index.StoreAsync(indexKey, metadata, cancellationToken);
+        var stored = await index.StoreAsync(indexKey, metadata, caller, cancellationToken);
 
         // The file was found a moment ago, so what the index refuses is the fields' size or its own room.
         return stored.Properties is { } updated

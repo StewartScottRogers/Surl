@@ -73,7 +73,7 @@ internal sealed class S3DeleteObject(ContentStore store, ObjectMetadataIndex ind
         }
 
         var indexKey = S3IndexKey.OfFolderObject(store, Uri.UnescapeDataString(target.RawBucket), Uri.UnescapeDataString(target.RawKey), caller);
-        if (indexKey is not null && await index.ForgetFolderObjectAsync(indexKey, cancellationToken) is { } failure)
+        if (indexKey is not null && await index.ForgetFolderObjectAsync(indexKey, caller, cancellationToken) is { } failure)
         {
             log.Note($"The object metadata index could not be written: {failure}");
         }

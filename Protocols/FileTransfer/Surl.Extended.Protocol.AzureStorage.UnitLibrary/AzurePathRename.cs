@@ -136,6 +136,7 @@ internal sealed class AzurePathRename(ContentStore store, ObjectMetadataIndex in
                     ContentMd5 = kept.ContentMd5,
                     UserMetadata = kept.UserMetadata.ToDictionary(StringComparer.Ordinal),
                 },
+                caller,
                 cancellationToken);
             if (stored.StorageFailure is { } failure)
             {

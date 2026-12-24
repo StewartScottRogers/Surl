@@ -48,7 +48,7 @@ internal static class GcsIndexKey
     /// <summary>
     /// The index key of the folder object at <paramref name="bucket"/> and <paramref name="key"/>:
     /// the folder's index key, as <see cref="Of"/> gives it, and a final <c>/</c>
-    /// (<see cref="ObjectMetadataIndex.StoreFolderObjectAsync"/>).
+    /// (<see cref="ObjectMetadataIndex.StoreFolderObjectAsync(string, ObjectMetadata, ContentCaller, CancellationToken)"/>).
     /// </summary>
     /// <param name="store">The content store, whose shares and bucket names are read.</param>
     /// <param name="bucket">The bucket, decoded.</param>

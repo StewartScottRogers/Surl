@@ -234,7 +234,7 @@ internal sealed class AzurePathUpdate(ContentStore store, ObjectMetadataIndex in
 
         if (indexKey is not null)
         {
-            await KeepHeaderFieldsAsync(indexKey, before!, cancellationToken);
+            await KeepHeaderFieldsAsync(indexKey, before!, caller, cancellationToken);
         }
 
         var after = (await properties.ReadAsync(mapping, indexKey, cancellationToken))!;
@@ -287,7 +287,7 @@ internal sealed class AzurePathUpdate(ContentStore store, ObjectMetadataIndex in
 
     // The index forgets an entry whose file changed, so the header fields are stored again and
     // the ETag computed afresh.
-    private async Task KeepHeaderFieldsAsync(string indexKey, ObjectProperties before, CancellationToken cancellationToken)
+    private async Task KeepHeaderFieldsAsync(string indexKey, ObjectProperties before, ContentCaller caller, CancellationToken cancellationToken)
     {
         var stored = await index.StoreAsync(
             indexKey,
@@ -300,6 +300,7 @@ internal sealed class AzurePathUpdate(ContentStore store, ObjectMetadataIndex in
                 ContentLanguage = before.ContentLanguage,
                 UserMetadata = before.UserMetadata.ToDictionary(StringComparer.Ordinal),
             },
+            caller,
             cancellationToken);
         if (stored.StorageFailure is { } failure)
         {
