@@ -10,10 +10,11 @@ The `Surly.Surl.Mcp` NuGet package is a .NET tool package of type `McpServer`, o
 0.1.12. An MCP client runs it with
 
 ```
-dnx Surly.Surl.Mcp
+dnx Surly.Surl.Mcp --prerelease
 ```
 
-or after `dotnet tool install --global Surly.Surl.Mcp`, as `surl-mcp`.
+or after `dotnet tool install --global Surly.Surl.Mcp --prerelease`, as `surl-mcp`. `--prerelease` lets
+`dotnet` take a preview version, which the newest one is.
 [GitHub releases](https://github.com/StewartScottRogers/Surl/releases) from `v0.1.10` carry it as a
 `.nupkg` file too. To use the file of 0.1.10 or 0.1.11, download it into a folder, give either command
 `--add-source <folder>` and name the version (`dnx Surly.Surl.Mcp@0.1.11`, or `--version 0.1.11` on

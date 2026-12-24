@@ -360,7 +360,7 @@ pull() {
 watch() {
     # Runs from a copy, because sync may replace this very file while the shell is still reading it.
     if [ -z "$MESSAGES_HOME" ]; then
-        rm -f "$store"/watch-$$.*
+        rm -f "$store/watch-$$.sh" "$store/watch-$$.shown" "$store/watch-$$.new"
         cp "$here/messages.sh" "$store/watch-$$.sh" && : > "$store/watch-$$.shown" || die "cannot write $store"
         rm -rf "$work"
         MESSAGES_HOME=$here exec sh "$store/watch-$$.sh" watch

@@ -71,7 +71,8 @@ is not a failure: `gh run rerun <run> --failed` asks again.
    for the same platform fails with "Artifact not found"; rerun both. "Unable to download artifact(s) ... Request timeout"
    is a GitHub fault; rerun it.
 5. **Check it.** The release's files, and the three packages on nuget.org, whose index can lag by several minutes.
-6. **Tell the Surly book's session,** when there is one, the tag, its commit and the release address: the book pins each
+6. **Update `DOWNLOAD.md` and `README.md`** with the new version, its date and any platform it has no files for.
+7. **Tell the Surly book's session,** when there is one, the tag, its commit and the release address: the book pins each
    Surl release. Never commit in the Surly repository. If no such session is there, tell Stewart.
 
 ## Traps

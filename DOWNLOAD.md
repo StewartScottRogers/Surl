@@ -1,7 +1,10 @@
 # Download
 
 Surl's releases are at https://github.com/StewartScottRogers/Surl/releases. The latest on
-2026-11-27 is [v0.1.12](https://github.com/StewartScottRogers/Surl/releases/tag/v0.1.12).
+2026-12-24 is [v0.4.0-preview.32](https://github.com/StewartScottRogers/Surl/releases/tag/v0.4.0-preview.32),
+a preview. It has no macOS Arm64 files: on an Apple silicon Mac, use
+[v0.4.0-preview.30](https://github.com/StewartScottRogers/Surl/releases/tag/v0.4.0-preview.30), as
+[Installers](#installers) shows.
 `surl` answers `http`, `https` and the other schemes the README lists under
 [What this is](README.md#what-this-is), and the
 [extended protocols](README.md#extended-protocols).
@@ -10,7 +13,8 @@ Surl's releases are at https://github.com/StewartScottRogers/Surl/releases. The 
 
 Pushing a `v*` tag runs `.github/workflows/release.yml`, which publishes the native
 ahead-of-time `surl` and `surl-mcp` binaries for six platforms and attaches their archives,
-with a `SHA256SUMS` file, to a GitHub release:
+with a `SHA256SUMS` file, to a GitHub release. A release can lack a platform's files, as
+v0.4.0-preview.32 lacks macOS Arm64's:
 
 | Platform | `surl` archive | `surl-mcp` archive |
 | --- | --- | --- |
@@ -46,21 +50,16 @@ Every symbol archive also holds `SYMBOLS.txt`, naming the binary's build id or G
 version and the commit. They are large (the Windows `.pdb` of `surl` is about 190 MB before
 compression): download one only to debug. `SHA256SUMS` lists the symbol archives too, and the
 installers never fetch them, because they ask for `surl-<rid>.<zip|tar.gz>` by exact name.
-From `v0.1.10`, the first release after BL-1789, a release also carries the two NuGet
-packages. `<version>` is the tag without its `v`:
+
+### NuGet package files
+
+A release also carries three NuGet packages (the first two from `v0.1.10`, the third from
+`v0.1.13`), and `SHA256SUMS` lists them. `<version>` is the tag without its `v`:
 
 | NuGet package file | Holds |
 | --- | --- |
 | `Surly.Surl.Api.<version>.nupkg` | `Surl.Api`, which starts and stops Surl servers inside a .NET test suite |
 | `Surly.Surl.Mcp.<version>.nupkg` | `surl-mcp` as a framework-dependent .NET tool package of type `McpServer` |
-
-`SHA256SUMS` in such a release lists both `.nupkg` files as well as the archives.
-
-From the first release after `v0.1.12`, a release is to carry a third package, and `SHA256SUMS` is
-to list it too:
-
-| NuGet package file | Holds |
-| --- | --- |
 | `Surly.Surl.Console.<version>.nupkg` | the `surl` command line as a framework-dependent .NET tool package, command `surl` |
 
 Each of the three packages has a symbol package beside it, `<id>.<version>.snupkg`, holding the portable PDBs of every Surl assembly in the package, with Source Link pointing at the release's commit on GitHub. The release attaches the `.snupkg` files and lists them in `SHA256SUMS`, and they are pushed to nuget.org with the packages. Visual Studio and `dotnet` find them on nuget.org's symbol server, `https://symbols.nuget.org/download/symbols`, so you can step into Surl's source while debugging; you need not download them.
@@ -68,24 +67,25 @@ Each of the three packages has a symbol package beside it, `<id>.<version>.snupk
 ## NuGet packages on nuget.org
 
 `Surly.Surl.Api` and `Surly.Surl.Mcp` are on nuget.org from 0.1.12: the release job pushes
-them there after it creates the GitHub release. Both need .NET 10:
+them there after it creates the GitHub release. Both need .NET 10. Give `--prerelease`: without it
+these commands take 0.1.18, the newest version that is not a preview:
 
 ```
-dotnet add package Surly.Surl.Api         # adds Surl.Api to a test project
-dotnet tool install -g Surly.Surl.Mcp     # installs the surl-mcp command
-dnx Surly.Surl.Mcp                        # or runs surl-mcp without that install
+dotnet add package Surly.Surl.Api --prerelease         # adds Surl.Api to a test project
+dotnet tool install -g Surly.Surl.Mcp --prerelease     # installs the surl-mcp command
+dnx Surly.Surl.Mcp --prerelease                        # or runs surl-mcp without that install
 ```
 
 For `v0.1.10` and `v0.1.11`, download the `.nupkg` files from the GitHub release.
 
 ### The surl command line
 
-From the first release after `v0.1.12`, the release job is to push `Surly.Surl.Console` to
-nuget.org as well; no release has pushed it yet (2026-11-27). It needs the .NET 10 SDK:
+`Surly.Surl.Console` is on nuget.org from 0.1.13. It needs the .NET 10 SDK, and `--prerelease` for the
+same reason:
 
 ```
-dotnet tool install -g Surly.Surl.Console            # installs the surl command
-dotnet dnx Surly.Surl.Console -- <options> <url>     # or runs surl without that install
+dotnet tool install -g Surly.Surl.Console --prerelease            # installs the surl command
+dotnet dnx Surly.Surl.Console --prerelease -- <options> <url>     # or runs surl without that install
 ```
 
 `surl`'s arguments go after `--`: `dnx` takes options such as `--version` and `--help` for itself.
@@ -109,7 +109,14 @@ irm https://raw.githubusercontent.com/StewartScottRogers/Surl/master/install.ps1
 ```
 
 To install another release, set `SURL_VERSION` for `install.sh`, or run `install.ps1` with
-`-Version`, naming the tag. Tags and releases are Stewart's call (`CLAUDE.md`).
+`-Version`, naming the tag. An Apple silicon Mac needs this now, because `install.sh` fails there on
+v0.4.0-preview.32, which has no macOS Arm64 files:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/StewartScottRogers/Surl/master/install.sh | SURL_VERSION=v0.4.0-preview.30 sh
+```
+
+Tags and releases are Stewart's call (`CLAUDE.md`).
 
 ## Build it yourself
 

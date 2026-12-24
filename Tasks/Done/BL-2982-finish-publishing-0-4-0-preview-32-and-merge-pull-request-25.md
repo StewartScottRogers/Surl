@@ -45,3 +45,4 @@ Work for the coordinating session, not a lane; interrupted by a reboot on 2026-1
 - 2026-12-23: The three packages of 0.4.0-preview.32 download from nuget.org. Surly has the release message, 20261224T024336Z-Surl-to-Surly. Stewart told in the session.
 - 2026-12-23: Left open for Stewart: whether to retry preview.31 on nuget.org. Until then its release notes still promise the packages there.
 - 2026-12-23: Doing -> Done. 0.4.0-preview.32 is on GitHub and nuget.org, Surly has been told, and pull request 252 is merged
+- 2026-12-23: Stewart: skip preview.31 on nuget.org. Its release notes now say it is not there and point to preview.32; run 51417181455 is not to be rerun.
