@@ -25,7 +25,7 @@ public sealed class OpenIdDocumentTests
         Assert.AreEqual(Origin, document.GetProperty("issuer").GetString());
         Assert.AreEqual(Origin + "/oauth2/token", document.GetProperty("token_endpoint").GetString());
         Assert.AreEqual(Origin + "/oauth2/jwks", document.GetProperty("jwks_uri").GetString());
-        CollectionAssert.AreEqual(new[] { "code" }, Strings(document, "response_types_supported"));
+        CollectionAssert.AreEqual(Array.Empty<string>(), Strings(document, "response_types_supported"));
         CollectionAssert.AreEqual(new[] { "public" }, Strings(document, "subject_types_supported"));
         CollectionAssert.AreEqual(new[] { "ES256" }, Strings(document, "id_token_signing_alg_values_supported"));
         CollectionAssert.AreEqual(new[] { "client_credentials" }, Strings(document, "grant_types_supported"));

@@ -35,8 +35,11 @@ public sealed class DpopProofPolicy
     /// <summary>How far <c>iat</c> may be from the clock, past or future.</summary>
     public TimeSpan IatWindow { get; }
 
+    /// <summary>The allowed algorithms' names, sorted ordinally.</summary>
+    public IReadOnlyList<string> AlgorithmNames => [.. _allowed.Select(JwsAlgorithms.NameOf).Order(StringComparer.Ordinal)];
+
     /// <summary>The allowed names sorted ordinally and joined by single spaces: the <c>algs</c> parameter of a <c>DPoP</c> challenge (RFC 9449 section 7.1).</summary>
-    public string AlgsParameter => string.Join(' ', _allowed.Select(JwsAlgorithms.NameOf).Order(StringComparer.Ordinal));
+    public string AlgsParameter => string.Join(' ', AlgorithmNames);
 
     /// <summary>Whether a proof header's <c>alg</c> value is allowed; <c>none</c>, symmetric and unknown names never are.</summary>
     /// <param name="name">The <c>alg</c> value as the proof wrote it.</param>

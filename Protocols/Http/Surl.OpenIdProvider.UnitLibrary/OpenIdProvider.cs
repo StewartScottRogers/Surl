@@ -36,6 +36,8 @@ public sealed class OpenIdProvider(
     private readonly OpenIdDocumentEndpoint documents = new(
         tokenPath,
         jwtIssuer?.SigningKey ?? tokenEndpoint.IdTokenIssuer?.SigningKey ?? new OAuth2SigningKey(random ?? new CryptographicProviderRandom()),
+        tokenEndpoint.ServedGrantTypes,
+        tokenEndpoint.DpopAlgorithmNames,
         authorization,
         device is not null);
     private readonly object issuerGate = new();

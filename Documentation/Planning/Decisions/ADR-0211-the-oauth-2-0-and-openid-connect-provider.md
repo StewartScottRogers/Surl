@@ -309,3 +309,11 @@ Costs and caveats:
   RSA key a test needs is given as a file.
 
 **Amendment 2026-12-11 (BL-2628, decided by Claude under Stewart's delegation).** The store change for a token is named client/<client id>/token/<token id> (and a client client/<id>), so an event names the client as well as the token; changes are Written or Deleted from the books' own events, so a seed through an operation is Written too. The operations list_codes, list_device_codes, pprove_device and deny_device join with the books they need (BL-2634, BL-2635).
+
+**Amendment 2026-12-24 (BL-2990, decided by Claude under Stewart's delegation).** Discovery says what the endpoints accept, in every configuration.
+`grant_types_supported` is the token endpoint's own list of grants it does not answer `unsupported_grant_type`, so `refresh_token` is in it
+exactly when refresh tokens are served. `response_types_supported` is `code` with an authorization endpoint and empty without one (the member is
+required, and no response type is served). With an authorization endpoint the document also says `response_modes_supported` `query` and
+`request_uri_parameter_supported` false, whose defaults claim more than the endpoint takes. `scopes_supported` (`openid`, `profile`, `email`;
+listed in decision 5 but not written until now) is given with the code or device grant; any other scope is still accepted.
+`dpop_signing_alg_values_supported` (RFC 9449 section 5.1) is given when the token endpoint judges DPoP proofs (`--dpop-required`).

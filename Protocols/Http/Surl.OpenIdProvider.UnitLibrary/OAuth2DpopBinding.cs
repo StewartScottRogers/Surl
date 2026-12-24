@@ -16,6 +16,9 @@ public sealed class OAuth2DpopBinding(DpopProofChecker checker, DpopNonceSource?
 {
     private const string ProofFieldName = "DPoP";
 
+    /// <summary>The signature algorithms a proof may use, which discovery publishes (RFC 9449 section 5.1).</summary>
+    internal IReadOnlyList<string> AlgorithmNames => checker.AlgorithmNames;
+
     /// <summary>
     /// Publishes that a token was issued bound to a proof's key: the request's path without its query, the key's thumbprint, no
     /// token, proof, nonce or <c>jti</c>. The request carries no exchange id, so the event has none.

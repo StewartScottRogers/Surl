@@ -89,6 +89,17 @@ public sealed class ClientCredentialsTokenEndpoint(
     internal OAuth2JwtIssuer? IdTokenIssuer => codeGrant?.IdTokenIssuer;
 
     /// <summary>
+    /// The <c>grant_type</c> values the endpoint does not answer <c>unsupported_grant_type</c>, which discovery publishes.
+    /// </summary>
+    internal string[] ServedGrantTypes =>
+        [.. new[] { "client_credentials", "authorization_code", DeviceCodeGrantType, RefreshGrantType }.Where(IsServed)];
+
+    /// <summary>
+    /// The signature algorithms a DPoP proof may use, or <see langword="null"/> when the <c>DPoP</c> header is ignored.
+    /// </summary>
+    internal IReadOnlyList<string>? DpopAlgorithmNames => dpop?.AlgorithmNames;
+
+    /// <summary>
     /// Gets the refresh tokens the code and device grants issue, or <see langword="null"/> when the endpoint serves none.
     /// </summary>
     public OAuth2RefreshTokenBook? RefreshTokens => refreshTokens;
