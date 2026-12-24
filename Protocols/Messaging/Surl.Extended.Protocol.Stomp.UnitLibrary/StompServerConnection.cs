@@ -200,7 +200,7 @@ internal sealed partial class StompServerConnection
     // written in time is followed by lingering.
     private async Task ServeConnectedAsync()
     {
-        busConnection = bus.Connect(account);
+        busConnection = bus.Connect(account, BusExchange.Of(context));
         var writing = WriteThenStopReadingAsync();
         var beating = HeartBeatAsync(stopBeating.Token);
         var failure = await ReadAnsweringViolationAsync();

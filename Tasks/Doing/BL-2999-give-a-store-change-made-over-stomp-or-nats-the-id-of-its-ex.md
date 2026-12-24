@@ -22,10 +22,27 @@ Found by BL-2991 by reading the code: `StompServerConnection` and `NatsServerCon
 
 ## Acceptance criteria
 
-- [ ] A named test that failed before the fix shows a STOMP send and a NATS publish recording bus changes with the ID of their exchange.
-- [ ] New and changed code has 100% line and branch coverage, measured before this box is ticked.
+- [x] A named test that failed before the fix shows a STOMP send and a NATS publish recording bus changes with the ID of their exchange.
+- [x] New and changed code has 100% line and branch coverage, measured before this box is ticked.
 
 ## Notes
+
+- Which exchange a change names. Both servers make their `BusConnection` with `BusExchange.Of(context)`; an
+  exchange is one connection for its whole life. STOMP's direct `PublishToQueue` passes the same exchange.
+  - STOMP SEND, to a topic or a queue (queue declared, enqueued): the sending connection's.
+  - STOMP SUBSCRIBE (queue declared, message delivered to the new consumer): the subscribing connection's. An `auto`
+    acknowledgement, made once the MESSAGE is written: the same, the consumer's.
+  - STOMP ACK and NACK (acknowledged, or dropped, and any redelivery): the settling connection's.
+  - STOMP COMMIT: the committing connection's, on every held SEND and ACK/NACK. BEGIN and ABORT change nothing.
+  - STOMP UNSUBSCRIBE, DISCONNECT or a lost connection: the requeue raises no change; the redelivery it causes names
+    the connection that ended.
+  - NATS PUB and HPUB (published, enqueued, delivered): the publisher's. SUB, UNSUB and the connection's end change
+    nothing on the bus (no queues, no retained messages). The server has no JetStream.
+  - A delivery names whoever's request caused it (the bus's rule, unchanged).
+- Tests: `StompServerConnectionTests.ExchangeNaming` (6) and `NatsServerConnectionTests.ExchangeNaming` (PUB and HPUB).
+  All 8 compiled and failed on a null exchange ID before the fix. `StompTestSession.StartAsync` takes an exchange ID.
+- Coverage measured with the solution's collector: Surl.Extended.Protocol.Stomp.UnitLibrary 100% line and branch (262
+  tests), Surl.Extended.Protocol.Nats.UnitLibrary 100% line and branch (268 tests).
 
 ## Log
 

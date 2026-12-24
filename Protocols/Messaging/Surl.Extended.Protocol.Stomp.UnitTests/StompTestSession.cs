@@ -54,11 +54,12 @@ internal sealed partial class StompTestSession
         IFaultPlan? faults = null,
         ISurlEventPublisher? events = null,
         CancellationToken cancellation = default,
-        int holdWritesAfter = int.MaxValue)
+        int holdWritesAfter = int.MaxValue,
+        long exchangeId = 1)
     {
         var log = new RecordingExchangeLog();
         var connection = new UnitTestStompClientConnection { FailWritesAfter = failWritesAfter, HoldsWritesAfter = holdWritesAfter };
-        var context = Context(clock ?? new ManualTimeProvider(), log, cancellation) with { Limits = limits ?? ExchangeLimits.Default };
+        var context = Context(clock ?? new ManualTimeProvider(), log, cancellation) with { ExchangeId = exchangeId, Limits = limits ?? ExchangeLimits.Default };
         context = faults is null ? context : context with { Faults = faults };
         context = events is null ? context : context with { Events = events };
         var serving = new StompServer(new UnitTestStompAuthenticationPolicy(), bus, options).ServeAsync(connection, context);
