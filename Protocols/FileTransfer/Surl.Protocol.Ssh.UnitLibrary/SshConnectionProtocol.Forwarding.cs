@@ -144,10 +144,10 @@ internal sealed partial class SshConnectionProtocol
     }
 
     // NotAllowed is the connector's check on the resolved addresses, after the rule admitted the host and port.
-    private static string DescribeConnectFailure(DirectTcpIpRequest request, OriginConnectionFailure failure) =>
-        failure == OriginConnectionFailure.NotAllowed
+    private static string DescribeConnectFailure(DirectTcpIpRequest request, OriginConnectionFailure connectorAnswer) =>
+        connectorAnswer == OriginConnectionFailure.NotAllowed
             ? $"SSH direct-tcpip to {request.LoggedTarget} refused: the host and port pass, but none of the addresses the host resolves to is loopback or listed"
-            : $"SSH direct-tcpip to {request.LoggedTarget} failed: {failure}";
+            : $"SSH direct-tcpip to {request.LoggedTarget} failed: {connectorAnswer}";
 
     private async ValueTask OpenForwardedChannelAsync(IConnection origin, DirectTcpIpRequest request, ChannelOffer offer, CancellationToken cancellationToken)
     {
