@@ -101,3 +101,4 @@ Surl cannot avoid this: it already sends each capsule in one write.
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing.
 - 2026-12-24: Reproduced with the pinned port; no fault found in Surl, cause inferred in the port's TLS read under cancellation. Text for Curl is in Notes.
+- 2026-12-24: Doing -> Blocked. Waiting for the coordinator to send Curl the text in Notes, then tick that box and move to Done; everything else is finished
