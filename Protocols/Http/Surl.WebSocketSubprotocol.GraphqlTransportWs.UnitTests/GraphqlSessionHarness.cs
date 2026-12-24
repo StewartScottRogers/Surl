@@ -50,5 +50,5 @@ internal sealed class GraphqlSessionHarness : IDisposable
 
     private IWebSocketSubprotocolSession StartSessionOn(MessageBusStore bus, string? account) =>
         new GraphqlTransportWsSubprotocol(bus).StartSession(
-            new WebSocketSubprotocolContext(Clock, new RecordingExchangeLog(), Events, 7, "ws", account, Sender));
+            new WebSocketSubprotocolContext(Clock, new RecordingExchangeLog(), Events, 7, "ws://127.0.0.1:80/", "ws", account, Sender));
 }

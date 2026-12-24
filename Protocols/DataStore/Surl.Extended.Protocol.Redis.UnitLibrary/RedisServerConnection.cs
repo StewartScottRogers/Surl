@@ -61,7 +61,7 @@ internal sealed class RedisServerConnection : IDisposable
         using var firstCommandTimeout = StartHeadTimeout(context.GetFirstHeadTimeLeft());
         var anonymous = await authenticationPolicy.CheckPasswordLoginAsync(
             new PasswordLogin(context.Scheme, null, null, connection.TlsSession, LoginExchange.Of(context)), context.CancellationToken);
-        var subscriber = new RedisSubscriber(new RedisSession(clientId, anonymous == PasswordLoginVerdict.AcceptedUnchecked), writer);
+        var subscriber = new RedisSubscriber(new RedisSession(clientId, anonymous == PasswordLoginVerdict.AcceptedUnchecked), writer) { Exchange = BusExchange.Of(context) };
         try
         {
             await ServeCommandsAsync(subscriber, firstCommandTimeout);

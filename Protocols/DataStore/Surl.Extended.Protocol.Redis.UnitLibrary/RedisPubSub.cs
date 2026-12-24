@@ -152,8 +152,9 @@ internal sealed class RedisPubSub(MessageBus.MessageBus bus, int maxSubscription
     /// <param name="channel">The channel.</param>
     /// <param name="message">The payload.</param>
     /// <param name="account">The connection's login, <see langword="null"/> for anonymous.</param>
+    /// <param name="exchange">The publishing exchange, which the bus change names.</param>
     /// <returns><c>PUBLISH</c>'s answer.</returns>
-    public RespValue Publish(byte[] channel, byte[] message, string? account)
+    public RespValue Publish(byte[] channel, byte[] message, string? account, BusExchange? exchange)
     {
         if (!RedisChannelNames.TryGetTopic(channel, bus.Names, out var topic))
         {
@@ -168,7 +169,7 @@ internal sealed class RedisPubSub(MessageBus.MessageBus bus, int maxSubscription
                 : PatternHolders().Sum(subscriber => MatchingPatterns(subscriber, channel).Count() - 1);
         }
 
-        var result = bus.Publish(new BusMessage(topic, message), account);
+        var result = bus.Publish(new BusMessage(topic, message), account, exchange);
         return result.Outcome switch
         {
             MessageBusOutcome.Succeeded => new RespInteger(result.DeliveredSubscriptionCount + patternMatchesBeyondOne),
@@ -272,7 +273,7 @@ internal sealed class RedisPubSub(MessageBus.MessageBus bus, int maxSubscription
             return connection;
         }
 
-        connection = bus.Connect(subscriber.Session.UserName);
+        connection = bus.Connect(subscriber.Session.UserName, subscriber.Exchange);
         connection.AfterMessageDelivered = delivered => DeliverPatternMessages(subscriber, delivered);
         subscriber.BusConnection = connection;
         return connection;

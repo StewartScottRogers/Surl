@@ -23,7 +23,7 @@ internal sealed class WampSessionHarness : IDisposable
     {
         Bus = bus ?? new MessageBusStore(TimeProvider.System, maxSubscriptionsPerConnection: maxSubscriptions, maxMessageBytes: maxMessageBytes, configuration: configuration);
         Session = new WampSubprotocol(Bus, new CountingIdentifierRandom(firstRandom)).StartSession(
-            new WebSocketSubprotocolContext(TimeProvider.System, log ?? new RecordingExchangeLog(), Events, 7, "ws", account, Sender));
+            new WebSocketSubprotocolContext(TimeProvider.System, log ?? new RecordingExchangeLog(), Events, 7, "ws://127.0.0.1:80/", "ws", account, Sender));
     }
 
     public MessageBusStore Bus { get; }

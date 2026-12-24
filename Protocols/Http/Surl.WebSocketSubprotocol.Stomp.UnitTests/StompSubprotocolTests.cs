@@ -37,7 +37,7 @@ public sealed class StompSubprotocolTests
     public void StartSession_GivesEachConnectionItsOwnSession()
     {
         var subprotocol = new StompSubprotocol(new MessageBusStore(TimeProvider.System), new CountingIdentifierRandom(0));
-        var context = new WebSocketSubprotocolContext(TimeProvider.System, new RecordingExchangeLog(), new RecordingSurlEventPublisher(), 1, "ws", null, new RecordingSender());
+        var context = new WebSocketSubprotocolContext(TimeProvider.System, new RecordingExchangeLog(), new RecordingSurlEventPublisher(), 1, "ws://127.0.0.1:80/", "ws", null, new RecordingSender());
 
         using var first = subprotocol.StartSession(context);
         using var second = subprotocol.StartSession(context);

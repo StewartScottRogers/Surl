@@ -1,3 +1,4 @@
+using Surl.MessageBus;
 using Surl.Protocol.Abstractions;
 using Surl.WebSocket;
 using MessageBusStore = Surl.MessageBus.MessageBus;
@@ -52,6 +53,6 @@ public sealed class StompSubprotocol : IWebSocketSubprotocol
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return new StompSession(context, bus, bus.Connect(context.Account), random, heartBeatMilliseconds);
+        return new StompSession(context, bus, bus.Connect(context.Account, new BusExchange(context.ExchangeId, context.ListenUrl, context.Scheme)), random, heartBeatMilliseconds);
     }
 }

@@ -306,7 +306,7 @@ internal sealed partial class StompSession
     {
         var declared = DeclareQueue(queue, TopicAccessRights.Publish);
 
-        return declared == MessageBusOutcome.Succeeded ? bus.PublishToQueue(queue, message, context.Account) : declared;
+        return declared == MessageBusOutcome.Succeeded ? bus.PublishToQueue(queue, message, context.Account, busConnection.Exchange) : declared;
     }
 
     private List<HeldFrame> TakeTransaction(StompFrame frame) =>

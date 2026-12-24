@@ -45,7 +45,7 @@ public sealed class GraphqlTransportWsSubprotocolTests
         var clock = new ManualClock();
         var sender = new RecordingSender();
         var subprotocol = new GraphqlTransportWsSubprotocol(new MessageBusStore(TimeProvider.System), TimeSpan.FromSeconds(2));
-        using var session = subprotocol.StartSession(new WebSocketSubprotocolContext(clock, new RecordingExchangeLog(), new RecordingSurlEventPublisher(), 1, "ws", null, sender));
+        using var session = subprotocol.StartSession(new WebSocketSubprotocolContext(clock, new RecordingExchangeLog(), new RecordingSurlEventPublisher(), 1, "ws://127.0.0.1:80/", "ws", null, sender));
 
         clock.Advance(TimeSpan.FromSeconds(1.9));
         Assert.IsNull(sender.ClosedWith);

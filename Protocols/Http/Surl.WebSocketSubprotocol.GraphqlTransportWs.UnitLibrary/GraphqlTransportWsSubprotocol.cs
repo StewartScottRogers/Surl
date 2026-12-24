@@ -1,3 +1,4 @@
+using Surl.MessageBus;
 using Surl.WebSocket;
 using MessageBusStore = Surl.MessageBus.MessageBus;
 
@@ -54,6 +55,6 @@ public sealed class GraphqlTransportWsSubprotocol : IWebSocketSubprotocol
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return new GraphqlTransportWsSession(context, bus.Connect(context.Account), connectionInitWaitTimeout);
+        return new GraphqlTransportWsSession(context, bus.Connect(context.Account, new BusExchange(context.ExchangeId, context.ListenUrl, context.Scheme)), connectionInitWaitTimeout);
     }
 }
