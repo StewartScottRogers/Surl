@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.OpenIdProvider.UnitLibrary, Protocols/Http/Surl.OpenIdProvider.UnitTests]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-24
 ---
 # BL-3009 — Name the exchange in every event a request causes, not only store changes
 
@@ -51,3 +51,4 @@ Measured: `Measure-CodeQuality.ps1 -Library Surl.OpenIdProvider.UnitLibrary`, 0 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing.
 - 2026-12-24: Fixed the DPoP event, listed every event type; fast suite 40607 passed, 0 failed, 12 skipped.
+- 2026-12-24: Doing -> Done. DPoP token-bound event names its token request; all event types checked.
