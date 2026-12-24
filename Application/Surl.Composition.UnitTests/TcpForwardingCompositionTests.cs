@@ -79,6 +79,11 @@ public sealed class TcpForwardingCompositionTests
 
         Assert.IsEmpty(forwarding!.Rule.ListedAddressRanges);
         Assert.IsFalse(forwarding.Rule.Admits("bad host", 80));
+
+        using var log = new StringWriter();
+        TcpForwardingComposition.WriteLooseningWarnings(
+            new SurlCommandLine { LogLevel = LogLevel.Info, AllowTcpForwarding = true, TcpForwardingDestinations = ["bad host"] }, log);
+        StringAssert.EndsWith(log.ToString(), "may also open TCP connections to bad host" + Environment.NewLine);
     }
 
     [TestMethod]
@@ -96,9 +101,35 @@ public sealed class TcpForwardingCompositionTests
 
         Assert.AreEqual(
             "surl: warning: --allow-tcp-forwarding: a logged-in SSH client may open TCP connections to loopback" + Environment.NewLine
-            + "surl: warning: --tcp-forwarding-destination db.test:5432: a logged-in SSH client may also open TCP connections to db.test:5432" + Environment.NewLine
+            + "surl: warning: --tcp-forwarding-destination db.test:5432: a logged-in SSH client may also open TCP connections to db.test:5432, but only at an address it resolves to that is loopback or listed too" + Environment.NewLine
             + "surl: warning: --tcp-forwarding-destination *: a logged-in SSH client may also open TCP connections to every host and port" + Environment.NewLine,
             log.ToString());
+    }
+
+    [TestMethod]
+    public void WriteLooseningWarnings_AListedName_SaysItsAddressMustBeLoopbackOrListedToo()
+    {
+        using var log = new StringWriter();
+        var commandLine = new SurlCommandLine
+        {
+            LogLevel = LogLevel.Info,
+            AllowTcpForwarding = true,
+            TcpForwardingDestinations = ["db.test", "10.1.0.5:5432", "10.2.0.0/16", "[::1]:80"],
+        };
+
+        TcpForwardingComposition.WriteLooseningWarnings(commandLine, log);
+
+        const string Start = "surl: warning: --tcp-forwarding-destination ";
+        const string May = ": a logged-in SSH client may also open TCP connections to ";
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                Start + "db.test" + May + "db.test, but only at an address it resolves to that is loopback or listed too",
+                Start + "10.1.0.5:5432" + May + "10.1.0.5:5432",
+                Start + "10.2.0.0/16" + May + "10.2.0.0/16",
+                Start + "[::1]:80" + May + "[::1]:80",
+            },
+            log.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries).Skip(1).ToArray());
     }
 
     [TestMethod]

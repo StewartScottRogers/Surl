@@ -978,7 +978,9 @@ forwarding off, "refused with reason 1" is what the code already does.
 5. **Warning.** At start, with the other loosening warnings, from the info level up:
    `surl: warning: --allow-tcp-forwarding: a logged-in SSH client may open TCP connections to loopback` and, for each
    `--tcp-forwarding-destination`, `surl: warning: --tcp-forwarding-destination <destination>: a logged-in SSH client may
-   also open TCP connections to <destination>` (for `*`: `to every host and port`). The warning is not repeated per channel.
+   also open TCP connections to <destination>` (for `*`: `to every host and port`). The warning is not repeated per channel. Amended 2026-12-24 (BL-2992): a name's warning
+   ends `, but only at an address it resolves to that is loopback or listed too`, because a listed name widens no address
+   (decision 3), and the `-v` log says which of the two checks refused an open. The client is told what it was before.
 6. **The stand-in answers** (ADR-0210 decision 6):
    - **Store.** None. The forwarded channel is a pipe to whatever listens at the destination; the cross-protocol case is that
      destination being another instance's loopback port (an `Surl.Api` HTTP server behind an `Surl.Api` bastion). Nothing is

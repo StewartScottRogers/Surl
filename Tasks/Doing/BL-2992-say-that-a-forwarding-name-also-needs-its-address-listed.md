@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: direct
 depends-on: []
-touches: [Application/Surl.Composition.UnitLibrary/TcpForwardingComposition.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Ssh.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Security.cs, Application/Surl.Cli.Help.UnitLibrary/ManualText]
+touches: [Application/Surl.Composition.UnitLibrary/TcpForwardingComposition.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Ssh.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Security.cs, Application/Surl.Cli.Help.UnitLibrary/ManualText, Application/Surl.Cli.Help.UnitLibrary/AiHelpExamples/AiHelpExamples.Ssh.cs, Application/Surl.Cli.Help.UnitTests, Application/Surl.Composition.UnitTests/TcpForwardingCompositionTests.cs, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitTests, Application/Surl.Api/SurlServerOptions.cs, Documentation/Planning/Decisions/ADR-0051-the-ssh-transport-host-keys-and-user-authentication.md]
 requirement: none
 created: 2026-12-24
 completed:

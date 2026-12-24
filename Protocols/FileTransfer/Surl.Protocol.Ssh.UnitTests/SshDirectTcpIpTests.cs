@@ -92,6 +92,21 @@ public sealed class SshDirectTcpIpTests
         Assert.AreEqual(SshForwardedChannelPhase.Refused, refused.Phase);
         Assert.AreEqual(1u, refused.ReasonCode);
         Assert.AreEqual("10.9.9.9:80", refused.Target);
+        CollectionAssert.Contains(
+            run.Client.Log.Notes.ToArray(), "SSH direct-tcpip to 10.9.9.9:80 refused: the host and port are neither loopback nor listed");
+        await CloseAsync(run);
+    }
+
+    [TestMethod]
+    public async Task Open_HostWithControlCharacters_IsRenderedInTheRefusalLogLine()
+    {
+        var run = await LogInAsync(_ => { });
+
+        run.Client.Send(OpenDirect("a\r\nb", 80));
+
+        await run.Client.ReceiveAsync();
+        CollectionAssert.Contains(
+            run.Client.Log.Notes.ToArray(), @"SSH direct-tcpip to a\r\nb:80 refused: the host and port are neither loopback nor listed");
         await CloseAsync(run);
     }
 
@@ -110,7 +125,6 @@ public sealed class SshDirectTcpIpTests
     [TestMethod]
     [DataRow(OriginConnectionFailure.Refused)]
     [DataRow(OriginConnectionFailure.HostNotFound)]
-    [DataRow(OriginConnectionFailure.NotAllowed)]
     [DataRow(OriginConnectionFailure.Unreachable)]
     [DataRow(OriginConnectionFailure.TimedOut)]
     public async Task Open_OriginConnectFails_IsConnectFailedWithNoExceptionText(OriginConnectionFailure failure)
@@ -123,6 +137,21 @@ public sealed class SshDirectTcpIpTests
         var refused = run.Forwarded.Single();
         Assert.AreEqual(2u, refused.ReasonCode);
         CollectionAssert.Contains(run.Client.Log.Notes.ToArray(), $"SSH direct-tcpip to {Target} failed: {failure}");
+        await CloseAsync(run);
+    }
+
+    [TestMethod]
+    public async Task Open_NoAddressOfTheHostAllowed_IsConnectFailedAndTheLogNamesTheAddressCheck()
+    {
+        var run = await LogInAsync(connector => connector.ScriptFailure("localhost", 8080, OriginConnectionFailure.NotAllowed));
+
+        run.Client.Send(OpenDirect("localhost"));
+
+        CollectionAssert.AreEqual(OpenFailure(2, "Connect failed"), await run.Client.ReceiveAsync());
+        Assert.AreEqual(2u, run.Forwarded.Single().ReasonCode);
+        CollectionAssert.Contains(
+            run.Client.Log.Notes.ToArray(),
+            "SSH direct-tcpip to localhost:8080 refused: the host and port pass, but none of the addresses the host resolves to is loopback or listed");
         await CloseAsync(run);
     }
 

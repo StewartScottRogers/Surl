@@ -455,7 +455,8 @@ public sealed class SurlServerOptions
     /// <summary>
     /// The destinations beside loopback a logged-in SSH client may open channels to (<c>--tcp-forwarding-destination</c>,
     /// once each, in order; <c>*</c>, <c>host</c>, <c>host:port</c>, <c>10.1.0.0/16:443</c>, <c>[::1]:8000-8100</c>), each
-    /// warned on start. None by default. Needs <see cref="AllowTcpForwarding"/>: a list without it is refused with
+    /// warned on start. A listed name allows no address: the addresses it resolves to are reached only when they are
+    /// loopback or listed too. None by default. Needs <see cref="AllowTcpForwarding"/>: a list without it is refused with
     /// <c>surl</c>'s exit code and text, as is a text that is not a destination. A null item is an
     /// <see cref="ArgumentException"/>; assigning <see langword="null"/> leaves it empty.
     /// </summary>

@@ -1183,6 +1183,17 @@ public sealed partial class AiHelpTextTests
     }
 
     [TestMethod]
+    [DataRow("ssh")]
+    [DataRow("security")]
+    public void Answer_ForwardingTopics_SayAListedNameNeedsItsAddressListedToo(string topic)
+    {
+        var text = AiHelpText.Answer(topic).Output;
+
+        StringAssert.Contains(text, "Listing a name allows no address");
+        StringAssert.Contains(text, "--tcp-forwarding-destination db.test:5432 --tcp-forwarding-destination 10.1.0.5:5432");
+    }
+
+    [TestMethod]
     public void Prose_EverySurlLineQuoted_IsOneTheCodeWrites()
     {
         // Written by Surl.Cli: each template is matched against what the parser writes.
