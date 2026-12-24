@@ -28,7 +28,7 @@ Found by BL-2991 by reading the code: `OtlpTelemetryStore` publishes a received 
 
 ## Notes
 
-`OtlpReceiver.Receive` takes an optional exchange ID and passes it on in `OtlpExport`; `CompressionDictionaryUse` carries one too, and the HTTP server and HTTP/3 give both their exchange's. Tests: `HttpStoreChangeExchangeIdTests` (both failed on a null ID before the fix). `Measure-CodeQuality.ps1 -Library Surl.Composition.Stores.UnitLibrary,Surl.Otlp.UnitLibrary,Surl.Protocol.Http.UnitLibrary`: 0 failing members. A search of every `new StoreChangedEvent` found one more gap, the OAuth 2.0 books: BL-3005.
+`OtlpReceiver.Receive` takes an optional exchange ID and passes it on in `OtlpExport`; `CompressionDictionaryUse` carries one too, and the HTTP server and HTTP/3 give both their exchange's. Tests: `HttpStoreChangeExchangeIdTests` (both failed on a null ID before the fix). `Measure-CodeQuality.ps1 -Library Surl.Composition.Stores.UnitLibrary,Surl.Otlp.UnitLibrary,Surl.Protocol.Http.UnitLibrary`: 0 failing members. A search of every `new StoreChangedEvent` found one more gap, the OAuth 2.0 books: BL-3006.
 
 ## Log
 

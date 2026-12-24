@@ -1,5 +1,5 @@
 ---
-id: BL-3005
+id: BL-3006
 title: Give an OAuth 2.0 book change the ID of its exchange
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-24
 completed:
 ---
-# BL-3005 — Give an OAuth 2.0 book change the ID of its exchange
+# BL-3006 — Give an OAuth 2.0 book change the ID of its exchange
 
 ## Goal
 
