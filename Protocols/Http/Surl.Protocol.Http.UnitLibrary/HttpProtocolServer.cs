@@ -407,7 +407,7 @@ public sealed class HttpProtocolServer : IConnectionProtocolServer, IConnectionR
         IHttpRequestHandler inner = OpenIdProvider is null ? answerer : new OpenIdProviderHandler(answerer, OpenIdProvider, context);
         inner = PrivacyPassIssuer is null ? inner : new PrivacyPassDirectoryHandler(inner, answerer, PrivacyPassIssuer);
         inner = PrivacyPassOrigin is null ? inner : new PrivacyPassOriginHandler(inner, answerer, PrivacyPassOrigin);
-        inner = CompressionDictionaries is null ? inner : new CompressionDictionaryHandler(inner, CompressionDictionaries);
+        inner = CompressionDictionaries is null ? inner : new CompressionDictionaryHandler(inner, CompressionDictionaries, context.ExchangeId);
 
         var decorated = ClientHintHandler.Wrap(new ResponseHeaderHandler(
             new CookieHandler(

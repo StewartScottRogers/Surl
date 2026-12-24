@@ -13,7 +13,8 @@ namespace Surl.Protocol.Http;
 /// </summary>
 /// <param name="handler">The handler whose answers are changed.</param>
 /// <param name="rules">The dictionaries.</param>
-internal sealed class CompressionDictionaryHandler(IHttpRequestHandler handler, CompressionDictionaryRules rules) : IHttpRequestHandler
+/// <param name="exchangeId">The exchange of the requests answered, which each recorded use and miss names.</param>
+internal sealed class CompressionDictionaryHandler(IHttpRequestHandler handler, CompressionDictionaryRules rules, long? exchangeId = null) : IHttpRequestHandler
 {
     private const string VaryValue = "Accept-Encoding, Available-Dictionary";
 
@@ -59,7 +60,7 @@ internal sealed class CompressionDictionaryHandler(IHttpRequestHandler handler, 
         {
             if (lookup.MissReason is { } reason)
             {
-                rules.RecordUse(new CompressionDictionaryUse(pagePath, null, coding, reason, lookup.DictionaryId, 0, 0));
+                rules.RecordUse(new CompressionDictionaryUse(pagePath, null, coding, reason, lookup.DictionaryId, 0, 0, exchangeId));
             }
 
             return null;
@@ -68,7 +69,7 @@ internal sealed class CompressionDictionaryHandler(IHttpRequestHandler handler, 
         using var content = new MemoryStream();
         await file.Store.CopyFileBytesAsync(file.Mapping, file.Range, content, cancellationToken);
         var body = CompressionDictionaryCoding.Encode(coding, dictionary, hash, content.ToArray());
-        rules.RecordUse(new CompressionDictionaryUse(pagePath, lookup.Rule!.Path, coding, null, lookup.DictionaryId, content.Length, body.Length));
+        rules.RecordUse(new CompressionDictionaryUse(pagePath, lookup.Rule!.Path, coding, null, lookup.DictionaryId, content.Length, body.Length, exchangeId));
 
         return answer with
         {

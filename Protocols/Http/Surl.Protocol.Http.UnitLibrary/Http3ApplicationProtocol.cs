@@ -72,7 +72,7 @@ internal sealed class Http3ApplicationProtocol(
         IHttpRequestHandler handler = openIdProvider is null ? answerer : new OpenIdProviderHandler(answerer, openIdProvider, context);
         handler = privacyPassIssuer is null ? handler : new PrivacyPassDirectoryHandler(handler, answerer, privacyPassIssuer);
         handler = privacyPassOrigin is null ? handler : new PrivacyPassOriginHandler(handler, answerer, privacyPassOrigin);
-        handler = compressionDictionaries is null ? handler : new CompressionDictionaryHandler(handler, compressionDictionaries);
+        handler = compressionDictionaries is null ? handler : new CompressionDictionaryHandler(handler, compressionDictionaries, context.ExchangeId);
         var options = new Http3ServerOptions
         {
             ServerFieldValue = HttpResponseHead.ServerName,

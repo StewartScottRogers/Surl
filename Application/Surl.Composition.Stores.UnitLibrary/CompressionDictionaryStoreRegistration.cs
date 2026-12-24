@@ -105,8 +105,8 @@ public static class CompressionDictionaryStoreRegistration
 
     private static StoreChangedEvent UseChange(CompressionDictionaryUse use) =>
         use.WasUsed
-            ? new StoreChangedEvent(Name, Used, use.Path, use.EncodedBytes, null)
-            : new StoreChangedEvent(Name, Missed, use.Path + " " + use.Reason, null, null);
+            ? new StoreChangedEvent(Name, Used, use.Path, use.EncodedBytes, use.ExchangeId)
+            : new StoreChangedEvent(Name, Missed, use.Path + " " + use.Reason, null, use.ExchangeId);
 
     // What the rules refuse is the store's own refusal, in their text; it never carries a byte of a dictionary.
     private static Task RefuseOrRun(CancellationToken cancellationToken, Action run)

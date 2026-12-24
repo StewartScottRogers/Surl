@@ -41,7 +41,7 @@ internal sealed partial class HttpRequestAnswerer
             return RefuseBody(request, bodyOutcome, challenges);
         }
 
-        var reply = otlpReceiver.Receive(path, FieldValue(request, "Content-Type"), FieldValue(request, "Content-Encoding"), captured.Content(), captured.IsTruncated);
+        var reply = otlpReceiver.Receive(path, FieldValue(request, "Content-Type"), FieldValue(request, "Content-Encoding"), captured.Content(), captured.IsTruncated, context.ExchangeId);
         context.Log.Note($"{request.Method} {request.Target}: {reply.StatusCode}, answered by the OTLP receiver");
 
         return OtlpAnswer(request, reply, challenges);
