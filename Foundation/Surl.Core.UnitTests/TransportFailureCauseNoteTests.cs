@@ -28,6 +28,37 @@ public sealed class TransportFailureCauseNoteTests
     }
 
     [TestMethod]
+    public async Task CompleteWritesAsync_HalfCloseThatCompletesLater_CompletesWhenItDoesAndNotesNothing()
+    {
+        var log = new RecordingExchangeLog();
+        var halfClose = new TaskCompletionSource();
+        var recording = new RecordingConnection(
+            new WriteCompletionScriptedConnection(new InMemoryConnection([]), _ => new ValueTask(halfClose.Task)), log);
+
+        var completing = recording.CompleteWritesAsync(CancellationToken.None).AsTask();
+        Assert.IsFalse(completing.IsCompleted);
+        halfClose.SetResult();
+        await completing.WaitAsync(Patience.Timeout);
+
+        Assert.IsEmpty(log.Notes);
+    }
+
+    [TestMethod]
+    public async Task CompleteWritesAsync_Cancelled_NotesNothing()
+    {
+        var log = new RecordingExchangeLog();
+        var recording = new RecordingConnection(
+            new WriteCompletionScriptedConnection(
+                new InMemoryConnection([]), _ => ValueTask.FromException(new OperationCanceledException())),
+            log);
+
+        await Assert.ThrowsExactlyAsync<OperationCanceledException>(
+            () => recording.CompleteWritesAsync(CancellationToken.None).AsTask());
+
+        Assert.IsEmpty(log.Notes);
+    }
+
+    [TestMethod]
     public async Task CompleteWritesAsync_AbortedConnection_NotesNothing()
     {
         var log = new RecordingExchangeLog();

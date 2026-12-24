@@ -22,11 +22,13 @@ Found in BL-2979. 9f521b640 (BL-2595) replaced platform text with fixed text in 
 
 ## Acceptance criteria
 
-- [ ] Each listed failure that reaches the server log names its cause there, shown by a unit test that fails without the fix.
-- [ ] No exception message a protocol server can read holds operating-system text, and `PeerDisclosureSourceScanTests` passes with no `KnownHits` row added.
-- [ ] Coverage of each changed library stays at 100%.
+- [x] Each listed failure that reaches the server log names its cause there, shown by a unit test that fails without the fix.
+- [x] No exception message a protocol server can read holds operating-system text, and `PeerDisclosureSourceScanTests` passes with no `KnownHits` row added.
+- [x] Coverage of each changed library stays at 100%.
 
 ## Notes
+
+Done in Surl.Core alone (ADR-0207, Amendment 6): the transports' messages and InnerException are unchanged, and `LoggedFailure.Describe` writes the innermost cause to the operator's log. Notes are made where the engine accepts and in the recording wrappers, so a server that catches the failure does not lose the cause. Networking was not changed. Outside `touches`: one row in `PeerDisclosureExceptionTextSites` (Abstractions.UnitTests), ADR-0207 and ADR-0033. Surl.Core.UnitLibrary measured 100% line, 100% branch, 0 failing members.
 
 ## Log
 
