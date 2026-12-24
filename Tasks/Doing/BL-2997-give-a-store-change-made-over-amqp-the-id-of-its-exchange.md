@@ -30,3 +30,4 @@ Found by BL-2991 by reading the code: `Amqp0BrokerConnection` and `Amqp1Containe
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing.
