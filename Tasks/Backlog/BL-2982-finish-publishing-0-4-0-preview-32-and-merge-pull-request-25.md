@@ -1,0 +1,38 @@
+---
+id: BL-2982
+title: Finish publishing 0.4.0-preview.32 and merge pull request 252
+priority: High
+assignee: Claude
+pipeline: direct
+depends-on: []
+touches: [none]
+requirement: none
+created: 2026-12-23
+completed:
+---
+# BL-2982 — Finish publishing 0.4.0-preview.32 and merge pull request 252
+
+## Goal
+
+0.4.0-preview.32 is on GitHub and nuget.org, Surly has been told, and pull request 252 is on `master`.
+
+## Context
+
+Work for the coordinating session, not a lane; interrupted by a reboot on 2026-12-23. Stewart confirmed 0.4.0-preview.32.
+
+- **preview.32**: tag on `0e5e7df75`, the same Surl code as preview.31, with no Apple silicon build. Release run 51466256310. Rerun with `gh run rerun 51466256310 --failed` only when a job was cancelled because no Mac was free.
+- **preview.31**: on GitHub without the Apple silicon build, not on nuget.org. Run 51417181455 still waits for `Publish osx-arm64`. If it succeeds, it pushes the packages; then add the four osx-arm64 archives to the GitHub release, and update `SHA256SUMS` and the note there.
+- **Pull request 252**: frozen at `68a192dfe`. The whole fast suite passed on that commit (106 projects, 40,457 passed, 0 failed, 12 skipped). Merge when its Windows and Linux checks pass, then delete its frozen branch.
+
+## Acceptance criteria
+
+- [ ] The GitHub release has 26 files and `SHA256SUMS`, all matching, with notes saying what changed and that there is no Apple silicon build.
+- [ ] The three packages of 0.4.0-preview.32 are on nuget.org.
+- [ ] Stewart has been told the version, and Surly has a `release` message with the tag, the commit and the TLS log lines of ADR-0207 Amendment 5.
+- [ ] Pull request 252 is merged.
+
+## Notes
+
+## Log
+
+- 2026-12-23: Created.
