@@ -66,7 +66,7 @@ What a package consumer gets: the `.snupkg` of each package, on nuget.org's symb
 (`DOWNLOAD.md`, the paragraph on `.snupkg` files). Each PDB records, through Source Link, `https://raw.githubusercontent.com/StewartScottRogers/Surl/<commit>/*`
 for the commit the release was built from, so the debugger downloads the exact source file.
 
-Setting up a debugger (no one has yet walked through this by hand; see "Last manual debugging walk-through"):
+Setting up a debugger (last checked with Visual Studio 2026 driven by a script; see "Last manual debugging walk-through"):
 
 1. Visual Studio, Tools > Options > Debugging: turn on "Enable Source Link support", add the NuGet.org Symbol Server under Symbols, and turn off "Enable Just My Code".
 2. Add a `PackageReference` to `Surly.Surl.Api`, set a breakpoint on the line that calls `SurlServer.StartAsync`, run, and step into it (F11).
@@ -183,23 +183,36 @@ The nine items of Stewart's 2026-12-17 requirement, in the order ADR-0229 record
 
 ## Not yet proved
 
-A dry run of `release.yml` (run 50209836313 for the pack job's checks, 50206725233 for the publish legs, 50214553136 for the AOT consumer) never runs the
-`release` job, because it needs a `v*` tag. These steps of that job have run in no workflow yet and stay unproven until the next real release:
+A dry run of `release.yml` never runs the `release` job, because it needs a `v*` tag. The release of `v0.4.0-preview.32` (run 51466256310) ran it and proved
+the steps that no dry run could:
 
-- the nuget.org push of the `.snupkg` files (the loop pushes each `.nupkg`, which per Microsoft's `symbol-packages-snupkg` page sends the sibling `.snupkg`, then each
-  `.snupkg` by name with `--skip-duplicate`);
-- the `Checksums` step with the three `.snupkg` files;
-- the `-FetchOne` step. It runs after the GitHub release exists, so a failure stops the nuget.org push but leaves the GitHub release as it is;
-- that symbols then appear on nuget.org and Visual Studio finds them.
+- the nuget.org push sent all three `.snupkg` files. Each went with its `.nupkg`; the second push, by name, then answered "already exists";
+- `SHA256SUMS` lists that release's 26 files, the three `.snupkg` files among them. A release with every platform has 30; this one has no `osx-arm64` files;
+- the `-FetchOne` step passed;
+- Visual Studio finds the symbols on nuget.org's symbol server and the source through Source Link (the table below).
 
-After that release, check that the push step shows both `.snupkg` pushes per package, that `SHA256SUMS` lists the 30 files, and
-that the `-FetchOne` step passed.
+Still not proved: the debugger steps listed as not run below.
 
 Also not proved on every platform by this machine: Linux and macOS behaviour of `Test-NativeSymbols.ps1` and `Test-NativeDebugSession.ps1` was proved by
 CI runs 50201895481 and 50209496236, not locally; `-SelfTest` runs anywhere.
 
 ## Last manual debugging walk-through
 
-None yet. Nobody has stepped through the released packages or native binaries by hand in Visual Studio, VS Code, WinDbg, gdb or lldb. When someone does,
-this section records it (date, release tag, platform, Test A pass or fail, Test B pass or fail, notes); the task that tracks it is
-[BL-2937](../../Tasks/Backlog/BL-2937-walk-through-managed-and-native-debugging-of-the-released-pa.md), assigned to Stewart, for the first release that carries the `aot-consumer` gate.
+Done by Claude for BL-2937 with real debuggers driven by scripts, on the files of the release. No person has yet done it by hand.
+
+| Date | Release tag | Platform | Test A, managed | Test B, native | Debugger |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-24 | `v0.4.0-preview.32` | Windows x64 | Pass | Pass | A: Visual Studio Community 2026. B: `cdb` 10.0.28000 |
+| 2026-12-24 | `v0.4.0-preview.32` | Linux x64 (Ubuntu 24.04 container) | Not run | Pass | B: `gdb` |
+
+- **Test A, Windows.** A console project with the package from nuget.org, in Debug and in Release: step into `SurlServer.StartAsync` showed the source
+  downloaded for the tag's commit, a breakpoint set in that downloaded file was hit, and a breakpoint on a method of the bundled
+  `Surl.Composition.UnitLibrary` stopped there. Stepping into that assembly's source and the Disassembly window were checked in Debug only. The symbol
+  server was given through `_NT_SYMBOL_PATH`, not the Symbols options page.
+- **Test B, Windows.** `lm` shows private pdb symbols; breakpoints on `wmain` and on `CommandLineRunner.ComposeVersionText` were hit, with a named stack,
+  disassembly, and source lines from the tag's source while stepping.
+- **Test B, Linux.** `break main`, `bt` with named frames, `disassemble`, and `list` with `set substitute-path /_ <source of the tag>` all worked.
+- **Seen, and expected.** A breakpoint set by name on an `async` method stopped where the debugger showed no source line. The .NET runtime's own native
+  source is not in Surl's source, so stepping out into it shows a file name and line only.
+- **Not run.** Test A on Linux and macOS; Test B on macOS, Windows arm64 and Linux arm64; VS Code, WinDbg's window and `lldb`; Visual Studio on the native
+  `surl.exe`; an IL decompiler.
