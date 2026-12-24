@@ -2,7 +2,7 @@
 id: BL-2937
 title: Walk through managed and native debugging of the released packages on each platform (Test A and Test B)
 priority: Normal
-assignee: Stewart
+assignee: Claude
 pipeline: direct
 depends-on: [BL-2935, BL-2936]
 touches: [Documentation/Wiki/Native-AOT-And-Debugging.md]
@@ -48,9 +48,11 @@ Record the result: append to `Documentation/Wiki/Native-AOT-And-Debugging.md` a 
 
 ## Notes
 
-Never claimed by an agent. Move straight to Done on Stewart's own word, with his answer as the reason.
+Stewart asked on 2026-12-24 that Claude try this task. Claude runs what a script can drive, with the preview.32 release's own files, and says which steps only a person can do.
 
 ## Log
 
 - 2026-12-17: Created.
 - 2026-12-18: Backlog -> Deferred. Cancelled by Stewart on 2026-12-18 ('Cancel 2937'). The automated gates (symbols, Source Link, AOT consumer, the cdb/gdb/lldb batch session) stay as the proof; look again only if a manual debugger check is wanted.
+- 2026-12-24: Deferred -> Backlog. Stewart asked Claude to try it
+- 2026-12-24: Backlog -> Doing.
