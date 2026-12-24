@@ -48,7 +48,7 @@ Asking `gh` whether it is signed in contacts GitHub.
 
 `hrdrClaudeNative.cmd`, run on its own on a bare Windows computer, installs or updates git, Node.js, Claude Code,
 ByteRover (registering its MCP server with Claude Code), herdr and GitHub Copilot CLI, clones the repository into
-`%USERPROFILE%\Surl` (or uses the checkout it sits in), installs the .NET SDK `global.json` asks for, then starts a
+`%USERPROFILE%\Surl` (or uses the checkout it sits in, brought up to date from GitHub first), installs the .NET SDK `global.json` asks for, then starts a
 herdr server and Claude Code in a herdr pane, with `--dangerously-skip-permissions`.
 
 The board no longer uses herdr (root [CLAUDE.md](../../CLAUDE.md), "Dark factory"), and Surl needs neither ByteRover nor

@@ -95,7 +95,8 @@ from any computer, and any computer can be retired. So:
   environment variable or a parameter. The pinned builds in `UpstreamCurlBuilds.json` are the exception.
 - **Push work.** A commit, stash or change on one computer only is temporary.
 - **Start from what is on GitHub** (Stewart, 2026-12-23). `.claude/hooks/update-checkout.ps1` fast-forwards the checkout
-  each time Claude starts: `RunClaude.cmd` runs it first, and the SessionStart hook runs it however Claude was started. When
+  each time Claude starts: `RunClaude.cmd` and `hrdrClaudeNative.cmd` run it first, and the SessionStart hook runs it
+  however Claude was started. When
   it says the checkout was NOT updated, settle that before other work, without discarding anything; when it says Claude's
   own instructions changed, read them again.
 - **Commit no secret or private detail.** The repository is public: say which sign-in is needed, never hold it.
