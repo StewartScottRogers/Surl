@@ -58,3 +58,10 @@ listener or scheme.
    servers SMTP, IMAP and POP3. Each server task's tests prove an `out-of-space` rule scoped by `listener=` fires
    for that server's write, and that the published `StoreChangedEvent` carries the exchange's ID.
 6. **Amendments.** ADR-0124, ADR-0127 and ADR-0129 each carry an "Amended by" line naming this ADR.
+
+## Amendment (BL-3001, 2026-12-24): the object metadata index learns the exchange too
+
+Decided by Claude under Stewart's delegation. `ObjectMetadataIndex.StoreAsync`, `StoreFolderObjectAsync` and
+`ForgetFolderObjectAsync` gain overloads that take the server's `ContentCaller`, and the change they publish carries its
+`ExchangeId`. The S3, Azure Storage and Google Cloud Storage servers call those. The overloads without a caller stay, for
+a test's own changes, which name no exchange.
