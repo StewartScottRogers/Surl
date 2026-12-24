@@ -11,10 +11,10 @@ internal sealed class CoapTestStore
 {
     public static readonly DateTimeOffset FileTime = new(2026, 11, 5, 12, 0, 0, TimeSpan.Zero);
 
-    public CoapTestStore(ContentExposureOptions? exposure = null, long maxTotalBytes = InMemoryContentFileSystem.DefaultMaxTotalBytes, Surl.Protocol.Abstractions.IFaultPlan? faults = null)
+    public CoapTestStore(ContentExposureOptions? exposure = null, long maxTotalBytes = InMemoryContentFileSystem.DefaultMaxTotalBytes, Surl.Protocol.Abstractions.IFaultPlan? faults = null, Surl.Protocol.Abstractions.ISurlEventPublisher? events = null)
     {
         FileSystem = new InMemoryContentFileSystem(new ManualTimeProvider(), maxTotalBytes);
-        Store = new ContentStore(InMemoryContentFileSystem.RootPath, FileSystem, exposure ?? new ContentExposureOptions(), [], [], faults: faults);
+        Store = new ContentStore(InMemoryContentFileSystem.RootPath, FileSystem, exposure ?? new ContentExposureOptions(), [], [], events: events, faults: faults);
     }
 
     public InMemoryContentFileSystem FileSystem { get; }

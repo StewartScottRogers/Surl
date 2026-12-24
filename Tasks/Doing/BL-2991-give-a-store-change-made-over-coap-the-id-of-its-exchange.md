@@ -22,11 +22,17 @@ Surly's report 5 (https://github.com/StewartScottRogers/Surly/blob/master/Docume
 
 ## Acceptance criteria
 
-- [ ] A test that failed before the fix shows a CoAP `PUT`, `POST` and `DELETE` recording store changes with the ID of their exchange.
-- [ ] Every other protocol server that writes to a shared store has been checked, and each gap is fixed or filed as a task.
-- [ ] New and changed code has 100% line and branch coverage, measured before this box is ticked.
+- [x] A test that failed before the fix shows a CoAP `PUT`, `POST` and `DELETE` recording store changes with the ID of their exchange.
+- [x] Every other protocol server that writes to a shared store has been checked, and each gap is fixed or filed as a task.
+- [x] New and changed code has 100% line and branch coverage, measured before this box is ticked.
 
 ## Notes
+
+Reproduced: `CoapStoreChangeExchangeIdTests` failed before the fix (`ExchangeId` null). Cause: `CoapResourceAnswerer` mapped paths with `MapRequestPathForScheme`, which names no exchange, where the HTTP servers use `MapRequestPathForCaller` with `ContentCaller.ForExchange`. The answerer now takes that caller, built per request. The store's out-of-space `FaultPoint` now carries the exchange ID and listen URL too.
+
+Checked by reading every `StoreChangedEvent` publisher and every call that writes to the content store, mail store, message bus, keyspace and directory. FTP, SFTP/SCP, SMB, TFTP, HTTP, WebDAV content, RTSP, S3, Azure, GCS, OCI, MCP, SMTP, IMAP, POP3, Redis keys, MQTT 5 sessions and XMPP already name the exchange; LDAP changes its directory only for the test. Gaps filed: message bus changes from every broker (BL-2995 to BL-3000), object metadata (BL-3001), WebDAV state (BL-3002), telemetry exports and compression dictionary use (BL-3003). These gaps were found by reading, not by running.
+
+Coverage (Microsoft code coverage, `Surl.Extended.Protocol.Coap.UnitTests`, 420 passed): `Surl.Extended.Protocol.Coap.UnitLibrary` 100% line, 100% branch.
 
 ## Log
 

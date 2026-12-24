@@ -42,7 +42,8 @@ internal sealed class CoapResourceAnswerer(
     /// </summary>
     /// <param name="request">A request: its code is a method.</param>
     /// <param name="options">Its options, read.</param>
-    /// <param name="scheme">The scheme it came in on, for the content store's shares.</param>
+    /// <param name="caller">Who asks, built from the request's exchange, so a store change and a fault point name
+    /// that exchange; its scheme picks the content store's shares.</param>
     /// <param name="peerIsAuthenticated">Whether the peer is authenticated; never over <c>coap</c>.</param>
     /// <param name="uploads">The flow's Block1 uploads.</param>
     /// <param name="cancellationToken">Cuts the store's work off.</param>
@@ -50,7 +51,7 @@ internal sealed class CoapResourceAnswerer(
     public async Task<CoapResponse> AnswerAsync(
         CoapMessage request,
         CoapRequestOptions options,
-        string scheme,
+        ContentCaller caller,
         bool peerIsAuthenticated,
         CoapBlock1Uploads uploads,
         CancellationToken cancellationToken)
@@ -69,7 +70,7 @@ internal sealed class CoapResourceAnswerer(
 
         try
         {
-            return await AnswerTargetAsync(new Target(store, request, options, scheme, uploads), cancellationToken);
+            return await AnswerTargetAsync(new Target(store, request, options, caller, uploads), cancellationToken);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -297,7 +298,7 @@ internal sealed class CoapResourceAnswerer(
         Span<byte> nameBytes = stackalloc byte[PostedNameBytes];
         random.Fill(nameBytes);
         var name = Convert.ToHexStringLower(nameBytes);
-        var mapping = store.MapRequestPathForScheme(target.Path.TrimEnd('/') + "/" + name, target.Scheme);
+        var mapping = store.MapRequestPathForCaller(target.Path.TrimEnd('/') + "/" + name, target.Caller);
         var location = target.Options.UriPath
             .Where(segment => segment.Length != 0)
             .Append(name)
@@ -374,15 +375,15 @@ internal sealed class CoapResourceAnswerer(
 
     private sealed class Target
     {
-        public Target(ContentStore store, CoapMessage request, CoapRequestOptions options, string scheme, CoapBlock1Uploads uploads)
+        public Target(ContentStore store, CoapMessage request, CoapRequestOptions options, ContentCaller caller, CoapBlock1Uploads uploads)
         {
             Request = request;
             Options = options;
-            Scheme = scheme;
+            Caller = caller;
             Uploads = uploads;
             Path = RequestPathOf(options);
             UploadKey = Path + "?" + string.Join('&', options.UriQuery.Select(argument => Uri.EscapeDataString(argument)));
-            Mapping = store.MapRequestPathForScheme(Path, scheme);
+            Mapping = store.MapRequestPathForCaller(Path, caller);
         }
 
         public CoapBlock1Uploads Uploads { get; }
@@ -394,7 +395,7 @@ internal sealed class CoapResourceAnswerer(
 
         public CoapRequestOptions Options { get; }
 
-        public string Scheme { get; }
+        public ContentCaller Caller { get; }
 
         public string Path { get; }
 

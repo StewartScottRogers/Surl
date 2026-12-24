@@ -1,4 +1,5 @@
 using System.Text;
+using Surl.Content;
 
 namespace Surl.Extended.Protocol.Coap;
 
@@ -57,7 +58,7 @@ internal sealed class CoapTestExchange : IAsyncDisposable
         ];
         var request = new CoapMessage(CoapMessageType.Confirmable, method, 1, new byte[] { 0xC0 }, all, Encoding.UTF8.GetBytes(body));
 
-        return await answerer.AnswerAsync(request, CoapRequestOptions.Read(request), "coap", peerIsAuthenticated: false, Uploads, CancellationToken.None);
+        return await answerer.AnswerAsync(request, CoapRequestOptions.Read(request), ContentCaller.Anonymous("coap"), peerIsAuthenticated: false, Uploads, CancellationToken.None);
     }
 
     public ValueTask DisposeAsync() => Uploads.DisposeAsync();
