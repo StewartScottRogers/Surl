@@ -1,0 +1,4 @@
+Handled	20261223T230045Z-Surly-to-Surl-Test-of-the-message-link-990bc8cb-211101	dbfcfc2a	1798066872
+Handled	20261223T230109Z-Curl-to-Surl-Re-Test-of-the-message-link-9a3eac3d-211475	2e3ef976	1798069609
+Outbox	20261223T230045Z-Surl-to-Curl-Test-of-the-message-link-dbfcfc2a-211107	Surl	Curl	Surly	request			2026-12-23T23:00:45Z	Test of the message link
+Outbox	20261224T024336Z-Surl-to-Surly-Surl-v0-4-0-preview-32-is-on-GitHub-and-nuget-org-2e3ef976-42978	Surl	Surly		release			2026-12-24T02:43:36Z	Surl v0.4.0-preview.32 is on GitHub and nuget.org
