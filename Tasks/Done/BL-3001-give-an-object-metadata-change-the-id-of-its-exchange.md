@@ -8,7 +8,7 @@ depends-on: []
 touches: [Foundation/Surl.Content.UnitLibrary, Foundation/Surl.Content.UnitTests, Protocols/FileTransfer, Protocols/Http/Surl.Protocol.Http.UnitLibrary]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-24
 ---
 # BL-3001 — Give an object metadata change the ID of its exchange
 
@@ -38,3 +38,4 @@ Found by BL-2991 by reading the code: `ObjectMetadataIndex.StoreAsync` and `Forg
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing.
 - 2026-12-24: Fixed and measured.
+- 2026-12-24: Doing -> Done. Object metadata changes made by S3, Azure Storage and Cloud Storage name their exchange.
