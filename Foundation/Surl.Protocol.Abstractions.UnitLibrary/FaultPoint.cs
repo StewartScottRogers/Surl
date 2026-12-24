@@ -44,4 +44,11 @@ public sealed record FaultPoint(FaultStage Stage)
     /// never matches a point where this is <see langword="false"/>, the default.
     /// </summary>
     public bool ReadsRequestBody { get; init; }
+
+    /// <summary>
+    /// Whether the server asking can cut the response it is about to send, so a <see cref="FaultRule.CutsResponseBody"/>
+    /// rule can apply here (ADR-0141, amendment 6). Such a rule never matches a point where this is
+    /// <see langword="false"/>, the default, so a server that cannot cut is never handed one.
+    /// </summary>
+    public bool CutsResponseBody { get; init; }
 }

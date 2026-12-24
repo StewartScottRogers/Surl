@@ -45,7 +45,7 @@ public sealed partial class SurlServer : IAsyncDisposable
         record = instruments.Record;
         BoundUrls = boundUrls;
         Faults = new SurlServerFaults(
-            composedServing.Faults, composedServing.Events, instruments.TimeProvider, instruments.HookTimeLimit, instruments.Custom);
+            composedServing.Faults, composedServing.Events, instruments.TimeProvider, instruments.HookTimeLimit, instruments.Custom, composedServing.ListenerSchemes);
         Mail = new SurlServerMail(composedServing.Stores, ThrowIfStopped);
         Files = new SurlServerFiles(composedServing.Stores, ThrowIfStopped);
         Messages = new SurlServerMessages(composedServing.Stores, ThrowIfStopped);

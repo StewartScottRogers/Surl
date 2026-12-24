@@ -80,14 +80,15 @@ internal sealed partial class HttpRequestAnswerer
 
         var verdict = await bodyCheck.JudgeBodyAsync(bodyHash!.GetHashAndReset(), cancellationToken);
 
-        return await RefuseUploadLoginAsync(request, verdict)
-            ?? await StoreUploadAsync(request, target, sink.IsTooLarge, verdict.WwwAuthenticateValues, cancellationToken);
+        var chosen = await RefuseUploadLoginAsync(request, verdict);
+
+        return chosen.Answer ?? CutShort(chosen, await StoreUploadAsync(request, target, sink.IsTooLarge, verdict.WwwAuthenticateValues, cancellationToken));
     }
 
     // The verdict on a login bound to the upload's body: refused or challenged, or, the login
     // proven only now, a fault rule's chosen error, which leaves the upload uncommitted
-    // (ADR-0134 decision 1); null when the upload is to be stored.
-    private async Task<HttpAnswer?> RefuseUploadLoginAsync(HttpRequest request, HttpAuthenticationVerdict verdict)
+    // (ADR-0134 decision 1); no answer when the upload is to be stored.
+    private async Task<ChosenError> RefuseUploadLoginAsync(HttpRequest request, HttpAuthenticationVerdict verdict)
     {
         if (verdict.CheckedLogin is not null)
         {
@@ -95,7 +96,7 @@ internal sealed partial class HttpRequestAnswerer
         }
 
         return verdict.Outcome != HttpAuthenticationOutcome.Proceed
-            ? RefuseLogin(request, verdict.Outcome, verdict.WwwAuthenticateValues)
+            ? new ChosenError(RefuseLogin(request, verdict.Outcome, verdict.WwwAuthenticateValues), request)
             : await AnswerChosenErrorAsync(request, verdict.AccountName, verdict.WwwAuthenticateValues);
     }
 

@@ -225,7 +225,10 @@ control-endpoint routes, below.
 A `SurlFault` is one `--fault` item: `Delay`, `DropConnection`, `RefuseLogin`, `ProtocolError`, `OutOfSpace`,
 narrowed by `Listener`, `Scheme`, `Account`, `Path`, `Command`, `Stage`, `AfterBytes` and `Times`. A `drop` with `after-bytes` takes `close=reset` (the default, an abort) or
 `close=graceful` (a clean close after the N-th byte, so a client sees a short body, not a reset), as in
-`--fault "drop;after-bytes=4000000;close=graceful"`; `close` needs `after-bytes` above 0. Over HTTP/3,
+`--fault "drop;after-bytes=4000000;close=graceful"`; `close` needs `after-bytes` above 0. With
+`Stage = FaultStage.Command`, `AfterBytes` instead cuts one HTTP or HTTPS response after that many bytes of its body
+(`--fault "drop;stage=command;path=/orders;after-bytes=300;times=1"`) and leaves every other response whole; only
+those two servers cut, and every other scheme refuses the rule. Over HTTP/3,
 DNS over QUIC and WebTransport, `graceful` closes the QUIC connection with `CONNECTION_CLOSE` `NO_ERROR`
 (upstream curl 8.21.0 exits 56 at once over HTTP/3) and `reset` only stops answering (over HTTP/3 curl waits
 for its own timeout; ADR-0188 amendments 5 and 6). Every other datagram protocol, plain UDP DNS included, only stops

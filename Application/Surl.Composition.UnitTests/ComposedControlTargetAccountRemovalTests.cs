@@ -98,7 +98,7 @@ public sealed class ComposedControlTargetAccountRemovalTests
     }
 
     private static ComposedControlTarget TargetOf(ComposedServing serving, TextWriter log) =>
-        new(serving.Events, serving.Faults, serving.Stores, log);
+        new(serving.Events, serving.Faults, serving.Stores, log, []);
 
     private async Task<ComposedServing> ComposeAsync(params string[] options)
     {

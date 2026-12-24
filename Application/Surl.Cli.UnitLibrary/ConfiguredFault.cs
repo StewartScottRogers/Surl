@@ -53,6 +53,9 @@ public sealed record ConfiguredFault(FaultKind Kind)
     /// <summary>The text an HTTP <see cref="FaultKind.Error"/> answers with (<c>body</c>); null for the status's fixed text.</summary>
     public string? Body { get; init; }
 
+    /// <summary>Whether the rule cuts an HTTP response part way: a <see cref="FaultKind.Drop"/> at the command stage after some response body bytes.</summary>
+    public bool CutsResponseBody => Kind == FaultKind.Drop && Stage == FaultStage.Command && AfterBytes > 0;
+
     /// <summary>How many times the rule applies (<c>times</c>), 1 to 1000000; null for always.</summary>
     public int? Times { get; init; }
 }

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
 namespace Surl.Protocol.Abstractions;
@@ -17,7 +18,8 @@ namespace Surl.Protocol.Abstractions;
 /// hold lasts the whole delay, and it hands a drop rule back for the caller to end the exchange.
 /// Cancelling the exchange ends a hold in every overload. A <see cref="FaultKind.Drop"/> rule with
 /// <see cref="FaultRule.AfterReceivedBytes"/> is handed back untouched: nothing is noted, published or aborted here,
-/// because the server cuts the request body first (ADR-0221 decision 9).
+/// because the server cuts the request body first (ADR-0221 decision 9). A <see cref="FaultRule.CutsResponseBody"/> rule is
+/// handed back the same way by the overload without a connection: the server publishes it when it makes the cut.
 /// </para>
 /// </summary>
 public static class CommandStageFaults
@@ -68,7 +70,7 @@ public static class CommandStageFaults
         ArgumentNullException.ThrowIfNull(connection);
 
         var result = await ApplyAsync(context, connection, point, target);
-        if (result.Rule is { Kind: FaultKind.Drop, AfterReceivedBytes: null })
+        if (IsAnsweredByNothing(result.Rule, point))
         {
             connection.Abort();
         }
@@ -106,7 +108,7 @@ public static class CommandStageFaults
         {
             clientLeft = await HoldAsync(context, connection, rule, noteSubject, target);
         }
-        else if (rule is { Kind: FaultKind.Drop, AfterReceivedBytes: null })
+        else if (IsAnsweredByNothing(rule, point))
         {
             context.Log.Note($"{noteSubject} dropped the connection, unanswered, by fault rule {rule.Id}.");
             Publish(context, rule, target);
@@ -114,6 +116,11 @@ public static class CommandStageFaults
 
         return new CommandStageFaultResult(rule, clientLeft);
     }
+
+    // A drop that takes the answer's place. The two that cut bytes later - a request body being read, a response body
+    // being sent at a point that can cut it - are the server's to make and publish.
+    private static bool IsAnsweredByNothing([NotNullWhen(true)] FaultRule? rule, FaultPoint point) =>
+        rule is { Kind: FaultKind.Drop, AfterReceivedBytes: null } && !(point.CutsResponseBody && rule.CutsResponseBody);
 
     private static async Task<PeerWatchOutcome> HoldAsync(
         ExchangeContext context, IConnection? connection, FaultRule rule, string noteSubject, string target)

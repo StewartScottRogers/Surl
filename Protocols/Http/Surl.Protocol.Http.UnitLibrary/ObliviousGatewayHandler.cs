@@ -21,7 +21,8 @@ internal sealed class ObliviousGatewayHandler(IHttpRequestHandler inner, HttpReq
             return await inner.AnswerAsync(request, cancellationToken);
         }
 
-        return await answerer.AnswerChosenErrorAsync(request, accountName: null, verdictValues: [])
-            ?? await answerer.AnswerObliviousGatewayAsync(request, endpoint, inner, cancellationToken);
+        var chosen = await answerer.AnswerChosenErrorAsync(request, accountName: null, verdictValues: []);
+
+        return chosen.Answer ?? answerer.CutShort(chosen, await answerer.AnswerObliviousGatewayAsync(request, endpoint, inner, cancellationToken));
     }
 }

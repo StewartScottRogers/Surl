@@ -28,8 +28,14 @@ internal static class ConfiguredFaultReader
     /// <summary><c>listener</c> and <c>scheme</c> together: a listener already names its scheme.</summary>
     public const string ListenerWithScheme = "key listener cannot be given with key scheme";
 
-    /// <summary><c>after-bytes</c> with <c>stage=command</c>.</summary>
-    public const string AfterBytesAtCommand = "key after-bytes cannot be given with stage=command";
+    /// <summary><c>after-bytes=0</c> with <c>stage=command</c>, which would cut after nothing: that is a drop with no <c>after-bytes</c>.</summary>
+    public const string AfterBytesAtCommandIsOneOrMore = "key after-bytes must be 1 or more with stage=command";
+
+    /// <summary>The start of the refusal of a response cut that no server it names can make (ADR-0141, amendment 6).</summary>
+    public const string CutsOnlyHttp = "key after-bytes with stage=command cuts only http and https responses";
+
+    /// <summary><c>close=graceful</c> on a response cut, which HTTP/2 and HTTP/3 cannot make on one stream.</summary>
+    public const string GracefulCloseAtCommand = "key close=graceful cannot be given with stage=command";
 
     /// <summary><c>after-received-bytes</c> with <c>after-bytes</c> (ADR-0221 decision 9).</summary>
     public const string AfterReceivedBytesWithAfterBytes = "key after-received-bytes cannot be given with key after-bytes";
@@ -246,7 +252,17 @@ internal static class ConfiguredFaultReader
             return CloseIsResetOrGraceful;
         }
 
-        return close == FaultClose.Graceful && fault.AfterBytes is not > 0 ? GracefulCloseNeedsAfterBytes : null;
+        return close == FaultClose.Graceful ? RefuseGracefulClose(fault) : null;
+    }
+
+    private static string? RefuseGracefulClose(ConfiguredFault fault)
+    {
+        if (fault.AfterBytes is not > 0)
+        {
+            return GracefulCloseNeedsAfterBytes;
+        }
+
+        return fault.Stage == FaultStage.Command ? GracefulCloseAtCommand : null;
     }
 
     private static string? ReadNumbers(IReadOnlyDictionary<string, string> values, ref ConfiguredFault fault)
@@ -333,7 +349,7 @@ internal static class ConfiguredFaultReader
 
     /// <summary>
     /// Refuses what the stage cannot match: an account, path or command on a delay or drop at accept,
-    /// where none is known yet, and <c>after-bytes</c> at command.
+    /// where none is known yet, and at command a response cut no server can make.
     /// </summary>
     private static string? RefuseStageScope(IReadOnlyDictionary<string, string> values, ConfiguredFault fault)
     {
@@ -349,11 +365,34 @@ internal static class ConfiguredFaultReader
 
         if (fault.Stage == FaultStage.Command)
         {
-            return fault.AfterBytes is null ? null : AfterBytesAtCommand;
+            return RefuseResponseCut(fault);
         }
 
         var unknown = KeysUnknownAtAccept.FirstOrDefault(values.ContainsKey);
         return unknown is null ? null : KeyUnknownAtAccept(unknown);
+    }
+
+    /// <summary>Whether <paramref name="scheme"/>'s server cuts a response part way: <c>http</c> and <c>https</c> alone.</summary>
+    /// <param name="scheme">The scheme, lower-cased.</param>
+    /// <returns><see langword="true"/> for <c>http</c> and <c>https</c>.</returns>
+    public static bool CutsResponsesOf(string scheme) => scheme is "http" or "https";
+
+    // At command, after-bytes cuts a response: 1 byte or more, and only where the rule's scheme or listener can.
+    private static string? RefuseResponseCut(ConfiguredFault fault)
+    {
+        if (fault.AfterBytes is null)
+        {
+            return null;
+        }
+
+        if (fault.AfterBytes == 0)
+        {
+            return AfterBytesAtCommandIsOneOrMore;
+        }
+
+        var scheme = ReplySchemeOf(fault);
+
+        return scheme is null || CutsResponsesOf(scheme) ? null : $"{CutsOnlyHttp}, not scheme {scheme}";
     }
 
     // after-received-bytes implies the command stage, so it takes the command-stage scope keys and no accept stage.

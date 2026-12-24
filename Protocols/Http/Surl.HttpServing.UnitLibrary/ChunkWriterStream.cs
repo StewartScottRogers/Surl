@@ -1,28 +1,26 @@
-using Surl.Protocol.Abstractions;
-
 namespace Surl.HttpServing;
 
 /// <summary>
-/// A write-only <see cref="Stream"/> that hands every byte to an <see cref="IConnection"/>,
-/// so the content store can copy a file straight onto the connection.
+/// A write-only <see cref="Stream"/> that hands every byte to an <see cref="HttpAnswerChunkWriter"/> - a connection's
+/// write, or one that counts for a cut - so the content store can copy a file straight into it.
 /// </summary>
 /// <remarks>
 /// Only asynchronous writes are supported: a synchronous write would block on the network,
 /// and reading, seeking and lengths mean nothing here.
 /// </remarks>
-internal sealed class ConnectionWriteStream : Stream
+internal sealed class ChunkWriterStream : Stream
 {
-    private readonly IConnection connection;
+    private readonly HttpAnswerChunkWriter write;
 
     /// <summary>
-    /// Creates a stream that writes to <paramref name="connection"/>.
+    /// Creates a stream that writes through <paramref name="write"/>.
     /// </summary>
-    /// <param name="connection">The connection every write goes to.</param>
-    public ConnectionWriteStream(IConnection connection)
+    /// <param name="write">What every write goes to.</param>
+    public ChunkWriterStream(HttpAnswerChunkWriter write)
     {
-        ArgumentNullException.ThrowIfNull(connection);
+        ArgumentNullException.ThrowIfNull(write);
 
-        this.connection = connection;
+        this.write = write;
     }
 
     /// <inheritdoc/>
@@ -45,8 +43,8 @@ internal sealed class ConnectionWriteStream : Stream
     }
 
     /// <summary>
-    /// Whether a write to the connection has thrown, so a caller copying a file onto this
-    /// stream can tell a failure of the connection from a failure of the file.
+    /// Whether the writer has thrown, so a caller copying a file into this
+    /// stream can tell a failure of the write from a failure of the file.
     /// </summary>
     public bool HasFailedWrite { get; private set; }
 
@@ -55,7 +53,7 @@ internal sealed class ConnectionWriteStream : Stream
     {
         try
         {
-            await connection.WriteAsync(buffer, cancellationToken);
+            await write(buffer, cancellationToken);
         }
         catch
         {
@@ -69,7 +67,7 @@ internal sealed class ConnectionWriteStream : Stream
         WriteAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
 
     /// <summary>
-    /// Does nothing: every write has already been handed to the connection.
+    /// Does nothing: every write has already been handed to the writer.
     /// </summary>
     public override void Flush()
     {
@@ -79,7 +77,7 @@ internal sealed class ConnectionWriteStream : Stream
     public override Task FlushAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     /// <summary>
-    /// Not supported: only asynchronous writes reach the connection.
+    /// Not supported: only asynchronous writes reach the writer.
     /// </summary>
     /// <param name="buffer">Unused.</param>
     /// <param name="offset">Unused.</param>

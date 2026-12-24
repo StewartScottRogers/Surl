@@ -46,6 +46,7 @@ internal static class ObliviousInnerExchange
         }
 
         var content = await ReadBodyAsync(answer.Body, limit, cancellationToken);
+        content = content is null ? null : CutAsAFaultRuleAsks(answer.BodyCut, content);
 
         return content is null
             ? null
@@ -55,6 +56,20 @@ internal static class ObliviousInnerExchange
                 [.. answer.Fields.Where(field => !ConnectionFields.Contains(field.Key, StringComparer.OrdinalIgnoreCase)).Select(field => new BinaryHttpField(field.Key.ToLowerInvariant(), field.Value))],
                 content,
                 []);
+    }
+
+    // A sealed response is one message, so a fault rule's cut of it (ADR-0141 amendment 6) is a response carrying only
+    // the body bytes before the cut, its content-length left as it was.
+    private static byte[] CutAsAFaultRuleAsks(HttpAnswerBodyCut? cut, byte[] content)
+    {
+        if (cut is null || content.Length <= cut.AfterBytes)
+        {
+            return content;
+        }
+
+        cut.Publish();
+
+        return content[..(int)cut.AfterBytes];
     }
 
     private static BinaryHttpResponse ErrorResponse(int status, string text) => new(

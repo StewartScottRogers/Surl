@@ -281,13 +281,14 @@ public sealed partial class HttpRequestAnswererTests
     }
 
     [TestMethod]
-    public async Task AnswerAsync_ADropRuleWithAfterBytesOnAPathThatIsNoStream_DropsTheExchangeAsBefore()
+    public async Task AnswerAsync_ADropRuleWithAfterBytesOnAPathThatIsNoStream_CutsThatAnswer()
     {
         var rule = new FaultRule("f1", FaultKind.Drop) { Stage = FaultStage.Command, AfterBytes = 20 };
 
         var answer = await StreamAnswerer(StreamsWith(TwoEvents), plan: new ScriptedFaultPlan(rule)).AnswerAsync(Request("GET", "/file.txt"), TestContext.CancellationToken);
 
-        Assert.IsTrue(answer.DropsExchange);
+        Assert.IsFalse(answer.DropsExchange);
+        Assert.AreEqual(20, answer.BodyCut?.AfterBytes);
     }
 
     private sealed class OversizedRequestBody : IHttpRequestBody

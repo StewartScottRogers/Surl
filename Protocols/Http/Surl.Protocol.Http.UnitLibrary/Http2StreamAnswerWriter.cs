@@ -139,7 +139,8 @@ internal sealed class Http2StreamAnswerWriter(IHttpRequestHandler answerer, Exch
             await stream.WriteHeadersAsync(HeaderFields(interim.Status, interim.Fields), endStream: false);
         }
 
-        if (answer.Body is HttpAnswerBody.Streamed streamed)
+        var body = answer.BodyCut?.Cutting(answer.Body) ?? answer.Body;
+        if (body is HttpAnswerBody.Streamed streamed)
         {
             await WriteStreamedAsync(stream, streamed, answer, cancellationToken);
 

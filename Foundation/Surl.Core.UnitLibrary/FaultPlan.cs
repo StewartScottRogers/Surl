@@ -208,7 +208,7 @@ public sealed class FaultPlan : IFaultPlan
         }
 
         var answer = await planned.Decide(planned.Id, point, cancellationToken);
-        return answer is null ? null : answer with { Id = planned.Id };
+        return answer is null || !CanCutAt(answer, point) ? null : answer with { Id = planned.Id };
     }
 
     private bool IsHeld(PlannedEntry entry)
@@ -314,9 +314,13 @@ public sealed class FaultPlan : IFaultPlan
     private static bool Matches(PlannedRule planned, FaultPoint point) =>
         planned.Stage == point.Stage
         && (planned.Rule.AfterReceivedBytes is null || point.ReadsRequestBody)
+        && CanCutAt(planned.Rule, point)
         && MatchesScope(planned.Rule.Listener, planned.Rule.Scheme, planned.Rule.Account, point)
         && MatchesPath(planned.Rule.Path, point.Path)
         && MatchesIgnoringCase(planned.Rule.Command, point.Command);
+
+    // A rule that cuts a response is never handed to a server that cannot cut one (ADR-0141, amendment 6).
+    private static bool CanCutAt(FaultRule rule, FaultPoint point) => !rule.CutsResponseBody || point.CutsResponseBody;
 
     private static bool MatchesScope(string? listener, string? scheme, string? account, FaultPoint point) =>
         MatchesListener(listener, point.ListenUrl)

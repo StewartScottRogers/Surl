@@ -3,20 +3,20 @@ using Surl.Protocol.Abstractions;
 namespace Surl.HttpServing;
 
 [TestClass]
-public sealed class ConnectionWriteStreamTests
+public sealed class ChunkWriterStreamTests
 {
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
     public void Constructor_NullConnection_Throws()
     {
-        Assert.ThrowsExactly<ArgumentNullException>(() => new ConnectionWriteStream(null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => new ChunkWriterStream(null!));
     }
 
     [TestMethod]
     public void Capabilities_AreWriteOnly()
     {
-        using var stream = new ConnectionWriteStream(new InMemoryConnection([]));
+        using var stream = new ChunkWriterStream(new InMemoryConnection([]).WriteAsync);
 
         Assert.IsFalse(stream.CanRead);
         Assert.IsFalse(stream.CanSeek);
@@ -27,7 +27,7 @@ public sealed class ConnectionWriteStreamTests
     public async Task WriteAsync_BothOverloads_HandTheBytesToTheConnection()
     {
         var connection = new InMemoryConnection([]);
-        using var stream = new ConnectionWriteStream(connection);
+        using var stream = new ChunkWriterStream(connection.WriteAsync);
 
         await stream.WriteAsync("ab"u8.ToArray().AsMemory(), TestContext.CancellationToken);
         await stream.WriteAsync("xcdx"u8.ToArray(), 1, 2, TestContext.CancellationToken);
@@ -40,7 +40,7 @@ public sealed class ConnectionWriteStreamTests
     [TestMethod]
     public async Task WriteAsync_ConnectionThrows_RethrowsAndRecordsTheFailedWrite()
     {
-        using var stream = new ConnectionWriteStream(new FailingWriteConnection([]));
+        using var stream = new ChunkWriterStream(new FailingWriteConnection([]).WriteAsync);
 
         await stream.WriteAsync("a"u8.ToArray(), TestContext.CancellationToken);
         Assert.IsFalse(stream.HasFailedWrite);
@@ -52,7 +52,7 @@ public sealed class ConnectionWriteStreamTests
     [TestMethod]
     public void UnsupportedMembers_Throw()
     {
-        using var stream = new ConnectionWriteStream(new InMemoryConnection([]));
+        using var stream = new ChunkWriterStream(new InMemoryConnection([]).WriteAsync);
 
         Assert.ThrowsExactly<NotSupportedException>(() => stream.Length);
         Assert.ThrowsExactly<NotSupportedException>(() => stream.Position);

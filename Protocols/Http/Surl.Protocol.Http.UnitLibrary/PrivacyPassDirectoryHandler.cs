@@ -20,7 +20,8 @@ internal sealed class PrivacyPassDirectoryHandler(IHttpRequestHandler inner, Htt
             return await inner.AnswerAsync(request, cancellationToken);
         }
 
-        return await answerer.AnswerChosenErrorAsync(request, accountName: null, verdictValues: [])
-            ?? answerer.AnswerPrivacyPassDirectory(request, endpoint);
+        var chosen = await answerer.AnswerChosenErrorAsync(request, accountName: null, verdictValues: []);
+
+        return chosen.Answer ?? answerer.CutShort(chosen, answerer.AnswerPrivacyPassDirectory(request, endpoint));
     }
 }

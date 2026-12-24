@@ -51,14 +51,15 @@ public static class HttpCommandFaults
     /// <param name="accountName">The account the request logged in as; <see langword="null"/> or empty when anonymous.</param>
     /// <param name="connection">The connection a hold watches, as for <see cref="FindAndApplyAsync"/>.</param>
     /// <param name="readsRequestBody">Whether the server reads the request body after this point, so a <see cref="FaultRule.AfterReceivedBytes"/> rule can match (ADR-0221 decision 9).</param>
+    /// <param name="cutsResponseBody">Whether the server can cut the response it sends, so a <see cref="FaultRule.CutsResponseBody"/> rule can match (ADR-0141 amendment 6).</param>
     /// <returns>The rule to act on (or <see langword="null"/>) and how the client left during a hold, if it did.</returns>
     /// <exception cref="OperationCanceledException">The exchange was cancelled during a delay.</exception>
     public static async ValueTask<CommandStageFaultResult> FindAndApplyWithClientOutcomeAsync(
-        ExchangeContext context, string method, string? path, string? accountName, IConnection? connection = null, bool readsRequestBody = false)
+        ExchangeContext context, string method, string? path, string? accountName, IConnection? connection = null, bool readsRequestBody = false, bool cutsResponseBody = false)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        var point = CommandPoint(context, method, path, accountName) with { ReadsRequestBody = readsRequestBody };
+        var point = CommandPoint(context, method, path, accountName) with { ReadsRequestBody = readsRequestBody, CutsResponseBody = cutsResponseBody };
         var found = connection is null
             ? new CommandStageFaultResult(await CommandStageFaults.FindAndApplyAsync(context, point, path ?? method), PeerWatchOutcome.NotWatched)
             : await CommandStageFaults.FindAndApplyWithClientOutcomeAsync(context, connection, point, path ?? method);

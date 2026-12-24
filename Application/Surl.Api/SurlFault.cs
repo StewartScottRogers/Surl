@@ -48,7 +48,7 @@ public sealed record SurlFault
     /// <summary>How long a <see cref="Delay"/> waits (<c>ms</c>), in whole milliseconds from 0 to 600000.</summary>
     public TimeSpan? DelayDuration { get; init; }
 
-    /// <summary>How many bytes a <see cref="DropConnection"/> at accept lets the server send before it drops (<c>after-bytes</c>).</summary>
+    /// <summary>How many bytes a <see cref="DropConnection"/> lets the server send before it drops (<c>after-bytes</c>): at accept, bytes of the connection; with <see cref="Stage"/> <see cref="FaultStage.Command"/>, body bytes of one HTTP or HTTPS response, which alone is cut (ADR-0141, amendment 6).</summary>
     public long? AfterBytes { get; init; }
 
     /// <summary>How many bytes of request body a <see cref="DropConnection"/> reads before it cuts the body and aborts the connection (<c>after-received-bytes</c>, ADR-0221 decision 9); acts at the command stage, so <c>drop;after-received-bytes=600;command=PATCH</c> breaks the first append 600 bytes in. Not given with <see cref="AfterBytes"/> or at the accept stage; a scheme that reads no request body ignores it.</summary>

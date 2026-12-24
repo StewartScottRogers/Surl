@@ -169,13 +169,19 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
     // What follows the chosen-error step: its answer if it gave one, then the upload limit and the rest of method dispatch.
     private async Task<HttpAnswer> AnswerPastChosenErrorAsync(ChosenError chosen, string? accountName, IReadOnlyList<string> challenges, CancellationToken cancellationToken)
     {
-        var request = chosen.Request;
-        var refusal = chosen.Answer ?? RefuseUploadPastLimit(request, challenges);
+        var refusal = chosen.Answer ?? RefuseUploadPastLimit(chosen.Request, challenges);
         if (refusal is not null)
         {
             return refusal;
         }
 
+        return CutShort(chosen, await AnswerRoutedAsync(chosen, accountName, challenges, cancellationToken));
+    }
+
+    // The routes, then method dispatch.
+    private async Task<HttpAnswer> AnswerRoutedAsync(ChosenError chosen, string? accountName, IReadOnlyList<string> challenges, CancellationToken cancellationToken)
+    {
+        var request = chosen.Request;
         if (await AnswerScriptedAsync(request, challenges, cancellationToken) is { } scripted)
         {
             return scripted;
@@ -186,6 +192,7 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
             return claimed;
         }
 
+        // An event stream makes the cut itself, as it writes (ADR-0220 amendment 1).
         if (await AnswerEventStreamAsync(request, chosen.Cut, challenges, cancellationToken) is { } eventStream)
         {
             return eventStream;

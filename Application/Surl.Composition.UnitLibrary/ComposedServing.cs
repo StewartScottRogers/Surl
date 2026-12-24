@@ -108,6 +108,9 @@ public sealed class ComposedServing : IAsyncDisposable
     /// </summary>
     public FaultPlan Faults => instruments.Faults;
 
+    /// <summary>The schemes this instance listens on, a proxy listener as <c>http-proxy</c> (<see cref="ResponseCutListeners.SchemesOf"/>).</summary>
+    public IReadOnlyList<string> ListenerSchemes => ResponseCutListeners.SchemesOf(commandLine);
+
     /// <summary>
     /// The instance's stores, every one in <see cref="ComposedStores.RegisteredStoreOrder"/>, as a
     /// test controls them: reset, snapshot and restore, one at a time, a chosen set or all together
@@ -287,7 +290,7 @@ public sealed class ComposedServing : IAsyncDisposable
         IListenerFactory listenerFactory, ControlToken controlToken, SurlServingOutputs outputs, CancellationToken cancellationToken)
     {
         using var stopControl = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        var endpoint = new ControlEndpoint(new ComposedControlTarget(Events, Faults, Stores, outputs.Log), controlToken);
+        var endpoint = new ControlEndpoint(new ComposedControlTarget(Events, Faults, Stores, outputs.Log, ListenerSchemes), controlToken);
         var feed = endpoint.FeedEventsAsync(stopControl.Token);
         var bound = new TaskCompletionSource<ListenUrl>(TaskCreationOptions.RunContinuationsAsynchronously);
         var controlReporter = new ListenerStartReporter(

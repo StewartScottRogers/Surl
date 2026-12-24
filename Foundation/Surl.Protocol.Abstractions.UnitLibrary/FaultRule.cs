@@ -47,9 +47,17 @@ public sealed record FaultRule(string Id, FaultKind Kind)
 
     /// <summary>
     /// How many bytes a <see cref="FaultKind.Drop"/> rule lets the server send before it drops the
-    /// connection (<c>after-bytes</c>).
+    /// connection (<c>after-bytes</c>). With <see cref="FaultStage.Command"/> it counts the body bytes of one
+    /// response instead (<see cref="CutsResponseBody"/>).
     /// </summary>
     public long? AfterBytes { get; init; }
+
+    /// <summary>
+    /// Whether the rule cuts a response part way: a <see cref="FaultKind.Drop"/> at <see cref="FaultStage.Command"/>
+    /// with <see cref="AfterBytes"/> above 0 (ADR-0141, amendment 6). Its count is of response body bytes, and it
+    /// matches only a <see cref="FaultPoint"/> whose <see cref="FaultPoint.CutsResponseBody"/> is set.
+    /// </summary>
+    public bool CutsResponseBody => Kind == FaultKind.Drop && Stage == FaultStage.Command && AfterBytes > 0;
 
     /// <summary>
     /// How many bytes of request body a <see cref="FaultKind.Drop"/> rule lets the server read before it cuts the
