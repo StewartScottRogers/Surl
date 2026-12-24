@@ -31,3 +31,4 @@ Found in BL-2979. 9f521b640 (BL-2595) replaced platform text with fixed text in 
 ## Log
 
 - 2026-12-23: Created.
+- 2026-12-23: Backlog -> Doing.
