@@ -10,6 +10,7 @@
 #   sh Messages/messages.sh broadcast <type> <subject>     send one message to every repository below this one
 #   sh Messages/messages.sh reply <id> <status> [subject]  answer one; the body comes from standard input
 #   sh Messages/messages.sh handled <id>                   mark one as dealt with, without an answer
+#   sh Messages/messages.sh index                          write the list the message board reads again
 #   sh Messages/messages.sh sync                           update this checkout, if it is on the main branch and that is safe
 #   sh Messages/messages.sh pull                           update this checkout's own branch, if that is safe
 #
@@ -195,6 +196,38 @@ $line
 END
 }
 
+# list <tree>: what the message board reads instead of asking GitHub for each file. A line for each file, with tabs between:
+#   Outbox|id|from|to|copy|type|reply-to|status|date|subject    Claims|id|computer|seconds    Handled|id|computer|seconds
+list() {
+    git -C "$store" ls-tree -r "$1" Outbox/ Claims/ Handled/ | awk '$2 == "blob" { print $3 " " $4 }' |
+    git -C "$store" cat-file --batch='%(objectsize) %(rest)' |
+    awk -v BINMODE=3 '
+        !inside {
+            left = $1 + 1; path = $2; folder = path; id = path
+            sub(/\/.*$/, "", folder); sub(/^.*\//, "", id); sub(/\.md$/, "", id)
+            split("", value); number = 0; closed = 0; inside = 1
+            next
+        }
+        {
+            left -= length($0) + 1
+            line = $0
+            gsub(/[\001-\037\177]/, "", line)
+            number++
+            if (number == 1) first = line
+            else if (!closed) {
+                if (line == "---") closed = 1
+                else if ((at = index(line, ": ")) > 1 && !(substr(line, 1, at - 1) in value))
+                    value[substr(line, 1, at - 1)] = substr(line, at + 2)
+            }
+            if (left > 0) next
+            inside = 0
+            if (folder != "Outbox") { split(first, holder, " "); print folder "\t" id "\t" holder[1] "\t" holder[2] }
+            else if (first == "---" && closed)
+                print folder "\t" id "\t" value["from"] "\t" value["to"] "\t" value["copy"] "\t" value["type"] "\t" \
+                    value["reply-to"] "\t" value["status"] "\t" value["date"] "\t" value["subject"]
+        }'
+}
+
 # publish <what> [<message id>]: puts the files listed in $work/files, as "<path> <file>" lines, on this
 # repository's messages branch. A push that lost a race is made again on top of the winner, so of two
 # computers claiming one message exactly one succeeds. Returns 3 when another computer holds the message.
@@ -221,7 +254,9 @@ END
         tree=$(
             export GIT_INDEX_FILE="$work/index"
             [ -z "$parent" ] || git -C "$store" read-tree "$parent"
-            git -C "$store" update-index --add --index-info < "$work/entries" && git -C "$store" write-tree
+            git -C "$store" update-index --add --index-info < "$work/entries" && tree=$(git -C "$store" write-tree) &&
+                list "$tree" > "$work/list" && blob=$(git -C "$store" hash-object -w --no-filters "$work/list") &&
+                git -C "$store" update-index --add --cacheinfo "100644,$blob,Index" && git -C "$store" write-tree
         ) || return 1
         commit=$(git -C "$store" commit-tree "$tree" ${parent:+-p "$parent"} -m "$1") || return 1
         if limited git -C "$store" push -q "$self_address" "$commit:refs/heads/messages" 2>"$work/push.err" </dev/null; then
@@ -371,6 +406,11 @@ check)
     scan | show ""
     ;;
 watch) watch ;;
+index)
+    : > "$work/files"
+    publish "Message list"; published $?
+    echo "Wrote the list."
+    ;;
 sync) sync ;;
 pull) pull ;;
 read)
@@ -428,7 +468,7 @@ handled)
     echo "Marked as handled."
     ;;
 *)
-    sed -n '2,17s/^# \{0,1\}//p' "$here/messages.sh"
+    sed -n '2,18s/^# \{0,1\}//p' "$here/messages.sh"
     exit 2
     ;;
 esac

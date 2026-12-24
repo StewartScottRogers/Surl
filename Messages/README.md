@@ -29,6 +29,7 @@ Run these from the repository's root. They need only git; on Windows, use Git Ba
 | `sh Messages/messages.sh broadcast <type> "<subject>"` | Sends one message to every repository below this one; the body comes from standard input |
 | `sh Messages/messages.sh reply <id> <status> ["<subject>"]` | Answers one, and marks it as handled; the body comes from standard input |
 | `sh Messages/messages.sh handled <id>` | Marks one as handled when it needs no answer |
+| `sh Messages/messages.sh index` | Writes the list that the message board reads again. Every command that sends or marks something already does |
 | `sh Messages/messages.sh sync` | Updates the checkout now, if it is on the main branch and that is safe |
 | `sh Messages/messages.sh pull` | The same for whichever branch the checkout is on. The start scripts run it before Claude starts |
 
@@ -43,6 +44,8 @@ END
 A message is on GitHub as soon as `send` says `Sent`. There is nothing to commit and nothing to merge. If GitHub cannot be reached, `send` says that nothing was sent.
 
 In Claude Code, `/message` walks Stewart through sending one: a question at a time, then a preview, and nothing is sent until he says so.
+
+The [message board](https://www.ohreallymedia.com/messages/) shows every message in all the repositories, and how far each has got.
 
 ## Types
 
@@ -101,6 +104,7 @@ Its `messages` branch is made by its first message.
 On the `messages` branch:
 
 - `Outbox/<id>.md`: a message this repository sent.
+- `Index`: a list of the rest, one line for each file, which the message board reads. The script writes it with every change.
 - `Claims/<id>` and `Handled/<id>`: which received messages were claimed and dealt with, by which checkout (a random name) and when.
 
 The script keeps its copies in `.git/messages`, and never touches the files being worked on, except to update them as described above. A message starts with these lines, which the script writes:
