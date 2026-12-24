@@ -30,3 +30,4 @@ Found by BL-2991 by reading the code: no server passes a `BusExchange`. `MqttHel
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing.
