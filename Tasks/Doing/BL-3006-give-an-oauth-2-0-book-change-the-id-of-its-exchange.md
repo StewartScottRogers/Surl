@@ -31,3 +31,4 @@ Found by the search made in BL-3003: `OAuth2StoreRegistration.PublishChange` pub
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing.
