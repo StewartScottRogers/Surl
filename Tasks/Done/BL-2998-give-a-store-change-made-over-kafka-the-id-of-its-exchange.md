@@ -8,7 +8,7 @@ depends-on: [BL-2995]
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Kafka.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Kafka.UnitTests, Protocols/Messaging/Surl.MessageBus.UnitLibrary, Protocols/Messaging/Surl.MessageBus.UnitTests]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-24
 ---
 # BL-2998 — Give a store change made over Kafka the ID of its exchange
 
@@ -49,3 +49,4 @@ Found by BL-2991 by reading the code: `KafkaProduceAnswerer` and `KafkaFetchAnsw
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing.
+- 2026-12-24: Doing -> Done. A bus change made over Kafka, committed offsets included, names the exchange of the request that made it
