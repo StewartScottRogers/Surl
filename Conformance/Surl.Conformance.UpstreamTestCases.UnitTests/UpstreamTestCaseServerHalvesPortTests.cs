@@ -7,18 +7,23 @@ using Surl.Networking;
 namespace Surl.Conformance.UpstreamTestCases;
 
 /// <summary>BL-2912: two cases running at once never share a port; BL-2984: nor is a listener ever bound, even briefly, on another case's number.</summary>
+/// <remarks>Another program, or a test running beside this one, may hold a drawn number, so any test here may need more than one draw; the last draw is the one in use (BL-3008).</remarks>
 [TestClass]
 public sealed class UpstreamTestCaseServerHalvesPortTests
 {
     [TestMethod]
-    public async Task StartAsync_ListensOnlyOnTheNumbersTheRegistryGaveBeforeAnythingWasBound()
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task StartAsync_ListensOnlyOnTheNumbersTheRegistryGaveBeforeAnythingWasBound(bool isAFirstNumberInUse)
     {
         var tls = SelfSignedSettings();
-        var registry = new RecordingRegistry();
+        using var occupant = new TcpListener(IPAddress.Loopback, 0);
+        occupant.Start();
+        var registry = new RecordingRegistry(isAFirstNumberInUse ? ((IPEndPoint)occupant.LocalEndpoint).Port : 0);
 
         await using var halves = await UpstreamTestCaseServerHalves.StartAsync(tls, tls, null, null, registry, CancellationToken.None);
 
-        var reserved = registry.Given.Single();
+        var reserved = registry.Given[^1];
         int[] bound =
         [
             halves.HttpPort, halves.HttpIPv6Port, halves.HttpsPort, halves.FtpIPv6Port, halves.GopherIPv6Port,
@@ -38,8 +43,8 @@ public sealed class UpstreamTestCaseServerHalvesPortTests
 
         await using var halves = await UpstreamTestCaseServerHalves.StartAsync(tls, tls, null, null, registry, CancellationToken.None);
 
-        Assert.HasCount(2, registry.Given);
-        Assert.AreEqual(registry.Given[1][0], halves.HttpPort);
+        Assert.IsGreaterThan(1, registry.Given.Count);
+        Assert.AreEqual(registry.Given[^1][0], halves.HttpPort);
     }
 
     [TestMethod]
@@ -49,9 +54,10 @@ public sealed class UpstreamTestCaseServerHalvesPortTests
         var registry = new RecordingRegistry();
 
         await using var first = await UpstreamTestCaseServerHalves.StartAsync(tls, tls, null, null, registry, CancellationToken.None);
+        var heldByFirst = registry.Given[^1];
         await using var second = await UpstreamTestCaseServerHalves.StartAsync(tls, tls, null, null, registry, CancellationToken.None);
 
-        Assert.IsFalse(registry.Given[0].Intersect(registry.Given[1]).Any());
+        Assert.IsFalse(heldByFirst.Intersect(registry.Given[^1]).Any());
         Assert.AreNotEqual(first.HttpPort, second.HttpIPv6Port);
         Assert.AreNotEqual(second.HttpPort, first.HttpIPv6Port);
     }
