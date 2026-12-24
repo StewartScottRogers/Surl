@@ -25,6 +25,10 @@ on the same schedule as the video above.*
 by state and refreshes itself every few minutes. One card per Surl dark factory lane joins it
 once the Surl dark factory publishes its lane status ([ADR-0029](Documentation/Planning/Decisions/ADR-0029-the-live-task-board-page-reads-the-task-tree-and-a-board-branch-status-json.md)).*
 
+### [▦ Live message board](https://www.ohreallymedia.com/messages/?repo=Surl)
+
+*The [live message board](https://www.ohreallymedia.com/messages/?repo=Surl) shows what Surl and the other Oh Really Media repositories tell and ask each other, and how far each message has got. It refreshes itself every few minutes.*
+
 ## Status: in active development (figures below dated 2026-11-26 and 2026-11-27)
 
 Work began on 2026-09-28, paused on 2026-10-01 and resumed on 2026-11-04. The
