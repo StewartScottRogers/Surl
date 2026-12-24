@@ -95,6 +95,16 @@ public sealed class UnixSocketConnectionListener : IConnectionListener
     }
 
     /// <inheritdoc/>
+    public void ReportDroppedConnectionsTo(Action<string> report)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        acceptRace.ReportDropped = report;
+    }
+
+    // The report the listener was given, so the fast tests can see it reached the accepts.
+    internal Action<string> DroppedConnectionReport => acceptRace.ReportDropped;
+
+    /// <inheritdoc/>
     /// <exception cref="ObjectDisposedException">The listener was disposed.</exception>
     /// <exception cref="IOException">
     /// The listening socket failed. An accept that failed for one client only is absorbed, and
@@ -249,18 +259,19 @@ public sealed class UnixSocketConnectionListener : IConnectionListener
 
     // Accepts the queued client, or null after waiting out one the runtime could not accept.
     private Socket? AcceptOrDropClient(CancellationToken cancellationToken) =>
-        AcceptOrDropClient(listeningSocket.Accept, cancellationToken);
+        AcceptOrDropClient(listeningSocket.Accept, acceptRace.ReportDropped, cancellationToken);
 
     // The seam accept lets the fast tests throw what macOS's runtime throws, on any platform.
-    internal static Socket? AcceptOrDropClient(Func<Socket> accept, CancellationToken cancellationToken)
+    internal static Socket? AcceptOrDropClient(Func<Socket> accept, Action<string> reportDropped, CancellationToken cancellationToken)
     {
         try
         {
             return accept();
         }
-        catch (ArgumentException)
+        catch (ArgumentException exception)
         {
             // The runtime could not copy this peer's address: drop it, accept the next.
+            reportDropped($"the runtime could not accept it: {AcceptFailureClassifier.Describe(exception)}");
             cancellationToken.WaitHandle.WaitOne(RetryPauseMilliseconds);
 
             return null;

@@ -35,4 +35,16 @@ public interface IConnectionListener : IAsyncDisposable
     void ReportRefusedPeersTo(Action<EndPoint?, string> report)
     {
     }
+
+    /// <summary>
+    /// Asks the listener to report each connection it drops before <see cref="AcceptAsync"/> hands it out: the
+    /// client was gone before it could be made into a connection, the accept failed for that client alone
+    /// (ADR-0022), or it was accepted as the listener stopped. The serving engine calls it once, after the
+    /// listener starts and before it accepts, and notes each report. The default does nothing: a listener that
+    /// drops none reports none. A peer not admitted goes to <see cref="ReportRefusedPeersTo"/> instead.
+    /// </summary>
+    /// <param name="report">Called once for each dropped connection, with why, for the operator's log.</param>
+    void ReportDroppedConnectionsTo(Action<string> report)
+    {
+    }
 }

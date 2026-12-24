@@ -17,6 +17,21 @@ public sealed class UnixSocketConnectionListenerTests
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
+    public async Task ReportDroppedConnectionsTo_AReport_ReachesTheAccepts()
+    {
+        await using var listener = await UnixSocketConnectionListener.StartAsync(
+            new ListenUrl("http", "localhost", 80) { UnixSocket = new UnixSocketAddress(NewSocketPath(), isAbstract: false) },
+            null,
+            TestContext.CancellationToken);
+        Action<string> report = static _ => { };
+
+        listener.ReportDroppedConnectionsTo(report);
+
+        Assert.AreSame(report, listener.DroppedConnectionReport);
+        Assert.ThrowsExactly<ArgumentNullException>(() => listener.ReportDroppedConnectionsTo(null!));
+    }
+
+    [TestMethod]
     public async Task StartAsync_SocketFile_CreatesTheFileAndReportsItsEndPoint()
     {
         var path = NewSocketPath();

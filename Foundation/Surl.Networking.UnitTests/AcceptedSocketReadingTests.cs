@@ -93,9 +93,13 @@ public sealed class AcceptedSocketReadingTests
     [TestMethod]
     public void AcceptOrDropClient_WhenTheRuntimeCannotCopyThePeerAddress_DropsTheClient()
     {
-        var result = UnixSocketConnectionListener.AcceptOrDropClient(() => throw new ArgumentException("Destination is too short"), CancellationToken.None);
+        var reports = new List<string>();
+
+        var result = UnixSocketConnectionListener.AcceptOrDropClient(
+            () => throw new ArgumentException("Destination is too short"), reports.Add, CancellationToken.None);
 
         Assert.IsNull(result);
+        CollectionAssert.AreEqual(new[] { "the runtime could not accept it: Destination is too short" }, reports);
     }
 
     [TestMethod]
@@ -103,7 +107,7 @@ public sealed class AcceptedSocketReadingTests
     {
         using var socket = NewSocket();
 
-        Assert.AreSame(socket, UnixSocketConnectionListener.AcceptOrDropClient(() => socket, CancellationToken.None));
+        Assert.AreSame(socket, UnixSocketConnectionListener.AcceptOrDropClient(() => socket, static _ => { }, CancellationToken.None));
     }
 
     [TestMethod]

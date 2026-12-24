@@ -612,6 +612,8 @@ public sealed partial class ServingEngine
     private StartedListener StartedConnectionListener(IConnectionListener listener, IConnectionProtocolServer server)
     {
         listener.ReportRefusedPeersTo((peer, reason) => PublishPeerRefused(listener.ListenUrl, peer, reason));
+        listener.ReportDroppedConnectionsTo(reason => NoteOutsideExchange(
+            $"Dropped a connection on {ReportedListenUrl.Format(listener.ListenUrl)} before an exchange opened: {reason}"));
 
         return new(
             listener,
@@ -784,8 +786,11 @@ public sealed partial class ServingEngine
             var logFailure = await CaptureFailureAsync(
                 () => ServeAndLogExchangeAsync(connection, route, deadlines));
 
-            if (logFailure is not null)
+            if (logFailure is { SourceException: var unlogged })
             {
+                // The exchange's own log may be what failed, or may never have existed.
+                NoteOutsideExchange(
+                    $"Aborted the connection from {remoteEndPoint}: its exchange could not be opened or logged ({unlogged.GetType().Name}: {LoggedFailure.Describe(unlogged)})");
                 connection.Abort();
             }
 

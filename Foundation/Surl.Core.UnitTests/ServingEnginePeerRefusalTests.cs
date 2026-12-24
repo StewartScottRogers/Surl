@@ -3,7 +3,7 @@ using Surl.Protocol.Abstractions;
 namespace Surl.Core;
 
 /// <summary>
-/// A listener that closes a connection for its peer (ADR-0218, decision 6) reports it through the engine, which
+/// Besides refused peers, a connection dropped before it becomes an exchange is noted (BL-2984). A listener that closes a connection for its peer (ADR-0218, decision 6) reports it through the engine, which
 /// publishes a <see cref="PeerRefusedEvent"/> and notes it outside any exchange.
 /// </summary>
 [TestClass]
@@ -41,6 +41,26 @@ public sealed class ServingEnginePeerRefusalTests
         Assert.AreEqual(PeerRefusedEvent.PeerUnreadable, published[1].Reason);
         Assert.AreEqual(2, logs.NotesOutsideExchanges.Count);
         Assert.Contains("an unreadable peer", logs.NotesOutsideExchanges.Last());
+        await stop.CancelAsync();
+        Assert.AreEqual(SurlExitCode.Ok, await serving.WaitAsync(TestContext.CancellationToken));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ListenerReportsADroppedConnection_NotesItOutsideAnyExchange()
+    {
+        var factory = new FakeListenerFactory();
+        var logs = new FakeExchangeLogFactory();
+        var engine = new ServingEngine(
+            factory, [new FakeConnectionProtocolServer("http")], logs, new ManualTimeProvider(), TimeSpan.Zero);
+        using var stop = new CancellationTokenSource();
+        var serving = engine.ServeAsync([Http], stop.Token);
+        var report = await factory.ListenerFor(Http).WhenAskedToReportDrops.WaitAsync(TestContext.CancellationToken);
+
+        report("Connection reset by peer (ConnectionReset)");
+
+        CollectionAssert.AreEqual(
+            new[] { "Dropped a connection on http://localhost:8080/ before an exchange opened: Connection reset by peer (ConnectionReset)" },
+            logs.NotesOutsideExchanges);
         await stop.CancelAsync();
         Assert.AreEqual(SurlExitCode.Ok, await serving.WaitAsync(TestContext.CancellationToken));
     }

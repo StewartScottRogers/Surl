@@ -120,6 +120,16 @@ public sealed class VmSocketConnectionListener : IConnectionListener
     }
 
     /// <inheritdoc/>
+    public void ReportDroppedConnectionsTo(Action<string> report)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        acceptRace.ReportDropped = report;
+    }
+
+    // The report the listener was given, so the fast tests can see it reached the accepts.
+    internal Action<string> DroppedConnectionReport => acceptRace.ReportDropped;
+
+    /// <inheritdoc/>
     /// <exception cref="ObjectDisposedException">The listener was disposed.</exception>
     /// <exception cref="IOException">
     /// The listening socket failed. An accept that failed for one client only is absorbed, and the

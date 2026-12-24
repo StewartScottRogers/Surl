@@ -11,6 +11,19 @@ public sealed class TcpConnectionListenerTests
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
+    public async Task ReportDroppedConnectionsTo_AReport_ReachesTheAccepts()
+    {
+        await using var listener = await TcpConnectionListener.StartAsync(
+            new ListenUrl("http", "127.0.0.1", 0), TestContext.CancellationToken);
+        Action<string> report = static _ => { };
+
+        listener.ReportDroppedConnectionsTo(report);
+
+        Assert.AreSame(report, listener.DroppedConnectionReport);
+        Assert.ThrowsExactly<ArgumentNullException>(() => listener.ReportDroppedConnectionsTo(null!));
+    }
+
+    [TestMethod]
     public async Task StartAsync_IPv4LoopbackPortZero_ReportsTheBoundPort()
     {
         var listenUrl = new ListenUrl("http", "127.0.0.1", 0);

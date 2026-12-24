@@ -40,6 +40,12 @@ internal sealed class AcceptRace<TAccepted>
     }
 
     /// <summary>
+    /// Told why, once for each connection an accept lost and the race absorbed, and for each one accepted after
+    /// <see cref="StopAsync"/> and released. It does nothing until set.
+    /// </summary>
+    public Action<string> ReportDropped { get; set; } = static _ => { };
+
+    /// <summary>
     /// Waits until any source accepts, and returns what it accepted.
     /// </summary>
     /// <param name="cancellationToken">Cuts the wait off; the accepts already started carry on for the next call.</param>
@@ -64,6 +70,8 @@ internal sealed class AcceptRace<TAccepted>
             {
                 return await ClaimAsync(accept);
             }
+
+            ReportDropped(AcceptFailureClassifier.Describe(failure));
         }
     }
 
@@ -157,5 +165,6 @@ internal sealed class AcceptRace<TAccepted>
         }
 
         releaseUnclaimed(accepted);
+        ReportDropped("it was accepted as the listener stopped");
     }
 }
