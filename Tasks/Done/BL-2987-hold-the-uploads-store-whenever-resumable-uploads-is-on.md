@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.Stores.UnitLibrary, Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Http.cs]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-24
 ---
 # BL-2987 — Hold the uploads store whenever --resumable-uploads is on
 
@@ -38,3 +38,4 @@ Surly's report 1 (https://github.com/StewartScottRogers/Surly/blob/master/Docume
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing.
+- 2026-12-24: Doing -> Done. The uploads store is held with --resumable-uploads beside the object servers, through --seed and the control endpoint
