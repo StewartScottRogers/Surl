@@ -33,3 +33,4 @@ Work for the coordinating session, not a lane. Stewart approved it on 2026-12-24
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing.
