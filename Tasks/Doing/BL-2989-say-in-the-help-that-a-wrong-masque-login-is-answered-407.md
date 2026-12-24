@@ -22,9 +22,9 @@ Surly's report 3 (https://github.com/StewartScottRogers/Surly/blob/master/Docume
 
 ## Acceptance criteria
 
-- [ ] Tests pin what a wrong login gets over HTTP/1.1, HTTP/2 and HTTP/3.
-- [ ] The help, the manual and the ADR say the same as the tests.
-- [ ] New and changed code has 100% line and branch coverage, measured before this box is ticked.
+- [x] Tests pin what a wrong login gets over HTTP/1.1, HTTP/2 and HTTP/3.
+- [x] The help, the manual and the ADR say the same as the tests.
+- [x] New and changed code has 100% line and branch coverage, measured before this box is ticked.
 
 ## Notes
 
@@ -37,6 +37,9 @@ Surly's report 3 (https://github.com/StewartScottRogers/Surly/blob/master/Docume
   HTTP/2 preface sent anyway is answered `HTTP/1.1 400 Bad Request` with no login judged (pinned). So box 1's "HTTP/2"
   is met by pinning that there is none.
 - The manual had no MASQUE text; `PROXY OPTIONS` now has three lines.
+- Measured 2026-12-24 with `Measure-CodeQuality.ps1 -Library`: Surl.Cli.Help and Surl.Extended.Protocol.Masque
+  UnitLibrary each 100% line and 100% branch, 0 failing members.
+- Whole fast suite: 40562 passed, 0 failed, 12 skipped; format and `-warnaserror` build clean.
 
 ## Log
 
