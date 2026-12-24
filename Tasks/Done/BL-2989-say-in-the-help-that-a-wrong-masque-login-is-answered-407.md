@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Masque.cs, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests, Application/Surl.Cli.Help.UnitLibrary/ManualText/ManualText.ProxyOptions.cs, Application/Surl.Cli.Help.UnitTests, Foundation/Surl.Networking.UnitTests/TlsApplicationProtocolsTests.cs, Documentation/Planning/Decisions/ADR-0216-the-masque-proxy.md]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-24
 ---
 # BL-2989 — Say in the help that a wrong MASQUE login is answered 407
 
@@ -45,3 +45,4 @@ Surly's report 3 (https://github.com/StewartScottRogers/Surly/blob/master/Docume
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing.
+- 2026-12-24: Doing -> Done. The help, manual and ADR say a wrong MASQUE login is answered 407, pinned over HTTP/3 and HTTP/1.1 under surl's own policy; there is no HTTP/2 form
