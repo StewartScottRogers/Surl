@@ -74,6 +74,19 @@ public sealed partial class MessageBus
     /// <exception cref="ArgumentNullException"><paramref name="message"/> is <see langword="null"/>.</exception>
     public BusPublishResult Publish(BusMessage message, string? account) => Publish(message, account, publisher: null, onlyToConsumedQueues: false);
 
+    /// <summary>
+    /// Publishes <paramref name="message"/> as <see cref="Publish(BusMessage, string?)"/> does, for
+    /// a server publishing outside a <see cref="BusConnection"/>: every change and out-of-space
+    /// fault it causes names <paramref name="exchange"/> (ADR-0124, decisions 1 and 4).
+    /// </summary>
+    /// <param name="message">The message. The bus keeps its own copy of every byte.</param>
+    /// <param name="account">The publisher's account, or <see langword="null"/> for an anonymous one.</param>
+    /// <param name="exchange">The exchange being served, or <see langword="null"/> when none is.</param>
+    /// <returns>The outcome and how many subscriptions it was handed to.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="message"/> is <see langword="null"/>.</exception>
+    public BusPublishResult Publish(BusMessage message, string? account, BusExchange? exchange) =>
+        RunAs(exchange, () => Publish(message, account));
+
     // The publisher, when a connection published through BusConnection.Publish, keeps the
     // message from that connection's No Local subscriptions, and its PublisherName keeps it out of
     // the queues excluding that name.

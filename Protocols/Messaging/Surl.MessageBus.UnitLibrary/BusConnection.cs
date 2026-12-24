@@ -18,10 +18,12 @@ public sealed class BusConnection : IDisposable
     }
 
     /// <summary>
-    /// The exchange the connection's server is serving, which every change and fault this
-    /// connection's operations cause names (ADR-0124); <see langword="null"/> when anonymous.
+    /// The exchange the connection's server is serving now, which every change and fault this
+    /// connection's operations cause names (ADR-0124); <see langword="null"/> when none is named.
+    /// A server whose connection outlives an exchange, as a kept session's does, sets it to the
+    /// exchange that takes the connection up, and to <see langword="null"/> when none serves it.
     /// </summary>
-    public BusExchange? Exchange { get; }
+    public BusExchange? Exchange { get; set; }
 
     /// <summary>
     /// The account the connection's client logged in as, which its subscribes, bindings and

@@ -22,11 +22,24 @@ Found by BL-2991. BL-869 gave `MessageBus.Connect(account, exchange)` a `BusExch
 
 ## Acceptance criteria
 
-- [ ] A named test that failed before the change shows `Publish`, `PublishToQueue` and `CreateLog`, given an exchange, publishing `StoreChangedEvent` with its ID, and the forms without one still publishing null.
-- [ ] A named test shows an out-of-space `FaultPoint` from those forms carrying the exchange ID, listen URL and scheme.
-- [ ] New and changed code has 100% line and branch coverage, measured before this box is ticked.
+- [x] A named test that failed before the change shows `Publish`, `PublishToQueue` and `CreateLog`, given an exchange, publishing `StoreChangedEvent` with its ID, and the forms without one still publishing null.
+- [x] A named test shows an out-of-space `FaultPoint` from those forms carrying the exchange ID, listen URL and scheme.
+- [x] New and changed code has 100% line and branch coverage, measured before this box is ticked.
 
 ## Notes
+
+- Seam for BL-2996 to BL-3000: `BusExchange.Of(ExchangeContext)`; `MessageBus.Publish(message, account, exchange)`,
+  `PublishToQueue(queue, message, account, exchange)`, `PublishToQueue(queue, message, account, onlyWhenConsumed, exchange)`
+  (AMQP 0-9-1 `immediate`), `CreateLog(topic, exchange)`; connections keep `Connect(account, exchange)`, and
+  `BusConnection.Exchange` is now settable.
+- The setter is for BL-2996: an MQTT 5 kept session's `BusConnection` outlives its exchange, so the connection that
+  takes the session up sets `Exchange`, and it is set to null when none serves it.
+- Tests are in `MessageBusExchangeNamingTests`. Before the change they failed by not compiling (the forms did not
+  exist); there was no running behaviour to fail.
+- Coverage measured with the solution's collector: Surl.MessageBus.UnitLibrary 100% line, 100% branch (whole library,
+  747 tests).
+- Outside `touches`: one doc `cref` in `KafkaCreateTopicsAnswerer` now says `CreateLog(string)`, which the new overload
+  had made ambiguous (CS0419). No code there changed.
 
 ## Log
 

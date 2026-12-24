@@ -22,7 +22,7 @@ namespace Surl.Extended.Protocol.Kafka;
 /// <c>num_partitions</c> other than 1 or -1 <c>INVALID_PARTITIONS</c> (37); <c>replication_factor</c>
 /// other than 1 or -1 <c>INVALID_REPLICATION_FACTOR</c> (38); <c>assignments</c> other than none or
 /// exactly partition 0 on node <c>[0]</c> <c>INVALID_REPLICA_ASSIGNMENT</c> (39); then
-/// <see cref="MessageBus.MessageBus.CreateLog"/> makes the empty log, and the bus's most topics is
+/// <see cref="MessageBus.MessageBus.CreateLog(string)"/> makes the empty log, and the bus's most topics is
 /// <c>POLICY_VIOLATION</c> (44).
 /// </para>
 /// <para>

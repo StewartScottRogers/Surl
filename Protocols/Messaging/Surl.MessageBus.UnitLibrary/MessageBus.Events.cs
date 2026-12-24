@@ -6,8 +6,9 @@ namespace Surl.MessageBus;
 /// What the bus publishes on its instance's event stream and how it answers an out-of-space
 /// fault rule (ADR-0124 decisions 1 and 4). Every change is a <see cref="StoreChangedEvent"/>
 /// with <see cref="StoreKind.Bus"/>, named by the canonical topic or by
-/// <see cref="QueueChangeName"/>; a change carries the exchange of the <see cref="BusConnection"/> whose operation made it
-/// (<see cref="StoreChangedEvent.ExchangeId"/>), and <see langword="null"/> when none did.
+/// <see cref="QueueChangeName"/>; a change carries the exchange of the <see cref="BusConnection"/> whose operation made it,
+/// or the one given to an operation outside a connection
+/// (<see cref="StoreChangedEvent.ExchangeId"/>), and <see langword="null"/> when none was.
 /// </summary>
 public sealed partial class MessageBus
 {
