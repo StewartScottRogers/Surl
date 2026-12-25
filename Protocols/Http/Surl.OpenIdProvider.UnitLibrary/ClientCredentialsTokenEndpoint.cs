@@ -165,7 +165,7 @@ public sealed class ClientCredentialsTokenEndpoint(
         // A token was issued bound to the proof's key (RFC 9449 section 5): tell whoever watches, naming the key and never the token.
         if (proof.Thumbprint is { } thumbprint && answer.Status == HttpStatus.Ok)
         {
-            dpop!.PublishTokenBound(request, thumbprint);
+            dpop!.PublishTokenBound(request, thumbprint, exchangeId);
         }
 
         return answer;

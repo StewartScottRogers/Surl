@@ -348,6 +348,18 @@ public sealed class DpopTokenEndpointTests
     }
 
     [TestMethod]
+    public async Task AnswerAsync_ABoundTokenInAnExchange_NamesTheExchangeInTheTokenBoundEvent()
+    {
+        var events = new CollectingEventPublisher();
+        var (endpoint, tokens, _) = Make(events: events);
+        var provider = ProviderOver(endpoint, tokens);
+
+        await provider.AnswerAsync(HostRequest(ProofFor(Htu, "j1")), CancellationToken.None, exchangeId: 7);
+
+        Assert.AreEqual(7L, events.Published.OfType<DpopEvent>().Single().ExchangeId);
+    }
+
+    [TestMethod]
     public async Task AnswerAsync_NoProofOrARefusedProof_PublishesNothing()
     {
         var events = new CollectingEventPublisher();
@@ -377,7 +389,7 @@ public sealed class DpopTokenEndpointTests
         var events = new CollectingEventPublisher();
         var binding = new OAuth2DpopBinding(new DpopProofChecker(clock, new DpopProofPolicy(), new DpopReplaySet()), events: events);
 
-        binding.PublishTokenBound(new HttpRequest("POST", "/oauth2/token?x=1", "auth.example", [], new FakeRequestBody(string.Empty)), "THUMB");
+        binding.PublishTokenBound(new HttpRequest("POST", "/oauth2/token?x=1", "auth.example", [], new FakeRequestBody(string.Empty)), "THUMB", null);
 
         Assert.AreEqual("/oauth2/token", events.Published.OfType<DpopEvent>().Single().Path);
     }
