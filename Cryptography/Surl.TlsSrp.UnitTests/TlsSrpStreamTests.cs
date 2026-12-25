@@ -209,6 +209,74 @@ public sealed class TlsSrpStreamTests
         Assert.ThrowsExactly<NotSupportedException>(() => stream.SetLength(0));
     }
 
+    [TestMethod]
+    public async Task ReadAsync_ABadRecordFoundWhileTheClientIsNotReading_ThrowsTheFaultNotTheCancellation()
+    {
+        var (session, transport, handshake) = await OpenAsync(client =>
+        {
+            var record = Protected(client, TlsContentType.ApplicationData, [1]);
+            record[^1] ^= 1;
+            return [record];
+        });
+        var release = new TaskCompletionSource();
+        var writing = transport.HoldWritesUntil(release.Task);
+        using var cancellation = new CancellationTokenSource();
+        var read = session.Stream.ReadAsync(new byte[1].AsMemory(), cancellation.Token).AsTask();
+        await writing;
+        await cancellation.CancelAsync();
+
+        var thrown = await Assert.ThrowsAsync<Exception>(() => read);
+        release.SetResult();
+        var alert = Assert.IsInstanceOfType<TlsAlertException>(thrown);
+
+        Assert.AreEqual(TlsAlertDescription.BadRecordMac, alert.Description);
+        // close_notify takes its turn after the alert, so both are written once it returns.
+        await session.Stream.ShutdownAsync();
+        var serverRecords = handshake.ServerRecordsAfterChangeCipherSpec(transport.Written.ToArray());
+        await serverRecords.ReadAsync(CancellationToken.None);
+        CollectionAssert.AreEqual(new byte[] { 2, 20 }, (await serverRecords.ReadAsync(CancellationToken.None))!.Fragment);
+    }
+
+    [TestMethod]
+    public async Task ReadAsync_ABadRecordFromAClientThatIsGone_StillThrowsTheFault()
+    {
+        var (session, transport, _) = await OpenAsync(client =>
+        {
+            var record = Protected(client, TlsContentType.ApplicationData, [1]);
+            record[^1] ^= 1;
+            return [record];
+        });
+        transport.FailWrites = true;
+
+        var alert = await Assert.ThrowsExactlyAsync<TlsAlertException>(() => session.Stream.ReadAsync(new byte[1].AsMemory()).AsTask());
+
+        Assert.AreEqual(TlsAlertDescription.BadRecordMac, alert.Description);
+    }
+
+    [TestMethod]
+    public async Task ReadAsync_CancelledWhileAnsweringARenegotiation_StillSendsTheWarningAndCarriesOn()
+    {
+        var (session, transport, handshake) = await OpenAsync(client =>
+            [Protected(client, TlsContentType.Handshake, UnitTestSrpClient.ClientHello()), Protected(client, TlsContentType.ApplicationData, [5])]);
+        var release = new TaskCompletionSource();
+        var writing = transport.HoldWritesUntil(release.Task);
+        using var cancellation = new CancellationTokenSource();
+        var read = session.Stream.ReadAsync(new byte[1].AsMemory(), cancellation.Token).AsTask();
+        await writing;
+        await cancellation.CancelAsync();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => read);
+        release.SetResult();
+
+        var count = await session.Stream.ReadAsync(new byte[1].AsMemory());
+
+        Assert.AreEqual(1, count);
+        // close_notify takes its turn after the warning, so both are written once it returns.
+        await session.Stream.ShutdownAsync();
+        var serverRecords = handshake.ServerRecordsAfterChangeCipherSpec(transport.Written.ToArray());
+        await serverRecords.ReadAsync(CancellationToken.None);
+        CollectionAssert.AreEqual(new byte[] { 1, 100 }, (await serverRecords.ReadAsync(CancellationToken.None))!.Fragment);
+    }
+
     private static byte[] Protected(UnitTestSrpHandshake handshake, TlsContentType type, byte[] content) =>
         UnitTestSrpClient.ProtectedRecord(handshake.ClientWrite, type, content);
 

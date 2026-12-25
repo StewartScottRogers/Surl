@@ -8,6 +8,29 @@ namespace Surl.TlsSrp;
 public sealed class TlsRecordReaderTests
 {
     [TestMethod]
+    [DataRow(2, DisplayName = "inside the header")]
+    [DataRow(7, DisplayName = "inside the body")]
+    public async Task ReadAsync_CancelledInsideARecord_ReadsTheWholeRecordNext(int arrived)
+    {
+        byte[] record = [23, 3, 3, 0, 4, 1, 2, 3, 4];
+        using var stream = new UnitTestPausingStream();
+        var reader = new TlsRecordReader(stream);
+        stream.Arrive(record.AsSpan(0, arrived));
+        using var cancellation = new CancellationTokenSource();
+        var cancelled = reader.ReadAsync(cancellation.Token);
+        await cancellation.CancelAsync();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => cancelled);
+        stream.Arrive(record.AsSpan(arrived));
+        stream.Arrive(record);
+
+        var first = await reader.ReadAsync(CancellationToken.None);
+        var second = await reader.ReadAsync(CancellationToken.None);
+
+        CollectionAssert.AreEqual(new byte[] { 1, 2, 3, 4 }, first!.Fragment);
+        CollectionAssert.AreEqual(new byte[] { 1, 2, 3, 4 }, second!.Fragment);
+    }
+
+    [TestMethod]
     public async Task ReadAsync_PlaintextClientHelloRecord_KeepsItsTypeVersionAndFragment()
     {
         using var stream = new MemoryStream(Convert.FromHexString("1603010003010203"));

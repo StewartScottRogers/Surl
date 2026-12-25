@@ -8,6 +8,8 @@ namespace Surl.TlsSrp;
 /// other than <c>close_notify</c> is ignored; a fatal alert is a <see cref="TlsPeerAlertException"/>;
 /// a fault in a record (a bad MAC, a stray <c>ChangeCipherSpec</c>) sends its fatal alert and throws
 /// the <see cref="TlsAlertException"/>. Writes go out as <c>application_data</c> records.
+/// A cancelled read loses nothing: the next read carries on where it stopped, and an alert the read had begun
+/// to write in answer is still written.
 /// The stream is asynchronous only: the synchronous <see cref="Read(byte[], int, int)"/> and
 /// <see cref="Write(byte[], int, int)"/> throw <see cref="NotSupportedException"/>. Disposing it
 /// asynchronously sends <c>close_notify</c> first, unless <see cref="ShutdownAsync"/> already sent
@@ -137,7 +139,7 @@ public sealed class TlsSrpStream : Stream
     {
         if (!disposed && !closeNotifySent)
         {
-            await TrySendAlertAsync(writer, TlsAlerts.Warning(TlsAlertDescription.CloseNotify), CancellationToken.None).ConfigureAwait(false);
+            await TrySendAlertInTurnAsync(TlsAlerts.Warning(TlsAlertDescription.CloseNotify)).ConfigureAwait(false);
         }
 
         Dispose();
@@ -187,8 +189,28 @@ public sealed class TlsSrpStream : Stream
             failure = alert;
         }
 
-        await TrySendAlertAsync(writer, TlsAlerts.Fatal(failure.Description), cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await TrySendAlertInTurnAsync(TlsAlerts.Fatal(failure.Description)).WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // The wait is over, not the write; the record's fault is still what the caller is told.
+        }
+
         await receiving.ConfigureAwait(false); // Throws the alert again, with its own stack.
+    }
+
+    // Through the write lock, so it never lands inside a record another write is sending.
+    private async Task TrySendAlertInTurnAsync(byte[] alert)
+    {
+        try
+        {
+            await WriteRecordAsync(TlsContentType.Alert, alert, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (IOException)
+        {
+        }
     }
 
     private async Task ReadAndAcceptRecordAsync(CancellationToken cancellationToken)
@@ -207,8 +229,8 @@ public sealed class TlsSrpStream : Stream
                 AcceptAlert(TlsAlerts.ReadPeerAlert(record.Fragment));
                 break;
             case TlsContentType.Handshake:
-                await WriteRecordAsync(TlsContentType.Alert, TlsAlerts.Warning(TlsAlertDescription.NoRenegotiation), cancellationToken)
-                    .ConfigureAwait(false);
+                await WriteRecordAsync(TlsContentType.Alert, TlsAlerts.Warning(TlsAlertDescription.NoRenegotiation), CancellationToken.None)
+                    .WaitAsync(cancellationToken).ConfigureAwait(false);
                 break;
             default:
                 throw new TlsAlertException(TlsAlertDescription.UnexpectedMessage, "The client sent ChangeCipherSpec after the handshake.");

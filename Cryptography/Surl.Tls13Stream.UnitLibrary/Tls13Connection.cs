@@ -77,7 +77,8 @@ internal sealed class Tls13Connection(Stream transport, Tls13RecordReader reader
 
     /// <summary>
     /// Waits for <paramref name="operation"/>; when it fails with a <see cref="TlsAlertException"/>, writes that
-    /// fatal alert first and then lets the failure surface from the operation's own task.
+    /// fatal alert first and then lets the failure surface from the operation's own task. A cancellation while the
+    /// alert is being written stops the wait, not the write, and the failure is still what surfaces.
     /// </summary>
     internal async Task WriteFatalAlertOnFailureAsync(Task operation, CancellationToken cancellationToken)
     {
@@ -92,7 +93,14 @@ internal sealed class Tls13Connection(Stream transport, Tls13RecordReader reader
             failure = alert;
         }
 
-        await TryWriteFatalAlertAsync(failure.Alert, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await TryWriteFatalAlertAsync(failure.Alert, CancellationToken.None).WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+
         await operation.ConfigureAwait(false);
     }
 
