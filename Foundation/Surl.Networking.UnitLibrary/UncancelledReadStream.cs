@@ -1,21 +1,23 @@
 namespace Surl.Networking;
 
 /// <summary>
-/// Reads an <see cref="System.Net.Security.SslStream"/> without ever cancelling one of its reads:
-/// cancelling a <see cref="ReadAsync(Memory{byte}, CancellationToken)"/> ends only the caller's
-/// wait, the read underneath goes on, and the next call gets its bytes (BL-3011).
+/// Reads a stream that .NET does not say may be read again after a cancelled read, without ever
+/// cancelling one of its reads: cancelling a <see cref="ReadAsync(Memory{byte}, CancellationToken)"/>
+/// ends only the caller's wait, the read underneath goes on, and the next call gets its bytes
+/// (BL-3011, BL-3012).
 /// </summary>
 /// <remarks>
-/// .NET does not say an <see cref="System.Net.Security.SslStream"/> may be read again after one of
-/// its reads was cancelled, and its own stream conformance tests declare that it may not
-/// (<c>SslStreamConformanceTests.UsableAfterCanceledReads</c> is <see langword="false"/>), while
-/// Surl's servers stop waiting for a client and then read and discard what it still sends. Writes,
-/// flushes and disposal go straight to the stream. It is not safe for concurrent reads.
+/// It reads an <see cref="System.Net.Security.SslStream"/> or a named pipe instance, whose own stream
+/// conformance tests in .NET declare them unusable after a cancelled read
+/// (<c>UsableAfterCanceledReads</c> is <see langword="false"/>), while Surl's servers stop waiting for
+/// a client and then read and discard what it still sends. Writes, flushes and disposal go straight
+/// to the stream; disposing a pipe whose read is unfinished still ends the client's stream. It is not
+/// safe for concurrent reads.
 /// </remarks>
 /// <param name="inner">The stream to read and write, which this stream disposes.</param>
 internal sealed class UncancelledReadStream(Stream inner) : Stream
 {
-    // The most plaintext one TLS record carries (RFC 8446, section 5.1).
+    // The most plaintext one TLS record carries (RFC 8446, section 5.1); a pipe read is capped alike.
     private const int MaxReadBytes = 16 * 1024;
 
     // One read at a time fills it, and only once every byte of the read before it is handed out.
