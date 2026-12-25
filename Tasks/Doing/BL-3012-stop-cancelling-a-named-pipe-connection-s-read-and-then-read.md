@@ -30,3 +30,4 @@ Found by BL-3011. A `--named-pipe` connection is a `StreamConnection` over a `Na
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing.
