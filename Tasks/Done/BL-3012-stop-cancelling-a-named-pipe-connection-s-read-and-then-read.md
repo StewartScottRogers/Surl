@@ -8,7 +8,7 @@ depends-on: []
 touches: [Foundation/Surl.Networking.UnitLibrary, Foundation/Surl.Networking.UnitTests]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-24
 ---
 # BL-3012 — Stop cancelling a named pipe connection's read and then reading it again, or show that the pipe allows it
 
@@ -39,3 +39,4 @@ Found 2026-12-24.
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing.
+- 2026-12-24: Doing -> Done. No server cancels a named pipe read: the listener keeps the read for the next call, and closing still ends the client's stream.
