@@ -30,3 +30,4 @@ Found by BL-3010. After a limit cancels a pending WebSocket frame read, `WebSock
 ## Log
 
 - 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing.
