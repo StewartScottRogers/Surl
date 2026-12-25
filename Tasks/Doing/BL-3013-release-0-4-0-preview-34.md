@@ -1,0 +1,36 @@
+---
+id: BL-3013
+title: Release 0.4.0-preview.34
+priority: High
+assignee: Claude
+pipeline: direct
+depends-on: []
+touches: [Documentation/Conformance/Upstream-Test-Case-Pass-Rate.md, DOWNLOAD.md, README.md, Documentation/Product/Product-Overview.md]
+requirement: none
+created: 2026-12-24
+completed:
+---
+# BL-3013 — Release 0.4.0-preview.34
+
+## Goal
+
+0.4.0-preview.34, carrying BL-3009 to BL-3012, is on GitHub and nuget.org, and Surly has been told.
+
+## Context
+
+Work for the coordinating session, not a lane. Stewart approved it on 2026-12-24 ("release 34"). Steps: `Documentation/Wiki/Running-The-Repository.md`, "Releasing". No Apple silicon build, as in preview.33: `release.yml` leaves `osx-arm64` out (Stewart, 2026-12-23), so the release rows are Windows and Linux only.
+
+## Acceptance criteria
+
+- [ ] The release rows are on `master`, merged with the four required checks green, and the tag is on that merge commit.
+- [ ] The GitHub release has 26 files and `SHA256SUMS`, all matching, with notes that say what changed and that there is no Apple silicon build.
+- [ ] The three packages of 0.4.0-preview.34 download from nuget.org.
+- [ ] `DOWNLOAD.md`, `README.md` and `Product-Overview.md` name the new release.
+- [ ] Surly has a `release` message with the tag and the commit.
+
+## Notes
+
+## Log
+
+- 2026-12-24: Created.
+- 2026-12-24: Backlog -> Doing.
