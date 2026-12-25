@@ -112,13 +112,74 @@ public sealed class CancelledSecuredReadTests
         Assert.AreEqual(0, server.CancelledReadCount);
     }
 
-    private static StreamConnection Connection(ServerTlsSettings settings, InMemoryDuplexStream server) =>
+    [TestMethod]
+    public async Task DisposeAsync_TheUnfinishedSecuredReadFailsOnAMalformedRecord_StillDiscardsUnderTls()
+    {
+        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var (server, clientTransport) = InMemoryDuplexStream.CreatePair();
+        var connection = Connection(settings, server);
+        var upgrade = connection.UpgradeToTlsAsync(TestContext.CancellationToken).AsTask();
+        await using var client = await ClientAsync(clientTransport);
+        await upgrade;
+        await CancelAReadAsync((buffer, token) => connection.ReadAsync(buffer, token));
+
+        // An application-data record of 32 bytes no key encrypted, then more for the discard to read.
+        byte[] malformed = [23, 3, 3, 0, 32, .. new byte[32]];
+        await clientTransport.WriteAsync(malformed, TestContext.CancellationToken);
+        await clientTransport.WriteAsync(new byte[64], TestContext.CancellationToken);
+        clientTransport.CompleteWrites();
+        await connection.DisposeAsync();
+
+        Assert.IsTrue(server.ReadToEnd);
+        Assert.AreEqual(1, server.DisposeCount);
+    }
+
+    [TestMethod]
+    public async Task DisposeAsync_TheUnfinishedSecuredReadOutlastsTheLingeringTime_ClosesAtThatTime()
+    {
+        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var closing = new ManualTimeProvider();
+        var (server, clientTransport) = InMemoryDuplexStream.CreatePair();
+        var connection = Connection(settings, server, closing);
+        var upgrade = connection.UpgradeToTlsAsync(TestContext.CancellationToken).AsTask();
+        await using var client = await ClientAsync(clientTransport);
+        await upgrade;
+        await CancelAReadAsync((buffer, token) => connection.ReadAsync(buffer, token));
+
+        var disposing = connection.DisposeAsync().AsTask();
+        await closing.TimersCreated(2);
+        Assert.IsFalse(disposing.IsCompleted);
+        closing.Advance(StreamConnection.LingeringCloseTime);
+        await disposing;
+
+        Assert.AreEqual(1, server.DisposeCount);
+    }
+
+    [TestMethod]
+    public async Task DisposeAsync_AnOriginConnectionsUnfinishedReadFailsWithAnotherException_ClosesAllTheSame()
+    {
+        var (inner, _) = InMemoryDuplexStream.CreatePair();
+        var failing = new FailingReadStream(inner);
+        var connection = new StreamConnection(new UncancelledReadStream(failing), Local, Remote, new InMemoryOnlyControl(inner));
+        await CancelAReadAsync((buffer, token) => connection.ReadAsync(buffer, token));
+
+        failing.Fail(new InvalidOperationException("Not an IOException."));
+        await connection.DisposeAsync();
+
+        Assert.AreEqual(1, inner.DisposeCount);
+    }
+
+    private static StreamConnection Connection(
+        ServerTlsSettings settings, InMemoryDuplexStream server, TimeProvider? closing = null) =>
         new(
             server,
             Local,
             Remote,
             new InMemoryOnlyControl(server),
-            ServerTlsHandshake.ForListener(settings, new ListenUrl("https", "127.0.0.1", 443)));
+            ServerTlsHandshake.ForListener(settings, new ListenUrl("https", "127.0.0.1", 443)),
+            closing);
 
     private async Task<SslStream> ClientAsync(InMemoryDuplexStream transport)
     {
@@ -152,6 +213,44 @@ public sealed class CancelledSecuredReadTests
         var count = await readAsync(buffer, TestContext.CancellationToken);
 
         return Encoding.ASCII.GetString(buffer, 0, count);
+    }
+
+    // Writes go to the pipe; its one read ends only when the test fails it.
+    private sealed class FailingReadStream(InMemoryDuplexStream pipe) : Stream
+    {
+        private readonly TaskCompletionSource<int> read = new();
+
+        public override bool CanRead => true;
+
+        public override bool CanSeek => false;
+
+        public override bool CanWrite => true;
+
+        public override long Length => throw new NotSupportedException();
+
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public void Fail(Exception failure) => read.SetException(failure);
+
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) => new(read.Task);
+
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count) => pipe.Write(buffer, offset, count);
+
+        public override void Flush()
+        {
+        }
+
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        protected override void Dispose(bool disposing) => pipe.Dispose();
     }
 
     private sealed class InMemoryOnlyControl(InMemoryDuplexStream stream) : IConnectionTransportControl

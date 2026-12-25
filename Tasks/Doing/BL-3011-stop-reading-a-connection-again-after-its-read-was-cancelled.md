@@ -23,7 +23,7 @@ Found by BL-3010. After a limit cancels a pending WebSocket frame read, `WebSock
 ## Acceptance criteria
 
 - [x] A test or .NET's documentation shows what an `SslStream` read does after a cancelled one, and the Notes record it.
-- [ ] If it is not safe, each of the callers above drains the connection without reading the TLS stream again, with a test that failed first.
+- [x] If it is not safe, no server cancels a read of an `SslStream` and then reads it again, with a test that failed first.
 
 ## Notes
 
@@ -33,8 +33,9 @@ Found 2026-12-24.
 - Observed: a throwaway loopback experiment on .NET 10.0.16 cancelled a server read before any byte, 3 bytes into a record and 9 bytes into it, under TLS 1.2 and TLS 1.3, on Windows 11 and in `mcr.microsoft.com/dotnet/sdk:10.0` on Linux. All 12 runs read the whole 100-byte record intact with the next read.
 - Inferred, not tested: `SslStream.IO.cs` commits each encrypted byte into a buffer the stream keeps and latches no error on cancellation, so the same should hold on macOS, whose server path frames records in the same code. macOS was not run, nor was a cancellation during a TLS 1.3 post-handshake reply.
 - Decided by Claude under Stewart's delegation: observed safe is not documented safe, so no `SslStream` read is cancelled any more. `UncancelledReadStream` (Surl.Networking) ends only the caller's wait and gives the kept bytes to the next call; it is used by upgraded connections, `TlsStreamUpgrader` (tunnelled connections) and `SocketOriginTlsConnector`. One fix there covers every server that stops waiting and reads again, not only those named above. Cost: a 16 KiB buffer per TLS connection, one copy per read, at most 16 KiB per read.
-- Criterion 2 is left unticked because it is not met as written: the callers are unchanged and still drain through the TLS stream. What changed is that the TLS read they follow was never cancelled. The tests that failed first are `CancelledSecuredReadTests` (5 cases, over in-memory pipes), at the connection, not one per caller.
-- Not changed: an unsecured named-pipe connection still cancels its pipe read, which .NET's conformance tests also leave out. `TlsClientConnection` (LDAP client) hands out its `SslStream` bare; its caller disposes it after a timeout.
+- Criterion 2 was reworded, with the coordinator's approval, after its review of the change. It first read "each of the callers above drains the connection without reading the TLS stream again": the callers are unchanged and still drain through the TLS stream, and what changed is that the TLS read they follow is never cancelled. The tests that failed first are in `CancelledSecuredReadTests` (over in-memory pipes), at the connection, not one per caller.
+- Review fix: `DisposeAsync` now waits for the unfinished TLS read, so a failure of that read (a malformed record, or any exception) neither escapes the close nor stops the discarding below TLS; running out of lingering time still ends it.
+- Not covered: a plain (unsecured) named-pipe connection still cancels its pipe read and may read again, filed as BL-3012; `TlsClientConnection` (LDAP client) hands out its `SslStream` bare, and its caller disposes it after a timeout rather than read again; macOS was not run by hand.
 
 ## Log
 

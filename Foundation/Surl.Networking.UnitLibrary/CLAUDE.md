@@ -199,8 +199,8 @@ protocol server.
   `SslStream` this library hands out is ever cancelled: `UncancelledReadStream` ends the caller's
   wait, lets the read go on and gives its bytes to the next call. `StreamConnection` puts it around
   the stream its upgrade returns, `TlsStreamUpgrader` around the stream it returns, and
-  `SocketOriginTlsConnector` around its own; `DisposeAsync` waits for an unfinished read before it
-  discards below TLS. `TlsClientConnection` hands out its `SslStream` bare: the LDAP client on it
+  `SocketOriginTlsConnector` around its own; `DisposeAsync` waits for an unfinished read, within the lingering time, before it
+  discards below TLS; one that failed does not stop the discarding. `TlsClientConnection` hands out its `SslStream` bare: the LDAP client on it
   disposes it rather than read again. `UncancelledReadStreamTests` and `CancelledSecuredReadTests`
   cover it.
 - TLS minimums (ADR-0006, section 4; BL-048). `ServerTlsSettings.AcceptedVersions` is a
