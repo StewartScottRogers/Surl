@@ -8,7 +8,7 @@ depends-on: []
 touches: [Cryptography/Surl.Tls13Stream.UnitLibrary, Cryptography/Surl.Tls13Stream.UnitTests, Cryptography/Surl.TlsSrp.UnitLibrary, Cryptography/Surl.TlsSrp.UnitTests]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-24
 ---
 # BL-3010 — Keep a partly read TLS record when a read is cancelled
 
@@ -53,3 +53,4 @@ Not known: whether anything in Surl cancels a read and then reads the same strea
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing.
+- 2026-12-24: Doing -> Done. Both TLS record readers keep a partly read record, and a read's own answers are not dropped by cancelling it
