@@ -30,6 +30,8 @@ Work for the coordinating session, not a lane. Stewart approved it on 2026-12-24
 
 ## Notes
 
+- Release run 51723814041 on tag `v0.4.0-preview.34` (`efe7370d2`) failed: `Fast tests osx-x64`, a real macOS fault, BL-3014. Nothing was published: no GitHub release, no package. The same test had failed in the optional macOS job of pull requests 261 and 263, which the coordinator had not looked at before tagging.
+
 ## Log
 
 - 2026-12-24: Created.
