@@ -64,15 +64,17 @@ is not a failure: `gh run rerun <run> --failed` asks again.
    preview ahead when the port has not moved. Never go back to `0.1.x`, which sorts lower. Stewart confirms the number.
 2. **Add the rows.** Copy the *Current* table's rows, with the new version, into the Releases table of
    `Documentation/Conformance/Upstream-Test-Case-Pass-Rate.md`, and merge that to `master`. Without them the workflow fails.
-3. **Tag that merge commit** `v<version>` and push the tag. Do not create a draft release first: `release.yml` takes any
+3. **Look at the macOS job first.** `Build and test (macos-latest)` is optional for a merge, but `release.yml` runs the same tests on a Mac
+   and publishes nothing when they fail. Tag only once that job has passed on the commit, or on one with the same code.
+4. **Tag that merge commit** `v<version>` and push the tag. Do not create a draft release first: `release.yml` takes any
    release of that name for a finished one and attaches no files.
-4. **Wait for `release.yml`.** It builds, tests, creates the GitHub release and pushes three packages to nuget.org through
+5. **Wait for `release.yml`.** It builds, tests, creates the GitHub release and pushes three packages to nuget.org through
    trusted publishing, which needs no secret. A pushed version is permanent. When Publish has no Mac, the conformance job
    for the same platform fails with "Artifact not found"; rerun both. "Unable to download artifact(s) ... Request timeout"
    is a GitHub fault; rerun it.
-5. **Check it.** The release's files, and the three packages on nuget.org, whose index can lag by several minutes.
-6. **Update `DOWNLOAD.md` and `README.md`** with the new version, its date and any platform it has no files for.
-7. **Tell the Surly book's session,** when there is one, the tag, its commit and the release address: the book pins each
+6. **Check it.** The release's files, and the three packages on nuget.org, whose index can lag by several minutes.
+7. **Update `DOWNLOAD.md` and `README.md`** with the new version, its date and any platform it has no files for.
+8. **Tell the Surly book's session,** when there is one, the tag, its commit and the release address: the book pins each
    Surl release. Never commit in the Surly repository. If no such session is there, tell Stewart.
 
 ## Traps
