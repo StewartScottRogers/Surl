@@ -22,10 +22,18 @@ Found by BL-3011. A `--named-pipe` connection is a `StreamConnection` over a `Na
 
 ## Acceptance criteria
 
-- [ ] A test or .NET's documentation shows what a `PipeStream` read does after a cancelled one, and the Notes record it.
-- [ ] If it is not safe, no server cancels a read of a named pipe and then reads it again, with a test that failed first, and the client still sees the connection close.
+- [x] A test or .NET's documentation shows what a `PipeStream` read does after a cancelled one, and the Notes record it.
+- [x] If it is not safe, no server cancels a read of a named pipe and then reads it again, with a test that failed first, and the client still sees the connection close.
 
 ## Notes
+
+Found 2026-12-24.
+
+- Documented: nothing on Microsoft Learn says a `PipeStream` may be read after a cancelled read, and dotnet/runtime v10.0.16 `PipeStreamConformanceTests` sets `UsableAfterCanceledReads => false`.
+- Observed: a throwaway experiment on .NET 10.0.16, Windows 11 and Linux (`mcr.microsoft.com/dotnet/sdk:10.0`), over `NamedPipeServerStream`: a read cancelled before any byte lost nothing, and three runs of 100,000 bytes each, with reads cancelled while the client was writing (176 cancelled reads on Windows, 545 on Linux), received every byte in order. Disposing the server end with a read still pending ended the client's stream on both, with what was written before it.
+- Decided by Claude under Stewart's delegation: observed safe is not documented safe, as in BL-3011. `NamedPipeConnectionListener` reads each accepted instance through `UncancelledReadStream`, TLS over a pipe included, so no pipe read is cancelled. No other connection reads or closes differently.
+- The test that failed first is `NamedPipeCancelledReadTests.ReadAsync_Cancelled_CancelsNothingOnThePipeAndTheNextReadGetsTheBytes`, over an in-memory stream through `NamedPipeConnectionListener.ConnectionOver` (`NamedPipeServerStream` is sealed, so its token cannot be watched). The client still seeing the close, and TLS over a pipe, are Windows-only tests in the same class.
+- macOS was not run by hand; the listener refuses every platform but Windows.
 
 ## Log
 

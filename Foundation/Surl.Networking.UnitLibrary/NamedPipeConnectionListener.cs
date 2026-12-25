@@ -147,14 +147,19 @@ public sealed class NamedPipeConnectionListener : IConnectionListener
             waiting = TryCreateWaitingInstance();
         }
 
-        return new StreamConnection(
-            instance,
-            BoundEndPoints[0],
-            BoundEndPoints[0],
-            new NamedPipeTransportControl(instance),
-            tlsHandshake,
-            timeProvider);
+        return ConnectionOver(instance, BoundEndPoints[0], new NamedPipeTransportControl(instance), tlsHandshake, timeProvider);
     }
+
+    // The connection an accepted instance is handed out as; a seam, so a fast test on any platform
+    // drives it over a stream that is not a pipe. .NET does not say a PipeStream may be read again
+    // after a cancelled read, so no read of the instance is ever cancelled (BL-3012).
+    internal static IConnection ConnectionOver(
+        Stream instance,
+        EndPoint peer,
+        IConnectionTransportControl control,
+        ServerTlsHandshake? tlsHandshake,
+        TimeProvider timeProvider) =>
+        new StreamConnection(new UncancelledReadStream(instance), peer, peer, control, tlsHandshake, timeProvider);
 
     /// <summary>
     /// Stops listening and closes the waiting instance. Connections already accepted are unaffected;

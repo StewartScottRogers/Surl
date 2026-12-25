@@ -106,7 +106,10 @@ protocol server.
   `BoundEndPoints` and each connection's remote and local end point are a `NamedPipePeer`. A pipe has no
   half-close, so `NamedPipeTransportControl.ShutdownSend` does nothing and the client sees the end of the
   stream when the connection is disposed (after the lingering read, at most 2 s). `NamedPipeConnectionListenerTests`:
-  the refusals are fast tests everywhere, the real-pipe tests are `[OSCondition(OperatingSystems.Windows)]`.
+  the refusals are fast tests everywhere, the real-pipe tests are `[OSCondition(OperatingSystems.Windows)]`. No read
+  of an accepted instance is ever cancelled (BL-3012): .NET's conformance tests declare a `PipeStream`
+  unusable after a cancelled read, so `ConnectionOver` reads it through `UncancelledReadStream`; a
+  close with a read unfinished still ends the client's stream (`NamedPipeCancelledReadTests`).
 - Hyper-V sockets and vsocks (ADR-0218, decisions 3 to 6 and 8; BL-2698). `VmSocketConnectionListener`
   (public) - `StartAsync(ListenUrl, ServerTlsSettings?, CancellationToken, TimeProvider?)` listens on the
   listen URL's `VmSocket`. It makes `new Socket((AddressFamily)34, Stream, (ProtocolType)1)` for Hyper-V and
