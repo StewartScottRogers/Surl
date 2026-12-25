@@ -87,6 +87,12 @@ internal sealed class StreamConnection : IConnection
         this.timeProvider = timeProvider ?? TimeProvider.System;
     }
 
+    /// <summary>
+    /// Sends the TLS close_notify on the secured stream, or on none; a seam, so a fast test can
+    /// make it fail (BL-3014).
+    /// </summary>
+    internal Func<Stream?, CancellationToken, Task> CloseNotifySender { get; init; } = TlsCloseNotify.SendAsync;
+
     /// <inheritdoc/>
     public EndPoint LocalEndPoint { get; }
 
@@ -315,8 +321,9 @@ internal sealed class StreamConnection : IConnection
 
     /// <summary>
     /// Closes the connection: completes writes unless it was aborted or its handshake did not
-    /// finish, giving up on them after <see cref="GracefulCloseTime"/> or on any failure, then
-    /// lingers - reads and discards what the client still sends, below any TLS,
+    /// finish, giving up on them after <see cref="GracefulCloseTime"/>. A close_notify or flush
+    /// that fails within that time still has FIN sent after it. Once FIN is sent it lingers -
+    /// reads and discards what the client still sends, below any TLS,
     /// until it half-closes or <see cref="LingeringCloseTime"/> passes - so bytes the server
     /// never read do not turn the close into a reset that destroys the reply (ADR-0021).
     /// Then it disposes the TLS stream, if any, and the transport stream. A peer already
@@ -353,7 +360,7 @@ internal sealed class StreamConnection : IConnection
     // The TLS close_notify, from whichever secured stream the handshake returned (ADR-0122
     // decision 5, ADR-0157); an unsecured connection has none to send.
     private Task SendCloseNotifyAsync(CancellationToken cancellationToken) =>
-        TlsCloseNotify.SendAsync(securedStream, cancellationToken);
+        CloseNotifySender(securedStream, cancellationToken);
 
     private static IOException AbortedException(Exception? innerException) =>
         new("The connection was aborted.", innerException);
@@ -510,11 +517,29 @@ internal sealed class StreamConnection : IConnection
             // SslStream.ShutdownAsync takes no token, so the wait itself is cut off too.
             await CompleteWritesAsync(closing.Token).AsTask().WaitAsync(closing.Token);
         }
+        catch (Exception) when (!closing.IsCancellationRequested && !upgradeUnfinished)
+        {
+            // The close_notify or the flush failed. FIN can still follow, and with it the
+            // discarding that keeps the reply from being lost to a reset (BL-3014).
+            TryShutDownSend();
+        }
         catch (Exception)
         {
-            // The peer reset the connection or stopped reading, the handshake did not finish,
-            // or a cancelled write left the TLS stream unable to shut down; there is nothing
-            // left to close gracefully, and the transport is disposed regardless.
+            // The peer stopped reading, or the handshake did not finish; there is nothing left to
+            // close gracefully, and the transport is disposed regardless.
+        }
+    }
+
+    private void TryShutDownSend()
+    {
+        try
+        {
+            transportControl.ShutdownSend();
+            writesCompleted = true;
+        }
+        catch (Exception)
+        {
+            // The peer is gone; disposing the transport is all that is left.
         }
     }
 
@@ -525,16 +550,21 @@ internal sealed class StreamConnection : IConnection
 
         try
         {
-            // A read in flight may still be waiting on the transport; two reads must not race.
-            if (peerEnded || (inflightRead is not null && (await inflightRead.WaitAsync(lingering.Token)).IsEmpty))
+            if (securedStream is null)
             {
-                return;
+                // A read in flight may still be waiting on the transport; two reads must not race.
+                if (peerEnded || (inflightRead is not null && (await inflightRead.WaitAsync(lingering.Token)).IsEmpty))
+                {
+                    return;
+                }
             }
-
-            // So may one under TLS whose caller stopped waiting for it (UncancelledReadStream).
-            if (securedStream is UncancelledReadStream { UnfinishedRead: { } unfinished } && await EndedAtHalfCloseAsync(unfinished, lingering.Token))
+            else
             {
-                return;
+                // Reads under TLS are waited out for the same reason, but how one ends says nothing
+                // about the transport: it may give 0 bytes because this side sent its close_notify
+                // (macOS), or fail on a record it cannot read (BL-3014).
+                await WaitOutAsync(inflightRead, lingering.Token);
+                await WaitOutAsync((securedStream as UncancelledReadStream)?.UnfinishedRead, lingering.Token);
             }
 
             while (await transportStream.ReadAsync(discarded, lingering.Token) > 0)
@@ -549,18 +579,13 @@ internal sealed class StreamConnection : IConnection
         }
     }
 
-    // Whether the unfinished read of the TLS stream found the client's half-close. One that failed,
-    // a malformed record included, did not, so the discarding below TLS goes on in the lingering
-    // time left; running out of that time ends it.
-    private static async Task<bool> EndedAtHalfCloseAsync(Task<int> unfinishedRead, CancellationToken lingering)
+    // Waits for a read to finish, however it finishes, or for the lingering time to run out, which
+    // the next read of the transport then reports.
+    private static async Task WaitOutAsync(Task? unfinishedRead, CancellationToken lingering)
     {
-        try
+        if (unfinishedRead is not null)
         {
-            return await unfinishedRead.WaitAsync(lingering) == 0;
-        }
-        catch (Exception) when (!lingering.IsCancellationRequested)
-        {
-            return false;
+            await unfinishedRead.WaitAsync(lingering).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         }
     }
 

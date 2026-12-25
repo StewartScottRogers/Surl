@@ -45,7 +45,10 @@ protocol server.
   discards what the client still sends - from the raw transport, below any TLS - until it
   half-closes or resets or `StreamConnection.LingeringCloseTime` (2 s, on the injected
   `TimeProvider`) passes, so bytes the server never read do not turn the close into a
-  reset. Not after `Abort`, and not when completing writes failed.
+  reset. A close_notify or flush that fails within `GracefulCloseTime` still has FIN sent after
+  it, and the discarding follows (BL-3014). `CompleteWritesAsync` still throws to its caller. Not after `Abort`, a
+  handshake that did not finish or a close that ran out of `GracefulCloseTime`, and not when
+  FIN could not be sent.
 - `UdpDatagramListener` (public) - `StartAsync(ListenUrl, CancellationToken)` binds every
   address a listen URL names on one UDP port, the same way, and implements
   `IDatagramListener`. `DatagramDemultiplexer` reads the listen sockets and sorts datagrams
@@ -203,7 +206,8 @@ protocol server.
   wait, lets the read go on and gives its bytes to the next call. `StreamConnection` puts it around
   the stream its upgrade returns, `TlsStreamUpgrader` around the stream it returns, and
   `SocketOriginTlsConnector` around its own; `DisposeAsync` waits for an unfinished read, within the lingering time, before it
-  discards below TLS; one that failed does not stop the discarding. `TlsClientConnection` hands out its `SslStream` bare: the LDAP client on it
+  discards below TLS; however that read ends, only the transport's own end stops the discarding
+  (BL-3014: on macOS a read still pending when close_notify is sent can end with 0 bytes). `TlsClientConnection` hands out its `SslStream` bare: the LDAP client on it
   disposes it rather than read again. `UncancelledReadStreamTests` and `CancelledSecuredReadTests`
   cover it.
 - TLS minimums (ADR-0006, section 4; BL-048). `ServerTlsSettings.AcceptedVersions` is a
