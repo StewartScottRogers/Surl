@@ -16,6 +16,8 @@ namespace Surl.Networking;
 /// can be upgraded to TLS (ADR-0010, section 1), after which it reads and writes through the
 /// secured stream the handshake returns - a <see cref="TlsSrpStream"/>, a
 /// <see cref="Tls13ServerStream"/> or an <see cref="SslStream"/> - and so still carries plaintext.
+/// An <see cref="SslStream"/> is read through an <see cref="UncancelledReadStream"/>, so a cancelled
+/// read of a secured connection may be followed by another (BL-3011).
 /// </summary>
 /// <remarks>Not safe for concurrent reads, or concurrent writes; one read and one write may run at once.</remarks>
 internal sealed class StreamConnection : IConnection
@@ -273,7 +275,8 @@ internal sealed class StreamConnection : IConnection
 
         try
         {
-            (securedStream, var session) = await tlsHandshake!.AuthenticateAsync(HandReadAheadToHandshake(), cancellationToken, tlsLoginJudge);
+            var (handshaken, session) = await tlsHandshake!.AuthenticateAsync(HandReadAheadToHandshake(), cancellationToken, tlsLoginJudge);
+            securedStream = UncancelledReadStream.Around(handshaken);
             stream = securedStream;
             TlsSession = session;
             upgradeUnfinished = false;
@@ -524,6 +527,12 @@ internal sealed class StreamConnection : IConnection
         {
             // A read in flight may still be waiting on the transport; two reads must not race.
             if (peerEnded || (inflightRead is not null && (await inflightRead.WaitAsync(lingering.Token)).IsEmpty))
+            {
+                return;
+            }
+
+            // So may one under TLS whose caller stopped waiting for it (UncancelledReadStream).
+            if (securedStream is UncancelledReadStream { UnfinishedRead: { } unfinished } && await unfinished.WaitAsync(lingering.Token) == 0)
             {
                 return;
             }

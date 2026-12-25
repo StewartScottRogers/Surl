@@ -99,7 +99,7 @@ public sealed class SocketOriginTlsConnector : IOriginTlsConnector
             await secured.AuthenticateAsClientAsync(OptionsFor(serverName, verifyCertificate, check), cancellationToken);
             succeeded = true;
 
-            return new StreamConnection(secured, transport.LocalEndPoint, transport.RemoteEndPoint, transport.Control, null, timeProvider);
+            return new StreamConnection(new UncancelledReadStream(secured), transport.LocalEndPoint, transport.RemoteEndPoint, transport.Control, null, timeProvider);
         }
         catch (Exception exception) when (exception is AuthenticationException or IOException)
         {
