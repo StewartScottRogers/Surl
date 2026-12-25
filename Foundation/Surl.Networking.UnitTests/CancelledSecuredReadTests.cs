@@ -124,11 +124,7 @@ public sealed class CancelledSecuredReadTests
         await upgrade;
         await CancelAReadAsync((buffer, token) => connection.ReadAsync(buffer, token));
 
-        // An application-data record of 32 bytes no key encrypted, then more for the discard to read.
-        byte[] malformed = [23, 3, 3, 0, 32, .. new byte[32]];
-        await clientTransport.WriteAsync(malformed, TestContext.CancellationToken);
-        await clientTransport.WriteAsync(new byte[64], TestContext.CancellationToken);
-        clientTransport.CompleteWrites();
+        await SendMalformedRecordThenCloseAsync(clientTransport);
         await connection.DisposeAsync();
 
         Assert.IsTrue(server.ReadToEnd);
@@ -171,6 +167,164 @@ public sealed class CancelledSecuredReadTests
         Assert.AreEqual(1, inner.DisposeCount);
     }
 
+    [TestMethod]
+    public async Task DisposeAsync_CloseNotifyFailsAfterAMalformedRecord_StillEndsTheSendSideAndDiscardsUnderTls()
+    {
+        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var (server, clientTransport) = InMemoryDuplexStream.CreatePair();
+        var control = new CountingControl(server);
+        var connection = new StreamConnection(
+            server, Local, Remote, control, ServerTlsHandshake.ForListener(settings, new ListenUrl("https", "127.0.0.1", 443)))
+        {
+            CloseNotifySender = (_, _) => throw new IOException("The TLS context is in error."),
+        };
+        var upgrade = connection.UpgradeToTlsAsync(TestContext.CancellationToken).AsTask();
+        await using var client = await ClientAsync(clientTransport);
+        await upgrade;
+        await CancelAReadAsync((buffer, token) => connection.ReadAsync(buffer, token));
+        await SendMalformedRecordThenCloseAsync(clientTransport);
+
+        await connection.DisposeAsync();
+
+        Assert.AreEqual(1, control.ShutdownSendCount);
+        Assert.IsTrue(server.ReadToEnd);
+        Assert.AreEqual(1, server.DisposeCount);
+    }
+
+    [TestMethod]
+    public async Task CompleteWritesAsync_CloseNotifyFails_TellsTheCallerAndSendsNoFin()
+    {
+        var (server, _) = InMemoryDuplexStream.CreatePair();
+        var control = new CountingControl(server);
+        await using var connection = new StreamConnection(server, Local, Remote, control)
+        {
+            CloseNotifySender = (_, _) => throw new InvalidOperationException("No close_notify."),
+        };
+
+        await Assert.ThrowsExactlyAsync<InvalidOperationException>(
+            () => connection.CompleteWritesAsync(TestContext.CancellationToken).AsTask());
+
+        Assert.AreEqual(0, control.ShutdownSendCount);
+    }
+
+    [TestMethod]
+    public async Task DisposeAsync_CloseNotifyFailsAndTheSendSideCannotBeEnded_ClosesWithoutDiscarding()
+    {
+        var (server, peer) = InMemoryDuplexStream.CreatePair();
+        var control = new CountingControl(server) { ShutdownSendFails = true };
+        var connection = new StreamConnection(server, Local, Remote, control)
+        {
+            CloseNotifySender = (_, _) => throw new IOException("No close_notify."),
+        };
+
+        await connection.DisposeAsync();
+
+        Assert.AreEqual(1, control.ShutdownSendCount);
+        Assert.IsFalse(server.ReadToEnd);
+        Assert.AreEqual(1, server.DisposeCount);
+        await peer.DisposeAsync();
+    }
+
+    [TestMethod]
+    public async Task DisposeAsync_CloseNotifyOutlastsTheGracefulTime_ClosesWithoutEndingTheSendSide()
+    {
+        var closing = new ManualTimeProvider();
+        var (server, _) = InMemoryDuplexStream.CreatePair();
+        var control = new CountingControl(server);
+        var connection = new StreamConnection(server, Local, Remote, control, timeProvider: closing)
+        {
+            CloseNotifySender = (_, _) => new TaskCompletionSource().Task,
+        };
+
+        var disposing = connection.DisposeAsync().AsTask();
+        await closing.FirstTimerCreated;
+        closing.Advance(StreamConnection.GracefulCloseTime);
+        await disposing;
+
+        Assert.AreEqual(0, control.ShutdownSendCount);
+        Assert.AreEqual(1, server.DisposeCount);
+    }
+
+    [TestMethod]
+    public async Task DisposeAsync_TheUnfinishedSecuredReadEndsBeforeTheTransportDoes_StillDiscardsUnderTls()
+    {
+        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var (server, clientTransport) = InMemoryDuplexStream.CreatePair();
+        var connection = Connection(settings, server);
+        var upgrade = connection.UpgradeToTlsAsync(TestContext.CancellationToken).AsTask();
+        await using var client = await ClientAsync(clientTransport);
+        await upgrade;
+        await CancelAReadAsync((buffer, token) => connection.ReadAsync(buffer, token));
+
+        // The TLS read gives 0 bytes at the close_notify, while the transport still has more to give.
+        await client.ShutdownAsync();
+        await clientTransport.WriteAsync(new byte[64], TestContext.CancellationToken);
+        clientTransport.CompleteWrites();
+        await connection.DisposeAsync();
+
+        Assert.IsTrue(server.ReadToEnd);
+        Assert.AreEqual(1, server.DisposeCount);
+    }
+
+    // What the platform's TLS does with a read still pending when the close_notify is sent and a
+    // record it cannot read then arrives: it fails the read, or ends it with 0 bytes. Neither is the transport's end, which is why DisposeAsync goes by the transport.
+    [TestMethod]
+    public async Task SslStream_AReadPendingAcrossItsShutdown_EndsOnAMalformedRecordWithTheTransportStillOpen()
+    {
+        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var (server, clientTransport) = InMemoryDuplexStream.CreatePair();
+        await using var _ = server;
+        var upgrade = new TlsStreamUpgrader(settings).UpgradeAsync(server, new ListenUrl("https", "127.0.0.1", 443), TestContext.CancellationToken);
+        await using var client = await ClientAsync(clientTransport);
+        var result = await upgrade;
+        await using var secured = result.SecuredStream;
+        var reading = secured.ReadAsync(new byte[16], TestContext.CancellationToken).AsTask();
+
+        await result.SendCloseNotifyAsync(TestContext.CancellationToken);
+        byte[] malformed = [23, 3, 3, 0, 32, .. new byte[32]];
+        await clientTransport.WriteAsync(malformed, TestContext.CancellationToken);
+
+        try
+        {
+            var count = await reading;
+            TestContext.WriteLine($"BL-3014: the pending read returned {count}.");
+            Assert.AreEqual(0, count);
+        }
+        catch (IOException exception)
+        {
+            TestContext.WriteLine($"BL-3014: the pending read threw {exception.GetType().Name}.");
+        }
+
+        Assert.IsFalse(server.ReadToEnd);
+    }
+
+    [TestMethod]
+    public async Task DisposeAsync_AfterASecuredReadFailedOnAMalformedRecord_StillEndsTheSendSideAndDiscardsUnderTls()
+    {
+        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var (server, clientTransport) = InMemoryDuplexStream.CreatePair();
+        var control = new CountingControl(server);
+        var connection = new StreamConnection(
+            server, Local, Remote, control, ServerTlsHandshake.ForListener(settings, new ListenUrl("https", "127.0.0.1", 443)));
+        var upgrade = connection.UpgradeToTlsAsync(TestContext.CancellationToken).AsTask();
+        await using var client = await ClientAsync(clientTransport);
+        await upgrade;
+        await SendMalformedRecordThenCloseAsync(clientTransport);
+
+        // The read fails first, so the close_notify meets a TLS stream already in error: OpenSSL refuses it.
+        await Assert.ThrowsExactlyAsync<IOException>(
+            () => connection.ReadAsync(new byte[16], TestContext.CancellationToken).AsTask());
+        await connection.DisposeAsync();
+
+        Assert.AreEqual(1, control.ShutdownSendCount);
+        Assert.IsTrue(server.ReadToEnd);
+        Assert.AreEqual(1, server.DisposeCount);
+    }
+
     private static StreamConnection Connection(
         ServerTlsSettings settings, InMemoryDuplexStream server, TimeProvider? closing = null) =>
         new(
@@ -194,6 +348,15 @@ public sealed class CancelledSecuredReadTests
             TestContext.CancellationToken);
 
         return client;
+    }
+
+    // An application-data record of 32 bytes no key encrypted, then more for the discard to read.
+    private async Task SendMalformedRecordThenCloseAsync(InMemoryDuplexStream clientTransport)
+    {
+        byte[] malformed = [23, 3, 3, 0, 32, .. new byte[32]];
+        await clientTransport.WriteAsync(malformed, TestContext.CancellationToken);
+        await clientTransport.WriteAsync(new byte[64], TestContext.CancellationToken);
+        clientTransport.CompleteWrites();
     }
 
     private async Task CancelAReadAsync(Func<Memory<byte>, CancellationToken, ValueTask<int>> readAsync)
@@ -251,6 +414,27 @@ public sealed class CancelledSecuredReadTests
         public override void SetLength(long value) => throw new NotSupportedException();
 
         protected override void Dispose(bool disposing) => pipe.Dispose();
+    }
+
+    private sealed class CountingControl(InMemoryDuplexStream stream) : IConnectionTransportControl
+    {
+        public bool ShutdownSendFails { get; init; }
+
+        public int ShutdownSendCount { get; private set; }
+
+        public void ShutdownSend()
+        {
+            ShutdownSendCount++;
+
+            if (ShutdownSendFails)
+            {
+                throw new System.Net.Sockets.SocketException();
+            }
+
+            stream.CompleteWrites();
+        }
+
+        public void ResetAndClose() => stream.Dispose();
     }
 
     private sealed class InMemoryOnlyControl(InMemoryDuplexStream stream) : IConnectionTransportControl

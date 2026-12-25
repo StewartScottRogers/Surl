@@ -20,7 +20,7 @@ On every platform, a connection whose TLS read failed on a malformed record stil
 
 `CancelledSecuredReadTests.DisposeAsync_TheUnfinishedSecuredReadFailsOnAMalformedRecord_StillDiscardsUnderTls` (BL-3011) fails on macOS at `Assert.IsTrue(server.ReadToEnd)`: 4 of 4 runs that reached it, on Apple silicon and Intel (CI jobs 159866520835, 159871042983, 159887771327; release run 51723814041, job 159896562269). It passes on Windows and Linux. It stopped the 0.4.0-preview.34 release run, so nothing was published.
 
-Not slowness: two of the four took about a second or less, inside the 2 s lingering time. Likely cause, read from the code and not shown on a Mac: the malformed record puts the platform's TLS context in error, so `SslStream.ShutdownAsync` throws there. `CompleteWritesAsync` then never reaches `ShutdownSend` nor sets `writesCompleted`, `TryCompleteWritesAsync` swallows the failure, and `DisposeAsync` skips `DiscardUnreadBytesAsync`. Before BL-3011 the cancelled read was not left running, so TLS never saw the bad record at the close.
+Not slowness: two of the four took about a second or less, inside the 2 s lingering time. The cause first read from the code (`SslStream.ShutdownAsync` throws on macOS, so no FIN and no discard) was wrong for macOS; see Notes. Before BL-3011 the cancelled read was not left running, so TLS never saw the bad record at the close.
 
 ## Acceptance criteria
 
@@ -30,6 +30,12 @@ Not slowness: two of the four took about a second or less, inside the 2 s linger
 - [ ] `Surl.Networking.UnitLibrary` has 100% line and branch coverage, measured before this box is ticked.
 
 ## Notes
+
+- Run 51731065939 (first fix: FIN still sent when close_notify fails): the macOS job still failed, only on the BL-3011 test, so a failing close_notify is not the macOS cause.
+- A temporary probe in that run, after a read failed on the malformed record: macOS `Tls12 read threw SslException: decryption failure`, then `ShutdownAsync succeeded`; Linux `Tls13 read threw SslException: ... SSL_ERROR_SSL`, then `ShutdownAsync threw OpenSslCryptographicException: ... shutdown while in init`; Windows `Tls13 read threw Win32Exception`, then `ShutdownAsync succeeded`.
+- macOS cause, inferred and not observed on a Mac: the read pending when close_notify goes out ends with 0 bytes, which BL-3011 took for the client's half-close and so skipped the discard. Now only the transport's own end stops the discarding. A platform-neutral test (the pending read ends before the transport does) failed before this fix.
+- The first fix is kept because Linux needs it: `DisposeAsync_AfterASecuredReadFailedOnAMalformedRecord_StillEndsTheSendSideAndDiscardsUnderTls` passes with it and fails without it (.NET 10 SDK Docker image).
+- Run 51736180591 (both fixes, commit `c0b151cc0`): Ubuntu (812 passed) and Windows (832 passed) Networking tests green, the pending read threw IOException on both. The macOS job was cancelled: GitHub gave it no Mac.
 
 ## Log
 
