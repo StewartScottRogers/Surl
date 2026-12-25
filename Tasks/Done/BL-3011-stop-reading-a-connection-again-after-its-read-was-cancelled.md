@@ -8,7 +8,7 @@ depends-on: []
 touches: [Foundation/Surl.Networking.UnitLibrary, Protocols/Http/Surl.WebSocket.UnitLibrary, Protocols/Http/Surl.Extended.Protocol.SignalR.UnitLibrary, Protocols/Http/Surl.Extended.Protocol.SocketIo.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Stomp.UnitLibrary]
 requirement: none
 created: 2026-12-24
-completed:
+completed: 2026-12-24
 ---
 # BL-3011 — Stop reading a connection again after its read was cancelled, or show that SslStream allows it
 
@@ -41,3 +41,4 @@ Found 2026-12-24.
 
 - 2026-12-24: Created.
 - 2026-12-24: Backlog -> Doing.
+- 2026-12-24: Doing -> Done. No server cancels a read of an SslStream and then reads it again: Surl.Networking keeps the read for the next call (UncancelledReadStream).
