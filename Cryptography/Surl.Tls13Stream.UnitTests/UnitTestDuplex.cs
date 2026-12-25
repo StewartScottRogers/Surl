@@ -22,6 +22,9 @@ internal sealed class UnitTestDuplex : Stream
 
     public bool FailWrites { get; set; }
 
+    /// <summary>Until this completes, this end's writes wait: a peer that is not reading.</summary>
+    public Task WritesHeld { get; set; } = Task.CompletedTask;
+
     public static (UnitTestDuplex Server, UnitTestDuplex Client) CreatePair()
     {
         var toServer = Channel.CreateUnbounded<byte[]>();
@@ -62,15 +65,15 @@ internal sealed class UnitTestDuplex : Stream
         return count;
     }
 
-    public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+    public override async ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
     {
         if (FailWrites)
         {
             throw new IOException("The peer dropped the connection.");
         }
 
+        await WritesHeld.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
         outgoing.Writer.TryWrite(buffer.ToArray());
-        return ValueTask.CompletedTask;
     }
 
     public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();

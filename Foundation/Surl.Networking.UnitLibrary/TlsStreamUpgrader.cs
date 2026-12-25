@@ -31,6 +31,8 @@ public sealed class TlsStreamUpgrader : ITlsStreamUpgrader
         var handshake = ServerTlsHandshake.ForListener(settings, listenUrl)!;
         var (securedStream, session) = await handshake.AuthenticateAsync(transport, cancellationToken).ConfigureAwait(false);
 
-        return new TlsUpgradeResult(securedStream, session, token => TlsCloseNotify.SendAsync(securedStream, token));
+        var readable = UncancelledReadStream.Around(securedStream);
+
+        return new TlsUpgradeResult(readable, session, token => TlsCloseNotify.SendAsync(readable, token));
     }
 }

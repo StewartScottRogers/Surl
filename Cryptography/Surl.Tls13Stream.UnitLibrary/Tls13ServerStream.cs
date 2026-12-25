@@ -12,7 +12,8 @@ namespace Surl.Tls13Stream;
 /// bad tag, a plaintext record, a handshake message that is not a KeyUpdate) sends its fatal alert
 /// and throws the <see cref="TlsAlertException"/>. The stream is asynchronous only; disposing it
 /// asynchronously sends <c>close_notify</c> first, unless it was sent already, and either way closes
-/// the transport. There are no session tickets and no 0-RTT.
+/// the transport. A cancelled read loses nothing: the next read carries on where it stopped, and what the read
+/// had begun to write in answer (a KeyUpdate, a <c>close_notify</c>) is still written. There are no session tickets and no 0-RTT.
 /// </summary>
 public sealed class Tls13ServerStream : Stream
 {
@@ -241,7 +242,7 @@ public sealed class Tls13ServerStream : Stream
         if (!closeNotifySent)
         {
             closeNotifySent = true;
-            await connection.TryWriteCloseNotifyAsync(cancellationToken).ConfigureAwait(false);
+            await connection.TryWriteCloseNotifyAsync(CancellationToken.None).WaitAsync(cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -260,7 +261,8 @@ public sealed class Tls13ServerStream : Stream
         connection.UpdateReadKeys();
         if (content[4] == 1)
         {
-            await connection.WriteKeyUpdateAsync(cancellationToken).ConfigureAwait(false);
+            // RFC 8446 section 4.6.3: ours must go before any more application data, so a cancelled read does not drop it.
+            await connection.WriteKeyUpdateAsync(CancellationToken.None).WaitAsync(cancellationToken).ConfigureAwait(false);
         }
     }
 }

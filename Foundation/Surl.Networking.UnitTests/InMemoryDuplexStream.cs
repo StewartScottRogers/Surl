@@ -36,6 +36,12 @@ internal sealed class InMemoryDuplexStream : Stream
 
     public int DisposeCount { get; private set; }
 
+    /// <summary>How many reads of this end their caller cancelled while they waited.</summary>
+    public int CancelledReadCount { get; private set; }
+
+    /// <summary>Whether a read of this end has found the other end's writes ended.</summary>
+    public bool ReadToEnd { get; private set; }
+
     public static (InMemoryDuplexStream Server, InMemoryDuplexStream Client) CreatePair()
     {
         var toServer = Channel.CreateUnbounded<byte[]>();
@@ -78,12 +84,18 @@ internal sealed class InMemoryDuplexStream : Stream
 
                 if (!await arrival)
                 {
+                    ReadToEnd = true;
                     return 0;
                 }
 
                 inbound.Reader.TryRead(out var chunk);
                 unread = chunk;
             }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            CancelledReadCount++;
+            throw;
         }
         catch (OperationCanceledException) when (disposal.IsCancellationRequested)
         {

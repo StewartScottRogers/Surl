@@ -8,10 +8,23 @@ namespace Surl.TlsSrp;
 internal sealed class UnitTestScriptedStream(byte[] clientBytes, int chunkLength = int.MaxValue) : Stream
 {
     private int position;
+    private TaskCompletionSource writeStarted = new();
 
     public MemoryStream Written { get; } = new();
 
     public bool FailWrites { get; set; }
+
+    /// <summary>Until this completes, asynchronous writes wait: a client that is not reading.</summary>
+    public Task WritesHeld { get; set; } = Task.CompletedTask;
+
+    /// <summary>Holds asynchronous writes until <paramref name="release"/> completes.</summary>
+    /// <returns>A task that completes once a write is being held.</returns>
+    public Task HoldWritesUntil(Task release)
+    {
+        WritesHeld = release;
+        writeStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        return writeStarted.Task.WaitAsync(TimeSpan.FromSeconds(10));
+    }
 
     public bool IsDisposed { get; private set; }
 
@@ -41,6 +54,13 @@ internal sealed class UnitTestScriptedStream(byte[] clientBytes, int chunkLength
         }
 
         Written.Write(buffer, offset, count);
+    }
+
+    public override async ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+    {
+        writeStarted.TrySetResult();
+        await WritesHeld.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+        Write(buffer.ToArray(), 0, buffer.Length);
     }
 
     public override void Flush()

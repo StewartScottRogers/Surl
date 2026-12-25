@@ -194,6 +194,15 @@ protocol server.
   untaken read (within the lingering time) before discarding, unless a handshake took it over.
   `StreamConnectionPeekTests` and `StreamConnectionWatchTests` (a scripted stream: bytes then FIN,
   bytes then reset; real handshakes over `InMemoryDuplexStream`) cover it.
+- Cancelled reads of an `SslStream` (BL-3011). .NET does not say an `SslStream` may be read again
+  after a cancelled read, and its own stream conformance tests declare that it may not, so no
+  `SslStream` this library hands out is ever cancelled: `UncancelledReadStream` ends the caller's
+  wait, lets the read go on and gives its bytes to the next call. `StreamConnection` puts it around
+  the stream its upgrade returns, `TlsStreamUpgrader` around the stream it returns, and
+  `SocketOriginTlsConnector` around its own; `DisposeAsync` waits for an unfinished read, within the lingering time, before it
+  discards below TLS; one that failed does not stop the discarding. `TlsClientConnection` hands out its `SslStream` bare: the LDAP client on it
+  disposes it rather than read again. `UncancelledReadStreamTests` and `CancelledSecuredReadTests`
+  cover it.
 - TLS minimums (ADR-0006, section 4; BL-048). `ServerTlsSettings.AcceptedVersions` is a
   `TlsVersionRange` (public): a lowest and a highest of TLS 1.0, 1.1, 1.2, 1.3, TLS 1.2 to
   1.3 by default; a lowest above the highest is `ArgumentException`.

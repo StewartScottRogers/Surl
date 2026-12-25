@@ -13,6 +13,7 @@ internal static class TlsCloseNotify
     /// <returns>A task that completes once the alert is written.</returns>
     internal static Task SendAsync(Stream? securedStream, CancellationToken cancellationToken) => securedStream switch
     {
+        UncancelledReadStream uncancelled => SendAsync(uncancelled.Inner, cancellationToken),
         SslStream sslStream => sslStream.ShutdownAsync(),
         TlsSrpStream tlsSrpStream => tlsSrpStream.ShutdownAsync(cancellationToken),
         Tls13ServerStream tls13Stream => tls13Stream.ShutdownAsync(cancellationToken),

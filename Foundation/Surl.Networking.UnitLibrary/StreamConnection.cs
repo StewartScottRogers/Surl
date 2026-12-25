@@ -16,6 +16,8 @@ namespace Surl.Networking;
 /// can be upgraded to TLS (ADR-0010, section 1), after which it reads and writes through the
 /// secured stream the handshake returns - a <see cref="TlsSrpStream"/>, a
 /// <see cref="Tls13ServerStream"/> or an <see cref="SslStream"/> - and so still carries plaintext.
+/// An <see cref="SslStream"/> is read through an <see cref="UncancelledReadStream"/>, so a cancelled
+/// read of a secured connection may be followed by another (BL-3011).
 /// </summary>
 /// <remarks>Not safe for concurrent reads, or concurrent writes; one read and one write may run at once.</remarks>
 internal sealed class StreamConnection : IConnection
@@ -273,7 +275,8 @@ internal sealed class StreamConnection : IConnection
 
         try
         {
-            (securedStream, var session) = await tlsHandshake!.AuthenticateAsync(HandReadAheadToHandshake(), cancellationToken, tlsLoginJudge);
+            var (handshaken, session) = await tlsHandshake!.AuthenticateAsync(HandReadAheadToHandshake(), cancellationToken, tlsLoginJudge);
+            securedStream = UncancelledReadStream.Around(handshaken);
             stream = securedStream;
             TlsSession = session;
             upgradeUnfinished = false;
@@ -528,14 +531,36 @@ internal sealed class StreamConnection : IConnection
                 return;
             }
 
+            // So may one under TLS whose caller stopped waiting for it (UncancelledReadStream).
+            if (securedStream is UncancelledReadStream { UnfinishedRead: { } unfinished } && await EndedAtHalfCloseAsync(unfinished, lingering.Token))
+            {
+                return;
+            }
+
             while (await transportStream.ReadAsync(discarded, lingering.Token) > 0)
             {
                 // Discarded: the exchange is over, and only the client's half-close is awaited.
             }
         }
-        catch (Exception exception) when (exception is IOException or OperationCanceledException)
+        catch (Exception)
         {
-            // The peer reset the connection, or the lingering time ran out; close it as it is.
+            // The peer reset the connection, the lingering time ran out, or the read of an origin
+            // connection's TLS stream failed, which may be with any exception; close it as it is.
+        }
+    }
+
+    // Whether the unfinished read of the TLS stream found the client's half-close. One that failed,
+    // a malformed record included, did not, so the discarding below TLS goes on in the lingering
+    // time left; running out of that time ends it.
+    private static async Task<bool> EndedAtHalfCloseAsync(Task<int> unfinishedRead, CancellationToken lingering)
+    {
+        try
+        {
+            return await unfinishedRead.WaitAsync(lingering) == 0;
+        }
+        catch (Exception) when (!lingering.IsCancellationRequested)
+        {
+            return false;
         }
     }
 

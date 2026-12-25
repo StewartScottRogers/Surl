@@ -5,12 +5,18 @@ namespace Surl.TlsSrp;
 /// <summary>
 /// Reads TLS 1.2 records from a stream (RFC 5246 section 6.2): plaintext until
 /// <see cref="ChangeProtection"/> is called after the peer's <c>ChangeCipherSpec</c>, then through
-/// that protection. It enforces the record length limits and refuses an unknown content type.
+/// that protection. It enforces the record length limits and refuses an unknown content type. What has
+/// arrived of a record is kept between calls, so a read cancelled inside one loses nothing.
 /// </summary>
 /// <param name="stream">The connection's byte stream.</param>
 public sealed class TlsRecordReader(Stream stream)
 {
+    private readonly byte[] header = new byte[TlsRecordFormat.HeaderLength];
     private TlsCbcRecordProtection? protection;
+
+    // The fragment being read once its header is whole, and how much of it, or of the header before that, has arrived.
+    private byte[]? fragment;
+    private int filled;
 
     /// <summary>Whether records are read through a protection yet.</summary>
     public bool IsProtected => protection is not null;
@@ -34,27 +40,55 @@ public sealed class TlsRecordReader(Stream stream)
     /// </exception>
     public async Task<TlsRecord?> ReadAsync(CancellationToken cancellationToken)
     {
-        var header = new byte[TlsRecordFormat.HeaderLength];
-        var read = await stream.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, cancellationToken)
-            .ConfigureAwait(false);
-        if (read == 0)
+        if (fragment is null)
         {
-            return null;
+            await FillAsync(header, cancellationToken).ConfigureAwait(false);
+            if (filled == 0)
+            {
+                return null;
+            }
+
+            fragment = StartFragment();
         }
 
-        if (read < header.Length)
+        await FillAsync(fragment, cancellationToken).ConfigureAwait(false);
+        if (filled < fragment.Length)
         {
-            throw new EndOfStreamException($"The stream ended {read} bytes into a record header.");
+            throw new EndOfStreamException("The stream ended inside a record.");
         }
 
-        var contentType = ReadContentType(header[0]);
+        var whole = fragment;
+        fragment = null;
+        filled = 0;
+        var contentType = (TlsContentType)header[0];
         var version = BinaryPrimitives.ReadUInt16BigEndian(header.AsSpan(1));
-        var fragment = new byte[ReadLength(header)];
-        await stream.ReadExactlyAsync(fragment, cancellationToken).ConfigureAwait(false);
-        var plaintext = protection is null ? fragment : protection.Unprotect(contentType, version, fragment);
+        var plaintext = protection is null ? whole : protection.Unprotect(contentType, version, whole);
         return new TlsRecord(contentType, version, plaintext);
     }
 
+    // Fills the buffer from where the last call left off, stopping early only at the stream's end.
+    private async Task FillAsync(byte[] buffer, CancellationToken cancellationToken)
+    {
+        int read;
+        while (filled < buffer.Length
+            && (read = await stream.ReadAsync(buffer.AsMemory(filled), cancellationToken).ConfigureAwait(false)) > 0)
+        {
+            filled += read;
+        }
+    }
+
+    private byte[] StartFragment()
+    {
+        if (filled < header.Length)
+        {
+            throw new EndOfStreamException($"The stream ended {filled} bytes into a record header.");
+        }
+
+        _ = ReadContentType(header[0]);
+        var started = new byte[ReadLength(header)];
+        filled = 0;
+        return started;
+    }
     private static TlsContentType ReadContentType(byte value)
     {
         if (value is < (byte)TlsContentType.ChangeCipherSpec or > (byte)TlsContentType.ApplicationData)
