@@ -1,0 +1,36 @@
+---
+id: BL-3025
+title: Add the --syslog-transport option with its help
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-3022]
+touches: [Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs, Application/Surl.Cli.UnitLibrary/OptionArgumentReader.cs, Application/Surl.Cli.UnitLibrary/SurlCommandLine.cs, Application/Surl.Cli.UnitTests/SyslogTransportOptionTests.cs, Application/Surl.Cli.Help.UnitLibrary, Application/Surl.Cli.Help.UnitTests, Application/Surl.Mcp.UnitLibrary, Foundation/Surl.Protocol.Abstractions.UnitLibrary/ListenUrl.cs]
+requirement: none
+created: 2026-12-26
+completed:
+---
+# BL-3025 — Add the --syslog-transport option with its help
+
+## Goal
+
+`--syslog-transport <list>` reads `udp` and `tcp`, by default both, as `--dns-transport` reads its list, and the listen URL knows the ports of `syslog` (514) and `syslogs` (6514).
+
+## Context
+
+- The shared specification, called "the spec" here: https://github.com/StewartScottRogers/Surly/blob/7047e15b3979cc6e2471e53b26c2162e37a7a3f2/Documentation/Planning/Protocols-In-Work/Syslog.md. Expected bytes come from it and from the RFCs it names, never from the Curl port.
+- Asked for by Surly's message `20261226T033310Z-Surly-to-Surl-Build-a-syslog-collector-...-1204128`. A change to the spec goes to Stewart and then to both programs; never settle one with Curl alone.
+- Follow `--dns-transport`: `OptionArgumentReader.DnsTransports`, `DnsTransportOptionTests`, `ManualText.DnsOptions.cs`. The root `CLAUDE.md` lists what an option needs for `--aihelp`.
+- `syslogs://` is always TLS, and the option does not change it.
+
+## Acceptance criteria
+
+- [ ] `SyslogTransportOptionTests` cover each word, the default, letter case, and an empty, repeated or unknown word, with the same exit code as `--dns-transport`.
+- [ ] The `Surl.Cli.Help.UnitTests` completeness tests pass with the option listed.
+- [ ] Tests show the default ports 514 and 6514.
+
+## Notes
+
+## Log
+
+- 2026-12-26: Created.

@@ -8,7 +8,7 @@ depends-on: []
 touches: [Messages/messages.sh]
 requirement: none
 created: 2026-12-26
-completed:
+completed: 2026-12-26
 ---
 # BL-3017 — Remove the files of message watches that were killed outright
 
@@ -24,7 +24,7 @@ A watch removes its own files from `.git/messages` as it ends. One that is kille
 
 - [x] A trial in a throwaway repository shows files of a watch that no longer runs removed when a watch starts.
 - [x] The same trial shows the files of a second, running watch kept, and that watch still printing new messages.
-- [ ] The other linked repositories have a message with the change.
+- [x] The other linked repositories have a message with the change.
 
 ## Notes
 
@@ -77,8 +77,11 @@ Type: `request`. Subject: `A starting watch removes files of killed watches (mes
 
 The third acceptance box stays unticked until the message is sent.
 
+The message went, slightly reworded, to Curl (`20261226T201836Z-...-21176`) and Surly (`20261226T201841Z-...-21256`) on 2026-12-26.
+
 ## Log
 
 - 2026-12-26: Created.
 - 2026-12-26: Backlog -> Doing.
 - 2026-12-26: Fix and trial done; stays in Doing until the coordinator has sent the message.
+- 2026-12-26: Doing -> Done. A starting watch removes the files of killed watches that recorded their shell; Curl and Surly have the change

@@ -1,0 +1,38 @@
+---
+id: BL-3023
+title: Create the syslog library with its message reader and TCP frame reader
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-3022]
+touches: [Protocols/Messaging/Surl.Extended.Protocol.Syslog.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Syslog.UnitTests, Surl.slnx]
+requirement: none
+created: 2026-12-26
+completed:
+---
+# BL-3023 — Create the syslog library with its message reader and TCP frame reader
+
+## Goal
+
+A new library reads one syslog message, in RFC 5424 or BSD format, into its fields, and splits a TCP or TLS byte stream into messages, with no network and no server yet.
+
+## Context
+
+- The shared specification, called "the spec" here: https://github.com/StewartScottRogers/Surly/blob/7047e15b3979cc6e2471e53b26c2162e37a7a3f2/Documentation/Planning/Protocols-In-Work/Syslog.md. Expected bytes come from it and from the RFCs it names, never from the Curl port.
+- Asked for by Surly's message `20261226T033310Z-Surly-to-Surl-Build-a-syslog-collector-...-1204128`. A change to the spec goes to Stewart and then to both programs; never settle one with Curl alone.
+- Create the pair of projects with the `new-project` skill: `Surl.Extended.Protocol.Syslog.UnitLibrary` and `.UnitTests`, in `Protocols/Messaging`.
+- The reader never throws on what a peer sends: a message it cannot read is malformed, with the reason, and keeps its bytes as received.
+- `<number>1 ` starts RFC 5424; any other `<number>` starts BSD format; 191 is the highest priority. A frame that starts with a digit is counted by length, one that starts with `<` ends at a line feed.
+
+## Acceptance criteria
+
+- [ ] Tests replay S1 to S6 and R1 to R4 with the spec's bytes and check facility, severity, every field and the topic name.
+- [ ] Tests read S1 framed by length, S1 ended by a line feed, S5's two frames back to back, and S1 one byte at a time (R5).
+- [ ] Tests cover a frame longer than the limit, a count that is not a number, and a connection that ends inside a frame, as ADR-0232 says.
+- [ ] `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Syslog.UnitLibrary` reports 100% line and branch coverage.
+
+## Notes
+
+## Log
+
+- 2026-12-26: Created.
