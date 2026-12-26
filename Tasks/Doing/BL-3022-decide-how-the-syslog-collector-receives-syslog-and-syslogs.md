@@ -6,7 +6,7 @@ assignee: Claude
 pipeline: docs
 depends-on: []
 touches: [Documentation/Planning/Decisions/ADR-0232-how-the-syslog-collector-receives-syslog-and-syslogs.md, Documentation/Planning/Decisions/README.md, Documentation/Conformance/Extended/Syslog.md, Documentation/Product/Requirements.md]
-requirement: none
+requirement: FR-104
 created: 2026-12-26
 completed:
 ---
@@ -28,12 +28,19 @@ An ADR decides how `surl syslog://` and `syslogs://` receive syslog messages, an
 
 ## Acceptance criteria
 
-- [ ] `ADR-0232` exists, marked "Decided by Claude under Stewart's delegation", answers every point in the Context with its RFC section, and is listed in the folder's `README.md`.
-- [ ] `Documentation/Conformance/Extended/Syslog.md` lists the server-side requirements and the spec's cases S1 to S6 and R1 to R5, each "covered by" a named task or "n/a: <reason>".
-- [ ] `Documentation/Product/Requirements.md` has a requirement for the syslog collector.
-- [ ] Any question about the spec is written in the Notes for the coordinator to send to Surly.
+- [x] `ADR-0232` exists, marked "Decided by Claude under Stewart's delegation", answers every point in the Context with its RFC section, and is listed in the folder's `README.md`.
+- [x] `Documentation/Conformance/Extended/Syslog.md` lists the server-side requirements and the spec's cases S1 to S6 and R1 to R5, each "covered by" a named task or "n/a: <reason>".
+- [x] `Documentation/Product/Requirements.md` has a requirement for the syslog collector.
+- [x] Any question about the spec is written in the Notes for the coordinator to send to Surly.
 
 ## Notes
+- 2026-12-26: Decided in ADR-0232. Surly had not answered the framing proposal when it was written.
+- 2026-12-26: Questions about the spec, to send as they are:
+  1. "Framing, same gap as before: a count that starts with `0`, or digits followed by anything but a space, also states no end. Surl applies its proposed rule to it too: read to the next line feed or the end of the connection, publish to `syslog/malformed`, keep the connection open. Please include it in the question to Stewart."
+  2. "Facilities 12 to 15 have numbers but no names in the spec. Surl publishes them as `syslog/12/<severity>` to `syslog/15/<severity>`. Should the spec name them, or say the number?"
+  3. "To confirm, not blocking: a frame the sender cuts off (a `<` frame with no line feed, or fewer bytes than counted) is published to `syslog/malformed` with the bytes received."
+  4. "To confirm, not blocking: the reason a message is malformed travels as the bus header `syslog-malformed` (an MQTT 5 user property); the payload is unchanged."
+  5. "To confirm, not blocking: besides `delay` and `drop`, an `out-of-space` fault works on syslog, because the message bus applies it to every publish; `refuse-login` is refused as `error` is."
 
 ## Log
 

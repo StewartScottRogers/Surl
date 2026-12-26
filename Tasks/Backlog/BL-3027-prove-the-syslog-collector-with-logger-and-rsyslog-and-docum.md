@@ -6,7 +6,7 @@ assignee: Claude
 pipeline: direct
 depends-on: [BL-3026]
 touches: [Conformance/Surl.Conformance.UnitTests/SyslogClientsSendToSurlTests.cs, .github/workflows/ci.yml, Documentation/Conformance/Extended/Syslog.md, Documentation/Wiki]
-requirement: none
+requirement: FR-104
 created: 2026-12-26
 completed:
 ---
@@ -30,6 +30,7 @@ Real senders that are not ours deliver messages to `surl`: `logger` over UDP and
 - [ ] The wiki has the stand-in page, and its commands were run as written.
 
 ## Notes
+- 2026-12-26: ADR-0232 decision 11 gives the runner (the Linux leg of `ci.yml`'s `test` job), the packages (`rsyslog`, `rsyslog-openssl`) and how `logger` and `rsyslogd` are run. It also covers RFC 5425 section 4.4: a `close_notify` is answered.
 
 ## Log
 

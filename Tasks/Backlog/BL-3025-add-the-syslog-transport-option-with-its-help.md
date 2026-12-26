@@ -5,8 +5,8 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-3022]
-touches: [Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs, Application/Surl.Cli.UnitLibrary/OptionArgumentReader.cs, Application/Surl.Cli.UnitLibrary/SurlCommandLine.cs, Application/Surl.Cli.UnitTests/SyslogTransportOptionTests.cs, Application/Surl.Cli.Help.UnitLibrary, Application/Surl.Cli.Help.UnitTests, Application/Surl.Mcp.UnitLibrary, Foundation/Surl.Protocol.Abstractions.UnitLibrary/ListenUrl.cs]
-requirement: none
+touches: [Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs, Application/Surl.Cli.UnitLibrary/OptionArgumentReader.cs, Application/Surl.Cli.UnitLibrary/SurlCommandLine.cs, Application/Surl.Cli.UnitTests/SyslogTransportOptionTests.cs, Application/Surl.Cli.Help.UnitLibrary, Application/Surl.Cli.Help.UnitTests, Application/Surl.Mcp.UnitLibrary, Foundation/Surl.Protocol.Abstractions.UnitLibrary/ListenUrl.cs, Application/Surl.Cli.UnitLibrary/ExtendedSchemeDefaultPorts.cs, Application/Surl.Cli.UnitLibrary/ConfiguredFaultReader.cs, Application/Surl.Cli.UnitTests, Foundation/Surl.Protocol.Abstractions.UnitLibrary/TlsSchemes.cs, Foundation/Surl.Protocol.Abstractions.UnitTests]
+requirement: FR-104
 created: 2026-12-26
 completed:
 ---
@@ -30,6 +30,7 @@ completed:
 - [ ] Tests show the default ports 514 and 6514.
 
 ## Notes
+- 2026-12-26: ADR-0232 decisions 2 and 9: also add `syslogs` to `TlsSchemes`, both schemes to `ExtendedSchemeDefaultPorts`, and `error` and `refuse-login` to the kinds `ConfiguredFaultReader` refuses for `syslog` and `syslogs`, with tests. If a completeness test needs the server first, leave that part to BL-3026 and say so here.
 
 ## Log
 

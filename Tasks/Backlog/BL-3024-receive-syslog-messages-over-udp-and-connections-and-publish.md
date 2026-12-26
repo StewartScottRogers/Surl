@@ -6,7 +6,7 @@ assignee: Claude
 pipeline: feature
 depends-on: [BL-3023]
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Syslog.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Syslog.UnitTests]
-requirement: none
+requirement: FR-104
 created: 2026-12-26
 completed:
 ---
@@ -33,6 +33,8 @@ A datagram server and a connection server receive syslog messages and publish ea
 - [ ] `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Syslog.UnitLibrary` reports 100% line and branch coverage.
 
 ## Notes
+- 2026-12-26: ADR-0232 decisions 4, 5, 7, 8 and 9 apply: one exchange per connection or per UDP flow (loop on `ReceiveAsync`), `command`-stage faults with `command=message` and `path` the topic, the `syslog-malformed` header, publish with no account and `BusExchange.Of(context)`, and a log line for a refused publish. The library references `Surl.MessageBus.UnitLibrary`.
+- 2026-12-26: Refusing `error` and `refuse-login` at start is BL-3025's; this task only applies the faults.
 
 ## Log
 

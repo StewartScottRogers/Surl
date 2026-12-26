@@ -6,7 +6,7 @@ assignee: Claude
 pipeline: feature
 depends-on: [BL-3022]
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Syslog.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Syslog.UnitTests, Surl.slnx]
-requirement: none
+requirement: FR-104
 created: 2026-12-26
 completed:
 ---
@@ -32,6 +32,8 @@ A new library reads one syslog message, in RFC 5424 or BSD format, into its fiel
 - [ ] `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Syslog.UnitLibrary` reports 100% line and branch coverage.
 
 ## Notes
+- 2026-12-26: ADR-0232 decisions 5 to 7 and `Documentation/Conformance/Extended/Syslog.md` are the specification of both readers. Decision 5's rule for a frame with no stated end is built as proposed there; keep it in one method, as Stewart's answer may change it.
+- 2026-12-26: The count that is not a number and the frame cut off are decision 5; a malformed message also carries its reason, for the `syslog-malformed` bus header.
 
 ## Log
 

@@ -6,7 +6,7 @@ assignee: Claude
 pipeline: feature
 depends-on: [BL-3024, BL-3025]
 touches: [Application/Surl.Composition.UnitLibrary/ExtendedProtocolServers.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.Start.cs, Application/Surl.Composition.UnitLibrary/SyslogTransportComposition.cs, Application/Surl.Composition.UnitLibrary/Surl.Composition.UnitLibrary.csproj, Application/Surl.Composition.UnitTests, Application/Surl.Cli.Help.UnitLibrary, Application/Surl.Cli.Help.UnitTests, Application/Surl.Api.UnitTests, Foundation/Surl.Protocol.Abstractions.UnitTests/PeerDisclosureSourceScanTests.cs]
-requirement: none
+requirement: FR-104
 created: 2026-12-26
 completed:
 ---
@@ -32,6 +32,7 @@ completed:
 - [ ] Each production library changed keeps 100% line and branch coverage.
 
 ## Notes
+- 2026-12-26: ADR-0232 decisions 1 to 3 give the registrations (`MakesLogin` false; a datagram entry for `syslog`, a connection entry for `syslog` and `syslogs`) and the two exit 2 refusal texts. `syslogs` starts with `--cacert` or `--allow-anonymous`.
 
 ## Log
 
