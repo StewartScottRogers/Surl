@@ -387,7 +387,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
             var results = new ConcurrentBag<UpstreamTestCaseResult>();
             var options = new ParallelOptions
             {
-                MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 2, 16),
+                MaxDegreeOfParallelism = int.TryParse(Environment.GetEnvironmentVariable("CASE_PARALLEL"), out var p) ? p : Math.Clamp(Environment.ProcessorCount, 2, 16),
                 CancellationToken = testContext.CancellationToken,
             };
 
@@ -413,7 +413,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
             var rows = new ConcurrentBag<(int Number, string Family, UpstreamTestCaseResult Upstream, UpstreamTestCaseResult Port)>();
             var options = new ParallelOptions
             {
-                MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 2, 16),
+                MaxDegreeOfParallelism = int.TryParse(Environment.GetEnvironmentVariable("CASE_PARALLEL"), out var p) ? p : Math.Clamp(Environment.ProcessorCount, 2, 16),
                 CancellationToken = testContext.CancellationToken,
             };
 
@@ -568,6 +568,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
         {
             // The case's folder stands for runtests' own: curl's working directory, %PWD and
             // HOME, with %LOGDIR the relative "log" inside it, as runtests runs one case at a time.
+            using var timing = new MeasuredCase(number);
             var caseDirectory = Directory.CreateDirectory(Path.Combine(work, $"{client.LogPrefix}test{number}")).FullName;
             const string logDirectory = "log";
             Directory.CreateDirectory(Path.Combine(caseDirectory, logDirectory));
@@ -575,6 +576,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
             await using var serverHalves = await UpstreamTestCaseServerHalves.StartAsync(tlsSettings.For(selected), tlsSettings.MutualTls, httpUnixSocketPath, socksUnixSocketPath, PortRegistry, cancellationToken);
             await using var tlsSrp = UpstreamTestCaseTlsSrpServerHalf.Start(tlsSrpAccounts, PortRegistry, cancellationToken);
 
+            timing.Mark("start-servers");
             var environment = RunEnvironment(number, caseDirectory, logDirectory, serverHalves, tlsSrp, client, httpUnixSocketPath, socksUnixSocketPath, source);
             var testCase = UpstreamTestCaseParser.Parse(source, environment);
             UpstreamTestCaseCommandLine commandLine;
@@ -622,6 +624,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
                 return precheckSkip;
             }
 
+            timing.Mark("precheck");
             await WriteFilesAsync(caseDirectory, commandLine, cancellationToken);
             var smbRoot = caseDirectory + "-smb";
             await WriteFileServerFilesAsync(number, testCase, families, Path.Combine(caseDirectory, logDirectory), smbRoot, cancellationToken);
@@ -640,8 +643,10 @@ public sealed class UpstreamTestCasesAgainstSurlTests
             serverHalves.Play(
                 replies, ftpReplies, gopherReplies, mqttReplies, tftpReplies,
                 fileServers.CreateSsh(caseDirectory, sshUser), UpstreamTestCaseFileServers.CreateSmb(smbRoot), mailReplies, proxyReplies, socksReplies, dnsReplies, arrivalLog, http3Certificate!);
+            timing.Mark("write-files");
             var curl = await client.Client.RunAsync(
                 commandLine.Arguments, commandLine.StandardInput, CurlEnvironment(Slashes(caseDirectory), commandLine, number == TracedLibtestNumber), caseDirectory, cancellationToken);
+            timing.Mark("curl exit=" + curl.ExitCode + (curl.TimedOut ? " TIMEOUT" : ""));
             if (curl.TimedOut)
             {
                 testContext.WriteLine($"{client.LogPrefix}test{number}: curl stopped after {CaseTimeout.TotalSeconds} s");
@@ -658,6 +663,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
             }
 
             await serverHalves.WaitForExchangesToEndAsync(TimeSpan.FromSeconds(2), cancellationToken);
+            timing.Mark("wait-exchanges");
             await File.WriteAllBytesAsync(Path.Combine(caseDirectory, commandLine.StandardOutputFile), curl.StandardOutput, cancellationToken);
             await File.WriteAllTextAsync(Path.Combine(caseDirectory, commandLine.StandardErrorFile), curl.StandardError, cancellationToken);
             if (checks.RunPostcheck() is { } postcheckFailure)
@@ -667,6 +673,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
                 return UpstreamTestCaseResult.Fail(number, UpstreamTestCaseResult.PostcheckReason);
             }
 
+            timing.Mark("postcheck");
             var outputFile = Path.Combine(caseDirectory, commandLine.OutputFile);
             var output = File.Exists(outputFile) ? await File.ReadAllBytesAsync(outputFile, cancellationToken)
                 : UpstreamTestCaseCommandLine.ChecksReplyDataAgainstStandardOutput(testCase) ? curl.StandardOutput : [];
@@ -1006,6 +1013,35 @@ public sealed class UpstreamTestCasesAgainstSurlTests
         {
             var resolved = Path.Combine(Root, path);
             return File.Exists(resolved) ? File.ReadAllBytes(resolved) : [];
+        }
+    }
+}
+
+internal sealed class MeasuredCase(int number) : IDisposable
+{
+    private static readonly Lock WriteLock = new();
+    private static readonly System.Diagnostics.Stopwatch Run = System.Diagnostics.Stopwatch.StartNew();
+    private readonly System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
+    private readonly double startedAt = Run.Elapsed.TotalSeconds;
+    private readonly System.Text.StringBuilder marks = new();
+    private double last;
+
+    public void Mark(string name)
+    {
+        var now = watch.Elapsed.TotalSeconds;
+        marks.Append(CultureInfo.InvariantCulture, $"\t{name}={now - last:F2}");
+        last = now;
+    }
+
+    public void Dispose()
+    {
+        Mark("rest");
+        if (Environment.GetEnvironmentVariable("CASE_TIMES") is { } path)
+        {
+            lock (WriteLock)
+            {
+                File.AppendAllText(path, string.Create(CultureInfo.InvariantCulture, $"{number}\t{startedAt:F1}\t{watch.Elapsed.TotalSeconds:F2}{marks}\n"));
+            }
         }
     }
 }
