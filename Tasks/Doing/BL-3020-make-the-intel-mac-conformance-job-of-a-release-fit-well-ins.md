@@ -42,3 +42,4 @@ State on 2026-12-26: waiting for the measurement run.
 - 2026-12-25: Created.
 - 2026-12-26: Backlog -> Doing.
 - 2026-12-26: Doing -> Blocked. Waiting for run:52001192615 (release)
+- 2026-12-26: Blocked -> Doing.
