@@ -8,7 +8,7 @@ depends-on: [BL-3026]
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Syslog.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Syslog.UnitTests, Documentation/Planning/Decisions/ADR-0232-how-the-syslog-collector-receives-syslog-and-syslogs.md, Documentation/Planning/Decisions/README.md, Documentation/Conformance/Extended/Syslog.md]
 requirement: FR-104
 created: 2026-12-26
-completed:
+completed: 2026-12-26
 ---
 # BL-3029 — Bring the syslog collector and its documents to version 2 of the shared spec
 
@@ -35,3 +35,4 @@ The syslog collector is judged by version 2 of the shared spec: each of its new 
 
 - 2026-12-26: Created.
 - 2026-12-26: Backlog -> Doing.
+- 2026-12-26: Doing -> Done. version 2 cases R6 to R9 tested; documents state it as decided
