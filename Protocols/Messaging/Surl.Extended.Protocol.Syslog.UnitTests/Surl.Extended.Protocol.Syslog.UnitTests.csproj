@@ -9,6 +9,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\Foundation\Surl.Output.UnitLibrary\Surl.Output.UnitLibrary.csproj" />
     <ProjectReference Include="..\Surl.Extended.Protocol.Syslog.UnitLibrary\Surl.Extended.Protocol.Syslog.UnitLibrary.csproj" />
   </ItemGroup>
 

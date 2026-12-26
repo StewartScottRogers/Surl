@@ -26,15 +26,17 @@ A datagram server and a connection server receive syslog messages and publish ea
 
 ## Acceptance criteria
 
-- [ ] Tests publish S1 to S6 and R1 to R5 over a fake datagram and a fake connection and read them back from `MessageBus` on the spec's topics, byte for byte.
-- [ ] A test shows that no byte is sent to the peer, and that a malformed datagram leaves the server serving.
-- [ ] Tests cover the message limit, the idle timeout, the `delay` and `drop` faults, and the event stream naming the exchange.
-- [ ] With `-v` one line per message carries its fields, shown by a test.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Syslog.UnitLibrary` reports 100% line and branch coverage.
+- [x] Tests publish S1 to S6 and R1 to R5 over a fake datagram and a fake connection and read them back from `MessageBus` on the spec's topics, byte for byte.
+- [x] A test shows that no byte is sent to the peer, and that a malformed datagram leaves the server serving.
+- [x] Tests cover the message limit, the idle timeout, the `delay` and `drop` faults, and the event stream naming the exchange.
+- [x] With `-v` one line per message carries its fields, shown by a test.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Syslog.UnitLibrary` reports 100% line and branch coverage.
 
 ## Notes
 - 2026-12-26: ADR-0232 decisions 4, 5, 7, 8 and 9 apply: one exchange per connection or per UDP flow (loop on `ReceiveAsync`), `command`-stage faults with `command=message` and `path` the topic, the `syslog-malformed` header, publish with no account and `BusExchange.Of(context)`, and a log line for a refused publish. The library references `Surl.MessageBus.UnitLibrary`.
 - 2026-12-26: Refusing `error` and `refuse-login` at start is BL-3025's; this task only applies the faults.
+
+- 2026-12-26: Built: `SyslogDatagramProtocolServer`, `SyslogConnectionProtocolServer`, `SyslogPublisher`, `SyslogMessageLine`; `SyslogFrame.IsCutOff` and `SyslogFrameReader.UnfinishedByteCount` tell a frame Surl cut off from one the sender did. 226 tests, 100% line and branch coverage.
 
 ## Log
 

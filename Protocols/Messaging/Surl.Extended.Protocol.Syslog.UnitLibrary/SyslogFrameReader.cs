@@ -33,6 +33,12 @@ public sealed class SyslogFrameReader
     }
 
     /// <summary>
+    /// The bytes, framing included, of the frame the stream ended or the read was cancelled inside;
+    /// 0 when the last frame read was whole.
+    /// </summary>
+    public long UnfinishedByteCount { get; private set; }
+
+    /// <summary>
     /// Reads the next frame. A sender that ends the stream inside a frame, by closing or resetting,
     /// has what arrived returned as malformed. After <see cref="SyslogFrameKind.TooLong"/>, and at
     /// the end of the stream, the answer is <see langword="null"/>.
@@ -43,6 +49,7 @@ public sealed class SyslogFrameReader
     {
         while (await HasByteAsync(cancellationToken))
         {
+            UnfinishedByteCount = 0;
             var first = buffer[start];
             var frame = first switch
             {
@@ -55,6 +62,7 @@ public sealed class SyslogFrameReader
             };
             if (frame is not null)
             {
+                UnfinishedByteCount = frame.IsCutOff ? UnfinishedByteCount : 0;
                 return frame;
             }
         }
@@ -72,7 +80,7 @@ public sealed class SyslogFrameReader
             var next = buffer[start];
             if (next == ' ')
             {
-                start++;
+                Consume(1);
                 return await ReadCountedMessageAsync((int)count, cancellationToken);
             }
 
@@ -81,7 +89,7 @@ public sealed class SyslogFrameReader
                 return await ReadWithNoStatedEndAsync(digits, "count is not followed by a space", cancellationToken);
             }
 
-            start++;
+            Consume(1);
             digits.Write([next]);
             count = (count * 10) + (next - '0');
             if (count > limit)
@@ -100,7 +108,7 @@ public sealed class SyslogFrameReader
         {
             var taken = Math.Min(count - message.WrittenCount, end - start);
             message.Write(buffer.AsSpan(start, taken));
-            start += taken;
+            Consume(taken);
         }
 
         if (message.WrittenCount == count)
@@ -110,7 +118,7 @@ public sealed class SyslogFrameReader
 
         return message.WrittenCount == 0
             ? null
-            : Malformed(message, string.Create(CultureInfo.InvariantCulture, $"connection ended after {message.WrittenCount} of {count} bytes"));
+            : CutOff(message, string.Create(CultureInfo.InvariantCulture, $"connection ended after {message.WrittenCount} of {count} bytes"));
     }
 
     private async ValueTask<SyslogFrame?> ReadLineFeedEndedAsync(CancellationToken cancellationToken)
@@ -119,7 +127,7 @@ public sealed class SyslogFrameReader
         return await ReadLineAsync(message, cancellationToken) switch
         {
             LineEnd.LineFeed => new SyslogFrame(SyslogFrameKind.Message, message.WrittenMemory),
-            LineEnd.EndOfStream => Malformed(message, "connection ended before the line feed"),
+            LineEnd.EndOfStream => CutOff(message, "connection ended before the line feed"),
             _ => RefuseTooLong(),
         };
     }
@@ -130,12 +138,16 @@ public sealed class SyslogFrameReader
     private async ValueTask<SyslogFrame?> ReadWithNoStatedEndAsync(
         ArrayBufferWriter<byte> message, string reason, CancellationToken cancellationToken)
     {
-        if (await ReadLineAsync(message, cancellationToken) == LineEnd.PastTheLimit)
+        var lineEnd = await ReadLineAsync(message, cancellationToken);
+        if (lineEnd == LineEnd.PastTheLimit)
         {
             return RefuseTooLong();
         }
 
-        return message.WrittenCount == 0 ? null : Malformed(message, reason);
+        // Digits of a bad count are already in the message, so it is empty only for an empty line.
+        return message.WrittenCount == 0
+            ? null
+            : new SyslogFrame(SyslogFrameKind.Malformed, message.WrittenMemory, reason, lineEnd == LineEnd.EndOfStream);
     }
 
     // Appends to line up to the next line feed, which is consumed and not appended.
@@ -151,15 +163,22 @@ public sealed class SyslogFrameReader
             }
 
             line.Write(buffer.AsSpan(start, taken));
-            start += taken;
+            Consume(taken);
             if (feed >= 0)
             {
-                start++;
+                Consume(1);
                 return LineEnd.LineFeed;
             }
         }
 
         return LineEnd.EndOfStream;
+    }
+
+    // Takes buffered bytes into the frame being read.
+    private void Consume(int count)
+    {
+        start += count;
+        UnfinishedByteCount += count;
     }
 
     // Whether a byte is buffered, reading more when none is. False once the stream has ended.
@@ -201,8 +220,8 @@ public sealed class SyslogFrameReader
         return new SyslogFrame(SyslogFrameKind.TooLong, ReadOnlyMemory<byte>.Empty);
     }
 
-    private static SyslogFrame Malformed(ArrayBufferWriter<byte> message, string reason) =>
-        new(SyslogFrameKind.Malformed, message.WrittenMemory, reason);
+    private static SyslogFrame CutOff(ArrayBufferWriter<byte> message, string reason) =>
+        new(SyslogFrameKind.Malformed, message.WrittenMemory, reason, IsCutOff: true);
 
     private enum LineEnd
     {

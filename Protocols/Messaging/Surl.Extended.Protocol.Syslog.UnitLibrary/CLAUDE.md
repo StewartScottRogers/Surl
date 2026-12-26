@@ -6,7 +6,7 @@ decided by
 It is judged by the shared syslog specification and RFC 3164, 5424, 5425, 5426 and 6587, and
 its unit tests use bytes typed from them, never from the Curl port or another program.
 
-What is here so far is reading, with no server yet (BL-3023):
+What is here (BL-3023, BL-3024); nothing registers the servers yet (BL-3026):
 
 - `SyslogMessageReader.Read` reads one message without framing into `SyslogMessage`: RFC 5424
   when `<priority>1 ` starts it, RFC 3164 for any other valid priority, else malformed with the
@@ -14,4 +14,8 @@ What is here so far is reading, with no server yet (BL-3023):
 - `SyslogFrameReader` splits a TCP or TLS stream (`IConnection`) into frames. The rule for a
   frame with no stated end awaits Stewart's answer and is all in `ReadWithNoStatedEndAsync`.
 
-Neither throws on what a sender sends, and nothing is ever written to the sender.
+- `SyslogDatagramProtocolServer` (UDP) and `SyslogConnectionProtocolServer` (TCP and TLS)
+  publish each message to the message bus, after its `-v` note and any `command`-stage fault.
+  A frame Surl cuts off, by closing, is noted and not published.
+
+The readers never throw on what a sender sends, and nothing is ever written to the sender.

@@ -21,7 +21,15 @@ internal sealed class ScriptedConnection : IConnection
 
     public EndPoint RemoteEndPoint { get; } = new IPEndPoint(IPAddress.Loopback, 40000);
 
-    public TlsSession? TlsSession => null;
+    public TlsSession? TlsSession { get; init; }
+
+    /// <summary>What a read does once the chunks are used up, in place of ending or resetting.</summary>
+    public Func<CancellationToken, ValueTask<int>>? AtTheEnd { get; init; }
+
+    public bool Aborted { get; private set; }
+
+    /// <summary>Run as each read starts, after its cancellation check.</summary>
+    public Action? OnRead { get; init; }
 
     public int ReadCount { get; private set; }
 
@@ -34,8 +42,14 @@ internal sealed class ScriptedConnection : IConnection
         }
 
         ReadCount++;
+        OnRead?.Invoke();
         if (!chunks.TryDequeue(out var chunk))
         {
+            if (AtTheEnd is not null)
+            {
+                return await AtTheEnd(cancellationToken);
+            }
+
             return resetsAtTheEnd ? throw new IOException("reset") : 0;
         }
 
@@ -60,9 +74,7 @@ internal sealed class ScriptedConnection : IConnection
 
     public ValueTask CompleteWritesAsync(CancellationToken cancellationToken) => ValueTask.CompletedTask;
 
-    public void Abort()
-    {
-    }
+    public void Abort() => Aborted = true;
 
     public ValueTask<TlsSession> UpgradeToTlsAsync(CancellationToken cancellationToken) =>
         throw new NotSupportedException();

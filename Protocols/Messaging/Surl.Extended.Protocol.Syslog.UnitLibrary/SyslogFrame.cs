@@ -17,4 +17,8 @@ public enum SyslogFrameKind
 /// <param name="Kind">What was found.</param>
 /// <param name="Bytes">The message without its framing; empty for <see cref="SyslogFrameKind.TooLong"/>.</param>
 /// <param name="MalformedReason">Why the frame is malformed; <see langword="null"/> unless it is.</param>
-public sealed record SyslogFrame(SyslogFrameKind Kind, ReadOnlyMemory<byte> Bytes, string? MalformedReason = null);
+/// <param name="IsCutOff">
+/// Whether the stream ended inside the frame: the sender's ending, unless Surl itself was closing.
+/// </param>
+public sealed record SyslogFrame(
+    SyslogFrameKind Kind, ReadOnlyMemory<byte> Bytes, string? MalformedReason = null, bool IsCutOff = false);
