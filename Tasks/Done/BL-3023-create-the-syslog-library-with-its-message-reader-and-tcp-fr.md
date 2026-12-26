@@ -8,7 +8,7 @@ depends-on: [BL-3022]
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Syslog.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Syslog.UnitTests, Surl.slnx]
 requirement: FR-104
 created: 2026-12-26
-completed:
+completed: 2026-12-26
 ---
 # BL-3023 — Create the syslog library with its message reader and TCP frame reader
 
@@ -41,3 +41,4 @@ A new library reads one syslog message, in RFC 5424 or BSD format, into its fiel
 
 - 2026-12-26: Created.
 - 2026-12-26: Backlog -> Doing.
+- 2026-12-26: Doing -> Done. syslog library with message and frame readers; build clean, fast tests 107 projects passed
