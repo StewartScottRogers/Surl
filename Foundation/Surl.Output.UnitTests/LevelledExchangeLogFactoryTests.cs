@@ -236,7 +236,7 @@ public sealed class LevelledExchangeLogFactoryTests
         var writer = new CharByCharWriter();
         var factory = Factory(writer, LogLevel.Verbose);
 
-        await Task.WhenAll(Enumerable.Range(1, exchanges).Select(id => Task.Run(() =>
+        await ConcurrentExchangeThreads.RunAsync(exchanges, id =>
         {
             var log = factory.Create(id, Remote);
             for (var i = 0; i < eventsPerExchange; i++)
@@ -244,7 +244,7 @@ public sealed class LevelledExchangeLogFactoryTests
                 log.BytesReceived("GET / HTTP/1.1\r\nHost: h\r\n"u8);
                 log.Note("note " + id);
             }
-        })));
+        });
 
         var lines = writer.ToString().Split(Environment.NewLine);
         Assert.AreEqual(string.Empty, lines[^1]);
@@ -402,7 +402,7 @@ public sealed class LevelledExchangeLogFactoryTests
         var writer = new CharByCharWriter();
         var factory = Factory(writer, LogLevel.Info);
 
-        await Task.WhenAll(Enumerable.Range(1, exchanges).Select(id => Task.Run(() =>
+        await ConcurrentExchangeThreads.RunAsync(exchanges, id =>
         {
             var log = factory.Create(id, Remote);
             for (var i = 0; i < eventsPerExchange; i++)
@@ -411,7 +411,7 @@ public sealed class LevelledExchangeLogFactoryTests
                 log.BytesReceived("GET / HTTP/1.1\r\n"u8);
                 log.Note($"Exchange {id} cancelled at shutdown.");
             }
-        })));
+        });
 
         var lines = writer.ToString().Split(Environment.NewLine);
         Assert.AreEqual(string.Empty, lines[^1]);

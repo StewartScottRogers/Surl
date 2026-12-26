@@ -44,9 +44,9 @@
 #     against it, runs it and opens a debugger session on it (Test-AotConsumer.ps1 -RequireDebugger;
 #     ADR-0229 decision 5, BL-2935). The release job needs aot-consumer, publish (native symbol checks) and
 #     pack (symbol and Source Link checks), so one failure blocks the GitHub release and the nuget.org push.
-#   * linux-arm64, win-arm64 and osx-x64 also run the fast tests on their own runner
+#   * linux-arm64, win-arm64 and osx-x64 also run the fast tests on their own runner(s)
 #     (decision 4), in the fast-tests job beside publish, so a slow runner's test run cannot
-#     cancel a publish leg at its time limit (BL-2568).
+#     cancel a publish leg at its time limit (BL-2568); osx-x64 in three shards (BL-3015).
 #
 # Native AOT cannot cross-compile between operating systems, so each package is built on
 # a runner of its own OS; osx-x64 builds on macos-15-intel, real x64 hardware (decision 3).
@@ -329,16 +329,26 @@ jobs:
   # The fast tests on the three architectures ci.yml does not run them on (ADR-0085, decision 4;
   # ci.yml covers windows-latest, ubuntu-latest and macos-latest). A job of its own, beside publish,
   # so a slow runner cannot cancel a publish leg: on osx-x64 the tests took 6 to 26 minutes inside
-  # the publish job's 45 (BL-2568). Builds once, then tests with --no-build.
+  # the publish job's 45 (BL-2568).
+  #
+  # osx-x64 runs them in three shards, each on a runner of its own (BL-3015). There
+  # Surl.Networking.UnitTests takes 12 minutes even alone, because securityd does the keychain
+  # work behind each test certificate, and with other projects beside it the whole suite reached
+  # 45 minutes. The shards are Surl.Networking.UnitTests; the test projects under Protocols/; and
+  # every other test project in Surl.slnx, so a new project lands in a shard without an edit here.
+  # The other legs are one shard, 'all', the whole solution. Each leg builds once, then tests with
+  # --no-build.
   fast-tests:
-    name: Fast tests ${{ matrix.rid }}
+    name: Fast tests ${{ matrix.rid }} (${{ matrix.shard }})
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { rid: win-arm64,   runner: windows-11-arm }
-          - { rid: linux-arm64, runner: ubuntu-22.04-arm }
-          - { rid: osx-x64,     runner: macos-15-intel }
+          - { rid: win-arm64,   runner: windows-11-arm,   shard: all }
+          - { rid: linux-arm64, runner: ubuntu-22.04-arm, shard: all }
+          - { rid: osx-x64,     runner: macos-15-intel,   shard: networking }
+          - { rid: osx-x64,     runner: macos-15-intel,   shard: protocols }
+          - { rid: osx-x64,     runner: macos-15-intel,   shard: others }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
@@ -348,11 +358,41 @@ jobs:
         with:
           global-json-file: global.json
 
+      # Writes fast-tests.slnf, a solution filter naming this shard's test projects (their
+      # references are built with them), and hands it to the two steps below. 'all' is Surl.slnx.
+      - name: Choose the test projects of this shard
+        shell: pwsh
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          if ($env:SHARD -eq 'all') {
+            "SOLUTION=Surl.slnx" | Add-Content -LiteralPath $env:GITHUB_ENV
+            return
+          }
+          [xml] $solution = Get-Content -Raw -LiteralPath Surl.slnx
+          $tests = @($solution.SelectNodes('//Project') | ForEach-Object Path | Where-Object { $_ -like '*.UnitTests.csproj' })
+          $networking = 'Foundation/Surl.Networking.UnitTests/Surl.Networking.UnitTests.csproj'
+          if ($tests -notcontains $networking) { throw "Surl.slnx holds no $networking." }
+          $projects = @(switch ($env:SHARD) {
+            'networking' { $networking }
+            'protocols'  { $tests | Where-Object { $_ -like 'Protocols/*' } }
+            'others'     { $tests | Where-Object { $_ -notlike 'Protocols/*' -and $_ -ne $networking } }
+            default      { throw "There is no shard '$($env:SHARD)'." }
+          })
+          if ($projects.Count -eq 0) { throw "Shard $($env:SHARD) holds no test project." }
+          @{ solution = @{ path = 'Surl.slnx'; projects = $projects } } | ConvertTo-Json -Depth 3 |
+            Set-Content -LiteralPath fast-tests.slnf
+          "SOLUTION=fast-tests.slnf" | Add-Content -LiteralPath $env:GITHUB_ENV
+          "$($projects.Count) of $($tests.Count) test projects:"
+          $projects
+
       - name: Build
-        run: dotnet build -c Release
+        shell: bash
+        run: dotnet build "$SOLUTION" -c Release
 
       - name: Fast tests
-        run: dotnet test -c Release --no-build --filter "TestCategory!=Integration"
+        shell: bash
+        run: dotnet test "$SOLUTION" -c Release --no-build --filter "TestCategory!=Integration"
 
   conformance:
     name: Conformance against the published ${{ matrix.rid }}
