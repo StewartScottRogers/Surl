@@ -86,7 +86,7 @@ public sealed partial class CommandLineParserFaultTests
             "dict", "dns", "gopher", "gophers", "grpc", "grpcs", "http-proxy", "https-proxy", "ldap", "ldaps", "masque", "pop3", "pop3s",
             "signalr", "signalrs", "socketio", "socketios", "socks4", "socks4a", "socks5", "socks5h", "telnet", "webtransport", "wireguard", "ws", "wss", "xmpp", "xmpps",
         ];
-        string[] neverLogin = ["coap", "dict", "gopher", "socks4", "socks4a", "telnet", "tftp"];
+        string[] neverLogin = ["coap", "dict", "gopher", "socks4", "socks4a", "syslog", "syslogs", "telnet", "tftp"];
         var schemes = SchemeDefaultPorts.Schemes.Concat(ExtendedSchemeDefaultPorts.Schemes).Concat(["http-proxy", "https-proxy"]);
 
         foreach (var scheme in schemes)

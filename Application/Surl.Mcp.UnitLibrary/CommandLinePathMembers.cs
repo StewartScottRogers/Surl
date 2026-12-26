@@ -121,6 +121,7 @@ internal static class CommandLinePathMembers
         nameof(SurlCommandLine.RequirePrivateTokenPaths),
         nameof(SurlCommandLine.DeliveredTo),
         nameof(SurlCommandLine.DnsTransports),
+        nameof(SurlCommandLine.SyslogTransports),
         nameof(SurlCommandLine.KafkaFetchCompression),
         nameof(SurlCommandLine.MqttHoldSubscriptionCount),
         nameof(SurlCommandLine.Mqtt5DisconnectAfterRetained),

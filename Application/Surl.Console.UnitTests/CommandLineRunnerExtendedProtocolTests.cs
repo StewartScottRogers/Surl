@@ -502,6 +502,8 @@ public sealed class CommandLineRunnerExtendedProtocolTests
     [DataRow("amqps")]
     [DataRow("stomp")]
     [DataRow("stomps")]
+    [DataRow("syslog")]
+    [DataRow("syslogs")]
     [DataRow("kafka")]
     [DataRow("kafkas")]
     [DataRow("masque")]
@@ -854,7 +856,7 @@ public sealed class CommandLineRunnerExtendedProtocolTests
 
         var schemes = runner.ComposeExtendedSchemes();
 
-        CollectionAssert.AreEqual(new[] { "amqp", "amqps", "amqp1", "amqp1s", "az", "abfs", "abfss", "coap", "coaps", "dns", "gs", "grpc", "grpcs", "kafka", "kafkas", "masque", "mcp", "mcps", "mcp+stdio", "mqtt5", "mqtt5s", "mqtt5+ws", "nats", "natss", "oci", "redis", "rediss", "s3", "signalr", "signalrs", "socketio", "socketios", "stomp", "stomps", "webtransport", "wireguard", "xmpp", "xmpps" }, schemes.ToArray());
+        CollectionAssert.AreEqual(new[] { "amqp", "amqps", "amqp1", "amqp1s", "az", "abfs", "abfss", "coap", "coaps", "dns", "gs", "grpc", "grpcs", "kafka", "kafkas", "masque", "mcp", "mcps", "mcp+stdio", "mqtt5", "mqtt5s", "mqtt5+ws", "nats", "natss", "oci", "redis", "rediss", "s3", "signalr", "signalrs", "socketio", "socketios", "stomp", "stomps", "syslog", "syslogs", "webtransport", "wireguard", "xmpp", "xmpps" }, schemes.ToArray());
     }
 
     [TestMethod]

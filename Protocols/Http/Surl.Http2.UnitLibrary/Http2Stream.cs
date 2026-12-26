@@ -72,10 +72,13 @@ internal sealed class Http2Stream : IDisposable
     public void GiveBackToReceiveWindow(int increment) => Interlocked.Add(ref receiveWindow, increment);
 
     /// <summary>
-    /// Ends the stream: its answer is cut off and its body ends early.
+    /// Ends the stream: its answer is cut off and its body ends early. The body is marked ended
+    /// early before the token is cancelled, so a handler the cancellation wakes sees it so, and
+    /// its reader is woken after, so a read with that token ends as cancelled.
     /// </summary>
     public void Reset()
     {
+        Body.MarkEndedEarly();
         lock (gate)
         {
             if (!isDisposed)
@@ -84,7 +87,7 @@ internal sealed class Http2Stream : IDisposable
             }
         }
 
-        Body.Abandon();
+        Body.CompleteReading();
     }
 
     /// <summary>

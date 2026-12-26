@@ -60,6 +60,7 @@ public static partial class AiHelpExamples
         ..SocksExamples,
         ..SshExamples,
         ..StompExamples,
+        ..SyslogExamples,
         ..TelnetExamples,
         ..TftpExamples,
         ..WebsocketServeExamples,

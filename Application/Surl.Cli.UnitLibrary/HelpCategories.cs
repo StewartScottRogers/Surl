@@ -48,6 +48,7 @@ internal static class HelpCategories
         new("ssh","SSH protocol", ["scp", "sftp"]),
         new("stomp", "STOMP and STOMPS protocol (extended)", ["stomp", "stomps"]),
         new("surl", "The command line tool itself", []),
+        new("syslog", "Syslog and syslog over TLS collector (extended)", ["syslog", "syslogs"]),
         new("telnet", "TELNET protocol", ["telnet"]),
         new("testing", "Options for tests; loosening ones warn", []),
         new("tftp", "TFTP protocol", ["tftp"]),

@@ -52,7 +52,8 @@ common=$(git -C "$here" rev-parse --git-common-dir 2>/dev/null) || die "not in a
 case $common in /* | [A-Za-z]:*) ;; *) common="$here/$common" ;; esac
 store="$common/messages"      # a bare repository that holds only copies of the messages branches
 if [ ! -f "$store/HEAD" ]; then
-    git init -q --bare "$store" && git -C "$store" config gc.auto 200 || die "cannot write $store"
+    # Loose ref files, whatever git here prefers, because drop_dead_lock knows their locks by name.
+    GIT_DEFAULT_REF_FORMAT=files git init -q --bare "$store" && git -C "$store" config gc.auto 200 || die "cannot write $store"
 fi
 # Names this checkout in claims. Random, because the repositories are public.
 [ -s "$store/computer" ] || od -An -N4 -tx1 /dev/urandom | tr -d ' \n' > "$store/computer"
@@ -76,9 +77,19 @@ one_of() { # one_of <value> <allowed...>
     return 1
 }
 
+# A git that is killed can leave the lock of the ref it was writing, and every later fetch of that repository
+# then fails on it. Git holds that lock for moments, and limited stops git after 30 seconds, so one that is over
+# 5 minutes old, which leaves room for a slow machine, belongs to no running git. The other locks a killed fetch
+# can leave here (packed-refs, shallow, maintenance) do not stop a fetch.
+drop_dead_lock() { # drop_dead_lock <repository>
+    dead="$store/refs/repos/$1.lock"
+    [ ! -f "$dead" ] || [ -z "$(find "$dead" -mmin +5 2>/dev/null)" ] || rm -f -- "$dead"
+}
+
 # fetch <repository> <address>: a repository without messages yet is not an error. Not shallow, because
 # git keeps one lock for all shallow fetches, and several run at once here.
 fetch() {
+    drop_dead_lock "$1"
     limited git -C "$store" fetch -q --no-tags --no-write-fetch-head "$2" \
         "+refs/heads/messages:refs/repos/$1" 2>"$work/$1.err" </dev/null && return 0
     grep -q "find remote ref" "$work/$1.err"
@@ -357,27 +368,62 @@ pull() {
     sync "$current"
 }
 
+# Whether a process of this shell's own system runs. Git Bash may hide one from kill that /proc still shows.
+runs_here() { kill -0 "$1" 2>/dev/null || [ -d "/proc/$1" ]; }
+
 # Whether the process that started the watch is still there. The watch writes only when a message arrives, so
 # it does not notice that its reader has gone, and writing to find out would be a message of its own to the
 # reader. 1 stands for a starter this shell cannot see (a program that is not one of its own): no check then.
 starter_there() {
-    [ "$MESSAGES_STARTER" -le 1 ] || kill -0 "$MESSAGES_STARTER" 2>/dev/null || [ -d "/proc/$MESSAGES_STARTER" ]
+    [ "$MESSAGES_STARTER" -le 1 ] || runs_here "$MESSAGES_STARTER"
+}
+
+# Where a process ID of this shell means something: the system, the user, on Windows the shell's installation
+# and on Linux the process namespace. A watch records it, because another system that shares this store, such as
+# a container or a second Git Bash, has processes that cannot be seen from here.
+pid_space() {
+    echo "pids of: $(uname -sn) $(id -u) $(cygpath -m / 2>/dev/null) $(readlink /proc/self/ns/pid 2>/dev/null)"
+}
+
+recorded() { # recorded <file> <line>
+    while IFS= read -r line; do [ "$line" != "$2" ] || return 0; done < "$1"
+    return 1
+}
+
+# A watch that is killed outright cannot remove its files. They go only when it is certainly dead: it recorded
+# that its process ID is one of this shell's, no process has that ID, and it has not touched its .shown file for 10
+# minutes, where a running watch touches it every round. In any doubt the files stay.
+remove_dead_watches() { # remove_dead_watches <pid space of this shell>
+    for shown in "$store"/watch-*.shown; do
+        pid=${shown##*/watch-}; pid=${pid%.shown}
+        case $pid in '' | *[!0-9]*) continue ;; esac
+        ! runs_here "$pid" || continue
+        recorded "$shown" "$1" || continue
+        [ -n "$(find "$shown" -mmin +10 2>/dev/null)" ] || continue
+        rm -f -- "$store/watch-$pid.sh" "$store/watch-$pid.new" "$shown"
+    done
 }
 
 watch() {
     # Kept through every exec: a later shell may be told another parent once the starter has gone.
     export MESSAGES_STARTER="${MESSAGES_STARTER:-$PPID}"
     # Runs from a copy, because sync may replace this very file while the shell is still reading it.
+    space=$(pid_space)
     if [ -z "$MESSAGES_HOME" ]; then
+        remove_dead_watches "$space"
         rm -f "$store/watch-$$.sh" "$store/watch-$$.shown" "$store/watch-$$.new"
-        cp "$here/messages.sh" "$store/watch-$$.sh" && : > "$store/watch-$$.shown" || die "cannot write $store"
+        # The record comes first, so that no copy of the script is ever left without the record beside it.
+        echo "$space" > "$store/watch-$$.shown" && cp "$here/messages.sh" "$store/watch-$$.sh" || die "cannot write $store"
         rm -rf "$work"
         MESSAGES_HOME=$here exec sh "$store/watch-$$.sh" watch
     fi
     trap 'rm -rf "$work" "$store/watch-$$.sh" "$store/watch-$$.shown"' EXIT
+    # A watch that took this script over from an older one has no record yet.
+    recorded "$store/watch-$$.shown" "$space" || echo "$space" >> "$store/watch-$$.shown"
     before= ; main_before= ; misses=0
     while :; do
         starter_there || exit 0
+        touch "$store/watch-$$.shown"
         fetch_all
         main=$(limited git ls-remote "$self_address" "refs/heads/$self_branch" 2>/dev/null </dev/null)
         if [ -s "$work/unreached" ] || [ -z "$main" ]; then

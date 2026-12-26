@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <UsesPlantedPeerSecrets>true</UsesPlantedPeerSecrets>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MSTest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Foundation\Surl.Output.UnitLibrary\Surl.Output.UnitLibrary.csproj" />
+    <ProjectReference Include="..\Surl.Extended.Protocol.Syslog.UnitLibrary\Surl.Extended.Protocol.Syslog.UnitLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

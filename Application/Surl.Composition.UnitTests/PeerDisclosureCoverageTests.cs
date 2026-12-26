@@ -48,6 +48,7 @@ public sealed class PeerDisclosureCoverageTests
         (["coap", "coaps"], ["Surl.Extended.Protocol.Coap.UnitTests"]),
         (["masque"], ["Surl.Extended.Protocol.Masque.UnitTests"]),
         (["wireguard"], ["Surl.Extended.Protocol.WireGuard.UnitTests"]),
+        (["syslog", "syslogs"], ["Surl.Extended.Protocol.Syslog.UnitTests"]),
     ];
 
     /// <summary>Servers with no peer to tell anything to, each with why.</summary>

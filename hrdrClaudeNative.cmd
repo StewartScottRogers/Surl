@@ -61,12 +61,12 @@ REM    needs no admin rights.
 REM  * The repo is public, so cloning needs no credentials.
 REM  * Claude Code will ask you to sign in on first run -- that cannot be baked in.
 REM
-REM  CUSTOMISING THE MODEL
-REM  ---------------------
-REM      setx CLAUDE_MODEL "claude-opus-5-5"
-REM  (default below is "opus", a moving alias Claude Code resolves to the newest
-REM   Opus release at launch -- today Opus 5.5 -- so this script does not go stale
-REM   when a better model ships. Set CLAUDE_MODEL to pin an exact id instead.)
+REM  THE MODEL
+REM  ---------
+REM  Always the newest Sonnet. "sonnet" is a moving alias that Claude Code resolves to
+REM  the newest Sonnet release it knows at launch, and step [3/8] updates Claude Code
+REM  first. A CLAUDE_MODEL that is already set is replaced on purpose: a shell started
+REM  from RunClaude.cmd carries "opus", and this script would otherwise inherit it.
 REM
 REM  IMPLEMENTATION NOTE
 REM  -------------------
@@ -79,7 +79,7 @@ REM ============================================================================
 REM -----------------------------------------------------------------------------
 REM  Configuration
 REM -----------------------------------------------------------------------------
-if not defined CLAUDE_MODEL set "CLAUDE_MODEL=opus"
+set "CLAUDE_MODEL=sonnet"
 set "REPO_URL=https://github.com/StewartScottRogers/Surl.git"
 set "DEFAULT_REPO_DIR=%USERPROFILE%\Surl"
 set "HERDR_WORKSPACE_LABEL=Surl"

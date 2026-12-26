@@ -1,0 +1,73 @@
+---
+id: BL-3020
+title: Make the Intel Mac conformance job of a release fit well inside its time limit
+priority: Normal
+assignee: Claude
+pipeline: direct
+depends-on: [BL-3015]
+touches: [.github/workflows/release.yml]
+requirement: none
+created: 2026-12-25
+completed:
+---
+# BL-3020 — Make the Intel Mac conformance job of a release fit well inside its time limit
+
+## Goal
+
+The `Conformance against the published osx-x64` job of `release.yml` runs every test it runs today and finishes in 25 minutes or less.
+
+## Context
+
+The job has a 45-minute limit. On 0.4.0-preview.35 (run 51752569464, job 160027811296) it took 41.5 minutes: building and `Surl.Conformance.UnitTests` 11 minutes (4 m 13 s of tests), `Surl.Conformance.CurlPort.UnitTests` 2 minutes, and `Surl.Conformance.UpstreamTestCases.UnitTests` 27 minutes (756 tests in 26 m 43 s). Find why the upstream test cases are so slow there before splitting the job. BL-3015 measures the same runner.
+
+## Acceptance criteria
+
+- [ ] The Notes say where the job's time goes on `macos-15-intel`, from a measurement there.
+- [ ] A run of the changed job on `macos-15-intel` finishes in 25 minutes or less, named in the Notes.
+- [ ] Every test the job ran before still runs, shown by equal totals; none is skipped or moved.
+- [ ] The release job still needs the job to pass.
+
+## Notes
+
+State on 2026-12-26: the fix is built and waits for run 52007675891 to verify it.
+
+**Cause.** `ImapCustomFetchCasesRepeatTests` and `SftpCorruptedKnownHostsCaseRepeatTests` each play their cases twenty
+times, and every round made a new `CaseRun` whose `RunAllAsync` generated the run's certificates and imported them again.
+On `macos-15-intel` every import goes through `securityd` (100 to 300% CPU in the process listings), and each took about
+18 minutes (18 m 18 s and 18 m 15 s at today's parallelism). Rounds started about 50 s apart while their cases took 0.1 to
+0.5 s. The two ran beside each other and set the length of the step. The earlier note here that the step was "one long
+test" was wrong.
+
+**Measurement** (run 52001192615, `measured-*` artifacts; parallelism 4 is today's):
+
+| Parallelism | The whole-corpus test | Each repeat test | Test step, 756 tests |
+| ---: | --- | --- | --- |
+| 4 | 4 m 32 s | 18 m 18 s | 18 m 25 s |
+| 16 | 5 m 35 s | 28 m 30 s | 28 m 38 s |
+| 32 | 4 m 10 s | 21 m 30 s | 21 m 38 s |
+
+Cases themselves are not slow: 593 case-seconds in all at 4, none over 30 s. Over 5 s: 10, of 1418 case runs; curl exit 28
+(9 case runs, 45 s) are upstream's own timeout cases. Results and passing lists (1336 lines) were byte for byte the same at
+4, 16 and 32. Parallelism is left as it is: raising it gains nothing.
+
+**Fix** (on `factory/bl-3020-verify`, not yet on `factory/phase-1`). A `CaseRun` makes its certificates on its first run
+and keeps them; each repeat test uses one `CaseRun` and deletes the case folders after each round, so every round still
+has fresh folders, servers and connections. Neither flake they guard depends on new certificates or a new host key
+(BL-2337: two writes of one IMAP reply; BL-2351: one SSH key exchange in 256). `release.yml`'s conformance job uploads
+its case results as `upstream-test-case-results-<rid>`; the name keeps it out of the release's `surl-*` download.
+The missing `osx-x64` passing list is BL-3028. Local: build and format clean, fast suite 40,849 passed, 12 skipped;
+`Surl.Conformance.UpstreamTestCases.UnitTests` whole, 756 passed in 26 s.
+
+**Next.** Run 52007675891 (`release` dry run on `factory/bl-3020-verify`; no tag, so the `release` job is skipped).
+Check job `Conformance against the published osx-x64`: 25 minutes or less; 756, 952 and 959 tests; its
+`upstream-test-case-results-osx-x64` results file against `measured-4`'s (run 52001192615; SHA-256 starts 1E32721049A9
+on the downloaded file). Then merge `factory/bl-3020-verify`, tick the boxes and move to Done. Never merge
+`factory/bl-3020-measure`. Both dispatches of the 12-hour window are used.
+
+## Log
+
+- 2026-12-25: Created.
+- 2026-12-26: Backlog -> Doing.
+- 2026-12-26: Doing -> Blocked. Waiting for run:52001192615 (release)
+- 2026-12-26: Blocked -> Doing.
+- 2026-12-26: Doing -> Blocked. Waiting for run:52007675891 (release)

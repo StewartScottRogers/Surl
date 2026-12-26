@@ -31,6 +31,8 @@ namespace Surl.Cli;
 /// <item><c>nats</c>, <c>natss</c> 4222: NATS documentation (client port; TLS on the same port); not IANA-registered.</item>
 /// <item><c>stomp</c> 61613: the port the STOMP brokers' documentation uses (ActiveMQ, RabbitMQ); STOMP 1.2 fixes none.</item>
 /// <item><c>stomps</c> 61614: as <c>stomp</c>, their TLS port.</item>
+/// <item><c>syslog</c> 514: RFC 5426 section 3.3, IANA <c>syslog</c> (ADR-0232 decision 2).</item>
+/// <item><c>syslogs</c> 6514: RFC 5425 section 4.1, IANA <c>syslog-tls</c>.</item>
 /// <item><c>xmpp</c> 5222: RFC 6120 section 14.7, IANA <c>xmpp-client</c>.</item>
 /// <item><c>xmpps</c> 5223: XEP-0368 (direct TLS), the conventional direct-TLS client port.</item>
 /// <item><c>redis</c>, <c>rediss</c> 6379: IANA <c>redis</c>; Redis serves TLS on a port of its own choosing and documents 6379.</item>
@@ -78,6 +80,8 @@ public static class ExtendedSchemeDefaultPorts
         ["socketios"] = Https,
         ["stomp"] = 61613,
         ["stomps"] = 61614,
+        ["syslog"] = 514,
+        ["syslogs"] = 6514,
         ["webtransport"] = Https,
         ["wireguard"] = 51820,
         ["xmpp"] = 5222,

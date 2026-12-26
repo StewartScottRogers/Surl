@@ -617,6 +617,7 @@ upstream curl does not have. Each is a `Surl.Extended.Protocol.<Name>` server, c
 | HTTP-based | `grpc`, `grpcs`, `signalr`, `signalrs`, `socketio`, `socketios`, `webtransport`, `mcp`, `mcps`, `mcp+stdio`, `coap`, `coaps` |
 | Lookup | `dns` |
 | Messaging | `mqtt5`, `mqtt5s`, `mqtt5+ws`, `amqp`, `amqps`, `amqp1`, `amqp1s`, `kafka`, `kafkas`, `nats`, `natss`, `stomp`, `stomps`, `xmpp`, `xmpps` |
+| Log collection | `syslog`, `syslogs` |
 | Data store | `redis`, `rediss` |
 
 `SURL_EXTENSIONS=0` turns every one of them off; such a scheme is then refused like an unknown
