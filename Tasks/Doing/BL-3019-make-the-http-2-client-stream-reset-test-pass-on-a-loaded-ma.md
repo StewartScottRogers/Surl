@@ -22,8 +22,8 @@ During BL-3016 on 2026-12-26 it failed once in a whole fast-suite run on a heavi
 
 ## Acceptance criteria
 
-- [ ] The Notes say why the test can fail, from a run or a reading that shows it.
-- [ ] The test no longer depends on how quickly anything runs, and `Surl.Http2.UnitTests` passes.
+- [x] The Notes say why the test can fail, from a run or a reading that shows it.
+- [x] The test no longer depends on how quickly anything runs, and `Surl.Http2.UnitTests` passes.
 
 ## Notes
 
