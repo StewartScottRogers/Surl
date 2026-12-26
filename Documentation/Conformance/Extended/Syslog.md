@@ -5,8 +5,9 @@ and `syslogs` schemes. Written from the shared specification
 [Syslog.md version 1](https://github.com/StewartScottRogers/Surly/blob/7047e15b3979cc6e2471e53b26c2162e37a7a3f2/Documentation/Planning/Protocols-In-Work/Syslog.md),
 RFC 3164, 5424, 5425, 5426 and 6587, as
 [ADR-0232](../../Planning/Decisions/ADR-0232-how-the-syslog-collector-receives-syslog-and-syslogs.md)
-decides, never from the Curl port. The collector is **not built yet**: "Covered by" names
-the task that is to build and test each row, and BL-3027 replaces it with the test names.
+decides, never from the Curl port. The collector is built and composed; "Covered by" names
+a test (BL-3026's rows) or the task that built or is to test each row, and BL-3027 replaces
+every task with its test names.
 `n/a: reason` says why a row needs no test.
 
 ## The specification's cases
@@ -14,7 +15,7 @@ the task that is to build and test each row, and BL-3027 replaces it with the te
 | Case | Received | Result | Covered by |
 | --- | --- | --- | --- |
 | S1 | `<13>1 2026-12-25T10:00:00Z web1 curl - - - hello` (48 bytes) | `syslog/user/notice` | BL-3023, BL-3024 |
-| S2 | `<131>1 2026-12-25T10:00:00Z web1 backup 42 DISK - disk full` (59) | `syslog/local0/error` | BL-3023, BL-3024, BL-3026 |
+| S2 | `<131>1 2026-12-25T10:00:00Z web1 backup 42 DISK - disk full` (59) | `syslog/local0/error` | BL-3023, BL-3024; `SurlServerTests.StartAsync_SyslogAndSyslogs_S2SentOverUdpTcpAndTlsReachesAnMqtt5SubscriberAndTheTopicLog` |
 | S3 | `<13>1 2026-12-25T10:00:00Z web1 curl - - [order@32473 id="7" note="a\]b"] shipped` (81) | `syslog/user/notice` | BL-3023, BL-3024 |
 | S4 | S1 with `café` in UTF-8 for `hello` (48) | kept byte for byte | BL-3023, BL-3024 |
 | S5 | two messages ending `one` and `two` (46 each), framed `46 ...46 ...` | both, in order | BL-3023, BL-3024 |
@@ -43,8 +44,8 @@ the task that is to build and test each row, and BL-3027 replaces it with the te
 | --- | --- | --- |
 | Syslog:RFC5426-3.1-1 | One datagram is one message; an empty one is malformed. | BL-3024 |
 | Syslog:RFC5426-3.2-1 | A datagram up to 65507 bytes is read whole, whatever `--max-message` is. | BL-3024 |
-| Syslog:RFC5426-3.3-1 | `syslog` listens on 514 by default, UDP and TCP on one port. | BL-3025, BL-3026 |
-| Syslog:RFC5425-4.1-1 | `syslogs` listens on 6514 by default, TLS from the first byte. | BL-3025, BL-3026 |
+| Syslog:RFC5426-3.3-1 | `syslog` listens on 514 by default, UDP and TCP on one port. | `SyslogTransportOptionTests`, `SyslogCompositionTests.ExpandSyslogListenUrls_EachTransportList_LeavesTheSyslogListenUrlOnlyThoseCarriers` and `ComposeAsync_EachTransportChoice_StartsThoseListeners` |
+| Syslog:RFC5425-4.1-1 | `syslogs` listens on 6514 by default, TLS from the first byte. | `SyslogTransportOptionTests`, `SyslogCompositionTests.ComposeAsync_EachTransportChoice_StartsThoseListeners` |
 | Syslog:RFC6587-3.4.1-1 | A frame starting `1` to `9` is counted; TCP and TLS alike. | BL-3023 |
 | Syslog:RFC6587-3.4.2-1 | A frame starting `<` ends at a line feed, a carriage return staying in it. | BL-3023 |
 | Syslog:RFC6587-3.4.3-1 | The framing may change from one frame to the next. | BL-3023 |
@@ -64,9 +65,9 @@ the task that is to build and test each row, and BL-3027 replaces it with the te
 | Syslog:ADR0232-7-1 | The topic is `syslog/<facility>/<severity>` or `syslog/malformed`; the payload is the message without framing; a malformed one carries the `syslog-malformed` header. | BL-3023, BL-3024 |
 | Syslog:ADR0232-4-2 | Each publish is a bus `StoreChangedEvent` naming its exchange. | BL-3024 |
 | Syslog:ADR0232-8-1 | With `-v`, one line per message carries its fields. | BL-3024 |
-| Syslog:ADR0232-3-1 | `syslog` without `--allow-anonymous`, and `syslogs` without it or `--cacert`, are refused with exit 2; `syslogs` without a certificate with 58. | BL-3026 |
+| Syslog:ADR0232-3-1 | `syslog` without `--allow-anonymous`, and `syslogs` without it or `--cacert`, are refused with exit 2; `syslogs` without a certificate with 58. | `SyslogCompositionTests.ComposeAsync_ASyslogListenUrlNobodyMaySendTo_IsRefusedFailedInitNamingTheOption`, `ComposeAsync_SyslogsWithoutACertificate_IsRefusedCertificateProblemFirst`, `ComposeAsync_SyslogsWithACaCertificateAndNoAllowAnonymous_Starts` |
 | Syslog:ADR0232-9-1 | `--head-timeout`, `--idle-timeout` and `--max-message` act as ADR-0232 decision 9 says. | BL-3024 |
 | Syslog:ADR0232-9-2 | `delay` and `drop` apply at `accept` and `command`; `out-of-space` through the bus. | BL-3024 |
 | Syslog:ADR0232-9-3 | `error` and `refuse-login` are refused at start. | BL-3025 |
 | Syslog:ADR0232-11-1 | `logger` over UDP and TCP, and rsyslog over TLS, deliver messages on Linux. | BL-3027 |
-| Syslog:ADR0232-10-1 | From `Surl.Api` on port 0, a message is read from the control endpoint's topic log and by an `mqtt5` subscriber. | BL-3026 |
+| Syslog:ADR0232-10-1 | From `Surl.Api` on port 0, a message is read from the control endpoint's topic log and by an `mqtt5` subscriber. | `SurlServerTests.StartAsync_SyslogAndSyslogs_S2SentOverUdpTcpAndTlsReachesAnMqtt5SubscriberAndTheTopicLog` |

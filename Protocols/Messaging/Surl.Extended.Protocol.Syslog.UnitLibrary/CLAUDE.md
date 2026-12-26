@@ -6,7 +6,8 @@ decided by
 It is judged by the shared syslog specification and RFC 3164, 5424, 5425, 5426 and 6587, and
 its unit tests use bytes typed from them, never from the Curl port or another program.
 
-What is here (BL-3023, BL-3024); nothing registers the servers yet (BL-3026):
+What is here (BL-3023, BL-3024); `Surl.Composition`'s `ExtendedProtocolServers` registers both
+servers and `SyslogTransportComposition` holds the refusals and `--syslog-transport` (BL-3026):
 
 - `SyslogMessageReader.Read` reads one message without framing into `SyslogMessage`: RFC 5424
   when `<priority>1 ` starts it, RFC 3164 for any other valid priority, else malformed with the
