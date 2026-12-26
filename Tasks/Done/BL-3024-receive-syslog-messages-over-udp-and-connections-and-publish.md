@@ -8,7 +8,7 @@ depends-on: [BL-3023]
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Syslog.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Syslog.UnitTests]
 requirement: FR-104
 created: 2026-12-26
-completed:
+completed: 2026-12-26
 ---
 # BL-3024 — Receive syslog messages over UDP and connections and publish them to the message bus
 
@@ -42,3 +42,4 @@ A datagram server and a connection server receive syslog messages and publish ea
 
 - 2026-12-26: Created.
 - 2026-12-26: Backlog -> Doing.
+- 2026-12-26: Doing -> Done. datagram and connection syslog servers publishing to the bus; build clean, fast tests 107 projects passed
