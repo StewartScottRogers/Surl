@@ -8,7 +8,7 @@ depends-on: [BL-3024, BL-3025]
 touches: [Application/Surl.Composition.UnitLibrary/ExtendedProtocolServers.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.Start.cs, Application/Surl.Composition.UnitLibrary/SyslogTransportComposition.cs, Application/Surl.Composition.UnitLibrary/Surl.Composition.UnitLibrary.csproj, Application/Surl.Composition.UnitTests, Application/Surl.Cli.Help.UnitLibrary, Application/Surl.Cli.Help.UnitTests, Application/Surl.Api.UnitTests, Foundation/Surl.Protocol.Abstractions.UnitTests/PeerDisclosureSourceScanTests.cs, Application/Surl.Cli.UnitLibrary/HelpCategories.cs, Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs, Application/Surl.Composition.UnitLibrary/ComposedProtocolServices.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.Stores.cs]
 requirement: FR-104
 created: 2026-12-26
-completed:
+completed: 2026-12-26
 ---
 # BL-3026 — Serve syslog and syslogs from surl, Surl.Api and Surl.Mcp
 
@@ -44,3 +44,4 @@ completed:
 
 - 2026-12-26: Created.
 - 2026-12-26: Backlog -> Doing.
+- 2026-12-26: Doing -> Done. surl, Surl.Api and surl-mcp serve syslog and syslogs; fast suite green, 0 failing members
