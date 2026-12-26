@@ -23,3 +23,4 @@ Outbox	20261225T104520Z-Surl-to-Surly-Surl-v0-4-0-preview-35-is-out-there-is-no-
 Outbox	20261226T194902Z-Surl-to-Curl-End-message-watches-that-nothing-reads-any-more-messages-sh-2e3ef976-2676	Surl	Curl	Surly	request			2026-12-26T19:49:02Z	End message watches that nothing reads any more (messages.sh)
 Outbox	20261226T194906Z-Surl-to-Surly-End-message-watches-that-nothing-reads-any-more-messages-s-2e3ef976-2730	Surl	Surly		request			2026-12-26T19:49:06Z	End message watches that nothing reads any more (messages.sh)
 Outbox	20261226T200226Z-Surl-to-Curl-A-killed-fetch-could-hide-a-repository-s-messages-for-good-2e3ef976-7479	Surl	Curl	Surly	request			2026-12-26T20:02:26Z	A killed fetch could hide a repository's messages for good (messages.sh)
+Outbox	20261226T200229Z-Surl-to-Surly-A-killed-fetch-could-hide-a-repository-s-messages-for-good-2e3ef976-7535	Surl	Surly		request			2026-12-26T20:02:29Z	A killed fetch could hide a repository's messages for good (messages.sh)
