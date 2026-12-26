@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-3024, BL-3025]
-touches: [Application/Surl.Composition.UnitLibrary/ExtendedProtocolServers.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.Start.cs, Application/Surl.Composition.UnitLibrary/SyslogTransportComposition.cs, Application/Surl.Composition.UnitLibrary/Surl.Composition.UnitLibrary.csproj, Application/Surl.Composition.UnitTests, Application/Surl.Cli.Help.UnitLibrary, Application/Surl.Cli.Help.UnitTests, Application/Surl.Api.UnitTests, Foundation/Surl.Protocol.Abstractions.UnitTests/PeerDisclosureSourceScanTests.cs]
+touches: [Application/Surl.Composition.UnitLibrary/ExtendedProtocolServers.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.Start.cs, Application/Surl.Composition.UnitLibrary/SyslogTransportComposition.cs, Application/Surl.Composition.UnitLibrary/Surl.Composition.UnitLibrary.csproj, Application/Surl.Composition.UnitTests, Application/Surl.Cli.Help.UnitLibrary, Application/Surl.Cli.Help.UnitTests, Application/Surl.Api.UnitTests, Foundation/Surl.Protocol.Abstractions.UnitTests/PeerDisclosureSourceScanTests.cs, Application/Surl.Cli.UnitLibrary/HelpCategories.cs, Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs, Application/Surl.Composition.UnitLibrary/ComposedProtocolServices.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.Stores.cs]
 requirement: FR-104
 created: 2026-12-26
 completed:
@@ -33,7 +33,10 @@ completed:
 
 ## Notes
 - 2026-12-26: ADR-0232 decisions 1 to 3 give the registrations (`MakesLogin` false; a datagram entry for `syslog`, a connection entry for `syslog` and `syslogs`) and the two exit 2 refusal texts. `syslogs` starts with `--cacert` or `--allow-anonymous`.
-
+- 2026-12-26, from BL-3024: register `SyslogDatagramProtocolServer(bus)` for `syslog` and `SyslogConnectionProtocolServer(bus)` for `syslog` and `syslogs`. Both take only the shared `MessageBus`, which must be built whenever either scheme is listened on, with no broker needed. Faults and limits come from `ExchangeContext`.
+- 2026-12-26, from BL-3024: the idle timeout, `--max-time` and shutdown were tested there only as a cancelled token. Add a test of the idle timeout through the real engine here.
+- 2026-12-26, from BL-3025: the help says that no server answers syslog yet. Remove that from `ManualText.SyslogOptions.cs` and its test, from the `--syslog-transport` paragraph in `AiHelpProse.Messages.cs`, and "No server of this surl answers `syslogs` yet." from `AiHelpProse.Tls.cs`. The `syslog` help category needs `HelpCategories.cs` and `CommandLineOptions.cs`.
 ## Log
 
 - 2026-12-26: Created.
+- 2026-12-26: Backlog -> Doing.
