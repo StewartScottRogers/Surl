@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Authentication;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
@@ -84,6 +85,35 @@ public sealed partial class SurlServerTests
     }
 
     // MQTT 5.0 3.3: a QoS 0 PUBLISH is the topic, then the properties behind their length, then the payload.
+    // RFC 5425 section 4.4: a receiver sent a close_notify answers with its own. TLS 1.2 keeps each record's type in
+    // clear, so the answer is seen on the wire as an alert record (type 21) before the connection ends.
+    [TestMethod]
+    [Timeout(60000)]
+    public async Task StartAsync_SyslogsSenderSendsCloseNotify_IsAnsweredWithCloseNotify()
+    {
+        var token = TestContext.CancellationToken;
+        var options = ApiTestSeams.Options("syslogs://127.0.0.1:0");
+        options.AllowAnonymous = true;
+        options.SelfSigned = true;
+        options.AreExtensionsTurnedOn = true;
+        await using var server = await SurlServer.StartAsync(options, token);
+        using var sender = new TcpClient();
+        await sender.ConnectAsync("127.0.0.1", server.BoundUrls[0].Port, token);
+        await using var tls = new SslStream(sender.GetStream(), leaveInnerStreamOpen: true, (_, _, _, _) => true);
+        await tls.AuthenticateAsClientAsync(
+            new SslClientAuthenticationOptions { TargetHost = "127.0.0.1", EnabledSslProtocols = SslProtocols.Tls12 }, token);
+        await tls.WriteAsync(Encoding.ASCII.GetBytes("59 " + S2), token);
+
+        await tls.ShutdownAsync();
+        using var answer = new MemoryStream();
+        await sender.GetStream().CopyToAsync(answer, token);
+
+        var bytes = answer.ToArray();
+        Assert.IsNotEmpty(bytes);
+        Assert.AreEqual(21, bytes[0]);
+        Assert.AreEqual(bytes.Length, 5 + ((bytes[3] << 8) | bytes[4]), "The alert is the only record sent.");
+    }
+
     private async Task AssertDeliveredS2Async(NetworkStream subscription)
     {
         var (header, body) = await ReadMqttPacketAsync(subscription);

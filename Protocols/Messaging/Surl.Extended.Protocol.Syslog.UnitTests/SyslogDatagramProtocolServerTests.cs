@@ -52,6 +52,19 @@ public sealed class SyslogDatagramProtocolServerTests
         CollectionAssert.AreEqual(new[] { SpecificationCases.R9 }, exchange.Published("syslog/12/error"));
     }
 
+    // RFC 5426 section 3.2: the largest datagram UDP over IPv4 carries. --max-message is for framed messages only.
+    [TestMethod]
+    public async Task ServeAsync_ADatagramOf65507Bytes_IsPublishedWholeWhateverMaxMessageIs()
+    {
+        using var exchange = new SyslogExchange { Limits = ExchangeLimits.Default with { MaxMessageBytes = 10 } };
+        const string Header = "<13>1 - - - - - - ";
+        var message = Header + new string('x', 65507 - Header.Length);
+
+        await ServeAsync(exchange, Encoding.UTF8.GetBytes(message));
+
+        CollectionAssert.AreEqual(new[] { message }, exchange.Published("syslog/user/notice"));
+    }
+
     [TestMethod]
     public async Task ServeAsync_R3ThenS1_KeepsServingAndMarksTheMalformedOne()
     {
