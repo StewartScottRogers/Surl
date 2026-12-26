@@ -1,0 +1,35 @@
+---
+id: BL-3029
+title: Bring the syslog collector and its documents to version 2 of the shared spec
+priority: Normal
+assignee: Claude
+pipeline: direct
+depends-on: [BL-3026]
+touches: [Protocols/Messaging/Surl.Extended.Protocol.Syslog.UnitLibrary, Protocols/Messaging/Surl.Extended.Protocol.Syslog.UnitTests, Documentation/Planning/Decisions/ADR-0232-how-the-syslog-collector-receives-syslog-and-syslogs.md, Documentation/Planning/Decisions/README.md, Documentation/Conformance/Extended/Syslog.md]
+requirement: FR-104
+created: 2026-12-26
+completed:
+---
+# BL-3029 — Bring the syslog collector and its documents to version 2 of the shared spec
+
+## Goal
+
+The syslog collector is judged by version 2 of the shared spec: each of its new cases has a test, and nothing in Surl still calls a settled rule a proposal.
+
+## Context
+
+- Version 2: https://github.com/StewartScottRogers/Surly/blob/d21a8c453/Documentation/Planning/Protocols-In-Work/Syslog.md. Surly reported on 2026-12-26 that Stewart approved all five of Surl's points as proposed (message `20261226T211259Z-Surly-to-Surl-...-41030`).
+- New in it: where a frame with no readable length ends, frames the sender cuts off, the `syslog-malformed` header, facilities 12 to 15 by number, the `out-of-space` and `refuse-login` faults, and the cases R6 to R9. By reading, `SyslogFrameReader` already does all of this.
+- Still written as a proposal, or naming version 1: ADR-0232 (Status, Context, decision 5, Consequences), the matrix `Syslog.md`, the library's `CLAUDE.md`, and the comment on `ReadWithNoStatedEndAsync`. Look for others with `git grep`.
+
+## Acceptance criteria
+
+- [ ] Tests named for R6, R7 (both forms), R8 and R9 replay the spec's bytes through the servers and check the topic, the payload and, where malformed, the `syslog-malformed` header.
+- [ ] ADR-0232, the matrix, the library's `CLAUDE.md` and its comments name version 2 and state the rule as decided; the matrix has a row for each of R6 to R9.
+- [ ] `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Syslog.UnitLibrary` reports 100% line and branch coverage.
+
+## Notes
+
+## Log
+
+- 2026-12-26: Created.
