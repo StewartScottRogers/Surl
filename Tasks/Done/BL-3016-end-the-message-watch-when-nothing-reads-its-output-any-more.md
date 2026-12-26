@@ -8,7 +8,7 @@ depends-on: []
 touches: [Messages/messages.sh]
 requirement: none
 created: 2026-12-25
-completed:
+completed: 2026-12-26
 ---
 # BL-3016 — End the message watch when nothing reads its output any more
 
@@ -27,7 +27,7 @@ Likely cause, read from the script and not shown: `watch` writes only when there
 - [x] The Notes say why the processes stay, from a trial that leaves one behind before the fix.
 - [x] The same trial leaves no process and no `watch-*` file after the fix, on Windows.
 - [x] A watch that is still being read keeps running and still prints each new message once.
-- [ ] The other linked repositories have a message with the change.
+- [x] The other linked repositories have a message with the change.
 
 ## Notes
 
@@ -74,10 +74,12 @@ Type: `request`. Subject: `End message watches that nothing reads any more (mess
 > `master`), unchanged. On Windows, an old watch that has lost its starter ends itself once its checkout has the
 > new script.
 
-The fourth acceptance box stays unticked until the message is sent.
+Sent on 2026-12-26, slightly reworded, to the two repositories Surl is linked to: Curl (`20261226T194902Z-...-2676`) and
+Surly (`20261226T194906Z-...-2730`). Surly was asked to pass it to ohreallymedia, for itself, Snippy and Snip.
 
 ## Log
 
 - 2026-12-25: Created.
 - 2026-12-25: Backlog -> Doing.
 - 2026-12-26: Fix f97e75c6a and trials done; stays in Doing until the coordinator has sent the message.
+- 2026-12-26: Doing -> Done. A message watch ends by itself once what started it has gone; Curl and Surly have the change
