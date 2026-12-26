@@ -447,6 +447,8 @@ optional `stores` array to act on only those stores ([Choosing the stores](#choo
 
 ## Recipes
 
+A log collector has a page of its own: [Surl as a stand-in for a log collector](Syslog-As-A-Stand-In.md).
+
 Each is an `Integration` test class in `Conformance/Surl.Conformance.UnitTests`; upstream curl plays the
 code under test, and a test is inconclusive where no pinned build is installed.
 

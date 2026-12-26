@@ -19,6 +19,7 @@ using Surl.Extended.Protocol.S3;
 using Surl.Extended.Protocol.SignalR;
 using Surl.Extended.Protocol.SocketIo;
 using Surl.Extended.Protocol.Stomp;
+using Surl.Extended.Protocol.Syslog;
 using Surl.Extended.Protocol.WebTransport;
 using Surl.Extended.Protocol.WireGuard;
 using Surl.Extended.Protocol.Xmpp;
@@ -111,6 +112,9 @@ public static class ExtendedProtocolServers
     /// (<c>-U</c>, <c>--proxy-user-file</c>). They read the certificate from <see cref="ComposedProtocolServices.QuicCertificate"/> as WebTransport does, so a
     /// <c>masque</c> listen URL needs <c>--cert</c> or <c>--self-signed</c>, under TLS-SRP too.
     /// The STOMP broker answers <c>stomp</c> over the one message bus the MQTT server shares, judging logins by the policy over the accounts allowed on <c>stomp</c>, with <c>--idle-timeout</c>; <c>stomps</c> is TLS from the first byte through <see cref="TlsSchemes"/> and an <c>ImplicitTls</c> entry.
+    /// The syslog collector is two entries for <c>syslog</c>, a datagram and a connection server, so one listen URL binds UDP and TCP
+    /// on one port unless <c>--syslog-transport</c> chooses otherwise, and the connection one also answers <c>syslogs</c>; it publishes each
+    /// message to the one message bus with no account and writes nothing to a sender (ADR-0232).
     /// The XMPP server answers <c>xmpp</c> (STARTTLS offered when a TLS upgrade is available, with a certificate or
     /// under TLS-SRP, and then required unless <c>--allow-plaintext-auth</c>), serving the listen URL host and every <c>--mail-domain</c>, and <c>xmpps</c>, the same server
     /// over a connection TLS from the first byte (XEP-0368, ALPN <c>xmpp-client</c>), judging logins by the policy over the accounts allowed on <c>xmpp</c>.
@@ -212,6 +216,10 @@ public static class ExtendedProtocolServers
             services.GetStore<MessageBus.MessageBus>(),
             new StompServerOptions { IdleTimeout = services.IdleTimeout })),
         ProtocolServerRegistration.ImplicitTls("stomps", "stomp"),
+        // The syslog collector (ADR-0232, BL-3026) over the one message bus: syslog is received over UDP and TCP on one port, so it is
+        // two entries; syslogs is TLS from the first byte through TlsSchemes. Nothing in syslog logs in.
+        new(["syslog"], services => new SyslogDatagramProtocolServer(services.GetStore<MessageBus.MessageBus>())) { MakesLogin = false },
+        new(["syslog", "syslogs"], services => new SyslogConnectionProtocolServer(services.GetStore<MessageBus.MessageBus>())) { MakesLogin = false },
         new([WebTransportProtocolServer.Scheme], services => new WebTransportProtocolServer(
             services.AuthenticationPolicyFor(WebTransportProtocolServer.Scheme),
             () => services.QuicCertificate.Certificate is { } certificate ? new WebTransportServerCertificate(certificate.Chain, certificate.Key) : null,

@@ -28,10 +28,10 @@ public sealed class ImapCustomFetchCasesRepeatTests
             .Where(path => Path.GetFileName(path) is "test841" or "test1847" or "test3206")
             .ToList();
         var failures = new List<string>();
+        var work = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "upstream-test-case-runs", Path.GetRandomFileName()));
+        using var run = new UpstreamTestCasesAgainstSurlTests.CaseRun(location, null, work.FullName, TestContext);
         for (var round = 1; round <= Rounds; round++)
         {
-            var work = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "upstream-test-case-runs", Path.GetRandomFileName()));
-            var run = new UpstreamTestCasesAgainstSurlTests.CaseRun(location, null, work.FullName, TestContext);
             var results = await run.RunAllAsync(paths);
             Assert.HasCount(3, results);
             if (results.Any(result => result.Outcome != UpstreamTestCaseOutcome.Pass))
@@ -39,9 +39,10 @@ public sealed class ImapCustomFetchCasesRepeatTests
                 failures.Add($"round {round}: {run.Failures.Format(results)}");
             }
 
-            work.Delete(recursive: true);
+            run.DeleteCaseFolders();
         }
 
+        work.Delete(recursive: true);
         Assert.IsEmpty(failures, string.Join(Environment.NewLine, failures));
     }
 }

@@ -192,6 +192,7 @@ public sealed class AiHelpFactsTests
     [DataRow("redis", new[] { "redis", "rediss" })]
     [DataRow("smb", new[] { "smb", "smbs" })]
     [DataRow("stomp", new[] { "stomp", "stomps" })]
+    [DataRow("syslog", new[] { "syslog", "syslogs" })]
     [DataRow("smtp", new[] { "smtp", "smtps" })]
     [DataRow("signalr", new[] { "signalr", "signalrs" })]
     [DataRow("socketio", new[] { "socketio", "socketios" })]
@@ -214,7 +215,7 @@ public sealed class AiHelpFactsTests
     {
         var withSchemes = HelpCategories.All.Where(category => category.Schemes.Count > 0).Select(category => category.Name);
 
-        CollectionAssert.AreEqual(new[] { "amqp", "amqp1", "azure-storage", "coap", "dict", "dns", "ftp", "gopher", "grpc", "gs", "http", "imap", "kafka", "ldap", "masque", "mcp", "mqtt", "mqtt5", "nats", "oci", "pop3", "redis", "rtsp", "s3", "signalr", "smb", "smtp", "socketio", "socks", "ssh", "stomp", "telnet", "tftp", "websocket", "webtransport", "wireguard", "xmpp" }, withSchemes.ToArray());
+        CollectionAssert.AreEqual(new[] { "amqp", "amqp1", "azure-storage", "coap", "dict", "dns", "ftp", "gopher", "grpc", "gs", "http", "imap", "kafka", "ldap", "masque", "mcp", "mqtt", "mqtt5", "nats", "oci", "pop3", "redis", "rtsp", "s3", "signalr", "smb", "smtp", "socketio", "socks", "ssh", "stomp", "syslog", "telnet", "tftp", "websocket", "webtransport", "wireguard", "xmpp" }, withSchemes.ToArray());
     }
 
     [TestMethod]

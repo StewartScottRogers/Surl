@@ -463,7 +463,22 @@ jobs:
         run: dotnet test Conformance/Surl.Conformance.CurlPort.UnitTests -c Release --filter "FullyQualifiedName~Surl.Conformance"
 
       - name: Upstream test-case tests (BL-2562)
+        id: upstream-test-cases
         run: dotnet test Conformance/Surl.Conformance.UpstreamTestCases.UnitTests -c Release --filter "FullyQualifiedName~Surl.Conformance"
+
+      # Each case's result, to compare one run with another: a platform with no passing list fails
+      # on no case (BL-3020). The name must not start "surl-": the release job attaches those.
+      # It fails when it finds no file, so a wrong path cannot pass unseen. It is skipped when the
+      # tests never ran, which the earlier failed step already reports.
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.upstream-test-cases.outcome != 'skipped' }}
+        with:
+          name: upstream-test-case-results-${{ matrix.rid }}
+          # The test writes these beside its assembly, not into a results directory.
+          path: |
+            Conformance/Surl.Conformance.UpstreamTestCases.UnitTests/bin/Release/net10.0/upstream-test-case*.txt
+          if-no-files-found: error
+          overwrite: true
 
   # Packs Surl.Api (ADR-0099 decision 10), Surl.Mcp (ADR-0103 decision 7) and Surl.Console
   # (ADR-0191) as NuGet packages with the version surl gets, and keeps them as the nuget-packages

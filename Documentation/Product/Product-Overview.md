@@ -748,7 +748,8 @@ an operator configures. The terms are defined in the [glossary](../Wiki/Glossary
   mail sent over SMTP is read over IMAP and POP3. Messages are the one `MessageBus`: today
   `mqtt`, `mqtts`, `nats`, `natss`, `stomp`, `stomps`, `mqtt5`, `mqtt5s`, `mqtt5+ws`, `amqp`,
   `amqps`, `amqp1`, `amqp1s`, `kafka`, `kafkas`, `redis` and `rediss` are registered on it, so a
-  message published over `mqtt://` is consumed over NATS, STOMP, AMQP, Kafka or Redis, and
+  message published over `mqtt://` is consumed over NATS, STOMP, AMQP, Kafka or Redis (`syslog` and
+  `syslogs` publish onto it too, and consume nothing), and
   `mqtt5` keeps no retained messages of its own (decision 3.9). The `mqtt5`, `amqp`, `amqp1`,
   `kafka` and `redis` servers are extended (`SURL_EXTENSIONS=0` turns them off, ADR-0083). Accounts are the one `AccountBook` every login reads.
 - **The configuration command line**
@@ -845,9 +846,9 @@ what each does, how listen URLs are read, and the exact text surl prints - is de
 ## Extended protocols
 
 Beside the 29 schemes upstream curl speaks, Surl answers the schemes the Curl port adds and upstream
-curl does not have: 19 servers, each `Surl.Extended.Protocol.<Name>.UnitLibrary` with its `.UnitTests`
+curl does not have: 20 servers, each `Surl.Extended.Protocol.<Name>.UnitLibrary` with its `.UnitTests`
 twin ([ADR-0083](../Planning/Decisions/ADR-0083-how-surl-serves-the-curl-ports-extended-protocols-and-how-they-are-tested.md),
-Stewart's approval of 2026-11-04). All 19 are composed by `ExtendedProtocolServers` in
+Stewart's approval of 2026-11-04). All 20 are composed by `ExtendedProtocolServers` in
 `Surl.Composition`; `coaps` is composed as `DeferredCoapsProtocolServer`, which builds the server
 when its first datagram flow arrives.
 
@@ -891,9 +892,14 @@ when its first datagram flow arrives.
 | `Stomp` | `stomp`, `stomps` | STOMP 1.2 | [Stomp](../Conformance/Extended/Stomp.md) |
 | `Xmpp` | `xmpp`, `xmpps` | RFC 6120, 6121, 7622, XEP-0030, 0199, 0368 | [Xmpp](../Conformance/Extended/Xmpp.md) |
 | `Redis` | `redis`, `rediss` | RESP2 and RESP3, the command reference, Pub/Sub | [Redis](../Conformance/Extended/Redis.md) |
+| `Syslog` | `syslog`, `syslogs` | RFC 3164, 5424, 5425, 5426, 6587 and the shared syslog specification | [Syslog](../Conformance/Extended/Syslog.md) |
+
+The syslog collector receives only, and was asked for before the Curl port has the scheme (ADR-0232
+decision 1). The Curl port's client does not run against it yet; util-linux `logger` and rsyslog, which are not
+Surl's, send to it on Linux (`SyslogClientsSendToSurlTests`, ADR-0232 decision 11).
 
 Each server's ADR is listed in [Requirements](Requirements.md) FR-066 to FR-084, with its
-integration test class. The messaging servers share one `Surl.MessageBus` and the file-store servers
+integration test class (the syslog collector is FR-104). The messaging servers and the syslog collector share one `Surl.MessageBus` and the file-store servers
 one content store with the original servers (ADR-0100). Phase 7 measures the port's extended clients
 against these servers beside its original ones (ADR-0089 decision 9).
 
