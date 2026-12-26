@@ -895,7 +895,8 @@ when its first datagram flow arrives.
 | `Syslog` | `syslog`, `syslogs` | RFC 3164, 5424, 5425, 5426, 6587 and the shared syslog specification | [Syslog](../Conformance/Extended/Syslog.md) |
 
 The syslog collector receives only, and was asked for before the Curl port has the scheme (ADR-0232
-decision 1); no live client test runs against it yet.
+decision 1). The Curl port's client does not run against it yet; util-linux `logger` and rsyslog, which are not
+Surl's, send to it on Linux (`SyslogClientsSendToSurlTests`, ADR-0232 decision 11).
 
 Each server's ADR is listed in [Requirements](Requirements.md) FR-066 to FR-084, with its
 integration test class (the syslog collector is FR-104). The messaging servers and the syslog collector share one `Surl.MessageBus` and the file-store servers
