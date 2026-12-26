@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <UsesPlantedPeerSecrets>true</UsesPlantedPeerSecrets>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="MSTest" />
   </ItemGroup>

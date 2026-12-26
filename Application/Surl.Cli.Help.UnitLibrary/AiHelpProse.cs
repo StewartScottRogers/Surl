@@ -114,6 +114,7 @@ internal static partial class AiHelpProse
         ["ssh"] = SshAbout,
         ["stomp"] = StompAbout,
         ["surl"] = SurlAbout,
+        ["syslog"] = SyslogAbout,
         ["telnet"] = TelnetAbout,
         ["testing"] = TestingAbout,
         ["tftp"] = TftpAbout,

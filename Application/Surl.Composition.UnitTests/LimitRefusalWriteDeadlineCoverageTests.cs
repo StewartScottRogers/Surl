@@ -60,6 +60,7 @@ public sealed class LimitRefusalWriteDeadlineCoverageTests
         (["coap", "coaps"], Datagram),
         (["masque"], Datagram),
         (["wireguard"], Datagram),
+        (["syslog", "syslogs"], "nothing is ever written to the sender, a limit's close included (ADR-0232 decision 4)"),
         (["mcp+stdio"], "it listens on standard input and output, not on a connection a peer can stall"),
     ];
 

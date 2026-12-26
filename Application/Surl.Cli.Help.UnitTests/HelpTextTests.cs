@@ -57,6 +57,7 @@ public sealed class HelpTextTests
         " ssh            SSH protocol",
         " stomp          STOMP and STOMPS protocol (extended)",
         " surl           The command line tool itself",
+        " syslog         Syslog and syslog over TLS collector (extended)",
         " telnet         TELNET protocol",
         " testing        Options for tests; loosening ones warn",
         " tftp           TFTP protocol",
@@ -402,8 +403,8 @@ public sealed class HelpTextTests
             "amqp, amqp1, auth, azure-storage, coap, compression, content, dict, dns, ftp,",
             "gopher, grpc, gs, http, imap, kafka, ldap, limits, logging, mail, masque, mcp,",
             "messages, mqtt, mqtt5, nats, oci, pop3, proxy, redis, rtsp, s3, security,",
-            "signalr, smb, smtp, socketio, socks, ssh, stomp, surl, telnet, testing, tftp,",
-            "tls, websocket, webtransport, wireguard, xmpp.",
+            "signalr, smb, smtp, socketio, socks, ssh, stomp, surl, syslog, telnet,",
+            "testing, tftp, tls, websocket, webtransport, wireguard, xmpp.",
             "Use \"--help all\" to list all options",
             "Use \"--help [option]\" to view documentation for a given option");
     }
@@ -988,7 +989,7 @@ public sealed class HelpTextTests
                 "        Categories: amqp, amqp1, auth, azure-storage, coap, dns, ftp, grpc, gs,",
                 "        http, imap, kafka, ldap, mcp, mqtt, mqtt5, nats, oci, pop3, proxy,",
                 "        redis, rtsp, s3, security, signalr, smb, smtp, socketio, socks, ssh,",
-                "        stomp, testing, websocket, webtransport, xmpp.",
+                "        stomp, syslog, testing, websocket, webtransport, xmpp.",
                 "",
             ]);
 
@@ -1437,6 +1438,8 @@ public sealed class HelpTextTests
         ["socks"] = BothLoosenings,
         ["ssh"] = AccountsAndAnonymous,
         ["stomp"] = AccountsAndBothLoosenings,
+        // Nothing in syslog logs in: the one option is who may send without an identity.
+        ["syslog"] = "allow-anonymous",
         ["telnet"] = "",
         ["tftp"] = "",
         ["websocket"] = AllFive,
