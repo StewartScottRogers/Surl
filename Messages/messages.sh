@@ -52,7 +52,8 @@ common=$(git -C "$here" rev-parse --git-common-dir 2>/dev/null) || die "not in a
 case $common in /* | [A-Za-z]:*) ;; *) common="$here/$common" ;; esac
 store="$common/messages"      # a bare repository that holds only copies of the messages branches
 if [ ! -f "$store/HEAD" ]; then
-    git init -q --bare "$store" && git -C "$store" config gc.auto 200 || die "cannot write $store"
+    # Loose ref files, whatever git here prefers, because drop_dead_lock knows their locks by name.
+    GIT_DEFAULT_REF_FORMAT=files git init -q --bare "$store" && git -C "$store" config gc.auto 200 || die "cannot write $store"
 fi
 # Names this checkout in claims. Random, because the repositories are public.
 [ -s "$store/computer" ] || od -An -N4 -tx1 /dev/urandom | tr -d ' \n' > "$store/computer"
@@ -76,9 +77,19 @@ one_of() { # one_of <value> <allowed...>
     return 1
 }
 
+# A git that is killed can leave the lock of the ref it was writing, and every later fetch of that repository
+# then fails on it. Git holds that lock for moments, and limited stops git after 30 seconds, so one that is over
+# 5 minutes old, which leaves room for a slow machine, belongs to no running git. The other locks a killed fetch
+# can leave here (packed-refs, shallow, maintenance) do not stop a fetch.
+drop_dead_lock() { # drop_dead_lock <repository>
+    dead="$store/refs/repos/$1.lock"
+    [ ! -f "$dead" ] || [ -z "$(find "$dead" -mmin +5 2>/dev/null)" ] || rm -f -- "$dead"
+}
+
 # fetch <repository> <address>: a repository without messages yet is not an error. Not shallow, because
 # git keeps one lock for all shallow fetches, and several run at once here.
 fetch() {
+    drop_dead_lock "$1"
     limited git -C "$store" fetch -q --no-tags --no-write-fetch-head "$2" \
         "+refs/heads/messages:refs/repos/$1" 2>"$work/$1.err" </dev/null && return 0
     grep -q "find remote ref" "$work/$1.err"
