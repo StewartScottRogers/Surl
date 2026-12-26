@@ -58,11 +58,17 @@ its case results as `upstream-test-case-results-<rid>`; the name keeps it out of
 The missing `osx-x64` passing list is BL-3028. Local: build and format clean, fast suite 40,849 passed, 12 skipped;
 `Surl.Conformance.UpstreamTestCases.UnitTests` whole, 756 passed in 26 s.
 
-**Next.** Run 52007675891 (`release` dry run on `factory/bl-3020-verify`; no tag, so the `release` job is skipped).
-Check job `Conformance against the published osx-x64`: 25 minutes or less; 756, 952 and 959 tests; its
-`upstream-test-case-results-osx-x64` results file against `measured-4`'s (run 52001192615; SHA-256 starts 1E32721049A9
-on the downloaded file). Then merge `factory/bl-3020-verify`, tick the boxes and move to Done. Never merge
-`factory/bl-3020-measure`. Both dispatches of the 12-hour window are used.
+**Before and after on `macos-15-intel`**, `Conformance against the published osx-x64`:
+
+| | Run | Job | Upstream test-case step | Tests (three steps) |
+| --- | --- | --- | --- | --- |
+| Before | 51752569464 | 41.5 min | 27 min | 952, 959, 756 |
+| After | 52007675891 (dry run, success; release job skipped) | 18.2 min | 342 s | 952, 959, 756 |
+
+**Case results not compared.** Run 52007675891 uploaded no `upstream-test-case-results-osx-x64`: the test writes its result
+files beside its assembly, not into `--results-directory`, and the upload step only warned. The upload step now takes them
+from there, as `ci.yml` does. The next `release.yml` run (a pull request touching `Conformance/**` starts a dry run) uploads
+them; compare that file with `measured-4`'s of run 52001192615.
 
 ## Log
 
