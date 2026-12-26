@@ -8,7 +8,7 @@ depends-on: [BL-3026, BL-3029]
 touches: [Conformance/Surl.Conformance.UnitTests/SyslogClientsSendToSurlTests.cs, .github/workflows/ci.yml, Documentation/Conformance/Extended/Syslog.md, Documentation/Wiki]
 requirement: FR-104
 created: 2026-12-26
-completed:
+completed: 2026-12-26
 ---
 # BL-3027 — Prove the syslog collector with logger and rsyslog, and document it
 
@@ -40,3 +40,4 @@ Real senders that are not ours deliver messages to `surl`: `logger` over UDP and
 - 2026-12-26: Backlog -> Doing.
 - 2026-12-26: Doing -> Blocked. Waiting for run:52013356021
 - 2026-12-26: Blocked -> Doing. run 52013356021: the Linux job passed
+- 2026-12-26: Doing -> Done. logger and rsyslog deliver to surl in CI run 52013356021; stand-in page and matrix done
