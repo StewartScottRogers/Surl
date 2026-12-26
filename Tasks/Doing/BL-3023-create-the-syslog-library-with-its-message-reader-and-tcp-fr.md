@@ -38,3 +38,4 @@ A new library reads one syslog message, in RFC 5424 or BSD format, into its fiel
 ## Log
 
 - 2026-12-26: Created.
+- 2026-12-26: Backlog -> Doing.
