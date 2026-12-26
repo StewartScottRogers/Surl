@@ -25,13 +25,14 @@ Real senders that are not ours deliver messages to `surl`: `logger` over UDP and
 
 ## Acceptance criteria
 
-- [ ] `Integration` tests receive a message from `logger` over UDP and over TCP, and from rsyslog over TLS, and read each from the bus. The CI run is named in the Notes.
-- [ ] `Documentation/Conformance/Extended/Syslog.md` names the test that proves each row.
-- [ ] The wiki has the stand-in page, and its commands were run as written.
+- [x] `Integration` tests receive a message from `logger` over UDP and over TCP, and from rsyslog over TLS, and read each from the bus. The CI run is named in the Notes.
+- [x] `Documentation/Conformance/Extended/Syslog.md` names the test that proves each row.
+- [x] The wiki has the stand-in page, and its commands were run as written.
 
 ## Notes
 - 2026-12-26: ADR-0232 decision 11 gives the runner (the Linux leg of `ci.yml`'s `test` job), the packages (`rsyslog`, `rsyslog-openssl`) and how `logger` and `rsyslogd` are run. It also covers RFC 5425 section 4.4: a `close_notify` is answered.
 - 2026-12-26: Work is on `factory/bl-3027-work` at `2ce2dafaf`, not yet on `factory/phase-1`; CI run 52013356021 (ci.yml on that branch) is to prove it. To do on resume: read the `test-results-ubuntu-latest` artifact and name the `SyslogClientsSendToSurlTests` tests with their outcomes here (inconclusive or skipped is not proof), tick the boxes, then integrate the branch. Locally (WSL, util-linux logger 2.41.3, nothing installed) the three logger cases passed and the two rsyslog cases were inconclusive for lack of rsyslog-openssl; rsyslog's imuxsock-to-omfwd pipeline delivered the exact 37 bytes over plain TCP; its TLS settings are untried until the run. The wiki page's PowerShell and Linux commands ran as written; the Windows ones needed a wait before the read, now on the page.
+- 2026-12-26: CI run 52013356021, `Build and test (ubuntu-latest)`, succeeded on `2ce2dafaf`. All five `SyslogClientsSendToSurlTests` outcomes are Passed: `UDP`; `TCP, ended by a line feed`; `TCP, counted`; `Rsyslogd_ForwardsOverTlsToAnAnonymousSyslogs_TheMessageIsOnTheBus`; `Rsyslogd_ForwardsOverTlsWithAClientCertificateSurlVerifies_TheMessageIsOnTheBus`. Programs on the runner: `logger` from util-linux 2.41.3, `rsyslogd` 8.2512.0 (`rsyslog-openssl` 8.2512.0-1ubuntu4.5). The run's macOS jobs were still queued then; the merge to master runs its own CI. No production code changed, so no coverage was measured.
 
 ## Log
 
