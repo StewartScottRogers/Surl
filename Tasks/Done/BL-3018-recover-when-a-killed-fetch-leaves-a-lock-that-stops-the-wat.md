@@ -8,7 +8,7 @@ depends-on: []
 touches: [Messages/messages.sh]
 requirement: none
 created: 2026-12-26
-completed:
+completed: 2026-12-26
 ---
 # BL-3018 — Recover when a killed fetch leaves a lock that stops the watch seeing a repository
 
@@ -24,7 +24,7 @@ Seen during BL-3016 on a machine at 100% processor load: a local `git fetch` too
 
 - [x] In a throwaway repository with an old `refs/repos/<name>.lock` left in `.git/messages`, `check` and `watch` show that repository's new messages.
 - [x] A lock younger than the fetch time limit is left alone.
-- [ ] The other linked repositories have a message with the change.
+- [x] The other linked repositories have a message with the change.
 
 ## Notes
 
@@ -74,10 +74,11 @@ Type: `request`. Subject: `A killed fetch could hide a repository's messages for
 >
 > Surly: please pass this to ohreallymedia, for itself, Snippy and Snip.
 
-The third acceptance box stays unticked until the message is sent.
+Sent on 2026-12-26, slightly reworded, to Curl (`20261226T200226Z-...-7479`) and Surly (`20261226T200229Z-...-7535`).
 
 ## Log
 
 - 2026-12-26: Created.
 - 2026-12-26: Backlog -> Doing.
 - 2026-12-26: Fix and trials done; stays in Doing until the coordinator has sent the message.
+- 2026-12-26: Doing -> Done. A lock left by a killed fetch no longer hides a repository's messages; Curl and Surly have the change
