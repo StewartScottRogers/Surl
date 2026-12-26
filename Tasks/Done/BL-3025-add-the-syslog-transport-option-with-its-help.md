@@ -8,7 +8,7 @@ depends-on: [BL-3022]
 touches: [Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs, Application/Surl.Cli.UnitLibrary/OptionArgumentReader.cs, Application/Surl.Cli.UnitLibrary/SurlCommandLine.cs, Application/Surl.Cli.UnitTests/SyslogTransportOptionTests.cs, Application/Surl.Cli.Help.UnitLibrary, Application/Surl.Cli.Help.UnitTests, Application/Surl.Mcp.UnitLibrary, Foundation/Surl.Protocol.Abstractions.UnitLibrary/ListenUrl.cs, Application/Surl.Cli.UnitLibrary/ExtendedSchemeDefaultPorts.cs, Application/Surl.Cli.UnitLibrary/ConfiguredFaultReader.cs, Application/Surl.Cli.UnitTests, Foundation/Surl.Protocol.Abstractions.UnitLibrary/TlsSchemes.cs, Foundation/Surl.Protocol.Abstractions.UnitTests]
 requirement: FR-104
 created: 2026-12-26
-completed:
+completed: 2026-12-26
 ---
 # BL-3025 — Add the --syslog-transport option with its help
 
@@ -44,3 +44,4 @@ completed:
 
 - 2026-12-26: Created.
 - 2026-12-26: Backlog -> Doing.
+- 2026-12-26: Doing -> Done. --syslog-transport reads udp and tcp; syslog is port 514 and syslogs 6514
