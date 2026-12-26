@@ -24,11 +24,12 @@ The syslog collector is judged by version 2 of the shared spec: each of its new 
 
 ## Acceptance criteria
 
-- [ ] Tests named for R6, R7 (both forms), R8 and R9 replay the spec's bytes through the servers and check the topic, the payload and, where malformed, the `syslog-malformed` header.
-- [ ] ADR-0232, the matrix, the library's `CLAUDE.md` and its comments name version 2 and state the rule as decided; the matrix has a row for each of R6 to R9.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Syslog.UnitLibrary` reports 100% line and branch coverage.
+- [x] Tests named for R6, R7 (both forms), R8 and R9 replay the spec's bytes through the servers and check the topic, the payload and, where malformed, the `syslog-malformed` header.
+- [x] ADR-0232, the matrix, the library's `CLAUDE.md` and its comments name version 2 and state the rule as decided; the matrix has a row for each of R6 to R9.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Syslog.UnitLibrary` reports 100% line and branch coverage.
 
 ## Notes
+- 2026-12-26: The new cases passed on first run; no server behaviour changed, only a comment in `SyslogFrameReader`. Syslog library 100% line and branch, 0 failing members. FR-104 in `Requirements.md` (outside `touches`) named version 1 and now names version 2.
 
 ## Log
 

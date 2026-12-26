@@ -1,7 +1,8 @@
 # ADR-0232 - How the syslog collector receives `syslog` and `syslogs`
 
-- **Status:** Accepted. Decision 5 (a frame whose end nothing states) is Surl's proposal,
-  built as written while Stewart's answer is awaited; a different answer amends this ADR.
+- **Status:** Accepted. Surly reported on 2026-12-26 that Stewart approved Surl's five
+  points as proposed, decision 5's framing rule among them; they are in version 2 of the
+  shared specification (commit `d21a8c453`).
 - **Date:** 2026-12-26
 - **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions")
 - **Oracle:** the shared specification below and RFC 3164, 5424, 5425, 5426 and 6587.
@@ -11,9 +12,11 @@
 
 Surly asked for a syslog collector (message `20261226T033310Z-Surly-to-Surl-...-1204128`):
 Surl receives, the Curl port later sends. The shared specification, "the spec" below, is
-[Syslog.md version 1, approved by Stewart 2026-12-25](https://github.com/StewartScottRogers/Surly/blob/7047e15b3979cc6e2471e53b26c2162e37a7a3f2/Documentation/Planning/Protocols-In-Work/Syslog.md).
-A change to it goes to Stewart and then to both programs. This ADR settles what it leaves
-open on Surl's side. The requirement matrix is
+[Syslog.md version 2](https://github.com/StewartScottRogers/Surly/blob/d21a8c453/Documentation/Planning/Protocols-In-Work/Syslog.md)
+(commit `d21a8c453`). This ADR was written against version 1; version 2 takes up the points it
+left open.
+A change to it goes to Stewart and then to both programs. This ADR settles how Surl builds
+its side. The requirement matrix is
 [Conformance/Extended/Syslog.md](../../Conformance/Extended/Syslog.md).
 
 ## Decision
@@ -37,8 +40,8 @@ before the port has them, so they are not yet in its table. Its rules apply all 
   `--syslog-transport <list>` takes `udp` and `tcp`, both by default, and is read as
   `--dns-transport` is (ADR-0092 decision 5).
 - `syslogs://` is TLS over TCP from the first byte, port 6514 by default (RFC 5425
-  section 4.1). `--syslog-transport` does not change it. No DTLS (the spec, "not in
-  version 1").
+  section 4.1). `--syslog-transport` does not change it. No DTLS (the spec, "Not in
+  the first version").
 - TLS is Surl's usual server TLS (ADR-0006 section 4, ADR-0010, ADR-0032): `--cert` or
   `--self-signed`, else exit 58. No cipher suite is forced for syslog, so RFC 5425
   section 4.2's `TLS_RSA_WITH_AES_128_CBC_SHA` is offered only where the platform offers it.
@@ -84,11 +87,11 @@ the same way as TCP, as the spec says, although RFC 5425 section 4.3 knows only 
 | --- | --- | --- |
 | `1` to `9` | `MSG-LEN SP SYSLOG-MSG`: exactly `MSG-LEN` bytes after the space | RFC 6587 section 3.4.1, RFC 5425 section 4.3 |
 | `<` | ends at the next line feed, which is framing; a carriage return before it stays in the message | RFC 6587 section 3.4.2, the spec |
-| anything else, `0` included | **no framing says where it ends** (below) | proposed |
+| anything else, `0` included | **no readable length** (below) | the spec, version 2 |
 
 A count is not valid when it starts with `0` (`NONZERO-DIGIT`) or its digits are followed
-by anything but a space. Such a frame, and one that starts with neither a digit nor `<`, is
-the spec's gap. **Surl's proposal, waiting for Stewart's answer:** read to the next line
+by anything but a space. Such a frame, and one that starts with neither a digit nor `<`, has no
+readable length (the spec, version 2): read to the next line
 feed or the end of the connection, publish those bytes without the line feed to
 `syslog/malformed` (nothing when there are none), and keep the connection open.
 
@@ -136,8 +139,8 @@ message's bytes without framing. Nothing is retained; every publish is in the to
 - Severities: `emerg`, `alert`, `crit`, `error`, `warning`, `notice`, `info`, `debug`.
 - Facilities 0 to 11: `kern`, `user`, `mail`, `daemon`, `auth`, `syslog`, `lpr`, `news`,
   `uucp`, `cron`, `authpriv`, `ftp`; 16 to 23: `local0` to `local7`.
-- Facilities 12 to 15, which the spec does not name: the number, `12` to `15` (asked in
-  BL-3022's notes).
+- Facilities 12 to 15, which have no name here: the number, `12` to `15` (the spec,
+  version 2).
 - A malformed message carries one bus header, `syslog-malformed`, whose value is the
   reason. An MQTT 5 subscriber sees it as a user property; the payload is unchanged.
 
@@ -227,8 +230,8 @@ inconclusive, never passed; each test writes the program's version to its output
 - A test can point any syslog sender at Surl and assert on the topic it already knows.
 - UDP exchanges are long: an assertion on `ExchangeEnded` waits for the idle timeout.
 - Datagrams past a flow's queue of 64 are lost, as UDP allows.
-- If Stewart answers the framing gap otherwise, one branch of the frame reader and this
-  ADR's decision 5 change.
+- The framing rule for a frame with no readable length is the spec's, so a change to it
+  goes to Stewart and then to both programs.
 
 ## Alternatives considered
 

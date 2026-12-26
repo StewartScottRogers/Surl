@@ -2,7 +2,7 @@
 
 The server-side requirements `Surl.Extended.Protocol.Syslog` is to answer, for the `syslog`
 and `syslogs` schemes. Written from the shared specification
-[Syslog.md version 1](https://github.com/StewartScottRogers/Surly/blob/7047e15b3979cc6e2471e53b26c2162e37a7a3f2/Documentation/Planning/Protocols-In-Work/Syslog.md),
+[Syslog.md version 2](https://github.com/StewartScottRogers/Surly/blob/d21a8c453/Documentation/Planning/Protocols-In-Work/Syslog.md),
 RFC 3164, 5424, 5425, 5426 and 6587, as
 [ADR-0232](../../Planning/Decisions/ADR-0232-how-the-syslog-collector-receives-syslog-and-syslogs.md)
 decides, never from the Curl port. The collector is built and composed; "Covered by" names
@@ -25,6 +25,10 @@ every task with its test names.
 | R3 | UDP datagram `hello` | `syslog/malformed`, keeps serving | BL-3023, BL-3024 |
 | R4 | `<192>1 - - - - - -` | `syslog/malformed` | BL-3023, BL-3024 |
 | R5 | S1 over TCP one byte at a time | as S1 | BL-3023, BL-3024 |
+| R6 | over one TCP connection: `hello` and a line feed, then S1 with its length | `hello` to `syslog/malformed`, then as S1 | `SyslogConnectionProtocolServerTests.ServeAsync_R6_HelloEndedByALineFeedThenCountedS1_PublishesMalformedThenS1` |
+| R7 | as R6 with `048 hello`, and again with `12x`, for `hello` | the frame to `syslog/malformed`, then as S1 | `SyslogConnectionProtocolServerTests.ServeAsync_R7_AnUnreadableLengthThenCountedS1_PublishesMalformedThenS1` |
+| R8 | `48 <13>1` over TCP, then the sender closes | `<13>1` to `syslog/malformed` | `SyslogConnectionProtocolServerTests.ServeAsync_R8_ACountedFrameTheSenderCutsOff_PublishesTheBytesReceivedAsMalformed` |
+| R9 | `<99>1 - - - - - -` | `syslog/12/error` | `SyslogConnectionProtocolServerTests.ServeAsync_R9_FacilityTwelve_PublishesUnderItsNumber`, `SyslogDatagramProtocolServerTests.ServeAsync_R9_ADatagramWithFacilityTwelve_PublishesUnderItsNumber` |
 
 ## Reading a message
 
@@ -49,14 +53,14 @@ every task with its test names.
 | Syslog:RFC6587-3.4.1-1 | A frame starting `1` to `9` is counted; TCP and TLS alike. | BL-3023 |
 | Syslog:RFC6587-3.4.2-1 | A frame starting `<` ends at a line feed, a carriage return staying in it. | BL-3023 |
 | Syslog:RFC6587-3.4.3-1 | The framing may change from one frame to the next. | BL-3023 |
-| Syslog:ADR0232-5-1 | A frame with no stated end (another first byte, or a count not followed by a space) is read to the next line feed or the end, published to `syslog/malformed`, the connection kept. **Proposed; awaits Stewart.** | BL-3023 |
+| Syslog:ADR0232-5-1 | A frame with no stated end (another first byte, or a count not followed by a space) is read to the next line feed or the end, published to `syslog/malformed`, the connection kept. | BL-3023 |
 | Syslog:ADR0232-5-2 | A frame past `--max-message` closes the connection, is logged and is not published. | BL-3023, BL-3024 |
 | Syslog:ADR0232-5-3 | A frame the sender cuts off is published to `syslog/malformed`; one Surl cuts off is not published. | BL-3023, BL-3024 |
 | Syslog:RFC5425-4.4-1 | A sender's `close_notify` is answered with one. | BL-3027 |
 | Syslog:ADR0232-4-1 | No byte of syslog is sent to the sender on any carrier. | BL-3024 |
-| Syslog:RFC6012 | DTLS. | n/a: not in the spec's version 1 |
-| Syslog:RFC5848 | Signed messages. | n/a: not in the spec's version 1 |
-| Syslog:Forwarding | Surl passing a message on to another collector. | n/a: not in the spec's version 1 |
+| Syslog:RFC6012 | DTLS. | n/a: not in the spec's version 2 |
+| Syslog:RFC5848 | Signed messages. | n/a: not in the spec's version 2 |
+| Syslog:Forwarding | Surl passing a message on to another collector. | n/a: not in the spec's version 2 |
 
 ## Publishing, access, limits and faults
 
