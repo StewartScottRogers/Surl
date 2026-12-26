@@ -546,6 +546,7 @@ public sealed class HelpTextTests
             Row(38, "    --sse <path>=<file>", "Serve a file as events (repeatable)"),
             Row(38, "    --ssh-ciphers <names>", "Offer only these SSH ciphers"),
             Row(38, "    --ssh-macs <names>", "Offer only these SSH MACs"),
+            Row(38, "    --syslog-transport <list>", "Transports of syslog URLs"),
             Row(38, "    --tcp-forwarding-destination <dest>", "Widen SSH forwarding destinations"),
             Row(38, "    --throwaway-hostkey", "Throwaway SSH host key (warns)"),
             Row(38, "    --tls-max <version>", "Highest TLS version accepted"),

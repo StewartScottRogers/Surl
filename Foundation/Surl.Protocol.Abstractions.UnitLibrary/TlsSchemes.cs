@@ -11,7 +11,7 @@ public static class TlsSchemes
 {
     private static readonly HashSet<string> ImplicitTlsSchemes = new(StringComparer.OrdinalIgnoreCase)
     {
-        "https", "wss", "ftps", "imaps", "pop3s", "smtps", "ldaps", "gophers", "mqtts", "smbs", "s3", "oci", "socketios", "xmpps", "stomps", "kafkas", "az", "abfss", "gs", "amqps", "mqtt5s", "signalrs", "rediss", "amqp1s", "mcps", "grpcs", "masque",
+        "https", "wss", "ftps", "imaps", "pop3s", "smtps", "ldaps", "gophers", "mqtts", "smbs", "s3", "oci", "socketios", "xmpps", "stomps", "kafkas", "az", "abfss", "gs", "amqps", "mqtt5s", "signalrs", "rediss", "amqp1s", "mcps", "grpcs", "masque", "syslogs",
     };
 
     /// <summary>

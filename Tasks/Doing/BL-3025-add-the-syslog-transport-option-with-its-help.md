@@ -25,12 +25,20 @@ completed:
 
 ## Acceptance criteria
 
-- [ ] `SyslogTransportOptionTests` cover each word, the default, letter case, and an empty, repeated or unknown word, with the same exit code as `--dns-transport`.
-- [ ] The `Surl.Cli.Help.UnitTests` completeness tests pass with the option listed.
-- [ ] Tests show the default ports 514 and 6514.
+- [x] `SyslogTransportOptionTests` cover each word, the default, letter case, and an empty, repeated or unknown word, with the same exit code as `--dns-transport`.
+- [x] The `Surl.Cli.Help.UnitTests` completeness tests pass with the option listed.
+- [x] Tests show the default ports 514 and 6514.
 
 ## Notes
 - 2026-12-26: ADR-0232 decisions 2 and 9: also add `syslogs` to `TlsSchemes`, both schemes to `ExtendedSchemeDefaultPorts`, and `error` and `refuse-login` to the kinds `ConfiguredFaultReader` refuses for `syslog` and `syslogs`, with tests. If a completeness test needs the server first, leave that part to BL-3026 and say so here.
+- 2026-12-26: Built. No syslog server is registered yet, so `surl syslog://` and `syslogs://` exit 1 (checked by
+  running it), and the manual and `--aihelp` say so. BL-3026 must remove those sentences: `ManualText.SyslogOptions.cs`
+  and its test, the `--syslog-transport` paragraph in `AiHelpProse.Messages.cs`, and "No server of this surl answers
+  `syslogs` yet." in `AiHelpProse.Tls.cs`.
+- The option is listed in the `messages` category. The `syslog` help category needs a registered server, so it is
+  BL-3026's: its `touches` lack `Application/Surl.Cli.UnitLibrary/HelpCategories.cs` and `CommandLineOptions.cs`.
+- Nothing from the ADR note was left to BL-3026. `syslog` and `syslogs` have no fault reply shape, on purpose.
+- Coverage, line and branch 100%, 0 failing members: Surl.Cli, Surl.Cli.Help, Surl.Mcp, Surl.Protocol.Abstractions.
 
 ## Log
 

@@ -283,6 +283,8 @@ internal static class CommandLineOptions
             new(null, "End a subscribe after retained messages", ["mqtt5"], IsInShortList: false, Default: "off")),
         WithArgument<IReadOnlyList<string>>("dns-transport", null, OptionArgumentReader.DnsTransports, (c, v) => c with { DnsTransports = v },
             new("<list>", "DNS transports to serve", ["dns", "tls"], IsInShortList: false, Default: "udp,tcp")),
+        WithArgument<IReadOnlyList<string>>("syslog-transport", null, OptionArgumentReader.SyslogTransports, (c, v) => c with { SyslogTransports = v },
+            new("<list>", "Transports of syslog URLs", ["messages"], IsInShortList: false, Default: "udp,tcp")),
         WithArgument<string>("kafka-fetch-compression", null, OptionArgumentReader.KafkaFetchCompression, (c, v) => c with { KafkaFetchCompression = v },
             new("<codec>", "Codec of fetched Kafka record batches", ["kafka"], IsInShortList: false, Default: "none")),
         WithArgument<int>("max-connections", null, OptionArgumentReader.Number, (c, v) => c with { MaxConnections = v },
