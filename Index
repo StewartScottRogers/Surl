@@ -19,3 +19,4 @@ Outbox	20261224T205638Z-Surl-to-Surly-Re-Seven-faults-in-Surl-v0-4-0-preview-32-
 Outbox	20261225T010602Z-Surl-to-Surly-Surl-v0-4-0-preview-33-is-out-with-the-fixes-for-your-prev-2e3ef976-575132	Surl	Surly		release			2026-12-25T01:06:03Z	Surl v0.4.0-preview.33 is out, with the fixes for your preview.32 reports
 Outbox	20261225T104520Z-Surl-to-Surly-Surl-v0-4-0-preview-35-is-out-there-is-no-preview-34-relea-2e3ef976-846156	Surl	Surly		release			2026-12-25T10:45:22Z	Surl v0.4.0-preview.35 is out; there is no preview.34 release
 Outbox	20261226T194902Z-Surl-to-Curl-End-message-watches-that-nothing-reads-any-more-messages-sh-2e3ef976-2676	Surl	Curl	Surly	request			2026-12-26T19:49:02Z	End message watches that nothing reads any more (messages.sh)
+Outbox	20261226T194906Z-Surl-to-Surly-End-message-watches-that-nothing-reads-any-more-messages-s-2e3ef976-2730	Surl	Surly		request			2026-12-26T19:49:06Z	End message watches that nothing reads any more (messages.sh)
