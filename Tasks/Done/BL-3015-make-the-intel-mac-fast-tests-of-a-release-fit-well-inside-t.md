@@ -8,7 +8,7 @@ depends-on: []
 touches: [.github/workflows/release.yml, Foundation/Surl.Networking.UnitTests, Foundation/Surl.Output.UnitTests]
 requirement: none
 created: 2026-12-25
-completed:
+completed: 2026-12-26
 ---
 # BL-3015 — Make the Intel Mac fast tests of a release fit well inside their time limit
 
@@ -62,7 +62,7 @@ The three `osx-x64` legs add up to 106 projects, 40,587 passed, 74 skipped, 40,6
 
 **Branches no longer needed** (not deleted): `factory/bl-3015-measure`, `-verify`, `-work`, `-work2`. Never merge `-measure` or `-verify`.
 
-**Follow-up.** BL-3017: the osx-x64 conformance job took 41.5 of its 45 minutes. BL-3018: the keychain work of the Networking tests.
+**Follow-up.** BL-3020: the osx-x64 conformance job took 41.5 of its 45 minutes. BL-3021: the keychain work of the Networking tests.
 
 ## Log
 
@@ -72,3 +72,4 @@ The three `osx-x64` legs add up to 106 projects, 40,587 passed, 74 skipped, 40,6
 - 2026-12-26: Blocked -> Doing.
 - 2026-12-26: Doing -> Blocked. Waiting for run:51965871291 (release)
 - 2026-12-26: Blocked -> Doing.
+- 2026-12-26: Doing -> Done. The osx-x64 release fast tests run as three legs of 25 minutes or less, with the same 40,661 tests (run 51965871291)

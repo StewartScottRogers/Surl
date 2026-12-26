@@ -1,5 +1,5 @@
 ---
-id: BL-3017
+id: BL-3020
 title: Make the Intel Mac conformance job of a release fit well inside its time limit
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-25
 completed:
 ---
-# BL-3017 — Make the Intel Mac conformance job of a release fit well inside its time limit
+# BL-3020 — Make the Intel Mac conformance job of a release fit well inside its time limit
 
 ## Goal
 
