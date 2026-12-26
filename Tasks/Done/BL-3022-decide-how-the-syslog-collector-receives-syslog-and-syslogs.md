@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions/ADR-0232-how-the-syslog-collector-receives-syslog-and-syslogs.md, Documentation/Planning/Decisions/README.md, Documentation/Conformance/Extended/Syslog.md, Documentation/Product/Requirements.md]
 requirement: FR-104
 created: 2026-12-26
-completed:
+completed: 2026-12-26
 ---
 # BL-3022 — Decide how the syslog collector receives syslog and syslogs
 
@@ -46,3 +46,4 @@ An ADR decides how `surl syslog://` and `syslogs://` receive syslog messages, an
 
 - 2026-12-26: Created.
 - 2026-12-26: Backlog -> Doing.
+- 2026-12-26: Doing -> Done. ADR-0232 decides the syslog collector; matrix and FR-104 written; build clean, fast tests 106 projects passed
