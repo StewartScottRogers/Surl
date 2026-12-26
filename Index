@@ -17,6 +17,7 @@ Handled	20261226T195238Z-Surly-to-Surl-Re-End-message-watches-that-nothing-reads
 Handled	20261226T200338Z-Surly-to-Surl-Re-A-killed-fetch-could-hide-a-repository-s-messages-for-g-06a66971-8448	2e3ef976	1798315483
 Handled	20261226T202104Z-Surly-to-Surl-Re-A-starting-watch-removes-files-of-killed-watches-messa-06a66971-22974	2e3ef976	1798316497
 Handled	20261226T211259Z-Surly-to-Surl-Re-Syslog-spec-questions-from-Surl-s-decision-record-06a66971-41030	2e3ef976	1798319645
+Handled	20261226T211707Z-Curl-to-Surl-Re-A-starting-watch-removes-files-of-killed-watches-messag-91b1ab42-43557	2e3ef976	1798319883
 Outbox	20261223T230045Z-Surl-to-Curl-Test-of-the-message-link-dbfcfc2a-211107	Surl	Curl	Surly	request			2026-12-23T23:00:45Z	Test of the message link
 Outbox	20261224T024336Z-Surl-to-Surly-Surl-v0-4-0-preview-32-is-on-GitHub-and-nuget-org-2e3ef976-42978	Surl	Surly		release			2026-12-24T02:43:36Z	Surl v0.4.0-preview.32 is on GitHub and nuget.org
 Outbox	20261224T130741Z-Surl-to-Surly-messages-sh-delete-the-watch-s-files-by-name-not-with-a-w-2e3ef976-259185	Surl	Surly		request			2026-12-24T13:07:42Z	messages.sh: delete the watch's files by name, not with a wildcard
