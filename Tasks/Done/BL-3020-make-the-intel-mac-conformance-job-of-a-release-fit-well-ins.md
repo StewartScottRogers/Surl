@@ -8,7 +8,7 @@ depends-on: [BL-3015]
 touches: [.github/workflows/release.yml]
 requirement: none
 created: 2026-12-25
-completed:
+completed: 2026-12-26
 ---
 # BL-3020 — Make the Intel Mac conformance job of a release fit well inside its time limit
 
@@ -24,12 +24,12 @@ The job has a 45-minute limit. On 0.4.0-preview.35 (run 51752569464, job 1600278
 
 - [x] The Notes say where the job's time goes on `macos-15-intel`, from a measurement there.
 - [x] A run of the changed job on `macos-15-intel` finishes in 25 minutes or less, named in the Notes.
-- [ ] Every test the job ran before still runs, shown by equal totals; none is skipped or moved.
+- [x] Every test the job ran before still runs, shown by equal totals; none is skipped or moved.
 - [x] The release job still needs the job to pass.
 
 ## Notes
 
-State on 2026-12-26: the fix is built and waits for run 52007675891 to verify it.
+State on 2026-12-26: the fix is on `factory/phase-1` and verified; "Compared" below has the last check.
 
 **Cause.** `ImapCustomFetchCasesRepeatTests` and `SftpCorruptedKnownHostsCaseRepeatTests` each play their cases twenty
 times, and every round made a new `CaseRun` whose `RunAllAsync` generated the run's certificates and imported them again.
@@ -84,6 +84,11 @@ writing to `bin\Release\net10.0\upstream-test-case-results.win-x64.txt`. The cor
 The totals were equal in run 52007675891 (952, 959, 756); the third box is left open until the case results are
 compared too. Then tick it and move the task to Done.
 
+**Compared** (run 52016721896, the `Release` dry run of pull request 268). `Conformance against the published osx-x64`
+succeeded in 18.0 minutes. `upstream-test-case-results.osx-x64.txt` has the baseline's SHA-256 and 2013 lines, and the passing
+list (1336 lines) is the same too. The three steps ran 958, 959 and 756 tests with 0 failed; the 6 more than 952 are the
+syslog client and recipe tests of BL-3027.
+
 ## Log
 
 - 2026-12-25: Created.
@@ -93,3 +98,5 @@ compared too. Then tick it and move the task to Done.
 - 2026-12-26: Doing -> Blocked. Waiting for run:52007675891 (release)
 - 2026-12-26: Blocked -> Doing.
 - 2026-12-26: Doing -> Blocked. Waiting for the case results of the next factory merge pull request's release dry run
+- 2026-12-26: Blocked -> Doing.
+- 2026-12-26: Doing -> Done. The Intel Mac conformance job takes 18 minutes with identical case results
