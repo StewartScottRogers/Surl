@@ -34,7 +34,7 @@ Throwaway repositories with local remotes. A `reference-transaction` hook in the
 while it had the ref lock, and the `git.exe` of that fetch was stopped by its process ID. `refs/repos/Peer.lock`
 stayed, `check` said "could not reach Peer" and did not list the third message.
 
-### Fix (3bc053021)
+### Fix (567b8902d)
 
 Before each fetch of a repository, `drop_dead_lock` removes `refs/repos/<name>.lock` in the script's own store, by
 that exact name, when `find -mmin +5` says it is over 5 minutes old. Git holds the lock only while it writes the ref
@@ -69,7 +69,7 @@ Type: `request`. Subject: `A killed fetch could hide a repository's messages for
 > left that lock, and from then on every fetch of that repository failed. Its new messages were never shown; the only
 > sign was "cannot reach GitHub".
 >
-> What to do: take `Messages/messages.sh` from Surl, commit 3bc053021 (on `factory/phase-1`, on its way to
+> What to do: take `Messages/messages.sh` from Surl, commit 567b8902d (on `factory/phase-1`, on its way to
 > `master`), unchanged. It includes the earlier fix for watches that nothing reads any more.
 >
 > Surly: please pass this to ohreallymedia, for itself, Snippy and Snip.
