@@ -26,14 +26,16 @@ A new library reads one syslog message, in RFC 5424 or BSD format, into its fiel
 
 ## Acceptance criteria
 
-- [ ] Tests replay S1 to S6 and R1 to R4 with the spec's bytes and check facility, severity, every field and the topic name.
-- [ ] Tests read S1 framed by length, S1 ended by a line feed, S5's two frames back to back, and S1 one byte at a time (R5).
-- [ ] Tests cover a frame longer than the limit, a count that is not a number, and a connection that ends inside a frame, as ADR-0232 says.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Syslog.UnitLibrary` reports 100% line and branch coverage.
+- [x] Tests replay S1 to S6 and R1 to R4 with the spec's bytes and check facility, severity, every field and the topic name.
+- [x] Tests read S1 framed by length, S1 ended by a line feed, S5's two frames back to back, and S1 one byte at a time (R5).
+- [x] Tests cover a frame longer than the limit, a count that is not a number, and a connection that ends inside a frame, as ADR-0232 says.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Syslog.UnitLibrary` reports 100% line and branch coverage.
 
 ## Notes
 - 2026-12-26: ADR-0232 decisions 5 to 7 and `Documentation/Conformance/Extended/Syslog.md` are the specification of both readers. Decision 5's rule for a frame with no stated end is built as proposed there; keep it in one method, as Stewart's answer may change it.
 - 2026-12-26: The count that is not a number and the frame cut off are decision 5; a malformed message also carries its reason, for the `syslog-malformed` bus header.
+
+- 2026-12-26: Built: `SyslogMessageReader` and `SyslogFrameReader`, 173 tests, 100% line and branch coverage. The proposed framing rule is `SyslogFrameReader.ReadWithNoStatedEndAsync` alone. `ProtocolIsolationTests` needed no change. No server yet (BL-3024).
 
 ## Log
 
