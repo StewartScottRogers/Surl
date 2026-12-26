@@ -34,3 +34,4 @@ and the tests that pin the platforms (`UpstreamTestCasePassRateStatementTests`, 
 ## Log
 
 - 2026-12-26: Created.
+- 2026-12-26: Backlog -> Doing.
