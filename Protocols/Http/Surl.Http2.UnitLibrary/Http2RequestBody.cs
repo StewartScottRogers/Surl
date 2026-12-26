@@ -65,17 +65,34 @@ internal sealed class Http2RequestBody
     public void Receive(byte[] data) => pieces.Writer.TryWrite(data);
 
     /// <summary>The client's <c>END_STREAM</c>: the body is whole.</summary>
-    public void End() => Finish(endedEarly: false);
+    public void End()
+    {
+        Mark(endedEarly: false);
+        CompleteReading();
+    }
 
     /// <summary>The client reset the stream or closed the connection: the body ends early.</summary>
-    public void Abandon() => Finish(endedEarly: true);
+    public void Abandon()
+    {
+        MarkEndedEarly();
+        CompleteReading();
+    }
+
+    /// <summary>
+    /// Ends the body early without yet waking its reader, for a caller that has something to do
+    /// in between; <see cref="CompleteReading"/> follows.
+    /// </summary>
+    public void MarkEndedEarly() => Mark(endedEarly: true);
+
+    /// <summary>Lets the reader of an ended body take what is left and then <see langword="null"/>.</summary>
+    public void CompleteReading() => pieces.Writer.TryComplete();
 
     /// <summary>
     /// Ends the body once: the first ending wins, and <see cref="HasEndedEarly"/> is set before the
     /// pieces complete, so a reader the completion wakes on another thread always sees it.
     /// </summary>
     /// <param name="endedEarly">Whether the client reset the stream or closed the connection.</param>
-    private void Finish(bool endedEarly)
+    private void Mark(bool endedEarly)
     {
         lock (endingGate)
         {
@@ -87,8 +104,6 @@ internal sealed class Http2RequestBody
             HasEndedEarly = endedEarly;
             hasEnded = true;
         }
-
-        pieces.Writer.TryComplete();
     }
 
     /// <summary>

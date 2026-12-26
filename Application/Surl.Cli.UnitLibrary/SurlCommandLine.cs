@@ -747,6 +747,15 @@ public sealed record SurlCommandLine
     public IReadOnlyList<string> DnsTransports { get; init; } = DefaultDnsTransports;
 
     /// <summary>
+    /// <c>--syslog-transport</c>: the transports of every <c>syslog</c> listen URL, <c>udp</c> and
+    /// <c>tcp</c>, in the order given (ADR-0232 decision 2). <c>udp</c> then <c>tcp</c> by default.
+    /// </summary>
+    public IReadOnlyList<string> SyslogTransports { get; init; } = DefaultSyslogTransports;
+
+    /// <summary>The transports <c>--syslog-transport</c> defaults to; one shared list, so two default command lines are equal.</summary>
+    public static readonly IReadOnlyList<string> DefaultSyslogTransports = ["udp", "tcp"];
+
+    /// <summary>
     /// <c>--kafka-fetch-compression</c>: the codec of the record batches the Kafka broker serves to a fetch,
     /// <c>none</c>, <c>gzip</c>, <c>snappy</c>, <c>lz4</c> or <c>zstd</c> (ADR-0105 decision 4). <c>none</c> by default.
     /// </summary>

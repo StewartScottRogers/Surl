@@ -14,7 +14,7 @@ public sealed partial class AiHelpTextTests
     private static readonly string[] AdrTopicNames =
     [
         "amqp", "amqp1", "auth", "azure-storage", "coap", "compression", "content", "control", "dict", "dns", "exit-codes", "extended", "ftp", "gopher", "grpc", "gs", "http", "imap", "kafka", "ldap", "limits", "listen-urls",
-        "logging", "mail", "masque", "mcp", "messages", "mqtt", "mqtt5", "nats", "oci", "pop3", "proxy", "redis", "rtsp", "s3", "security", "signalr", "smb", "smtp", "socketio", "socks", "ssh", "stomp", "surl", "telnet", "testing", "tftp", "tls", "websocket", "webtransport", "wireguard", "xmpp",
+        "logging", "mail", "masque", "mcp", "messages", "mqtt", "mqtt5", "nats", "oci", "pop3", "proxy", "redis", "rtsp", "s3", "security", "signalr", "smb", "smtp", "socketio", "socks", "ssh", "stomp", "surl", "syslog", "telnet", "testing", "tftp", "tls", "websocket", "webtransport", "wireguard", "xmpp",
     ];
 
     // ADR-0046 decision 4's section headings, in order, on every topic page.
@@ -69,6 +69,7 @@ public sealed partial class AiHelpTextTests
         "| `ssh` | SSH protocol |",
         "| `stomp` | STOMP and STOMPS protocol (extended) |",
         "| `surl` | The command line tool itself |",
+        "| `syslog` | Syslog and syslog over TLS collector (extended) |",
         "| `telnet` | TELNET protocol |",
         "| `testing` | Options for tests; loosening ones warn |",
         "| `tftp` | TFTP protocol |",
@@ -1251,6 +1252,9 @@ public sealed partial class AiHelpTextTests
             "surl: (45) Could not bind \\\\.\\pipe\\<name>: the pipe exists already",
             "surl: (6) Could not resolve host: <host>",
             "surl: (58) <url> needs a certificate: give --cert <file>, or --self-signed for a throwaway one",
+            // Written by Surl.Composition's SyslogTransportComposition, whose tests pin it (BL-3026).
+            "surl: (2) syslog:// needs --allow-anonymous: nobody can log in over it",
+            "surl: (2) syslogs:// needs --cacert or --allow-anonymous",
             // Written by Surl.Composition's DnsTransportComposition, whose tests pin it (BL-1017).
             "surl: --dns-transport tcp and tls cannot share port <n>",
             "surl: --dns-transport udp and quic cannot share port <n>",

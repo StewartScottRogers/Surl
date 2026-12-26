@@ -38,6 +38,7 @@ public static partial class ManualText
         .. SmbOptionsSection,
         .. SshOptionsSection,
         .. StompOptionsSection,
+        .. SyslogOptionsSection,
         .. TlsSrpOptionsSection,
         .. WebsocketOptionsSection,
         .. LooseningOptionsSection,

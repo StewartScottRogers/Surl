@@ -170,6 +170,23 @@ public sealed class Http2ExtendedConnectTests
         Assert.IsFalse(Http2TestClient.Frames(connection.WrittenBytes).OfType<Http2RstStreamFrame>().Any());
     }
 
+    // The reader thread cancels the stream's token while the handler waits on it, so whatever the handler reads once
+    // woken must already be set: a registration on the token runs inside that cancellation, the earliest it can (BL-3019).
+    [TestMethod]
+    public async Task ServeAsync_ClientResetsTheStream_HasTheBodyEndedEarlyByTheTimeTheTokenCancels()
+    {
+        var client = new Http2TestClient();
+        var connection = new InMemoryConnection([Http2TestClient.Concat(
+            Http2TestClient.Settings(),
+            client.Headers(1, ConnectFields(), endStream: false),
+            Http2TestClient.Frame(new Http2RstStreamFrame(1, Http2ErrorCode.Cancel)))]);
+        var handler = new TestHandler();
+
+        await Serve(connection, handler).ServeAsync();
+
+        Assert.IsTrue(handler.RequestEndedEarlyWhenCancelled);
+    }
+
     [TestMethod]
     public async Task ServeAsync_HandlerClosingFirstOrderly_EndsItsHalfWithEndStream()
     {
@@ -334,12 +351,15 @@ public sealed class Http2ExtendedConnectTests
 
         public bool RequestEndedEarly { get; private set; }
 
+        public bool? RequestEndedEarlyWhenCancelled { get; private set; }
+
         public Exception? WriteFailure { get; private set; }
 
         public async Task ServeSessionAsync(Http2ExtendedConnectSession session, CancellationToken cancellationToken)
         {
             Head = session.Head;
             var stream = session.RequestStream;
+            using var registration = cancellationToken.Register(() => RequestEndedEarlyWhenCancelled = stream.HasRequestBodyEndedEarly);
             await stream.WriteHeadersAsync([new(":status", "200"), new("sec-websocket-protocol", "chat")], endStream: false);
             if (mode == TestMode.Abort)
             {

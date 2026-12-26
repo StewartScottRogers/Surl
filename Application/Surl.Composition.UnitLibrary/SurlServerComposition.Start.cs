@@ -45,7 +45,8 @@ public static partial class SurlServerComposition
     /// <c>--ssh-ciphers</c> or <c>--ssh-macs</c> name surl cannot offer and <c>--dns-transport</c>
     /// transports that cannot use a <c>dns</c> listen URL's port (2), a data directory that cannot be
     /// opened (37), a listen URL that requires a certificate and has none (58) or an <c>scp</c> or
-    /// <c>sftp</c> one with no host key (2), the start files read before the lock (37, 2, or 77 for
+    /// <c>sftp</c> one with no host key (2), a <c>syslog</c> one without <c>--allow-anonymous</c> or a <c>syslogs</c>
+    /// one without it and without <c>--cacert</c> (2), the start files read before the lock (37, 2, or 77 for
     /// the <c>--user-ldap</c> <c>ca-file</c>), a <c>protocols=</c> scheme that makes no login (2),
     /// the shares and buckets (2, or 37 for a share directory that cannot be opened), the message bus
     /// configuration (2), a bucket directory that cannot be opened (37), the data directory's and
@@ -93,6 +94,9 @@ public static partial class SurlServerComposition
         // --dns-transport turns each dns listen URL into one per transport (ADR-0092 decision 5).
         commandLine = DnsTransportComposition.ExpandDnsListenUrls(commandLine);
 
+        // --syslog-transport limits each syslog listen URL to its carriers (ADR-0232 decision 2).
+        commandLine = SyslogTransportComposition.ExpandSyslogListenUrls(commandLine);
+
         if (commandLine.DataDirectory is { } dataDirectory && !seams.CanOpenDataDirectory(dataDirectory))
         {
             return Refuse(SurlExitCode.CouldNotReadFile, $"(37) Could not open directory {dataDirectory}");
@@ -124,7 +128,8 @@ public static partial class SurlServerComposition
             : SshAlgorithmComposition.FindRefusal(commandLine);
 
     // A listen URL that requires a certificate and has none to serve (ADR-0032, section 10),
-    // then an scp or sftp one with no host key to serve (ADR-0051, decision 4): each refused
+    // then an scp or sftp one with no host key to serve (ADR-0051, decision 4), then a syslog or
+    // syslogs one nobody may send to (ADR-0232, decision 3): each refused
     // before any listener binds. A scheme no server answers never gets here: every scheme
     // ListenUrlParser accepts is registered, and it refuses every other one with (1).
     private static SurlServerStart? FindListenUrlRefusal(SurlCommandLine commandLine)
@@ -134,8 +139,13 @@ public static partial class SurlServerComposition
             return Refuse(SurlExitCode.CertificateProblem, FormatMissingCertificate(uncertified));
         }
 
-        return SshHostKeyComposition.FindListenUrlWithoutHostKey(commandLine) is { } keyless
-            ? Refuse(SurlExitCode.FailedInit, SshHostKeyComposition.FormatMissingHostKey(keyless))
+        if (SshHostKeyComposition.FindListenUrlWithoutHostKey(commandLine) is { } keyless)
+        {
+            return Refuse(SurlExitCode.FailedInit, SshHostKeyComposition.FormatMissingHostKey(keyless));
+        }
+
+        return SyslogTransportComposition.FindRefusal(commandLine) is { } unsendable
+            ? Refuse(SurlExitCode.FailedInit, unsendable)
             : null;
     }
 

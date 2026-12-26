@@ -80,6 +80,7 @@ internal static class ConfiguredFaultReader
     private static readonly FaultKind[] NoStoreWrite = [FaultKind.OutOfSpace];
     private static readonly FaultKind[] NoLogin = [FaultKind.RefuseLogin];
     private static readonly FaultKind[] NoLoginAndNoStoreWrite = [FaultKind.RefuseLogin, FaultKind.OutOfSpace];
+    private static readonly FaultKind[] NoLoginAndNoReply = [FaultKind.RefuseLogin, FaultKind.Error];
 
     /// <summary>
     /// The kinds a scheme never applies, so a rule for it is refused rather than silently never matching. One row per
@@ -90,7 +91,8 @@ internal static class ConfiguredFaultReader
     /// LDAP, POP3 (which only removes), WebSocket, XMPP, DNS, gRPC, SignalR, Socket.IO, WebTransport, MASQUE
     /// (ADR-0216 decision 6), both proxies, SOCKS and Telnet. <c>refuse-login</c> is asked only where a login names an
     /// account, so a server with no login (DICT, Gopher, TFTP, Telnet, plain CoAP) or whose login names none (SOCKS4)
-    /// never asks; <c>gophers</c> and <c>dns</c> keep it, as TLS-SRP and DNS over HTTPS can judge a login.
+    /// never asks; <c>gophers</c> and <c>dns</c> keep it, as TLS-SRP and DNS over HTTPS can judge a login. Syslog
+    /// has no login and no reply, so it refuses <c>refuse-login</c> and <c>error</c> (ADR-0232 decision 9).
     /// </summary>
     private static readonly FrozenDictionary<string, FaultKind[]> KindsRefusedByScheme = new Dictionary<string, FaultKind[]>(StringComparer.Ordinal)
     {
@@ -116,6 +118,8 @@ internal static class ConfiguredFaultReader
         ["socks4a"] = NoLoginAndNoStoreWrite,
         ["socks5"] = NoStoreWrite,
         ["socks5h"] = NoStoreWrite,
+        ["syslog"] = NoLoginAndNoReply,
+        ["syslogs"] = NoLoginAndNoReply,
         ["telnet"] = NoLoginAndNoStoreWrite,
         ["tftp"] = NoLogin,
         ["webtransport"] = NoStoreWrite,
@@ -210,9 +214,12 @@ internal static class ConfiguredFaultReader
 
     /// <summary>Refuses a kind the scheme never applies, by <see cref="KindsRefusedByScheme"/>.</summary>
     private static string? RefuseKindForScheme(string word, ConfiguredFault fault) =>
-        ReplySchemeOf(fault) is string scheme && KindsRefusedByScheme.TryGetValue(scheme, out var refused) && refused.Contains(fault.Kind)
+        ReplySchemeOf(fault) is string scheme && IsKindRefused(scheme, fault.Kind)
             ? KindDoesNotApplyToScheme(word, scheme)
             : null;
+
+    private static bool IsKindRefused(string scheme, FaultKind kind) =>
+        KindsRefusedByScheme.TryGetValue(scheme, out var refused) && refused.Contains(kind);
 
     /// <summary>Refuses the first key the kind does not take, then its required key missing.</summary>
     private static string? RefuseKeys(string word, KindRule kind, IReadOnlyDictionary<string, string> values)
@@ -422,7 +429,8 @@ internal static class ConfiguredFaultReader
             return ErrorNeedsSchemeOrListener;
         }
 
-        return FaultReplyShapes.Fits(scheme, reply) ? null : ReplyDoesNotFit(scheme);
+        // A scheme with no reply at all has no shape to fit: RefuseKindForScheme refuses the rule.
+        return IsKindRefused(scheme, fault.Kind) || FaultReplyShapes.Fits(scheme, reply) ? null : ReplyDoesNotFit(scheme);
     }
 
     /// <summary>The scheme whose error shape a reply must fit: the rule's own, else its listener's, else null.</summary>

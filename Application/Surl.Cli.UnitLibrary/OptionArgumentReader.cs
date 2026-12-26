@@ -238,6 +238,15 @@ internal static class OptionArgumentReader
             "word list",
             "comma-separated, in any case, no empty or repeated item: " + string.Join(", ", DnsTransportWords)));
 
+    /// <summary>The <c>--syslog-transport</c> words (ADR-0232 decision 2).</summary>
+    public static readonly IReadOnlyList<string> SyslogTransportWords = ["udp", "tcp"];
+
+    /// <summary><see cref="ReadSyslogTransports"/> and its argument type (ADR-0046 decision 5).</summary>
+    public static readonly OptionArgumentReading<IReadOnlyList<string>> SyslogTransports =
+        new(ReadSyslogTransports, new(
+            "word list",
+            "comma-separated, in any case, no empty or repeated item: " + string.Join(", ", SyslogTransportWords)));
+
     /// <summary>
     /// <c>-x</c>/<c>--proxy</c>'s argument (ADR-0088 decision 7): any non-empty text, which the parser then
     /// reads with <see cref="ListenUrlParser.ParseProxy"/>.
@@ -496,7 +505,20 @@ internal static class OptionArgumentReader
     /// <param name="argument">The argument as given.</param>
     /// <param name="value">The words named, lower-case, in the order given.</param>
     /// <returns>The refusal reason, or <see langword="null"/>.</returns>
-    public static string? ReadDnsTransports(string argument, out IReadOnlyList<string> value)
+    public static string? ReadDnsTransports(string argument, out IReadOnlyList<string> value) =>
+        ReadTransportWords(argument, DnsTransportWords, out value);
+
+    /// <summary>
+    /// Reads the <c>--syslog-transport</c> list (ADR-0232 decision 2): comma-separated words from
+    /// <see cref="SyslogTransportWords"/>, read as <see cref="ReadDnsTransports"/> reads its list.
+    /// </summary>
+    /// <param name="argument">The argument as given.</param>
+    /// <param name="value">The words named, lower-case, in the order given.</param>
+    /// <returns>The refusal reason, or <see langword="null"/>.</returns>
+    public static string? ReadSyslogTransports(string argument, out IReadOnlyList<string> value) =>
+        ReadTransportWords(argument, SyslogTransportWords, out value);
+
+    private static string? ReadTransportWords(string argument, IReadOnlyList<string> servedWords, out IReadOnlyList<string> value)
     {
         var words = argument.Split(',').Select(item => item.ToLowerInvariant()).ToArray();
         value = words;
@@ -505,7 +527,7 @@ internal static class OptionArgumentReader
             return Blank;
         }
 
-        return words.Any(word => !DnsTransportWords.Contains(word)) || words.Distinct().Count() != words.Length ? BadlyUsed : null;
+        return words.Any(word => !servedWords.Contains(word)) || words.Distinct().Count() != words.Length ? BadlyUsed : null;
     }
 
     /// <summary>
