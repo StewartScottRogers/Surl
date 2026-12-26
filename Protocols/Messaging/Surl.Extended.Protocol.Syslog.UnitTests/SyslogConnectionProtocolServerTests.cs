@@ -339,6 +339,69 @@ public sealed class SyslogConnectionProtocolServerTests
         await Assert.ThrowsExactlyAsync<ArgumentNullException>(() => server.ServeAsync(Connection(string.Empty), null!));
     }
 
+    [TestMethod]
+    public async Task ServeAsync_R6_HelloEndedByALineFeedThenCountedS1_PublishesMalformedThenS1()
+    {
+        await AssertMalformedThenS1Async(SpecificationCases.R6);
+    }
+
+    [TestMethod]
+    [DataRow(SpecificationCases.R7CountStartingWithZero, DisplayName = "048 hello")]
+    [DataRow(SpecificationCases.R7CountNotFollowedByASpace, DisplayName = "12x")]
+    public async Task ServeAsync_R7_AnUnreadableLengthThenCountedS1_PublishesMalformedThenS1(string frame)
+    {
+        await AssertMalformedThenS1Async(frame);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_R8_ACountedFrameTheSenderCutsOff_PublishesTheBytesReceivedAsMalformed()
+    {
+        using var exchange = new SyslogExchange();
+
+        await ServeAsync(exchange, Connection("48 <13>1"));
+
+        CollectionAssert.AreEqual(new[] { "<13>1" }, exchange.Published("syslog/malformed"));
+        CollectionAssert.AreEqual(new[] { "syslog/malformed" }, exchange.Bus.GetLogTopics().ToArray());
+        AssertMalformedHeader(exchange);
+    }
+
+    [TestMethod]
+    [DataRow(SpecificationCases.R9 + "\n", DisplayName = "ended by a line feed")]
+    [DataRow("17 " + SpecificationCases.R9, DisplayName = "counted")]
+    public async Task ServeAsync_R9_FacilityTwelve_PublishesUnderItsNumber(string stream)
+    {
+        using var exchange = new SyslogExchange();
+
+        await ServeAsync(exchange, Connection(stream));
+
+        CollectionAssert.AreEqual(new[] { SpecificationCases.R9 }, exchange.Published("syslog/12/error"));
+        CollectionAssert.AreEqual(new[] { "syslog/12/error" }, exchange.Bus.GetLogTopics().ToArray());
+        Assert.IsEmpty(exchange.Bus.ReadLog("syslog/12/error", 0, long.MaxValue).Records[0].Message.Headers);
+    }
+
+    // R6 and R7: the frame, a line feed, then S1 with its length, over one connection.
+    private async Task AssertMalformedThenS1Async(string frame)
+    {
+        using var exchange = new SyslogExchange();
+
+        await ServeAsync(exchange, Connection(frame + "\n" + Whole));
+
+        CollectionAssert.AreEqual(new[] { frame }, exchange.Published("syslog/malformed"));
+        CollectionAssert.AreEqual(new[] { SpecificationCases.S1 }, exchange.Published("syslog/user/notice"));
+        CollectionAssert.AreEqual(
+            new[] { "syslog/malformed", "syslog/user/notice" },
+            exchange.Events.Events.OfType<StoreChangedEvent>().Select(change => change.Name).ToArray());
+        AssertMalformedHeader(exchange);
+    }
+
+    // The specification puts the reason in this header and leaves its words to Surl.
+    private static void AssertMalformedHeader(SyslogExchange exchange)
+    {
+        var header = exchange.Bus.ReadLog("syslog/malformed", 0, long.MaxValue).Records[0].Message.Headers.Single();
+        Assert.AreEqual("syslog-malformed", header.Name);
+        Assert.AreNotEqual(string.Empty, header.Value);
+    }
+
     private static ScriptedConnection Connection(string stream) => new([Encoding.UTF8.GetBytes(stream)]);
 
     private Task ServeAsync(SyslogExchange exchange, ScriptedConnection connection) =>

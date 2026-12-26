@@ -132,9 +132,9 @@ public sealed class SyslogFrameReader
         };
     }
 
-    // The one place for the specification's gap, a frame no framing gives an end to (ADR-0232
-    // decision 5, Surl's proposal, awaiting Stewart): read to the next line feed or the end of the
-    // stream, keep those bytes as malformed, and go on. Nothing is kept when there are none.
+    // The one place for a frame with no readable length (the shared syslog specification, version 2;
+    // ADR-0232 decision 5): read to the next line feed or the end of the stream, keep those bytes as
+    // malformed, and go on. Nothing is kept when there are none.
     private async ValueTask<SyslogFrame?> ReadWithNoStatedEndAsync(
         ArrayBufferWriter<byte> message, string reason, CancellationToken cancellationToken)
     {

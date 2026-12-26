@@ -43,6 +43,16 @@ public sealed class SyslogDatagramProtocolServerTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_R9_ADatagramWithFacilityTwelve_PublishesUnderItsNumber()
+    {
+        using var exchange = new SyslogExchange();
+
+        await ServeAsync(exchange, Encoding.UTF8.GetBytes(SpecificationCases.R9));
+
+        CollectionAssert.AreEqual(new[] { SpecificationCases.R9 }, exchange.Published("syslog/12/error"));
+    }
+
+    [TestMethod]
     public async Task ServeAsync_R3ThenS1_KeepsServingAndMarksTheMalformedOne()
     {
         using var exchange = new SyslogExchange();
