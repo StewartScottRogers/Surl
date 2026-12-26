@@ -26,16 +26,20 @@ completed:
 
 ## Acceptance criteria
 
-- [ ] Composition tests show both transports on one port, port 0 included, each transport alone, and every refusal with its exit code and message.
-- [ ] A `Surl.Api` test sends S2 over UDP, TCP and TLS on port 0 and reads it from the control endpoint's topic log and as an `mqtt5` subscriber.
-- [ ] The `--aihelp` completeness tests and `RunAsync_EveryAiHelpExample_WritesWhatTheExampleShows` pass with the syslog topic.
-- [ ] Each production library changed keeps 100% line and branch coverage.
+- [x] Composition tests show both transports on one port, port 0 included, each transport alone, and every refusal with its exit code and message.
+- [x] A `Surl.Api` test sends S2 over UDP, TCP and TLS on port 0 and reads it from the control endpoint's topic log and as an `mqtt5` subscriber.
+- [x] The `--aihelp` completeness tests and `RunAsync_EveryAiHelpExample_WritesWhatTheExampleShows` pass with the syslog topic.
+- [x] Each production library changed keeps 100% line and branch coverage.
 
 ## Notes
 - 2026-12-26: ADR-0232 decisions 1 to 3 give the registrations (`MakesLogin` false; a datagram entry for `syslog`, a connection entry for `syslog` and `syslogs`) and the two exit 2 refusal texts. `syslogs` starts with `--cacert` or `--allow-anonymous`.
 - 2026-12-26, from BL-3024: register `SyslogDatagramProtocolServer(bus)` for `syslog` and `SyslogConnectionProtocolServer(bus)` for `syslog` and `syslogs`. Both take only the shared `MessageBus`, which must be built whenever either scheme is listened on, with no broker needed. Faults and limits come from `ExchangeContext`.
 - 2026-12-26, from BL-3024: the idle timeout, `--max-time` and shutdown were tested there only as a cancelled token. Add a test of the idle timeout through the real engine here.
 - 2026-12-26, from BL-3025: the help says that no server answers syslog yet. Remove that from `ManualText.SyslogOptions.cs` and its test, from the `--syslog-transport` paragraph in `AiHelpProse.Messages.cs`, and "No server of this surl answers `syslogs` yet." from `AiHelpProse.Tls.cs`. The `syslog` help category needs `HelpCategories.cs` and `CommandLineOptions.cs`.
+- 2026-12-26: `SyslogTransportComposition` sets `OnlyTransport` from `--syslog-transport` and refuses (2) after the 58 and host key checks. `Surl.Api` and `Surl.Mcp` needed no production change: they take the same command line. `syslog` has no login, so it is in `NothingToBound` (limit refusals) and `Checked` with its own `PeerDisclosureTests`. `SURL_EXTENSIONS=0` is tested in `CommandLineRunnerExtendedProtocolTests`.
+
+- 2026-12-26: `SyslogMcpTests` shows `start_server` serving `syslog` and `read_log` showing the message. Whole fast suite green; 0 failing members for Composition, Cli and Cli.Help. BL-3027 still owns the live clients and the test names in the conformance matrix.
+
 ## Log
 
 - 2026-12-26: Created.
