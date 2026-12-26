@@ -31,8 +31,10 @@ Real senders that are not ours deliver messages to `surl`: `logger` over UDP and
 
 ## Notes
 - 2026-12-26: ADR-0232 decision 11 gives the runner (the Linux leg of `ci.yml`'s `test` job), the packages (`rsyslog`, `rsyslog-openssl`) and how `logger` and `rsyslogd` are run. It also covers RFC 5425 section 4.4: a `close_notify` is answered.
+- 2026-12-26: Work is on `factory/bl-3027-work` at `2ce2dafaf`, not yet on `factory/phase-1`; CI run 52013356021 (ci.yml on that branch) is to prove it. To do on resume: read the `test-results-ubuntu-latest` artifact and name the `SyslogClientsSendToSurlTests` tests with their outcomes here (inconclusive or skipped is not proof), tick the boxes, then integrate the branch. Locally (WSL, util-linux logger 2.41.3, nothing installed) the three logger cases passed and the two rsyslog cases were inconclusive for lack of rsyslog-openssl; rsyslog's imuxsock-to-omfwd pipeline delivered the exact 37 bytes over plain TCP; its TLS settings are untried until the run. The wiki page's PowerShell and Linux commands ran as written; the Windows ones needed a wait before the read, now on the page.
 
 ## Log
 
 - 2026-12-26: Created.
 - 2026-12-26: Backlog -> Doing.
+- 2026-12-26: Doing -> Blocked. Waiting for run:52013356021
