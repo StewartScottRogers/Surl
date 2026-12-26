@@ -31,3 +31,4 @@ Seen during BL-3016 on a machine at 100% processor load: a local `git fetch` too
 ## Log
 
 - 2026-12-26: Created.
+- 2026-12-26: Backlog -> Doing.
