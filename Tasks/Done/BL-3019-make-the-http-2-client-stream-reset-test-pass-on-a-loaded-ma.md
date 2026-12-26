@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Http2.UnitTests, Protocols/Http/Surl.Http2.UnitLibrary]
 requirement: none
 created: 2026-12-26
-completed:
+completed: 2026-12-26
 ---
 # BL-3019 — Make the HTTP/2 client stream reset test pass on a loaded machine
 
@@ -45,3 +45,4 @@ During BL-3016 on 2026-12-26 it failed once in a whole fast-suite run on a heavi
 
 - 2026-12-26: Created.
 - 2026-12-26: Backlog -> Doing.
+- 2026-12-26: Doing -> Done. A reset stream's body is marked ended early before its token is cancelled; regression test added
