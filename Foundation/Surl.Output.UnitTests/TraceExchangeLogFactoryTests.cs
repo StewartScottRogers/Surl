@@ -228,7 +228,7 @@ public sealed class TraceExchangeLogFactoryTests
         var writer = new CharByCharWriter();
         var factory = Factory(writer, layout);
 
-        await Task.WhenAll(Enumerable.Range(1, exchanges).Select(id => Task.Run(() =>
+        await ConcurrentExchangeThreads.RunAsync(exchanges, id =>
         {
             var log = factory.Create(id, Remote);
             for (var i = 0; i < eventsPerExchange; i++)
@@ -236,7 +236,7 @@ public sealed class TraceExchangeLogFactoryTests
                 log.BytesReceived(EventBytes(id));
                 log.Note($"Exchange {id} note {i}");
             }
-        })));
+        });
 
         var lines = writer.ToString().Split(Environment.NewLine);
         Assert.AreEqual(string.Empty, lines[^1]);
