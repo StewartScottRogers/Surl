@@ -1,0 +1,11 @@
+{
+    "schema":  1,
+    "shift":  "claude-subagents",
+    "branch":  "factory/phase-1",
+    "state":  "running",
+    "publishedAt":  "2026-12-26T22:15:27Z",
+    "autoLanes":  null,
+    "lanes":  [
+
+              ]
+}
