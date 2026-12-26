@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: direct
 depends-on: [BL-3020]
-touches: [Documentation/Conformance, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests]
+touches: [Documentation/Conformance, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests, Conformance/Surl.Conformance.UnitLibrary/CLAUDE.md, Documentation/Product, Documentation/Planning/Decisions, README.md]
 requirement: none
 created: 2026-12-26
 completed:
@@ -26,10 +26,25 @@ and the tests that pin the platforms (`UpstreamTestCasePassRateStatementTests`, 
 
 ## Acceptance criteria
 
-- [ ] The passing list for `osx-x64` is committed, taken from a CI run named in the Notes.
+- [x] The passing list for `osx-x64` is committed, taken from a CI run named in the Notes.
 - [ ] A dry run of `release.yml` passes with the list, and the pass-rate table states the platform's rate.
 
 ## Notes
+
+- 2026-12-26: The list is `upstream-test-cases-passing.osx-x64.txt` from the artifact
+  `upstream-test-case-results-osx-x64` of CI run 52016721896 (commit `af88bd80`), copied unchanged: 1336 lines,
+  SHA-256 `5CB844EC4E68...`, the same git blob as the artifact. Its cases are the same as `osx-arm64`'s.
+- The guard: `release.yml`'s conformance job already runs the suite for `osx-x64`, and the test compares against the
+  list when the file exists, so the workflow is unchanged.
+  `CommittedPassingList_OneListedCaseStopsPassing_IsARegressionNamingIt` shows on each committed list that one listed
+  case failing is a regression.
+- Release rows of published versions are unchanged: no run of theirs measured `osx-x64`.
+- What to check in the next factory merge pull request's release dry run, before ticking the second box:
+  1. `Conformance against the published osx-x64` is green.
+  2. Its step `upstream-test-cases` log has no `No passing list at` line.
+  3. Its artifact `upstream-test-case-results-osx-x64` has `upstream-test-case-results.osx-x64.txt` with 1336 `pass`,
+     0 `fail`, 677 `skip`.
+  4. The `pass-rate` job's summary shows the `osx-x64` row: 1,336 of 1,336, 100.0%.
 
 ## Log
 

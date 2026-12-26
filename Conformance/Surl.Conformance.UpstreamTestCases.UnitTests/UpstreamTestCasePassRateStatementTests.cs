@@ -27,11 +27,27 @@ public sealed class UpstreamTestCasePassRateStatementTests
     }
 
     [TestMethod]
-    public void CurrentTable_HasOneRowPerReferencePlatform()
+    public void CurrentTable_HasOneRowPerPlatformWithAPassingList()
     {
         var platforms = ReadPassRateFile().Current.Select(row => row.Platform).ToList();
 
-        CollectionAssert.AreEquivalent(new[] { "linux-x64", "osx-arm64", "win-x64" }, platforms);
+        CollectionAssert.AreEquivalent(new[] { "linux-x64", "osx-arm64", "osx-x64", "win-x64" }, platforms);
+    }
+
+    [TestMethod]
+    [DataRow("win-x64")]
+    [DataRow("linux-x64")]
+    [DataRow("osx-arm64")]
+    [DataRow("osx-x64")]
+    public void CommittedPassingList_OneListedCaseStopsPassing_IsARegressionNamingIt(string platform)
+    {
+        var listed = UpstreamTestCasePassingList.Parse(File.ReadAllText(Path.Combine(Folder, UpstreamTestCasePassingList.FileNameFor(platform))));
+        var results = listed.Skip(1).Select(UpstreamTestCaseResult.Pass).Append(UpstreamTestCaseResult.Fail(listed[0], "protocol"));
+
+        var comparison = UpstreamTestCasePassingListComparison.Compare(platform, listed, results);
+
+        Assert.IsTrue(comparison.HasRegressions);
+        Assert.AreEqual($"test{listed[0]} fail protocol", comparison.Regressions.Single().ToString());
     }
 
     [TestMethod]

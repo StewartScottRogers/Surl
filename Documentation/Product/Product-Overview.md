@@ -617,22 +617,23 @@ proxies, SOCKS, `httptls+srp`, `dns`, and the `http/2` and `http/3` gateway halv
 upstream's nghttpx
 ([ADR-0154](../Planning/Decisions/ADR-0154-how-the-http-2-and-http-3-server-halves-play-upstreams-nghttpx-gateway.md)).
 Of the 16 cases whose server is `http/2` or `http/3`, 1700, 1701, 1702, 2403, 2500 and 2503
-pass on `linux-x64` and `osx-arm64`. The other ten need a `Debug` build or are libtests; all
+pass on `linux-x64`, `osx-arm64` and `osx-x64`. The other ten need a `Debug` build or are libtests; all
 ten pass on `linux-x64`, where CI builds both
 ([ADR-0173](../Planning/Decisions/ADR-0173-a-debug-upstream-curl-8-21-0-build-from-source-for-the-http-2-and-http-3-test-cases-that-need-one.md),
-ADR-0174; commit `4ac7b2c7`, 2026-11-17), and `osx-arm64` skips them. The `win-x64` reference
+ADR-0174; commit `4ac7b2c7`, 2026-11-17), and `osx-arm64` and `osx-x64` skip them. The `win-x64` reference
 build has no HTTP2 or HTTP3, and `win-x64` skips all 16.
 
 The pass rate, stated per platform and per release, is in
 [Upstream-Test-Case-Pass-Rate.md](../Conformance/Upstream-Test-Case-Pass-Rate.md), the passing
 cases are listed beside it, and a fast test fails when the table and the lists disagree. Its
-"Current" table, as read on 2026-11-26, shows no runnable case failing:
+"Current" table, as read on 2026-12-26, shows no runnable case failing:
 
 | Platform | Measured | Runnable | Passed | Skipped | Pass rate |
 | --- | --- | ---: | ---: | ---: | ---: |
-| `win-x64` | 2026-11-14 | 1,185 | 1,185 | 828 | 100.0% |
-| `linux-x64` | 2026-11-17 | 1,326 | 1,326 | 687 | 100.0% |
-| `osx-arm64` | 2026-11-14 | 1,316 | 1,316 | 697 | 100.0% |
+| `win-x64` | 2026-12-03 | 1,205 | 1,205 | 808 | 100.0% |
+| `linux-x64` | 2026-12-04 | 1,505 | 1,505 | 508 | 100.0% |
+| `osx-arm64` | 2026-12-03 | 1,336 | 1,336 | 677 | 100.0% |
+| `osx-x64` | 2026-12-26 | 1,336 | 1,336 | 677 | 100.0% |
 
 A skipped case is never counted as passed. The Windows row is from a local run (CI has no pinned
 `win-x64` build). The pass-rate file's "Releases" table has rows from `0.1.0` on; `release.yml`
@@ -679,7 +680,7 @@ run 42225649001, BL-603) was green on all six publish legs, and a later one (CI 
 
 **What is not proven.**
 
-- `win-arm64`, `linux-arm64` and `osx-x64` have no row in the pass-rate file, so no upstream
+- `win-arm64` and `linux-arm64` have no row in the pass-rate file, so no upstream
   test-case pass rate is stated for them.
 - `win-x64` conformance against the published binary runs only locally, so no workflow checks it.
 - Some behaviour the ADRs ask to be measured is unmeasured: for HTTP/2 the `413`,

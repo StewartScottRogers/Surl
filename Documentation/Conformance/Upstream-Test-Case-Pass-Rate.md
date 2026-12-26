@@ -41,6 +41,13 @@ decision 5). This is success criterion 2 of the
 | `win-x64` | `1ffe549f` | 2026-12-03 | `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778` | 2,013 | 1,205 | 1,205 | 0 | 808 | 34 | 100.0% |
 | `linux-x64` | `48cba9ef` | 2026-12-04 | `153CA463957609117D21A848BE29B70691B85F9E5CC9370C7DAA037B839A4E45` | 2,013 | 1,505 | 1,505 | 0 | 508 | 34 | 100.0% |
 | `osx-arm64` | `ef451595` | 2026-12-03 | `04E0E69BCD3BD814EC093551A0447AC14EDEEA9D395B468A2025DCB3F766EEBF` | 2,013 | 1,336 | 1,336 | 0 | 677 | 34 | 100.0% |
+| `osx-x64` | `af88bd80` | 2026-12-26 | `D7FF98407835D4D54B6F6AA2164B63956073342E14A354C48166F01D169F4EBA` | 2,013 | 1,336 | 1,336 | 0 | 677 | 34 | 100.0% |
+
+BL-3028 (2026-12-26) added the `osx-x64` row and `upstream-test-cases-passing.osx-x64.txt` from
+[CI run 52016721896](https://github.com/StewartScottRogers/Surl/actions/runs/52016721896), the release workflow's
+`Conformance against the published osx-x64` job on commit `af88bd80`: 1,336 runnable, 1,336 passed, 677 skipped. Its
+list is the same as `osx-arm64`'s. No release published before it has an `osx-x64` row, because no run of those
+releases measured the platform.
 
 BL-2368 (2026-12-04) moved Linux to commit `48cba9ef` from [CI run 47381510421](https://github.com/StewartScottRogers/Surl/actions/runs/47381510421). Case 1533 now passes because of BL-2362 (the unread body of a 401-answered upload no longer glues to the next head's method), so it is added to `upstream-test-cases-passing.linux-x64.txt` (1,505 passed, none failed); no line removed. The pass rate is 100.0% on Linux (1,505 of 1,505). `win-x64` and `osx-arm64` rows are unchanged.
 
@@ -212,23 +219,23 @@ upstream's test-server greeting banner in a `-D` file, BL-776), TFTP 15 ran, 13 
 
 ### Skipped, by reason
 
-| Reason | `win-x64` | `linux-x64` | `osx-arm64` |
-| --- | ---: | ---: | ---: |
-| `debug-build` | 50 | 44 | 50 |
-| `disabled-upstream` | 19 | 14 | 14 |
-| `feature-missing:<name>` | 143 | 59 | 16 |
-| `libtest` | 349 | 116 | 350 |
-| `no-server-half` | 88 | 88 | 87 |
-| `perl-command` | 27 | 27 | 27 |
-| `postcheck` | 6 | 6 | 14 |
-| `precheck` | 6 | 7 | 19 |
-| `server-half-not-composed:<name>` | 0 | 0 | 0 |
-| `server-not-built:<name>` | 0 | 0 | 0 |
-| `servercmd-unsupported:<command>` | 0 | 27 | 0 |
-| `strippart-unsupported` | 1 | 1 | 1 |
-| `test-server-choice` | 34 | 34 | 34 |
-| `unittest` | 81 | 81 | 81 |
-| `unparsable` | 4 | 4 | 4 |
+| Reason | `win-x64` | `linux-x64` | `osx-arm64` | `osx-x64` |
+| --- | ---: | ---: | ---: | ---: |
+| `debug-build` | 50 | 44 | 50 | 50 |
+| `disabled-upstream` | 19 | 14 | 14 | 14 |
+| `feature-missing:<name>` | 143 | 59 | 16 | 16 |
+| `libtest` | 349 | 116 | 350 | 350 |
+| `no-server-half` | 88 | 88 | 87 | 88 |
+| `perl-command` | 27 | 27 | 27 | 27 |
+| `postcheck` | 6 | 6 | 14 | 6 |
+| `precheck` | 6 | 7 | 19 | 6 |
+| `server-half-not-composed:<name>` | 0 | 0 | 0 | 0 |
+| `server-not-built:<name>` | 0 | 0 | 0 | 0 |
+| `servercmd-unsupported:<command>` | 0 | 27 | 0 | 0 |
+| `strippart-unsupported` | 1 | 1 | 1 | 1 |
+| `test-server-choice` | 34 | 34 | 34 | 34 |
+| `unittest` | 81 | 81 | 81 | 81 |
+| `unparsable` | 4 | 4 | 4 | 4 |
 
 
 ## Releases
