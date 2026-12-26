@@ -33,3 +33,4 @@ The syslog collector is judged by version 2 of the shared spec: each of its new 
 ## Log
 
 - 2026-12-26: Created.
+- 2026-12-26: Backlog -> Doing.
