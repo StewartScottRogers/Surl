@@ -29,16 +29,45 @@ The job has a 45-minute limit. On 0.4.0-preview.35 (run 51752569464, job 1600278
 
 ## Notes
 
-State on 2026-12-26: waiting for the measurement run.
+State on 2026-12-26: the fix is built and waits for run 52007675891 to verify it.
 
-**From the logs of run 51752569464.** The upstream test-case step is one long test, `UpstreamTestCasesAgainstSurlTests.RunAsync_EveryCaseWithAComposedServerHalf_WritesOneResultLinePerCase`, which plays the cases four at a time (one per core) and passed in each job. `Surl.Conformance.UpstreamTestCases.UnitTests` took 26 m 43 s on osx-x64, 1 m 5 s on win-arm64, 43 s on linux-x64 and 34 s on linux-arm64; the one test takes 1 m 11 s on `macos-latest` (arm64, ci.yml). There is no `upstream-test-cases-passing.osx-x64.txt`, so on this runner no case that fails or times out fails the job, and no results file is uploaded: the log does not say where the time goes. The step needs no published binary (it does not read `SURL_EXECUTABLE`). The other two steps took 11 minutes (6 m 38 s of them building) and 2 minutes.
+**Cause.** `ImapCustomFetchCasesRepeatTests` and `SftpCorruptedKnownHostsCaseRepeatTests` each play their cases twenty
+times, and every round made a new `CaseRun` whose `RunAllAsync` generated the run's certificates and imported them again.
+On `macos-15-intel` every import goes through `securityd` (100 to 300% CPU in the process listings), and each took about
+18 minutes (18 m 18 s and 18 m 15 s at today's parallelism). Rounds started about 50 s apart while their cases took 0.1 to
+0.5 s. The two ran beside each other and set the length of the step. The earlier note here that the step was "one long
+test" was wrong.
 
-**Measurement run.** Run 52001192615, `release` on `factory/bl-3020-measure`: a `release.yml` holding only a `measure` job on `macos-15-intel` (no release, pack or publish step, so it cannot publish), and a temporary stopwatch around each case's phases. It plays the cases with parallelism 4 (as today), 16 and 32. Each job's `Summary` step prints the time per phase, the curl exit codes and the 60 slowest cases; the artifacts `measured-<parallelism>` hold `case-times.tsv`, the results, failures and timeout files, the trx file and a process listing each minute.
+**Measurement** (run 52001192615, `measured-*` artifacts; parallelism 4 is today's):
 
-**Next.** Read the run; fix the cause (or split the job); verify with the second and last dispatch of the 12-hour window, comparing totals (756 tests in this project, 952 and 959 in the other two) and the case results. Never merge `factory/bl-3020-measure`.
+| Parallelism | The whole-corpus test | Each repeat test | Test step, 756 tests |
+| ---: | --- | --- | --- |
+| 4 | 4 m 32 s | 18 m 18 s | 18 m 25 s |
+| 16 | 5 m 35 s | 28 m 30 s | 28 m 38 s |
+| 32 | 4 m 10 s | 21 m 30 s | 21 m 38 s |
+
+Cases themselves are not slow: 593 case-seconds in all at 4, none over 30 s. Over 5 s: 10, of 1418 case runs; curl exit 28
+(9 case runs, 45 s) are upstream's own timeout cases. Results and passing lists (1336 lines) were byte for byte the same at
+4, 16 and 32. Parallelism is left as it is: raising it gains nothing.
+
+**Fix** (on `factory/bl-3020-verify`, not yet on `factory/phase-1`). A `CaseRun` makes its certificates on its first run
+and keeps them; each repeat test uses one `CaseRun` and deletes the case folders after each round, so every round still
+has fresh folders, servers and connections. Neither flake they guard depends on new certificates or a new host key
+(BL-2337: two writes of one IMAP reply; BL-2351: one SSH key exchange in 256). `release.yml`'s conformance job uploads
+its case results as `upstream-test-case-results-<rid>`; the name keeps it out of the release's `surl-*` download.
+The missing `osx-x64` passing list is BL-3028. Local: build and format clean, fast suite 40,849 passed, 12 skipped;
+`Surl.Conformance.UpstreamTestCases.UnitTests` whole, 756 passed in 26 s.
+
+**Next.** Run 52007675891 (`release` dry run on `factory/bl-3020-verify`; no tag, so the `release` job is skipped).
+Check job `Conformance against the published osx-x64`: 25 minutes or less; 756, 952 and 959 tests; its
+`upstream-test-case-results-osx-x64` results file against `measured-4`'s (run 52001192615; SHA-256 starts 1E32721049A9
+on the downloaded file). Then merge `factory/bl-3020-verify`, tick the boxes and move to Done. Never merge
+`factory/bl-3020-measure`. Both dispatches of the 12-hour window are used.
 
 ## Log
 
 - 2026-12-25: Created.
 - 2026-12-26: Backlog -> Doing.
 - 2026-12-26: Doing -> Blocked. Waiting for run:52001192615 (release)
+- 2026-12-26: Blocked -> Doing.
+- 2026-12-26: Doing -> Blocked. Waiting for run:52007675891 (release)
