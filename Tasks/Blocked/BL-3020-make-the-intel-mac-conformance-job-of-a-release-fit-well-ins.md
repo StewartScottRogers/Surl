@@ -22,10 +22,10 @@ The job has a 45-minute limit. On 0.4.0-preview.35 (run 51752569464, job 1600278
 
 ## Acceptance criteria
 
-- [ ] The Notes say where the job's time goes on `macos-15-intel`, from a measurement there.
-- [ ] A run of the changed job on `macos-15-intel` finishes in 25 minutes or less, named in the Notes.
+- [x] The Notes say where the job's time goes on `macos-15-intel`, from a measurement there.
+- [x] A run of the changed job on `macos-15-intel` finishes in 25 minutes or less, named in the Notes.
 - [ ] Every test the job ran before still runs, shown by equal totals; none is skipped or moved.
-- [ ] The release job still needs the job to pass.
+- [x] The release job still needs the job to pass.
 
 ## Notes
 
@@ -65,10 +65,24 @@ The missing `osx-x64` passing list is BL-3028. Local: build and format clean, fa
 | Before | 51752569464 | 41.5 min | 27 min | 952, 959, 756 |
 | After | 52007675891 (dry run, success; release job skipped) | 18.2 min | 342 s | 952, 959, 756 |
 
-**Case results not compared.** Run 52007675891 uploaded no `upstream-test-case-results-osx-x64`: the test writes its result
-files beside its assembly, not into `--results-directory`, and the upload step only warned. The upload step now takes them
-from there, as `ci.yml` does. The next `release.yml` run (a pull request touching `Conformance/**` starts a dry run) uploads
-them; compare that file with `measured-4`'s of run 52001192615.
+**Case results not yet compared.** Run 52007675891 uploaded no results file: the test writes its result files beside its
+assembly, not into `--results-directory`, and the upload step only warned. The step now takes them from there, fails when
+it finds none, and is skipped when the tests never ran. Checked locally with the workflow's command: the test reports
+writing to `bin\Release\net10.0\upstream-test-case-results.win-x64.txt`. The corrected step has not yet run in CI.
+
+**What to compare.** In the `release` dry run of the next factory merge pull request:
+
+1. Job `Conformance against the published osx-x64` succeeds in 25 minutes or less, and its three steps report 952, 959
+   and 756 tests (later commits may add tests; none may be fewer).
+2. `gh run download <run> -n upstream-test-case-results-osx-x64`; its `upstream-test-case-results.osx-x64.txt`
+   (2013 lines in the baseline) has SHA-256
+   `1E32721049A9AF4492EBE0AB76904B5DB604A4BB7856C036562229A0B47A18B9`.
+3. The baseline is the same file from `gh run download 52001192615 -n measured-4` (GitHub keeps it 90 days). If the
+   hashes differ, compare the two line by line: a case that passed there and does not now is a regression of this change
+   unless a commit since explains it.
+
+The totals were equal in run 52007675891 (952, 959, 756); the third box is left open until the case results are
+compared too. Then tick it and move the task to Done.
 
 ## Log
 
@@ -77,3 +91,5 @@ them; compare that file with `measured-4`'s of run 52001192615.
 - 2026-12-26: Doing -> Blocked. Waiting for run:52001192615 (release)
 - 2026-12-26: Blocked -> Doing.
 - 2026-12-26: Doing -> Blocked. Waiting for run:52007675891 (release)
+- 2026-12-26: Blocked -> Doing.
+- 2026-12-26: Doing -> Blocked. Waiting for the case results of the next factory merge pull request's release dry run
