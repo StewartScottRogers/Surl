@@ -25,12 +25,16 @@ A long Redis command line is read in time that grows with its length, not with i
 
 ## Acceptance criteria
 
-- [ ] The fault is shown first: a test, or a figure in the Notes, from before the change.
-- [ ] A test reads a line of 1 MiB with the bound off and checks the number of times the buffer grows or bytes are copied, not a clock.
-- [ ] A test shows that a declared bulk length still allocates only as its bytes arrive.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Redis.UnitLibrary` was run and reports 100% line and branch coverage and no failing member.
+- [x] The fault is shown first: a test, or a figure in the Notes, from before the change.
+- [x] A test reads a line of 1 MiB with the bound off and checks the number of times the buffer grows or bytes are copied, not a clock.
+- [x] A test shows that a declared bulk length still allocates only as its bytes arrive.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Redis.UnitLibrary` was run and reports 100% line and branch coverage and no failing member.
 
 ## Notes
+
+- Fault shown before the change with `ReadCommandAsync_InlineLineOfOneMebibyteWithNoMaxLine_DoublesTheBufferSevenTimes` set to a 64 KiB line: the reader used 49160 buffers (49159 growths of one byte, 2,013,700,117 bytes copied, computed from those lengths) where 8 were expected. The 1 MiB line was not run before the change.
+- After: a 1 MiB line uses 8 buffers, 16 KiB doubling to 2 MiB (7 growths, 2,080,768 bytes copied). Coverage measured: 100% line, 100% branch, 556 members, 0 failing, worst CRAP 10.
+- A line now doubles the buffer (`ReadMoreAsync(Array.MaxLength, ...)`); a bulk string still passes its declared length as the most the buffer may grow to. The two bulk-string tests passed before and after the change.
 
 ## Log
 

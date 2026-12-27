@@ -236,7 +236,8 @@ public sealed class RedisCommandReader
             }
 
             searched = end - start;
-            await RequireBytesAsync(searched + 1, cancellationToken);
+            // A line declares no length, so a full buffer doubles: it is not copied once for every read.
+            await ReadMoreAsync(Array.MaxLength, cancellationToken);
         }
     }
 
@@ -270,20 +271,29 @@ public sealed class RedisCommandReader
     {
         while (end - start < count)
         {
-            MakeRoom(count);
-            var reading = connection.ReadAsync(buffer.AsMemory(end), cancellationToken);
-            var read = progress is null ? await reading : await progress.CountAsCaughtUpWhileAsync(reading);
-
-            if (read == 0)
-            {
-                throw new CommandNotReadException(RedisCommandReadOutcome.ConnectionClosed);
-            }
-
-            end += read;
+            await ReadMoreAsync(count, cancellationToken);
         }
     }
 
-    private void MakeRoom(int count)
+    /// <summary>
+    /// Reads once after the unread bytes, growing a full buffer to twice its length but to no more
+    /// than <paramref name="maxBufferLength"/>.
+    /// </summary>
+    private async ValueTask ReadMoreAsync(int maxBufferLength, CancellationToken cancellationToken)
+    {
+        MakeRoom(maxBufferLength);
+        var reading = connection.ReadAsync(buffer.AsMemory(end), cancellationToken);
+        var read = progress is null ? await reading : await progress.CountAsCaughtUpWhileAsync(reading);
+
+        if (read == 0)
+        {
+            throw new CommandNotReadException(RedisCommandReadOutcome.ConnectionClosed);
+        }
+
+        end += read;
+    }
+
+    private void MakeRoom(int maxBufferLength)
     {
         if (start > 0)
         {
@@ -292,11 +302,11 @@ public sealed class RedisCommandReader
             start = 0;
         }
 
-        // Grows only when full of unread bytes (it is then shorter than count), so a declared length
-        // allocates nothing before its bytes arrive.
+        // Grows only when full of unread bytes, so a declared length allocates nothing before its bytes
+        // arrive; a declared length is also maxBufferLength, so it never allocates more than it needs.
         if (end == buffer.Length)
         {
-            Array.Resize(ref buffer, (int)Math.Min(2L * buffer.Length, count));
+            Array.Resize(ref buffer, (int)Math.Min(2L * buffer.Length, maxBufferLength));
         }
     }
 
