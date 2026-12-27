@@ -30,3 +30,4 @@ RFC 9000 section 10.1: "endpoints MUST increase the idle timeout period to be at
 ## Log
 
 - 2026-12-27: Created.
+- 2026-12-27: Backlog -> Doing.
