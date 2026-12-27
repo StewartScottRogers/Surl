@@ -35,6 +35,7 @@ namespace Surl.Cli;
 /// <item><c>syslogs</c> 6514: RFC 5425 section 4.1, IANA <c>syslog-tls</c>.</item>
 /// <item><c>xmpp</c> 5222: RFC 6120 section 14.7, IANA <c>xmpp-client</c>.</item>
 /// <item><c>xmpps</c> 5223: XEP-0368 (direct TLS), the conventional direct-TLS client port.</item>
+/// <item><c>memcached</c>, <c>memcacheds</c> 11211: IANA <c>memcache</c>; TLS on the same port number (ADR-0234 decision 1).</item>
 /// <item><c>redis</c>, <c>rediss</c> 6379: IANA <c>redis</c>; Redis serves TLS on a port of its own choosing and documents 6379.</item>
 /// </list>
 /// <c>mcp+stdio</c> has no row: it is served on <c>surl</c>'s own standard input and output, its
@@ -71,6 +72,8 @@ public static class ExtendedSchemeDefaultPorts
         ["nats"] = 4222,
         ["natss"] = 4222,
         ["oci"] = Https,
+        ["memcached"] = 11211,
+        ["memcacheds"] = 11211,
         ["redis"] = 6379,
         ["rediss"] = 6379,
         ["s3"] = Https,

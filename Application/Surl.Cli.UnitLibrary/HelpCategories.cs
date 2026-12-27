@@ -29,6 +29,7 @@ internal static class HelpCategories
         new("mail", "Mail domains, mailboxes and aliases", []),
         new("masque", "MASQUE proxy over HTTP/3 protocol (extended)", ["masque"]),
         new("mcp", "MCP over Streamable HTTP and over TLS protocol (extended)", ["mcp", "mcp+stdio", "mcps"]),
+        new("memcached", "Memcached and Memcacheds protocol (extended)", ["memcached", "memcacheds"]),
         new("messages", "Topics, queues and topic access", []),
         new("mqtt", "MQTT and MQTTS protocol", ["mqtt", "mqtts"]),
         new("mqtt5", "MQTT 5.0 protocol: mqtt5, mqtt5s and mqtt5+ws (extended)", ["mqtt5", "mqtt5s", "mqtt5+ws"]),

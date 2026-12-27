@@ -28,6 +28,7 @@ public static partial class ManualText
         .. KafkaOptionsSection,
         .. LdapOptionsSection,
         .. McpOptionsSection,
+        .. MemcachedOptionsSection,
         .. MqttOptionsSection,
         .. Mqtt5OptionsSection,
         .. NatsOptionsSection,

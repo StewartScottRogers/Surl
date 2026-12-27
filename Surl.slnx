@@ -172,6 +172,8 @@
   </Folder>
 
   <Folder Name="/Protocols/DataStore/">
+    <Project Path="Protocols/DataStore/Surl.Extended.Protocol.Memcached.UnitLibrary/Surl.Extended.Protocol.Memcached.UnitLibrary.csproj" />
+    <Project Path="Protocols/DataStore/Surl.Extended.Protocol.Memcached.UnitTests/Surl.Extended.Protocol.Memcached.UnitTests.csproj" />
     <Project Path="Protocols/DataStore/Surl.Extended.Protocol.Redis.UnitLibrary/Surl.Extended.Protocol.Redis.UnitLibrary.csproj" />
     <Project Path="Protocols/DataStore/Surl.Extended.Protocol.Redis.UnitTests/Surl.Extended.Protocol.Redis.UnitTests.csproj" />
   </Folder>

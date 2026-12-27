@@ -5,6 +5,7 @@ using Surl.Core;
 using Surl.Extended.Protocol.DnsQuery;
 using Surl.Extended.Protocol.Grpc;
 using Surl.Extended.Protocol.Kafka;
+using Surl.Extended.Protocol.Memcached;
 using Surl.Extended.Protocol.Mqtt5;
 using Surl.Extended.Protocol.Redis;
 using Surl.Extended.Protocol.Xmpp;
@@ -222,6 +223,31 @@ public sealed class ComposedProtocolServices(
         var keyspace = new RedisKeyspace(TimeProvider, Events);
         Stores.AddBuiltIn(new LoadedServiceStore<RedisKeyspace>(StoreName.Keyspace, [], keyspace));
         return keyspace;
+    }
+
+    /// <summary>
+    /// Gets <c>--max-filesize</c>, which lowers the memcached server's value limit when it is smaller; 0, no option,
+    /// unless set.
+    /// </summary>
+    public long MaxUploadBytes { get; init; }
+
+    /// <summary>
+    /// The instance's one set of memcached items, which the <c>memcached</c> and <c>memcacheds</c> server keeps its
+    /// values in and <see cref="ComposedStores"/> resets, snapshots and restores (ADR-0234 decision 11): the one
+    /// registered in <see cref="Stores"/>, made over <see cref="TimeProvider"/>, <see cref="Events"/> and
+    /// <see cref="MaxUploadBytes"/> by the first call.
+    /// </summary>
+    /// <returns>The items.</returns>
+    internal MemcachedItems RegisterMemcachedItems()
+    {
+        if (Stores.FindHeld<MemcachedItems>() is { } registered)
+        {
+            return registered;
+        }
+
+        var items = new MemcachedItems(TimeProvider, Events, MaxUploadBytes);
+        Stores.AddBuiltIn(new LoadedServiceStore<MemcachedItems>(MemcachedItems.StoreName, [], items));
+        return items;
     }
 
     /// <summary>

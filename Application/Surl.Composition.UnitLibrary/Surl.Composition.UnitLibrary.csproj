@@ -30,6 +30,7 @@
     <ProjectReference Include="..\..\Protocols\Messaging\Surl.Extended.Protocol.Amqp1.UnitLibrary\Surl.Extended.Protocol.Amqp1.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Protocols\Messaging\Surl.Extended.Protocol.Mqtt5.UnitLibrary\Surl.Extended.Protocol.Mqtt5.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Protocols\Messaging\Surl.Extended.Protocol.Nats.UnitLibrary\Surl.Extended.Protocol.Nats.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\Protocols\DataStore\Surl.Extended.Protocol.Memcached.UnitLibrary\Surl.Extended.Protocol.Memcached.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Protocols\DataStore\Surl.Extended.Protocol.Redis.UnitLibrary\Surl.Extended.Protocol.Redis.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Protocols\Messaging\Surl.Extended.Protocol.Stomp.UnitLibrary\Surl.Extended.Protocol.Stomp.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Protocols\Messaging\Surl.Extended.Protocol.Syslog.UnitLibrary\Surl.Extended.Protocol.Syslog.UnitLibrary.csproj" />

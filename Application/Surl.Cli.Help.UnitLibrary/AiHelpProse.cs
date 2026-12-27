@@ -87,6 +87,7 @@ internal static partial class AiHelpProse
         ["listen-urls"] = ListenUrlsAbout,
         ["logging"] = LoggingAbout,
         ["mail"] = MailAbout,
+        ["memcached"] = MemcachedAbout,
         ["masque"] = MasqueAbout,
         ["mqtt"] = MqttAbout,
         ["mqtt5"] = Mqtt5About,

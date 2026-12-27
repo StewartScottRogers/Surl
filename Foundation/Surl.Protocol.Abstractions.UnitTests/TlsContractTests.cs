@@ -34,6 +34,7 @@ public sealed class TlsContractTests
     [DataRow("kafkas", DisplayName = "The extended kafkas is Kafka inside TLS from the first byte (ADR-0105, decision 7)")]
     [DataRow("masque", DisplayName = "The extended masque is the HTTP/1.1 Upgrade of MASQUE over TLS beside HTTP/3 on UDP (RFC 9298 section 3.3, ADR-0216, BL-2914)")]
     [DataRow("syslogs", DisplayName = "The extended syslogs is syslog over TLS from the first byte (ADR-0232, decision 2)")]
+    [DataRow("memcacheds", DisplayName = "The extended memcacheds is memcached inside TLS from the first byte (ADR-0234, decision 1)")]
     [DataRow("HTTPS")]
     public void IsImplicitTls_ImplicitTlsScheme_IsTrue(string scheme)
     {
@@ -56,6 +57,7 @@ public sealed class TlsContractTests
     [DataRow("syslog")]
     [DataRow("signalr", DisplayName = "The extended signalr is plain HTTP (ADR-0119, decision 0)")]
     [DataRow("redis", DisplayName = "The extended redis is RESP in plain text (ADR-0106, decision 7)")]
+    [DataRow("memcached", DisplayName = "The extended memcached is plain text (ADR-0234, decision 1)")]
     [DataRow("socketio", DisplayName = "The extended socketio is plain HTTP (ADR-0120)")]
     [DataRow("amqp1")]
     [DataRow("kafka", DisplayName = "The extended kafka is the Kafka wire protocol in plain text (ADR-0105, decision 7)")]

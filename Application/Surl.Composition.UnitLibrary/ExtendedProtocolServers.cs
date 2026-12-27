@@ -11,6 +11,7 @@ using Surl.Extended.Protocol.Grpc;
 using Surl.Extended.Protocol.Kafka;
 using Surl.Extended.Protocol.Masque;
 using Surl.Extended.Protocol.McpServer;
+using Surl.Extended.Protocol.Memcached;
 using Surl.Extended.Protocol.Mqtt5;
 using Surl.Extended.Protocol.Nats;
 using Surl.Extended.Protocol.OciRegistry;
@@ -111,6 +112,7 @@ public static class ExtendedProtocolServers
     /// the allowed-target rule admits (loopback unless <c>--proxy-allow-origin</c> widens it), judging each request by the proxy's accounts
     /// (<c>-U</c>, <c>--proxy-user-file</c>). They read the certificate from <see cref="ComposedProtocolServices.QuicCertificate"/> as WebTransport does, so a
     /// <c>masque</c> listen URL needs <c>--cert</c> or <c>--self-signed</c>, under TLS-SRP too.
+    /// The memcached server answers <c>memcached</c> and <c>memcacheds</c> over one set of items apart from the Redis keys, judging logins by the policy over the accounts allowed on <c>memcached</c>, with <c>--allow-anonymous</c>, <c>--allow-plaintext-auth</c> and <c>--max-filesize</c> (ADR-0234); <c>memcacheds</c> is TLS from the first byte through <see cref="TlsSchemes"/>.
     /// The STOMP broker answers <c>stomp</c> over the one message bus the MQTT server shares, judging logins by the policy over the accounts allowed on <c>stomp</c>, with <c>--idle-timeout</c>; <c>stomps</c> is TLS from the first byte through <see cref="TlsSchemes"/> and an <c>ImplicitTls</c> entry.
     /// The syslog collector is two entries for <c>syslog</c>, a datagram and a connection server, so one listen URL binds UDP and TCP
     /// on one port unless <c>--syslog-transport</c> chooses otherwise, and the connection one also answers <c>syslogs</c>; it publishes each
@@ -180,6 +182,9 @@ public static class ExtendedProtocolServers
             services.TimeProvider, RandomNumberGenerator.Create())),
         // mcp+stdio (ADR-0111 decision 5, BL-979) claims its scheme only; McpStdioComposition serves it on standard input and output.
         new(["mcp+stdio"], _ => new McpStdioListenUrlServer()),
+        // The memcached server (ADR-0234, BL-3047): one set of items for memcached and memcacheds, memory only and held by
+        // ComposedProtocolServices.RegisterMemcachedItems so ComposedStores controls it; memcacheds is TLS from the first byte through TlsSchemes.
+        new(["memcached", "memcacheds"], ComposeMemcachedServer),
         // The MQTT 5.0 broker (ADR-0093, BL-975) over the one message bus the MQTT server shares, so retained messages
         // persist where the bus persists them; only session state is the broker's. mqtt5s is TLS from the first byte through
         // TlsSchemes. mqtt5+ws is a WebSocket upgrade in front of a second Mqtt5Broker over the same Mqtt5BrokerState,
@@ -240,6 +245,26 @@ public static class ExtendedProtocolServers
         })),
         ProtocolServerRegistration.ImplicitTls("xmpps", "xmpp"),
     ];
+
+    // The memcached server over the instance's one set of items. Its second policy judges the login under the key "auth"
+    // where no login is needed: the same accounts with anonymous use off, plain-text logins allowed and no fault plan
+    // (ADR-0234 decision 5); the server applies the plain-text rule itself.
+    internal static MemcachedServer ComposeMemcachedServer(ComposedProtocolServices services)
+    {
+        var policy = services.AuthenticationPolicyFor("memcached");
+        var optionalLoginPolicy = AuthenticationComposition.ComposePolicy(
+            policy.Settings with { AllowAnonymous = false, AllowPlaintextAuthentication = true },
+            services.TimeProvider,
+            services.Events,
+            faults: null);
+        var options = new MemcachedServerOptions
+        {
+            AllowsAnonymous = services.AuthenticationPolicy.Settings.AllowAnonymous,
+            AllowsPlaintextAuth = services.AuthenticationPolicy.Settings.AllowPlaintextAuthentication,
+        };
+
+        return new MemcachedServer(options, policy, optionalLoginPolicy, services.RegisterMemcachedItems(), services.TimeProvider);
+    }
 
     // The Kafka broker (ADR-0105, BL-973) over the one message bus the MQTT server shares. kafkas is TLS from the
     // first byte through TlsSchemes, so the one registration claims both schemes. Fetch is served in the

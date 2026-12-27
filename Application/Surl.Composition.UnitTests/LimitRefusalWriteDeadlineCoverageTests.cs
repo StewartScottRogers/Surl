@@ -41,6 +41,7 @@ public sealed class LimitRefusalWriteDeadlineCoverageTests
         (["grpc", "grpcs"], ["GrpcLimitRefusalDeadlineTests"]),
         (["kafka", "kafkas"], ["KafkaLimitRefusalDeadlineTests"]),
         (["mcp", "mcps"], ["McpLimitRefusalDeadlineTests"]),
+        (["memcached", "memcacheds"], ["MemcachedLimitRefusalDeadlineTests"]),
         (["mqtt5", "mqtt5s"], ["Mqtt5BrokerTests"]),
         (["mqtt5+ws"], ["Mqtt5WebSocketServerTests"]),
         (["nats", "natss"], ["NatsServerConnectionTests"]),

@@ -368,6 +368,50 @@ public sealed class RedisCommandReaderTests
     }
 
     [TestMethod]
+    public async Task ReadCommandAsync_InlineLineOfOneMebibyteWithNoMaxLine_DoublesTheBufferSevenTimes()
+    {
+        var value = new string('v', 1048576);
+        var connection = new ReadBufferRecordingConnection(Encoding.Latin1.GetBytes($"ECHO {value}\r\n"));
+        var reader = new RedisCommandReader(
+            connection,
+            ExchangeLimits.Default with { MaxLineBytes = 0, MaxUploadBytes = 0 });
+
+        var outcome = await reader.ReadCommandAsync(CancellationToken.None);
+
+        AssertCommand(outcome, "ECHO", value);
+        CollectionAssert.AreEqual(
+            new[] { 16384, 32768, 65536, 131072, 262144, 524288, 1048576, 2097152 },
+            connection.BufferLengths.ToArray());
+    }
+
+    [TestMethod]
+    public async Task ReadCommandAsync_DeclaredBulkStringOfWhichAPartArrives_GrowsTheBufferOnlyForThatPart()
+    {
+        var connection = new ReadBufferRecordingConnection(
+            Encoding.Latin1.GetBytes("*1\r\n$1000000000\r\n" + new string('v', 100000)));
+        var reader = new RedisCommandReader(connection, ExchangeLimits.Default with { MaxUploadBytes = 0 });
+
+        var outcome = await reader.ReadCommandAsync(CancellationToken.None);
+
+        Assert.AreSame(RedisCommandReadOutcome.ConnectionClosed, outcome);
+        CollectionAssert.AreEqual(new[] { 16384, 32768, 65536, 131072 }, connection.BufferLengths.ToArray());
+    }
+
+    [TestMethod]
+    public async Task ReadCommandAsync_DeclaredBulkStringThatArrivesWhole_GrowsTheBufferNoFurtherThanItNeeds()
+    {
+        var value = new string('v', 40000);
+        var connection = new ReadBufferRecordingConnection(
+            Encoding.Latin1.GetBytes($"*2\r\n$4\r\nECHO\r\n$40000\r\n{value}\r\n"));
+        var reader = new RedisCommandReader(connection, ExchangeLimits.Default);
+
+        var outcome = await reader.ReadCommandAsync(CancellationToken.None);
+
+        AssertCommand(outcome, "ECHO", value);
+        CollectionAssert.AreEqual(new[] { 16384, 32768, 40002 }, connection.BufferLengths.ToArray());
+    }
+
+    [TestMethod]
     public async Task WaitForCommandStartAsync_ByteArrived_IsTrueAndTheCommandIsStillRead()
     {
         var reader = Reader("PING\r\n");

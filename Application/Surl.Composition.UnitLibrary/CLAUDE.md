@@ -185,6 +185,10 @@ The notes on the stores themselves (`ComposedStores`, reset, snapshot, restore, 
   `SyslogTransportComposition.ExpandSyslogListenUrls` sets each `syslog` listen URL's `OnlyTransport` from
   `--syslog-transport`, and its `FindRefusal`, asked after the certificate (58) and host key checks, refuses (2) a
   `syslog` listen URL without `--allow-anonymous` and a `syslogs` one without it or `--cacert`.
+- Memcached (ADR-0234, BL-3047): `ExtendedProtocolServers` registers one `MemcachedServer` for `memcached` and
+  `memcacheds` over the one `MemcachedItems`, with the scheme's authentication policy and a second one for the login
+  under the key `auth` (anonymous use off, plain-text logins allowed, no fault plan). The `memcached` store is
+  registered after the Redis keyspace when either scheme is served.
 - DNS over QUIC (ADR-0092 decision 5, BL-1019): `--dns-transport quic` expands a `dns` listen URL to a datagram-only one with `IsImplicitTls` on 853 (`DnsTransportComposition`; refused beside `udp` on one explicit port and on port 53, exit 2); the `dns` datagram registration is a `DnsDatagramRoutingProtocolServer` sending that listen URL to a `DnsOverQuicProtocolServer` (built on its first flow from `QuicCertificate`) and every other to `DnsUdpProtocolServer`. It needs `--cert` or `--self-signed` (58), under TLS-SRP too (ADR-0122 Amendment 5). The router is an `IGracefulCutDatagramProtocolServer` that closes a cut flow gracefully only on that listen URL, so a `close=graceful` drop closes a DNS over QUIC connection with `CONNECTION_CLOSE` `NO_ERROR` and only silences a plain UDP flow, whose event says `Reset` (ADR-0188 amendment 6, BL-1815; `SurlServerCompositionTests.DnsGracefulCut.cs`).
 - `ComposeRegisteredSchemes` and `ComposeExtendedSchemes` list the registered schemes, built over
   `ComposeUnservedProtocolServers` with a policy of no accounts and no HTTP method

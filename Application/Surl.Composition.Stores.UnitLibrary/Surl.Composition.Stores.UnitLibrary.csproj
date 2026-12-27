@@ -30,6 +30,7 @@
     <ProjectReference Include="..\..\Protocols\Http\Surl.Extended.Protocol.McpServer.UnitLibrary\Surl.Extended.Protocol.McpServer.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Protocols\Messaging\Surl.Extended.Protocol.Mqtt5.UnitLibrary\Surl.Extended.Protocol.Mqtt5.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Protocols\FileTransfer\Surl.Extended.Protocol.OciRegistry.UnitLibrary\Surl.Extended.Protocol.OciRegistry.UnitLibrary.csproj" />
+    <ProjectReference Include="..\..\Protocols\DataStore\Surl.Extended.Protocol.Memcached.UnitLibrary\Surl.Extended.Protocol.Memcached.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Protocols\DataStore\Surl.Extended.Protocol.Redis.UnitLibrary\Surl.Extended.Protocol.Redis.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Protocols\FileTransfer\Surl.Extended.Protocol.S3.UnitLibrary\Surl.Extended.Protocol.S3.UnitLibrary.csproj" />
     <ProjectReference Include="..\..\Cryptography\Surl.TlsSrp.UnitLibrary\Surl.TlsSrp.UnitLibrary.csproj" />

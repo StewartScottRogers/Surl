@@ -45,6 +45,7 @@ public static partial class AiHelpExamples
         ..LdapExamples,
         ..MasqueExamples,
         ..McpExamples,
+        ..MemcachedExamples,
         ..MqttExamples,
         ..Mqtt5Examples,
         ..NatsExamples,

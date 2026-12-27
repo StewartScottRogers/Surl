@@ -11,6 +11,7 @@ using Surl.Extended.Protocol.DnsQuery;
 using Surl.Extended.Protocol.GoogleCloudStorage;
 using Surl.Extended.Protocol.Kafka;
 using Surl.Extended.Protocol.McpServer;
+using Surl.Extended.Protocol.Memcached;
 using Surl.Extended.Protocol.Mqtt5;
 using Surl.Extended.Protocol.OciRegistry;
 using Surl.Extended.Protocol.Redis;
@@ -64,7 +65,7 @@ public static partial class SurlServerComposition
                 (change, name) => instruments.Events.Publish(new StoreChangedEvent(StoreKind.TlsSrpAccounts, change, name, null, null))));
         }
 
-        List<ISurlStore> keyspaceAndTelemetry = [.. ControlledRedisKeyspace(servers, ServesScheme(served, "redis", "rediss"), services), .. ControlledOtlp(services, instruments.Events), .. ControlledDpop(services, instruments.Events), .. ControlledPrivacyPass(services, served.PrivacyPassSeed, instruments.Events)];
+        List<ISurlStore> keyspaceAndTelemetry = [.. ControlledRedisKeyspace(servers, ServesScheme(served, "redis", "rediss"), services), .. ControlledMemcachedItems(servers, ServesScheme(served, "memcached", "memcacheds"), services), .. ControlledOtlp(services, instruments.Events), .. ControlledDpop(services, instruments.Events), .. ControlledPrivacyPass(services, served.PrivacyPassSeed, instruments.Events)];
         keyspaceAndTelemetry.ForEach(store => registry.AddBuiltIn(store));
         registry.AddBuiltIn(LdapDirectoryStoreRegistration.For(services.GetStore<LdapProtocolServer>()), ServesScheme(served, "ldap", "ldaps"));
         ControlledBrokerAndSessionStores(servers, services, instruments.Events).ForEach(store => registry.AddBuiltIn(store));
@@ -125,6 +126,11 @@ public static partial class SurlServerComposition
 
     private static List<ISurlStore> ControlledRedisKeyspace(IProtocolServer[] servers, bool isServed, ComposedProtocolServices services) =>
         isServed && servers.OfType<RedisServer>().Any() ? [RedisKeyspaceStoreRegistration.For(services.GetStore<RedisKeyspace>())] : [];
+
+    // The memcached items join the order after the keyspace when a memcached server is composed and a memcached or
+    // memcacheds listen URL is served (ADR-0234 decision 11).
+    private static List<ISurlStore> ControlledMemcachedItems(IProtocolServer[] servers, bool isServed, ComposedProtocolServices services) =>
+        isServed && servers.OfType<MemcachedServer>().Any() ? [MemcachedItemsStoreRegistration.For(services.GetStore<MemcachedItems>())] : [];
 
     // The open uploads the composed object servers hold (ADR-0167 decision 3), after the content their temporary files live in.
     // An instance that holds a resumable uploads book (--resumable-uploads, ADR-0221 decision 8, BL-2863) adds the HTTP servers'

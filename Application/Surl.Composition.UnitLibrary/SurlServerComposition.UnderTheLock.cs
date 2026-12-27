@@ -110,6 +110,7 @@ public static partial class SurlServerComposition
             commandLine.Http3)
         {
             Events = instruments.Events,
+            MaxUploadBytes = commandLine.Limits.MaxUploadBytes,
             Faults = instruments.Faults,
             WebSocketSubprotocols = commandLine.WsSubprotocols,
             RequiresWebSocketSubprotocol = commandLine.WsSubprotocolRequired,
