@@ -24,10 +24,28 @@ the exit code. A gap could reach `master` unnoticed.
 4. Four shards: unsharded, `gource.yml`'s coverage job took 14.7 to 17 minutes on a
    `windows-latest` runner. Each shard must build and run every test project that references one
    of its libraries, so shards repeat each other's tests and more of them would add runner
-   minutes for little time saved. A shard's limit is 30 minutes.
+   minutes for little time saved. A shard's limit is 30 minutes; in run 52044065468 the slowest took 14.8.
 5. **The job is not a required check of `master`.** A red run is a warning to whoever merges.
    Making it required is Stewart's decision, because it changes what may land on `master`.
 6. `gource.yml`'s coverage job and `ci.yml` are unchanged.
+
+## The hosted runner is not a developer's computer
+
+The first run (52044065468, 2026-12-27) passed every test on every shard; the only skips were tests for
+another operating system. It named two members:
+
+- `Surl.Protocol.Ws`, `WebSocketHttp2Connection.RunSessionAsync`, lines 161 to 163: also uncovered when
+  the library is measured on a developer's Windows computer. A catch reached only by timing (BL-3040).
+- `Surl.Networking`, `CurrentUserIntermediateStore.Remove`, line 46: covered on a developer's computer,
+  not on the runner, which denies the removal from the current user's certificate store (BL-2802) that the
+  only test reaching it needs (BL-3041).
+
+7. **The gate is judged on the hosted runner, and a gap there is a gap**, including one only the
+   machine causes. It is filed as a task that makes the member covered without the machine's help.
+   No threshold is lowered and nothing is excluded to turn a run green. The run stays red until then,
+   which blocks nothing (decision 5).
+8. A test that fails on the runner fails its shard, as any test failure does. A test skipped there
+   covers nothing there; a member it alone covers shows as a gap and is treated as in decision 7.
 
 ## Consequences
 

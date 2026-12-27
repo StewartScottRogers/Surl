@@ -1,0 +1,32 @@
+---
+id: BL-3041
+title: Cover the intermediate store's removal on a runner that denies it
+priority: Normal
+assignee: Claude
+pipeline: direct
+depends-on: []
+touches: [Foundation/Surl.Networking.UnitLibrary, Foundation/Surl.Networking.UnitTests]
+requirement: NFR-002
+created: 2026-12-26
+completed:
+---
+# BL-3041 — Cover the intermediate store's removal on a runner that denies it
+
+## Goal
+
+`CurrentUserIntermediateStore.Remove` is within the gates on a hosted Windows runner as well as on a developer's computer.
+
+## Context
+
+Coverage gate run 52044065468 (BL-3035) left line 46 of `Foundation/Surl.Networking.UnitLibrary/UserIntermediateStores.cs` (`store.Remove(held)` in `CurrentUserIntermediateStore.Remove`) uncovered on `windows-latest` (line 85.71%); the same commit's library measures 100% on Windows here. Only `Dispose_AChainWithAFreshIntermediate_HoldsItWhileServingAndNeverThrows` reaches it, through the real current-user store, and a hosted runner denies that removal (BL-2802). ADR-0233: the gate is not loosened for it; the code or its tests change.
+
+## Acceptance criteria
+
+- [ ] The removal of each held certificate is covered by a fast test that does not need the machine to allow a removal from the real store, with no coverage exclusion added and no threshold changed.
+- [ ] `Measure-CodeQuality.ps1 -Library Surl.Networking.UnitLibrary` reports no failing member here, and a Coverage gate run names none for that library (the run is named in the Notes).
+
+## Notes
+
+## Log
+
+- 2026-12-26: Created.
