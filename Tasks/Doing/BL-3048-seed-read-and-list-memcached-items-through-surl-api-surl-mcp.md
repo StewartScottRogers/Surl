@@ -38,3 +38,4 @@ A test seeds memcached items before a client connects and reads and lists them a
 ## Log
 
 - 2026-12-27: Created.
+- 2026-12-27: Backlog -> Doing.

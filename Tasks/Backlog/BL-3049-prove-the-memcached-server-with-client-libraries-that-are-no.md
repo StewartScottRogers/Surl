@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: direct
 depends-on: [BL-3048]
-touches: [Conformance/Surl.Conformance.UnitTests/MemcachedClientsMeetSurlTests.cs, .github/workflows/ci.yml, Documentation/Conformance/Extended/Memcached.md, Documentation/Product, Documentation/Wiki]
+touches: [Conformance/Surl.Conformance.UnitTests/MemcachedClientsMeetSurlTests.cs, .github/workflows/ci.yml, Documentation/Conformance/Extended/Memcached.md, Documentation/Product, Documentation/Wiki, README.md]
 requirement: FR-105
 created: 2026-12-27
 completed:
@@ -33,6 +33,8 @@ Two memcached client libraries that are not ours work against `surl`, with and w
 ## Notes
 
 - 2026-12-27 (BL-3043): the clients, packages, runner, commands and the `stunnel4` TLS leg are ADR-0234 decision 13. No script file is committed: each program is a C# string in the test file. The install was not run.
+- 2026-12-27: `README.md` (line 80) and `Product-Overview.md` (line 113) say there are 19 extended libraries or servers; there are 23 `Surl.Extended.Protocol.*.UnitLibrary` projects. Correct both while documenting. FR-056's 19 counts the Curl port's own protocols and may be right: check it before changing it.
+- 2026-12-27: the spec is at version 4 (Surly commit 305f699db). Use the newest version when this task starts.
 
 ## Log
 

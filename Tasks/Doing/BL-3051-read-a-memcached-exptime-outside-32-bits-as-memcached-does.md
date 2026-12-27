@@ -37,3 +37,4 @@ An `exptime` or `flags` that does not fit in 32 bits is treated as memcached 1.6
 ## Log
 
 - 2026-12-27: Created.
+- 2026-12-27: Backlog -> Doing.
