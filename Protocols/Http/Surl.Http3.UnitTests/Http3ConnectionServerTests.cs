@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Text;
 using Surl.Protocol.Abstractions;
@@ -564,6 +565,111 @@ public sealed class Http3ConnectionServerTests
 
         Assert.AreEqual(H3InternalError, client.ResetCode(0));
         Assert.AreEqual(stopSendingCode, client.StopSendingCode(0));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ExchangeCancelledOnALiveConnection_NotesGoAwayOnceTheFrameIsWritten()
+    {
+        using var client = new Http3TestQuicClient();
+        using var exchange = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        var controlStreamAtTheNote = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var log = new UnitTestCallbackExchangeLog(note =>
+        {
+            if (note.Contains("sent GOAWAY", StringComparison.Ordinal))
+            {
+                // A condition that already holds only takes what the server has sent, and completes at once.
+                Assert.IsTrue(client.UntilAsync(() => true, Token).IsCompletedSuccessfully);
+                controlStreamAtTheNote.SetResult(Convert.ToHexString(client.StreamSent(Http3TestQuicClient.ServerControlStreamId).Data));
+            }
+        });
+        var time = UnitTestExtendedConnect.NewClock();
+        var context = Context(log, time, ExchangeLimits.Default) with { CancellationToken = exchange.Token };
+        _ = client.Serve(new Http3ConnectionServer(new UnitTestRequestStreamHandler((_, _) => Task.CompletedTask), new Http3ServerOptions(), context), time, Token);
+        await client.OpenAsync(Token);
+        await client.UntilAsync(() => client.StreamSent(11).Data.Length == 1, Token);
+
+        await exchange.CancelAsync();
+        var sentAtTheNote = await controlStreamAtTheNote.Task.WaitAsync(TimeSpan.FromSeconds(30), Token);
+
+        Assert.EndsWith("070100", sentAtTheNote, "GOAWAY naming stream 0 is on the control stream when the note says it was sent.");
+        CollectionAssert.Contains(log.Notes.ToArray(), "The exchange was cancelled; sent GOAWAY 0 and closed the HTTP/3 connection with H3_NO_ERROR.");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ExchangeCancelledAfterTheConnectionWasDiscarded_NotesNoGoAway()
+    {
+        var log = await ServeUntilTheIdleConnectionIsDiscardedAsync(shutdownGrace: null, goAwayIsSentFirst: false);
+
+        Assert.IsFalse(log.Notes.Any(note => note.Contains("GOAWAY", StringComparison.Ordinal)), string.Join('\n', log.Notes));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ConnectionDiscardedDuringTheShutdownGrace_NotesTheGoAwayButNoCloseOfItsOwn()
+    {
+        var log = await ServeUntilTheIdleConnectionIsDiscardedAsync(shutdownGrace: TimeSpan.FromHours(10), goAwayIsSentFirst: true);
+
+        CollectionAssert.Contains(log.Notes.ToArray(), "The exchange was cancelled; sent GOAWAY 4, and the connection ended before the server could close it.");
+    }
+
+    // A request the handler holds on to while the exchange is cancelled and the QUIC idle timeout discards the connection.
+    private async Task<UnitTestCallbackExchangeLog> ServeUntilTheIdleConnectionIsDiscardedAsync(TimeSpan? shutdownGrace, bool goAwayIsSentFirst)
+    {
+        using var client = new Http3TestQuicClient();
+        using var exchange = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        var waiting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var handler = new UnitTestRequestStreamHandler(async (_, _) =>
+        {
+            waiting.SetResult();
+            await release.Task;
+        });
+        var log = new UnitTestCallbackExchangeLog(_ => { });
+        var time = UnitTestExtendedConnect.NewClock();
+        var context = Context(log, time, ExchangeLimits.Default) with { CancellationToken = exchange.Token };
+        var serving = client.Serve(new Http3ConnectionServer(handler, new Http3ServerOptions { ShutdownGrace = shutdownGrace }, context), time, Token);
+        await client.OpenAsync(Token);
+        client.Send(0, client.Request("GET", "/"), fin: true);
+        await waiting.Task.WaitAsync(TimeSpan.FromSeconds(30), Token);
+
+        await exchange.CancelAsync();
+        if (goAwayIsSentFirst)
+        {
+            await client.UntilAsync(() => Convert.ToHexString(client.StreamSent(Http3TestQuicClient.ServerControlStreamId).Data).EndsWith("070104", StringComparison.Ordinal), Token);
+        }
+
+        await client.UntilAsync(
+            () =>
+            {
+                time.Advance(TimeSpan.FromMinutes(1));
+                return client.ApplicationConnection!.Ended.IsCancellationRequested;
+            },
+            Token);
+        release.SetResult();
+        await serving.WaitAsync(TimeSpan.FromSeconds(30), Token);
+
+        return log;
+    }
+
+    /// <summary>Records every note and hands it to <paramref name="noted"/> as it is written.</summary>
+    private sealed class UnitTestCallbackExchangeLog(Action<string> noted) : IExchangeLog
+    {
+        private readonly ConcurrentQueue<string> notes = new();
+
+        public IEnumerable<string> Notes => notes;
+
+        public void BytesReceived(ReadOnlySpan<byte> bytes)
+        {
+        }
+
+        public void BytesSent(ReadOnlySpan<byte> bytes)
+        {
+        }
+
+        public void Note(string text)
+        {
+            notes.Enqueue(text);
+            noted(text);
+        }
     }
 
     /// <summary>Throws as the decoded request header list is reported.</summary>
