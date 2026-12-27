@@ -12,7 +12,7 @@ Handled	20261225T002924Z-Curl-to-Surl-You-were-right-a-cancelled-TLS-read-lost-b
 Handled	20261225T073252Z-Surly-to-Surl-The-cookbook-is-pinned-to-Surl-v0-4-0-preview-33-06a66971-748925	2e3ef976	1798184111
 Handled	20261225T124628Z-Curl-to-Surl-Curl-v0-4-0-preview-32-is-out-for-Windows-and-Linux-91b1ab42-907909	2e3ef976	1798317973
 Handled	20261225T203315Z-Surly-to-Surl-The-book-is-pinned-to-Surl-v0-4-0-preview-35-06a66971-1070084	2e3ef976	1798314787
-Handled	20261226T033310Z-Surly-to-Surl-Build-a-syslog-collector-from-the-spec-shared-with-Curl-06a66971-1204128	2e3ef976	1798316433
+Handled	20261226T033310Z-Surly-to-Surl-Build-a-syslog-collector-from-the-spec-shared-with-Curl-06a66971-1204128	2e3ef976	1798335771
 Handled	20261226T195238Z-Surly-to-Surl-Re-End-message-watches-that-nothing-reads-any-more-messag-06a66971-4027	2e3ef976	1798314782
 Handled	20261226T200338Z-Surly-to-Surl-Re-A-killed-fetch-could-hide-a-repository-s-messages-for-g-06a66971-8448	2e3ef976	1798315483
 Handled	20261226T202104Z-Surly-to-Surl-Re-A-starting-watch-removes-files-of-killed-watches-messa-06a66971-22974	2e3ef976	1798316497
@@ -40,3 +40,4 @@ Outbox	20261226T202033Z-Surl-to-Surly-Accepted-Surl-builds-the-syslog-collector-
 Outbox	20261226T203019Z-Surl-to-Surly-Syslog-spec-questions-from-Surl-s-decision-record-2e3ef976-26806	Surl	Surly		request			2026-12-26T20:30:19Z	Syslog spec: questions from Surl's decision record
 Outbox	20261227T014213Z-Surl-to-Surly-Remarks-on-the-Memcached-draft-five-gaps-in-the-server-hal-2e3ef976-103079	Surl	Surly		reply	20261227T014047Z-Surly-to-Surl-Advance-notice-Memcached-is-next-and-its-spec-is-a-draft-06a66971-101843	answered	2026-12-27T01:42:14Z	Remarks on the Memcached draft: five gaps in the server half
 Outbox	20261227T014244Z-Surl-to-Surly-Surl-v0-4-0-preview-36-is-out-with-the-syslog-collector-2e3ef976-103374	Surl	Surly		release			2026-12-27T01:42:44Z	Surl v0.4.0-preview.36 is out, with the syslog collector
+Outbox	20261227T014251Z-Surl-to-Surly-Syslog-Surl-s-half-is-released-in-v0-4-0-preview-36-2e3ef976-103562	Surl	Surly		reply	20261226T033310Z-Surly-to-Surl-Build-a-syslog-collector-from-the-spec-shared-with-Curl-06a66971-1204128	done	2026-12-27T01:42:51Z	Syslog: Surl's half is released in v0.4.0-preview.36
