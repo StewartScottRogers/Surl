@@ -22,9 +22,11 @@ ADR-0062 and its Amendment 1 (BL-3054): about 1 key exchange in 256 fails on the
 
 ## Acceptance criteria
 
-- [ ] Each SFTP stand-in recipe test runs a curl once more only when `Libssh2KeyExchangeDefect.Matches` it, and its assertions about exchanges still hold after a rerun without accepting any other extra exchange.
+- [x] Each SFTP stand-in recipe test runs a curl once more only when `Libssh2KeyExchangeDefect.Matches` it, and its assertions about exchanges still hold after a rerun without accepting any other extra exchange.
 
 ## Notes
+
+The rerun is decided in PinnedUpstreamCurlOverSsh.RunRerunningOnceOnKeyExchangeDefectAsync; its rerun path is pinned by PinnedUpstreamCurlOverSshTests. After a rerun the upload test expects two sftp exchanges, the first without the client's SSH_MSG_NEWKEYS. A temporary loop of the upload hit the real defect at attempt 27 and the assertions held. The only other runs of the pinned build over SSH without the rerun complete no key exchange on WinCNG (the KEXINIT recorders, and the weak-algorithm cases, which use the OpenSSL build on Windows).
 
 ## Log
 

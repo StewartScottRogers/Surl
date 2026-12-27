@@ -64,16 +64,30 @@ public sealed class StandInFileUploadRecipeTests
 
         // Act: the code under test uploads over SFTP (-k: the host key is a throwaway), the test waits for the
         // write event, then fetches the file over HTTP.
-        var uploaded = await PinnedUpstreamCurl.RunReferenceForProtocolAsync(
-            TestContext, "sftp", "-sS", "-k", "-u", $"{User}:{Password}", "-T", file, UrlOf(server, "sftp", "/up.txt"));
+        var (uploaded, wasRerun) = await PinnedUpstreamCurlOverSsh.RunRerunningOnceOnKeyExchangeDefectAsync(
+            TestContext,
+            () => PinnedUpstreamCurl.RunReferenceForProtocolAsync(
+                TestContext, "sftp", "-sS", "-k", "-u", $"{User}:{Password}", "-T", file, UrlOf(server, "sftp", "/up.txt")));
         await server.WaitForEventAsync(ContentChange(), WaitLimit, TestContext.CancellationToken);
         var fetched = await PinnedUpstreamCurl.RunAsync(TestContext, "-sS", UrlOf(server, "http", "/up.txt"));
 
         // Assert: the write came in through the SFTP listener and the HTTP bytes match.
         Assert.AreEqual(0, uploaded.ExitCode, uploaded.StandardError);
-        Assert.AreEqual("sftp", server.FindExchanges(new SurlEventQuery { Scheme = "sftp" }).Single().Scheme);
+        AssertOneSftpExchangePerRun(server, wasRerun);
         Assert.AreEqual(0, fetched.ExitCode, fetched.StandardError);
         CollectionAssert.AreEqual(Content, fetched.StandardOutput);
+    }
+
+    /// <summary>
+    /// The last run made one exchange that finished its key exchange. A rerun (ADR-0062) left one more, before
+    /// it, whose key exchange curl gave up on. There is no other SFTP exchange.
+    /// </summary>
+    private static void AssertOneSftpExchangePerRun(SurlServer server, bool wasRerun)
+    {
+        var finishedKeyExchange = server.FindExchanges(new SurlEventQuery { Scheme = "sftp" })
+            .Select(exchange => SshClientPackets.SentNewKeys(exchange.Received))
+            .ToArray();
+        CollectionAssert.AreEqual(wasRerun ? new[] { false, true } : new[] { true }, finishedKeyExchange);
     }
 
     private static SurlEventQuery ContentChange() =>
