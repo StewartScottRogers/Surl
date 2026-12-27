@@ -12,13 +12,13 @@ to build a row and replace its ID with the named test. `n/a: reason` says why a 
 
 | Case | Request | Reply | Covered by |
 | --- | --- | --- | --- |
-| M1 | `set greeting 0 0 5` `hello` | `STORED` | BL-3045 (reader: BL-3044) |
+| M1 | `set greeting 0 0 5` `hello` | `STORED` | BL-3045 (reader: `MemcachedCommandReaderTests.ReadLineAsync_SpecStorageCommand_GivesTheCommandAndItsData`) |
 | M2 | `get greeting` | `VALUE greeting 0 5` `hello` `END` | BL-3045 |
 | M3 | `get missing` | `END` | BL-3045 |
 | M4 | `add greeting 0 0 5` `again` | `NOT_STORED` | BL-3045 |
-| M5 | `set café 7 60 0` and an empty block | `STORED` | BL-3045 (reader: BL-3044) |
+| M5 | `set café 7 60 0` and an empty block | `STORED` | BL-3045 (reader: `MemcachedCommandReaderTests.ReadLineAsync_SpecStorageCommand_GivesTheCommandAndItsData`) |
 | M6 | `get café` | `VALUE café 7 0`, an empty block, `END` | BL-3045 |
-| M7 | `append greeting 0 0 4` and a line feed with `END` | `STORED` | BL-3045 (reader: BL-3044) |
+| M7 | `append greeting 0 0 4` and a line feed with `END` | `STORED` | BL-3045 (reader: `MemcachedCommandReaderTests.ReadDataBlockAsync_M7ValueHoldingALineFeedAndEnd_ReadsExactlyTheDeclaredBytes`) |
 | M8 | `get greeting` | `VALUE greeting 0 9` `hello\nEND` `END` | BL-3045 |
 | M9 | `set visits 0 0 1` `9` | `STORED` | BL-3045 |
 | M10 | `incr visits 1` | `10` | BL-3045 |
@@ -34,18 +34,18 @@ to build a row and replace its ID with the named test. `n/a: reason` says why a 
 | L3 | `get greeting` with no login | `CLIENT_ERROR unauthenticated` | BL-3045 |
 | L4 | `version` to a server that needs no login, then a command | `VERSION 1.6.39`, the command's reply | BL-3045 |
 | R1 | `get a b c` with `a` and `c` stored | two `VALUE` blocks, `END` | BL-3045 |
-| R2 | M1 with `noreply`, and M2, together | M2's reply only | BL-3045 (reader: BL-3044) |
+| R2 | M1 with `noreply`, and M2, together | M2's reply only | BL-3045 (reader: `MemcachedCommandReaderTests.ReadLineAsync_R2NoReplyStorageAndGetSentTogether_ReadsBothInOrder`) |
 | R3 | `gets`, then two `cas` with its number | `STORED`, `EXISTS` | BL-3045 |
 | R4 | `cas` for a missing key | `NOT_FOUND` | BL-3045 |
-| R5 | `get` with a 251-byte key | `CLIENT_ERROR bad command line format` | BL-3045 (reader: BL-3044) |
-| R6 | `set greeting 0 0 5` `helloXX` | `CLIENT_ERROR bad data chunk` | BL-3045 (reader: BL-3044) |
-| R7 | `GET greeting`, then M2 | `ERROR`, M2's reply | BL-3045 (reader: BL-3044) |
-| R8 | M1 one byte at a time | as M1 | BL-3045 (reader: BL-3044) |
-| R9 | `set` with a 251-byte key, and `hello` | `CLIENT_ERROR bad command line format`, `ERROR` | BL-3045 (reader: BL-3044) |
-| R10 | `get visits` after M10 and M11 | `0` and a space | BL-3045 (store: BL-3044) |
+| R5 | `get` with a 251-byte key | `CLIENT_ERROR bad command line format` | BL-3045 (reader: `MemcachedCommandReaderTests.ReadLineAsync_R5KeyOf251Bytes_IsRefusedAsABadCommandLine`) |
+| R6 | `set greeting 0 0 5` `helloXX` | `CLIENT_ERROR bad data chunk` | BL-3045 (reader: `MemcachedCommandReaderTests.ReadDataBlockAsync_R6TwoBytesOtherThanCrLf_IsUnterminatedAndReadingGoesOnAfterThem`) |
+| R7 | `GET greeting`, then M2 | `ERROR`, M2's reply | BL-3045 (reader: `MemcachedCommandReaderTests.ReadLineAsync_R7UpperCaseName_IsAnErrorAndTheNextCommandIsRead`) |
+| R8 | M1 one byte at a time | as M1 | BL-3045 (reader: `MemcachedCommandReaderTests.ReadLineAsync_R8M1OneByteAtATime_ReadsTheSameCommandAndData`) |
+| R9 | `set` with a 251-byte key, and `hello` | `CLIENT_ERROR bad command line format`, `ERROR` | BL-3045 (reader: `MemcachedCommandReaderTests.ReadLineAsync_R9LongKeyOnAStorageLine_LeavesItsDataToBeReadAsALine`) |
+| R10 | `get visits` after M10 and M11 | `0` and a space | BL-3045 (store: `MemcachedItemsTests.IncrementAndDecrement_R10ShorterNumberIsPaddedToTheOldLength`) |
 | R11 | before login, `add k 0 0 5` `hello` | `CLIENT_ERROR unauthenticated` twice | BL-3045 |
 | R12 | before login, `set k 0 0 5` `hello` | `CLIENT_ERROR bad authentication token format` | BL-3045 |
-| R13 | `replace`, then `set`, of 1048577 bytes to a stored key | `SERVER_ERROR object too large for cache`; the old value stays, then goes | BL-3045 (store: BL-3044) |
+| R13 | `replace`, then `set`, of 1048577 bytes to a stored key | `SERVER_ERROR object too large for cache`; the old value stays, then goes | BL-3045 (store: `MemcachedItemsTests.Set_R13ValuePastTheLimit_IsTooLargeAndRemovesTheOlderItem`) |
 | R14 | with an account and anonymous use, L1's login, with `--allow-plaintext-auth` | `STORED`, and no item `auth` | BL-3045 |
 
 ## The server
@@ -54,13 +54,13 @@ to build a row and replace its ID with the named test. `n/a: reason` says why a 
 
 | ID | Requirement | Covered by |
 | --- | --- | --- |
-| Memcached:D2-1 | Lines, words, word counts, numbers and `ERROR`; an `HTTP/` line closes. | BL-3044, BL-3045 |
+| Memcached:D2-1 | Lines, words, word counts, numbers and `ERROR`; an `HTTP/` line closes. | `MemcachedCommandLineTests`; the replies on a connection: BL-3045 |
 | Memcached:D2-2 | `noreply` silences every reply of a command that takes it, refusals included, and nothing before login. | BL-3045 |
-| Memcached:D2-3 | A line past its bound closes with no bytes. | BL-3044 |
-| Memcached:D3-1 | Every command of the spec, `cas` numbers, `append`, `prepend`, `incr`, `decr` and expiry. | BL-3044 |
-| Memcached:D3-2 | A value past its limit, `--max-filesize` included, is read and dropped without being held. | BL-3044 |
-| Memcached:D3-3 | 64 MiB and 1000000 items, expired items holding no room, and the replies at a bound. | BL-3044 |
-| Memcached:D3-4 | `flush_all` with and without a delay. | BL-3044 |
+| Memcached:D2-3 | A line past its bound closes with no bytes. | `MemcachedCommandReaderTests.ReadLineAsync_LineWithNoEndPastMaxLine_IsTooLong`; the close and the note: BL-3045 |
+| Memcached:D3-1 | Every command of the spec, `cas` numbers, `append`, `prepend`, `incr`, `decr` and expiry. | `MemcachedItemsTests` |
+| Memcached:D3-2 | A value past its limit, `--max-filesize` included, is read and dropped without being held. | `MemcachedItemsTests.MaxValueByteCount_IsTheSmallerOfOneMebibyteAndANonZeroMaxFilesize`, `MemcachedCommandReaderTests.DiscardDataBlockAsync_OversizedBlock_DropsItAndItsTwoBytesUnchecked` |
+| Memcached:D3-3 | 64 MiB and 1000000 items, expired items holding no room, and the replies at a bound. | `MemcachedItemsTests.Set_PastSixtyFourMebibytesOfKeysAndValues_IsOutOfMemory`, `MemcachedItemsTests.Set_PastAMillionItems_IsOutOfMemory`, `MemcachedItemsTests.Store_WhenOnlyExpiredItemsHoldTheRoom_RemovesThemAndStores`; the replies: BL-3045 |
+| Memcached:D3-4 | `flush_all` with and without a delay. | `MemcachedItemsTests.FlushAll_WithNoPositiveDelay_RemovesEveryItemNow`, `MemcachedItemsTests.FlushAll_WithADelay_RemovesAtThatInstantWhatWasStoredBeforeIt` |
 | Memcached:D4-1 | A retrieval refuses a long key before writing, and streams its blocks. | BL-3045 |
 | Memcached:D5-1 | Login before use; the plain-text rule; a right login under `auth` is stored nowhere. | BL-3045 |
 | Memcached:D6-1 | No password reaches the log or the event stream, however the bytes are split. | BL-3045 |
