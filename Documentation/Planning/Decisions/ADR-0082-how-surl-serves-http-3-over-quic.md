@@ -27,6 +27,8 @@
   parameters from its caller (BL-572), and sends QUIC DATAGRAM frames for a caller that asks
   (BL-573); decision 3's ALPN `h3` and decision 4's "no datagram extension" are the HTTP server's
   choices, not every `Surl.Quic` caller's. Every byte this ADR pins is unchanged.
+- **Amended by:** Amendment 9 below (2026-12-27, BL-3058): the QUIC idle period is never shorter than
+  three probe timeouts.
 - **Date:** 2026-11-04
 - **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-11-04,
   in BL-372. BL-373 to BL-385, BL-544 and BL-545 build what it decides.
@@ -607,3 +609,19 @@ VERSION_FALLBACK)`, exit 95 (`CURLE_HTTP3`). A client that wants NTLM or Negotia
 `h2 127.0.0.1 <port> h3 127.0.0.1 <port> "<expiry>" 0 0` to the file (`-v`: `Added alt-svc:
 127.0.0.1:<port> over h3`); the second run, with the same file and no `--http3`, says `using
 HTTP/3`.
+
+## Amendment 9 (2026-12-27, BL-3058): the idle period is at least three probe timeouts
+
+Decided by Claude under Stewart's delegation. RFC 9000 section 10.1 requires it; decision 7's idle
+timeout is otherwise unchanged, and so is the advertised `max_idle_timeout`. No byte the server sends
+changes, only when it discards a silent connection, so there is nothing of upstream curl's to measure.
+
+1. **The period** is the larger of the idle timeout (the smaller of the two sides') and three probe
+   timeouts as the connection measures them now. No idle timeout on either side stays none.
+2. **The probe timeout** is `smoothed_rtt + max(4 * rttvar, kGranularity)` (RFC 9002 section 6.2.1),
+   plus the client's `max_ack_delay` once the handshake is confirmed, when probes are of Application
+   Data; before, it is 0, as section 6.2.1 says for Initial and Handshake.
+3. **Without backoff.** The doubled periods of an unanswered probe do not count, so a client that
+   answers nothing cannot lengthen the period: only its acknowledgments move the RTT estimates.
+   A client that acknowledges late can raise them, as one that sends a `PING` can hold the
+   connection; `--max-time` bounds both.

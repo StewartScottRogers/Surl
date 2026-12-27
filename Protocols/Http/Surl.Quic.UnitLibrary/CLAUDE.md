@@ -11,7 +11,9 @@ and the closing and draining states (BL-608), which the flow loop holds a served
 - `QuicServerConnection` - one connection, no I/O: `ReceiveDatagram` takes the client's datagram
   and returns a `QuicConnectionOutput` (datagrams to send, each at most 1200 bytes, and the
   `QuicStream`s the client's frames reached); `HandleTimeout` acts at `NextDeadline`
-  (the idle timeout discards it silently, `QuicServerConnectionOptions.HandshakeTimeout` closes it
+  (the idle timeout discards it silently - never sooner than three current probe timeouts after it last
+  restarted, without backoff, with the client's `max_ack_delay` once the handshake is confirmed; RFC 9000
+  section 10.1, BL-3058 - `QuicServerConnectionOptions.HandshakeTimeout` closes it
   `NO_ERROR`, the loss detection timer declares packets lost or sends a probe);
   `SendApplicationFrames` seals 1-RTT frames once the handshake is complete; `Close`
   sends an application `CONNECTION_CLOSE`. It starts on a version 1 Initial in a datagram of at least
