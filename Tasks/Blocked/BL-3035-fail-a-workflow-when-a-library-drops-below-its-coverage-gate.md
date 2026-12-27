@@ -30,7 +30,13 @@ NFR-002, NFR-003 and NFR-005 are `Draft`: `Measure-CodeQuality.ps1` exits 1 on a
 
 ## Notes
 
+- Work is on branch `factory/bl-3035-work`: commit 7369e4685 is the change to land; the commit above it (65c9f09a2) is a temporary `push` trigger that never lands.
+- Shard count 4: `gource.yml`'s unsharded coverage job took 14.7 to 17 minutes (jobs 160823171531, 160808389689), 11 of them building and testing.
+- Run 52044065468 (branch, temporary trigger) is the green-or-real-gaps run. After it: file each gap, then push a second temporary commit with a deliberate gap for the red run.
+- The published report of 2026-12-27T01:59Z names one gap: `CurrentUserIntermediateStore.Remove`, line 46 of `Foundation/Surl.Networking.UnitLibrary/UserIntermediateStores.cs`.
+
 ## Log
 
 - 2026-12-26: Created.
 - 2026-12-26: Backlog -> Doing.
+- 2026-12-26: Doing -> Blocked. Waiting for run:52044065468 (Coverage gate)
