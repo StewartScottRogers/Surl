@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-3046]
-touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Application/Surl.Composition.Stores.UnitLibrary, Application/Surl.Composition.Stores.UnitTests, Application/Surl.Cli.UnitLibrary, Application/Surl.Cli.UnitTests, Application/Surl.Cli.Help.UnitLibrary, Application/Surl.Cli.Help.UnitTests, Application/Surl.Console.UnitTests, Application/Surl.Api.UnitTests, Application/Surl.Mcp.UnitTests, Conformance/Surl.Conformance.CurlPort.UnitTests]
+touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary/TlsSchemes.cs, Foundation/Surl.Protocol.Abstractions.UnitTests, Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Application/Surl.Composition.Stores.UnitLibrary, Application/Surl.Composition.Stores.UnitTests, Application/Surl.Cli.UnitLibrary, Application/Surl.Cli.UnitTests, Application/Surl.Cli.Help.UnitLibrary, Application/Surl.Cli.Help.UnitTests, Application/Surl.Console.UnitTests, Application/Surl.Api.UnitTests, Application/Surl.Mcp.UnitTests, Conformance/Surl.Conformance.CurlPort.UnitTests]
 requirement: FR-105
 created: 2026-12-27
 completed:
