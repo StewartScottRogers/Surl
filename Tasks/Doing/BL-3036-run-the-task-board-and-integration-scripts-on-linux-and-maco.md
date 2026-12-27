@@ -25,15 +25,17 @@ this file held a copy of BL-3037's Goal, Context and criteria by mistake; the la
 
 ## Acceptance criteria
 
-- [ ] `board-scripts.yml` runs the board and integration scripts and `Test-ComputerSetup.ps1` on Linux, macOS and Windows (PowerShell 7 and Windows PowerShell 5.1), and a run is green. The run is named in the Notes.
-- [ ] What they print and exit with in Windows PowerShell 5.1 is unchanged.
-- [ ] `New-Computer.md` says what runs on Linux and macOS and what still does not.
+- [x] `board-scripts.yml` runs the board and integration scripts and `Test-ComputerSetup.ps1` on Linux, macOS and Windows (PowerShell 7 and Windows PowerShell 5.1), and a run is green. The run is named in the Notes.
+- [x] What they print and exit with in Windows PowerShell 5.1 is unchanged.
+- [x] `New-Computer.md` says what runs on Linux and macOS and what still does not.
 
 ## Notes
 
 - Found by reading, fixed for Linux and macOS: `publish-board.ps1` piped `mktree` through `cmd`; `Test-AffectedProjects.ps1` started `powershell`; printed task paths used backslashes; `dispatch-workflow.ps1` built one path with a backslash; the `integrate-queue.ps1` selftest expected a backslash and a case-insensitive file system.
 - `Test-BoardScripts.ps1` copies the scripts into a temporary checkout, worktree and bare origin, and stops unless the queue and lock are inside it. Passed on this Windows computer in 5.1 and 7.6.6 on 2026-12-26.
 - Temporary branch `factory/bl-3036-work` holds the work and a push trigger commit that never lands.
+- Run https://github.com/StewartScottRogers/Surl/actions/runs/52043811825 (2026-12-27 UTC): green on macOS, Ubuntu and Windows (PowerShell 7.6.11 and Windows PowerShell 5.1) at the first attempt; on each, Test-ComputerSetup.ps1 exited 0 and Test-AffectedProjects.ps1 ran Surl.Cookies.UnitTests (31 passed).
+- Not proved: a real dispatch by dispatch-workflow.ps1 (dry run only), the board-scripts pull_request and workflow_dispatch triggers (the run used the temporary push trigger), and the full-suite path of Test-AffectedProjects.ps1 off Windows.
 
 ## Log
 
