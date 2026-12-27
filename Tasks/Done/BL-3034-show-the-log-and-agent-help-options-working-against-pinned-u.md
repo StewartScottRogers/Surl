@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlIsLoggedBySurlTests.cs]
 requirement: FR-031
 created: 2026-12-26
-completed:
+completed: 2026-12-26
 ---
 # BL-3034 — Show the log and agent help options working against pinned upstream curl
 
@@ -42,3 +42,4 @@ All tests are in `Conformance/Surl.Conformance.UnitTests/UpstreamCurlIsLoggedByS
 - 2026-12-26: Created.
 - 2026-12-26: Backlog -> Doing.
 - 2026-12-26: Added the 21 integration tests; all pass on Windows.
+- 2026-12-26: Doing -> Done. surl's log options and aihelp examples are proven against pinned upstream curl
