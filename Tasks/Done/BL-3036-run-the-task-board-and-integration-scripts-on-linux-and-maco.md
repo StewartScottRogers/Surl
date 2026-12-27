@@ -8,7 +8,7 @@ depends-on: []
 touches: [.claude/skills/task-board, Test-ComputerSetup.ps1, Test-AffectedProjects.ps1, Get-AffectedProjects.ps1, Documentation/Wiki/New-Computer.md, .github/workflows/board-scripts.yml]
 requirement: none
 created: 2026-12-26
-completed:
+completed: 2026-12-26
 ---
 # BL-3036 — Run the task board and integration scripts on Linux and macOS
 
@@ -41,3 +41,4 @@ this file held a copy of BL-3037's Goal, Context and criteria by mistake; the la
 
 - 2026-12-26: Created.
 - 2026-12-26: Backlog -> Doing.
+- 2026-12-26: Doing -> Done. The board and integration scripts run on Linux, macOS and Windows (run 52043811825), and board-scripts.yml checks them.
