@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlMeetsSurlHttp2LimitsTests.cs, Documentation/Planning/Decisions/ADR-0081-how-surl-serves-http-2.md]
 requirement: FR-054
 created: 2026-12-26
-completed:
+completed: 2026-12-26
 ---
 # BL-3032 — Measure pinned upstream curl past the HTTP/2 limits
 
@@ -39,3 +39,4 @@ ADR-0081's Consequences ask for the `413`, `FRAME_SIZE_ERROR`, `FLOW_CONTROL_ERR
 - 2026-12-26: Created.
 - 2026-12-26: Backlog -> Doing.
 - 2026-12-26: Measured pinned curl at the limits; tests and ADR-0081 Amendment 1 written.
+- 2026-12-26: Doing -> Done. Tests show pinned upstream curl at the HTTP/2 limits; ADR-0081 Amendment 1 records the exit codes
