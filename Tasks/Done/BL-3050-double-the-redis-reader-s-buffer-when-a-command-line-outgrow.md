@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/DataStore/Surl.Extended.Protocol.Redis.UnitLibrary/RedisCommandReader.cs, Protocols/DataStore/Surl.Extended.Protocol.Redis.UnitTests]
 requirement: FR-084
 created: 2026-12-27
-completed:
+completed: 2026-12-27
 ---
 # BL-3050 — Double the Redis reader's buffer when a command line outgrows it
 
@@ -40,3 +40,4 @@ A long Redis command line is read in time that grows with its length, not with i
 
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Doing.
+- 2026-12-27: Doing -> Done. A Redis command line longer than the first buffer now doubles it; a bulk string still allocates only as its bytes arrive.
