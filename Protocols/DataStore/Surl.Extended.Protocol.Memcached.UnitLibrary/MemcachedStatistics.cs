@@ -47,9 +47,13 @@ internal sealed class MemcachedStatistics(MemcachedItems items, TimeProvider tim
         Interlocked.Exchange(ref storedItemsAtReset, items.StoredItemCount);
     }
 
-    /// <summary>The <c>STAT</c> lines and <c>END</c>, each ended by CR LF.</summary>
-    public string Report()
+    /// <summary>
+    /// The <c>STAT</c> lines and <c>END</c>, each ended by CR LF. Counting the items removes the expired ones,
+    /// published as removals that <paramref name="exchangeId"/> observed.
+    /// </summary>
+    public string Report(long exchangeId)
     {
+        var (itemCount, byteCount) = items.RemoveExpiredAndCount(exchangeId);
         // pid is 1 always: a peer is not told the process ID (ADR-0006 section 3).
         (string Name, object Value)[] lines =
         [
@@ -63,9 +67,9 @@ internal sealed class MemcachedStatistics(MemcachedItems items, TimeProvider tim
             ("cmd_set", Interlocked.Read(ref storageCommands)),
             ("get_hits", Interlocked.Read(ref hits)),
             ("get_misses", Interlocked.Read(ref misses)),
-            ("curr_items", items.ItemCount),
+            ("curr_items", itemCount),
             ("total_items", items.StoredItemCount - Interlocked.Read(ref storedItemsAtReset)),
-            ("bytes", items.ByteCount),
+            ("bytes", byteCount),
             ("limit_maxbytes", MemcachedItems.MaxByteCount),
         ];
 

@@ -10,13 +10,16 @@ internal sealed class ManualTimeProvider : TimeProvider
     private readonly List<ManualTimer> timers = [];
     private DateTimeOffset utcNow = new(2026, 12, 27, 8, 0, 0, TimeSpan.Zero);
 
+    /// <summary>How far each read of the clock moves it, firing no timer; zero unless a test sets it.</summary>
+    public TimeSpan StepPerRead { get; set; }
+
     public override long TimestampFrequency => TimeSpan.TicksPerSecond;
 
     public override DateTimeOffset GetUtcNow()
     {
         lock (gate)
         {
-            return utcNow;
+            return utcNow += StepPerRead;
         }
     }
 

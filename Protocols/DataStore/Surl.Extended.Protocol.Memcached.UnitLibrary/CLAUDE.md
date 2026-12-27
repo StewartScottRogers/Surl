@@ -5,8 +5,8 @@ not have. ADR-0234 and its Amendment 1 decide how. It is judged by the shared sp
 version 2) and memcached 1.6.39's `doc/protocol.txt`, never by the Curl port's output, and its unit tests replay
 bytes written from them.
 
-Nothing registers the server yet, so `surl` does not serve it (BL-3047), and nothing seeds, lists, snapshots or
-publishes a change to the items (BL-3046).
+Nothing registers the server yet, so `surl` does not serve it (BL-3047), and no host seeds, reads or lists the
+items (BL-3048).
 
 - `MemcachedServer` answers connections over the listener seam: every command, the login, the head timeout, the
   connection-limit refusal and the fault plan. Composition gives it `MemcachedServerOptions` (`AllowsAnonymous`,
@@ -26,10 +26,20 @@ publishes a change to the items (BL-3046).
   closes. It does not know whether a login is needed: before one, the server reads `set` lines itself.
 - `MemcachedItems` is the cache, shared by every connection, each operation atomic: `Get`, `Set`, `Add`,
   `Replace`, `Append`, `Prepend`, `CompareAndSet`, `Delete`, `Increment`, `Decrement`, `Touch`, `GetAndTouch` and
-  `FlushAll`. Time comes from the injected `TimeProvider`. It holds 64 MiB of key and value bytes and 1000000
-  items; expired items are removed when found, and all of them before an operation is refused at a bound. A value
-  is at most `MaxValueByteCount` (1 MiB, or a smaller `--max-filesize`). Keys are Latin-1 strings inside, one
-  character for each byte. A `MemcachedItem` is never changed in place.
+  `FlushAll`, each taking the ID of the exchange whose command it is. Time comes from the injected
+  `TimeProvider`. It holds 64 MiB of key and value bytes and 1000000 items; expired items are removed when found,
+  and all of them before an operation is refused at a bound or when `stats` counts them. A value is at most
+  `MaxValueByteCount` (1 MiB, or a smaller `--max-filesize`). Keys are Latin-1 strings inside, one character for
+  each byte. A `MemcachedItem` is never changed in place.
+- **Changes** are published on the `ISurlEventPublisher` given, as `StoreChangedEvent`s of the store
+  `MemcachedItems.StoreName` (`memcached`), never holding a value. `MemcachedItemsJournal` notes each under the
+  item lock and publishes after it is released, in the order noted: an operation declares
+  `journal.PublishOnDispose()` before it takes the lock, and nothing that holds the lock may call an operation that
+  publishes.
+- **From outside the protocol** (`MemcachedItems.StandIn.cs`): `SeedItem`, `ReadItem`, `ListItems` (a
+  `MemcachedItemPage`, its glob `MemcachedGlobPattern`), `Reset` to the seeds kept with `keepOnReset`,
+  `TakeSnapshot` and `Restore`. `ReadItem`, `ListItems`, `TakeSnapshot`, `ItemCount` and `ByteCount` publish
+  nothing and remove nothing.
 
 This library references `Surl.Protocol.Abstractions.UnitLibrary` only, and never another protocol server,
 original or extended. Never construct a `Socket`, `TcpListener`, `UdpClient`, `SslStream` or `HttpListener` here;

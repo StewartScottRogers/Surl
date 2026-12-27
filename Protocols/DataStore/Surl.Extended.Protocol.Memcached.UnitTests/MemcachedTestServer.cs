@@ -13,7 +13,7 @@ internal sealed class MemcachedTestServer
     public MemcachedTestServer(
         bool anonymous = true, bool plaintext = true, bool accounts = true, long maxUploadBytes = 0)
     {
-        Items = new MemcachedItems(Clock, maxUploadBytes);
+        Items = new MemcachedItems(Clock, Events, maxUploadBytes);
         Policy = new UnitTestMemcachedAuthenticationPolicy(plaintext, accounts);
         OptionalLoginPolicy = new UnitTestMemcachedAuthenticationPolicy(true, accounts);
         Server = new MemcachedServer(

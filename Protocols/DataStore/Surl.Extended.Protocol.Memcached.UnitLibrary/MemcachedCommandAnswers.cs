@@ -45,9 +45,12 @@ internal sealed class MemcachedCommandAnswers(
     // One VALUE block is written at a time, so a line naming a large item many times costs no memory.
     private async ValueTask WriteValuesAsync(MemcachedCommand command)
     {
+        // gat publishes one change for each item, so a key named again is read without setting its expiry again.
+        var touched = new HashSet<string>(StringComparer.Ordinal);
+
         foreach (var key in command.Keys)
         {
-            if (LookUp(command, key) is { } item)
+            if (LookUp(command, key, touched) is { } item)
             {
                 await connection.WriteAsync(ValueBlock(command.Verb, key, item), context.CancellationToken);
             }
@@ -57,14 +60,16 @@ internal sealed class MemcachedCommandAnswers(
     }
 
     // gat and gats count in no statistic, as memcached counts them apart.
-    private MemcachedItem? LookUp(MemcachedCommand command, byte[] key)
+    private MemcachedItem? LookUp(MemcachedCommand command, byte[] key, HashSet<string> touched)
     {
         if (command.Verb is MemcachedVerb.Gat or MemcachedVerb.Gats)
         {
-            return items.GetAndTouch(key, command.ExpTime);
+            return touched.Add(Encoding.Latin1.GetString(key))
+                ? items.GetAndTouch(key, command.ExpTime, context.ExchangeId)
+                : items.Get(key, context.ExchangeId);
         }
 
-        var item = items.Get(key);
+        var item = items.Get(key, context.ExchangeId);
         statistics.CountLookup(item is not null);
         return item;
     }
@@ -83,7 +88,7 @@ internal sealed class MemcachedCommandAnswers(
     {
         if (arguments.Count == 0)
         {
-            return statistics.Report();
+            return statistics.Report(context.ExchangeId);
         }
 
         var argument = arguments.Count == 1 ? Encoding.Latin1.GetString(arguments[0]) : null;
@@ -103,15 +108,16 @@ internal sealed class MemcachedCommandAnswers(
     private MemcachedStoreOutcome Store(MemcachedCommand command, ReadOnlySpan<byte> value)
     {
         var key = command.Keys[0];
+        var exchange = context.ExchangeId;
 
         return command.Verb switch
         {
-            MemcachedVerb.Set => items.Set(key, command.Flags, command.ExpTime, value),
-            MemcachedVerb.Add => items.Add(key, command.Flags, command.ExpTime, value),
-            MemcachedVerb.Replace => items.Replace(key, command.Flags, command.ExpTime, value),
-            MemcachedVerb.Append => items.Append(key, value),
-            MemcachedVerb.Prepend => items.Prepend(key, value),
-            _ => items.CompareAndSet(key, command.Flags, command.ExpTime, value, command.Unique),
+            MemcachedVerb.Set => items.Set(key, command.Flags, command.ExpTime, value, exchange),
+            MemcachedVerb.Add => items.Add(key, command.Flags, command.ExpTime, value, exchange),
+            MemcachedVerb.Replace => items.Replace(key, command.Flags, command.ExpTime, value, exchange),
+            MemcachedVerb.Append => items.Append(key, value, exchange),
+            MemcachedVerb.Prepend => items.Prepend(key, value, exchange),
+            _ => items.CompareAndSet(key, command.Flags, command.ExpTime, value, command.Unique, exchange),
         };
     }
 
@@ -131,15 +137,15 @@ internal sealed class MemcachedCommandAnswers(
         switch (command.Verb)
         {
             case MemcachedVerb.Delete:
-                return items.Delete(command.Keys[0]) ? "DELETED" : MemcachedReplyLines.NotFound;
+                return items.Delete(command.Keys[0], context.ExchangeId) ? "DELETED" : MemcachedReplyLines.NotFound;
             case MemcachedVerb.Incr:
-                return ArithmeticReplyLine(items.Increment(command.Keys[0], command.Delta));
+                return ArithmeticReplyLine(items.Increment(command.Keys[0], command.Delta, context.ExchangeId));
             case MemcachedVerb.Decr:
-                return ArithmeticReplyLine(items.Decrement(command.Keys[0], command.Delta));
+                return ArithmeticReplyLine(items.Decrement(command.Keys[0], command.Delta, context.ExchangeId));
             case MemcachedVerb.Touch:
-                return items.Touch(command.Keys[0], command.ExpTime) ? "TOUCHED" : MemcachedReplyLines.NotFound;
+                return items.Touch(command.Keys[0], command.ExpTime, context.ExchangeId) ? "TOUCHED" : MemcachedReplyLines.NotFound;
             case MemcachedVerb.FlushAll:
-                items.FlushAll(command.ExpTime);
+                items.FlushAll(command.ExpTime, context.ExchangeId);
                 return "OK";
             case MemcachedVerb.Version:
                 return "VERSION " + MemcachedReplyLines.ReportedVersion;

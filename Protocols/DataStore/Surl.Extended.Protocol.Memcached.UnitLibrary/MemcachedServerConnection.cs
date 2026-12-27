@@ -215,7 +215,7 @@ internal sealed class MemcachedServerConnection
 
         if (command.Verb == MemcachedVerb.Set)
         {
-            items.Delete(command.Keys[0]);
+            items.Delete(command.Keys[0], context.ExchangeId);
         }
 
         return await reader.DiscardDataBlockAsync(command.ByteCount, reads);

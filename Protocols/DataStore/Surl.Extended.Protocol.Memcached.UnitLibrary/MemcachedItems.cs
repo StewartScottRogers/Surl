@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Surl.Protocol.Abstractions;
 
 namespace Surl.Extended.Protocol.Memcached;
 
@@ -8,7 +9,13 @@ namespace Surl.Extended.Protocol.Memcached;
 /// atomic. Nothing is removed to make room; an expired or flushed item holds none. Time comes from
 /// the <see cref="TimeProvider"/> given.
 /// </summary>
-public sealed class MemcachedItems
+/// <remarks>
+/// Each change is published as a <see cref="StoreChangedEvent"/> of the store <see cref="StoreName"/>
+/// (ADR-0234 decision 8), in the order made and after the item lock is released, naming the exchange whose
+/// command made or observed it. No event holds a value. A test seeds, reads, lists, resets, snapshots and
+/// restores the items from outside the protocol (decision 11).
+/// </remarks>
+public sealed partial class MemcachedItems
 {
     /// <summary>The most bytes one value may hold, whatever <c>--max-filesize</c> says: 1 MiB.</summary>
     public const int LargestValueByteCount = 1048576;
@@ -31,69 +38,85 @@ public sealed class MemcachedItems
     private long storedItemCount;
     private DateTimeOffset? flushAt;
 
+    // The exchange whose flush_all is pending.
+    private long? flushExchangeId;
+    private readonly MemcachedItemsJournal journal;
+
     // No item expires before this instant, so there is nothing to sweep until then.
     private DateTimeOffset earliestExpiry = DateTimeOffset.MaxValue;
 
     /// <summary>Creates an empty cache.</summary>
     /// <param name="timeProvider">The clock expiries and flush delays are measured on.</param>
+    /// <param name="events">Where each change is published.</param>
     /// <param name="maxUploadBytes"><c>--max-filesize</c>, which lowers the value limit when it is smaller; 0 for none.</param>
-    public MemcachedItems(TimeProvider timeProvider, long maxUploadBytes = 0)
-        : this(timeProvider, maxUploadBytes, MaxItemCount, MaxByteCount)
+    public MemcachedItems(TimeProvider timeProvider, ISurlEventPublisher events, long maxUploadBytes = 0)
+        : this(timeProvider, maxUploadBytes, MaxItemCount, MaxByteCount, events ?? throw new ArgumentNullException(nameof(events)))
+    {
+    }
+
+    /// <summary>Creates an empty cache that publishes nowhere, for tests.</summary>
+    internal MemcachedItems(TimeProvider timeProvider, long maxUploadBytes = 0)
+        : this(timeProvider, DiscardingSurlEventPublisher.Instance, maxUploadBytes)
     {
     }
 
     /// <summary>Creates an empty cache with the given bounds, for tests of them.</summary>
-    internal MemcachedItems(TimeProvider timeProvider, long maxUploadBytes, int itemBound, long byteBound)
+    internal MemcachedItems(
+        TimeProvider timeProvider, long maxUploadBytes, int itemBound, long byteBound, ISurlEventPublisher? events = null)
     {
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentOutOfRangeException.ThrowIfNegative(maxUploadBytes);
         this.timeProvider = timeProvider;
         this.itemBound = itemBound;
         this.byteBound = byteBound;
+        journal = new MemcachedItemsJournal(events ?? DiscardingSurlEventPublisher.Instance);
         MaxValueByteCount = maxUploadBytes == 0 ? LargestValueByteCount : (int)Math.Min(maxUploadBytes, LargestValueByteCount);
     }
+
+    /// <summary>The name the items' changes are published under.</summary>
+    public static StoreName StoreName { get; } = new("memcached");
 
     /// <summary>The most bytes one value may hold.</summary>
     public int MaxValueByteCount { get; }
 
-    /// <summary>How many live items are held.</summary>
+    /// <summary>How many live items are held. Reading it publishes nothing and removes nothing.</summary>
     public int ItemCount
     {
         get
         {
             lock (gate)
             {
-                RemoveExpired(Now());
-                return items.Count;
+                return LiveEntries(timeProvider.GetUtcNow()).Count();
             }
         }
     }
 
-    /// <summary>How many key and value bytes the live items hold.</summary>
+    /// <summary>How many key and value bytes the live items hold. Reading it publishes nothing and removes nothing.</summary>
     public long ByteCount
     {
         get
         {
             lock (gate)
             {
-                RemoveExpired(Now());
-                return byteCount;
+                return LiveEntries(timeProvider.GetUtcNow()).Sum(entry => entry.Value.HeldByteCount);
             }
         }
     }
 
-    /// <summary>How many values storage commands have stored since the cache was made.</summary>
+    /// <summary>How many values storage commands and seeds have stored since the cache was made.</summary>
     public long StoredItemCount => Interlocked.Read(ref storedItemCount);
 
-    /// <summary>The item under <paramref name="key"/>, or <see langword="null"/>.</summary>
+    /// <summary>The item under <paramref name="key"/>, or <see langword="null"/>, for a client's command.</summary>
     /// <param name="key">The key.</param>
-    public MemcachedItem? Get(ReadOnlySpan<byte> key)
+    /// <param name="exchangeId">The exchange of the command, named by the removal of an expired item found.</param>
+    public MemcachedItem? Get(ReadOnlySpan<byte> key, long? exchangeId = null)
     {
         var name = Name(key);
+        using var publication = journal.PublishOnDispose();
 
         lock (gate)
         {
-            return Find(name, Now());
+            return Find(name, NowAfterDueFlush(), exchangeId);
         }
     }
 
@@ -102,15 +125,19 @@ public sealed class MemcachedItems
     /// <param name="flags">The client's number.</param>
     /// <param name="expTime">The <c>exptime</c>.</param>
     /// <param name="value">The value, which is copied.</param>
-    public MemcachedStoreOutcome Set(ReadOnlySpan<byte> key, uint flags, int expTime, ReadOnlySpan<byte> value)
+    /// <param name="exchangeId">The exchange of the command, which the changes published name.</param>
+    public MemcachedStoreOutcome Set(
+        ReadOnlySpan<byte> key, uint flags, int expTime, ReadOnlySpan<byte> value, long? exchangeId = null)
     {
+        using var publication = journal.PublishOnDispose();
+
         lock (gate)
         {
-            var outcome = StoreUnlessRefused(key, flags, expTime, value, _ => null);
+            var outcome = StoreUnderGate(key, flags, expTime, value, _ => null, exchangeId);
 
             if (outcome != MemcachedStoreOutcome.Stored)
             {
-                Delete(key);
+                RemoveLive(Name(key), NowAfterDueFlush(), exchangeId);
             }
 
             return outcome;
@@ -119,13 +146,17 @@ public sealed class MemcachedItems
 
     /// <summary><c>add</c>: stores only under an absent key.</summary>
     /// <inheritdoc cref="Set"/>
-    public MemcachedStoreOutcome Add(ReadOnlySpan<byte> key, uint flags, int expTime, ReadOnlySpan<byte> value) =>
-        StoreUnlessRefused(key, flags, expTime, value, older => older is null ? null : MemcachedStoreOutcome.NotStored);
+    public MemcachedStoreOutcome Add(
+        ReadOnlySpan<byte> key, uint flags, int expTime, ReadOnlySpan<byte> value, long? exchangeId = null) =>
+        StoreUnlessRefused(
+            key, flags, expTime, value, older => older is null ? null : MemcachedStoreOutcome.NotStored, exchangeId);
 
     /// <summary><c>replace</c>: stores only under a present key.</summary>
     /// <inheritdoc cref="Set"/>
-    public MemcachedStoreOutcome Replace(ReadOnlySpan<byte> key, uint flags, int expTime, ReadOnlySpan<byte> value) =>
-        StoreUnlessRefused(key, flags, expTime, value, older => older is null ? MemcachedStoreOutcome.NotStored : null);
+    public MemcachedStoreOutcome Replace(
+        ReadOnlySpan<byte> key, uint flags, int expTime, ReadOnlySpan<byte> value, long? exchangeId = null) =>
+        StoreUnlessRefused(
+            key, flags, expTime, value, older => older is null ? MemcachedStoreOutcome.NotStored : null, exchangeId);
 
     /// <summary><c>cas</c>: stores only over the item whose number is <paramref name="unique"/>.</summary>
     /// <param name="key">The key.</param>
@@ -133,75 +164,93 @@ public sealed class MemcachedItems
     /// <param name="expTime">The <c>exptime</c>.</param>
     /// <param name="value">The value, which is copied.</param>
     /// <param name="unique">The number the client last read.</param>
+    /// <param name="exchangeId">The exchange of the command, which the changes published name.</param>
     public MemcachedStoreOutcome CompareAndSet(
-        ReadOnlySpan<byte> key, uint flags, int expTime, ReadOnlySpan<byte> value, ulong unique) =>
-        StoreUnlessRefused(key, flags, expTime, value, older => RefusalToCompareAndSet(older, unique));
+        ReadOnlySpan<byte> key,
+        uint flags,
+        int expTime,
+        ReadOnlySpan<byte> value,
+        ulong unique,
+        long? exchangeId = null) =>
+        StoreUnlessRefused(key, flags, expTime, value, older => RefusalToCompareAndSet(older, unique), exchangeId);
 
     /// <summary><c>append</c>: joins <paramref name="suffix"/> after the value, keeping flags and expiry.</summary>
     /// <param name="key">The key.</param>
     /// <param name="suffix">The bytes joined.</param>
-    public MemcachedStoreOutcome Append(ReadOnlySpan<byte> key, ReadOnlySpan<byte> suffix) => Join(key, [], suffix);
+    /// <param name="exchangeId">The exchange of the command, which the changes published name.</param>
+    public MemcachedStoreOutcome Append(ReadOnlySpan<byte> key, ReadOnlySpan<byte> suffix, long? exchangeId = null) =>
+        Join(key, [], suffix, exchangeId);
 
     /// <summary><c>prepend</c>: joins <paramref name="prefix"/> before the value, keeping flags and expiry.</summary>
     /// <param name="key">The key.</param>
     /// <param name="prefix">The bytes joined.</param>
-    public MemcachedStoreOutcome Prepend(ReadOnlySpan<byte> key, ReadOnlySpan<byte> prefix) => Join(key, prefix, []);
+    /// <param name="exchangeId">The exchange of the command, which the changes published name.</param>
+    public MemcachedStoreOutcome Prepend(ReadOnlySpan<byte> key, ReadOnlySpan<byte> prefix, long? exchangeId = null) =>
+        Join(key, prefix, [], exchangeId);
 
     /// <summary><c>delete</c>.</summary>
     /// <param name="key">The key.</param>
+    /// <param name="exchangeId">The exchange of the command, which the changes published name.</param>
     /// <returns><see langword="false"/> when there was no item.</returns>
-    public bool Delete(ReadOnlySpan<byte> key)
+    public bool Delete(ReadOnlySpan<byte> key, long? exchangeId = null)
     {
         var name = Name(key);
+        using var publication = journal.PublishOnDispose();
 
         lock (gate)
         {
-            if (Find(name, Now()) is not { } item)
-            {
-                return false;
-            }
-
-            Remove(name, item);
-            return true;
+            return RemoveLive(name, NowAfterDueFlush(), exchangeId);
         }
     }
 
     /// <summary><c>incr</c>, wrapping at 2^64.</summary>
     /// <param name="key">The key.</param>
     /// <param name="delta">The number added.</param>
-    public MemcachedArithmeticOutcome Increment(ReadOnlySpan<byte> key, ulong delta) =>
-        ChangeNumber(key, number => unchecked(number + delta));
+    /// <param name="exchangeId">The exchange of the command, which the changes published name.</param>
+    public MemcachedArithmeticOutcome Increment(ReadOnlySpan<byte> key, ulong delta, long? exchangeId = null) =>
+        ChangeNumber(key, number => unchecked(number + delta), exchangeId);
 
     /// <summary><c>decr</c>, stopping at 0.</summary>
     /// <param name="key">The key.</param>
     /// <param name="delta">The number taken.</param>
-    public MemcachedArithmeticOutcome Decrement(ReadOnlySpan<byte> key, ulong delta) =>
-        ChangeNumber(key, number => number - Math.Min(number, delta));
+    /// <param name="exchangeId">The exchange of the command, which the changes published name.</param>
+    public MemcachedArithmeticOutcome Decrement(ReadOnlySpan<byte> key, ulong delta, long? exchangeId = null) =>
+        ChangeNumber(key, number => number - Math.Min(number, delta), exchangeId);
 
     /// <summary><c>touch</c>: sets the expiry, keeping the <c>cas</c> number.</summary>
     /// <param name="key">The key.</param>
     /// <param name="expTime">The <c>exptime</c>.</param>
+    /// <param name="exchangeId">The exchange of the command, which the changes published name.</param>
     /// <returns><see langword="false"/> when there was no item.</returns>
-    public bool Touch(ReadOnlySpan<byte> key, int expTime) => GetAndTouch(key, expTime) is not null;
+    public bool Touch(ReadOnlySpan<byte> key, int expTime, long? exchangeId = null) =>
+        GetAndTouch(key, expTime, exchangeId) is not null;
 
     /// <summary><c>gat</c>: sets the expiry and gives the item, even when the new expiry has already passed.</summary>
     /// <param name="key">The key.</param>
     /// <param name="expTime">The <c>exptime</c>.</param>
-    public MemcachedItem? GetAndTouch(ReadOnlySpan<byte> key, int expTime)
+    /// <param name="exchangeId">The exchange of the command, which the changes published name.</param>
+    public MemcachedItem? GetAndTouch(ReadOnlySpan<byte> key, int expTime, long? exchangeId = null)
     {
         var name = Name(key);
+        using var publication = journal.PublishOnDispose();
 
         lock (gate)
         {
-            var now = Now();
+            var now = NowAfterDueFlush();
 
-            if (Find(name, now) is not { } item)
+            if (Find(name, now, exchangeId) is not { } item)
             {
                 return null;
             }
 
             var touched = item with { ExpiresAt = MemcachedExpiry.DeadlineOf(expTime, now) };
-            Hold(name, touched);
+
+            if (touched.ExpiresAt != item.ExpiresAt)
+            {
+                Hold(name, touched);
+                NoteWritten(touched, exchangeId);
+            }
+
             return touched;
         }
     }
@@ -211,17 +260,33 @@ public sealed class MemcachedItems
     /// the instant it gives. It replaces a pending one.
     /// </summary>
     /// <param name="delay">The delay, read as an <c>exptime</c> is.</param>
-    public void FlushAll(int delay)
+    /// <param name="exchangeId">The exchange of the command, which the removal published names, whenever it
+    /// takes effect.</param>
+    public void FlushAll(int delay, long? exchangeId = null)
     {
+        using var publication = journal.PublishOnDispose();
+
         lock (gate)
         {
-            var now = Now();
-            flushAt = delay > 0 ? MemcachedExpiry.DeadlineOf(delay, now) : null;
+            var now = NowAfterDueFlush();
+            flushAt = delay > 0 ? MemcachedExpiry.DeadlineOf(delay, now) : now;
+            flushExchangeId = exchangeId;
+            FlushIfDue(now);
+        }
+    }
 
-            if (delay <= 0)
-            {
-                Clear();
-            }
+    /// <summary>
+    /// Removes the expired items, each published as a removal <paramref name="exchangeId"/> observed, and
+    /// counts the rest, as a client's <c>stats</c> does.
+    /// </summary>
+    internal (int ItemCount, long ByteCount) RemoveExpiredAndCount(long? exchangeId)
+    {
+        using var publication = journal.PublishOnDispose();
+
+        lock (gate)
+        {
+            RemoveExpired(NowAfterDueFlush(), exchangeId);
+            return (items.Count, byteCount);
         }
     }
 
@@ -237,19 +302,38 @@ public sealed class MemcachedItems
         return older.Cas == unique ? null : MemcachedStoreOutcome.Exists;
     }
 
-    // Every operation starts here, so a flush that is due happens before the operation does.
-    private DateTimeOffset Now()
+    // Every operation that changes the cache starts here, so a flush that is due happens before the operation does.
+    private DateTimeOffset NowAfterDueFlush()
     {
         var now = timeProvider.GetUtcNow();
-
-        if (now >= flushAt)
-        {
-            flushAt = null;
-            Clear();
-        }
-
+        FlushIfDue(now);
         return now;
     }
+
+    private bool IsFlushDue(DateTimeOffset now) => now >= flushAt;
+
+    private void FlushIfDue(DateTimeOffset now)
+    {
+        if (!IsFlushDue(now))
+        {
+            return;
+        }
+
+        var due = flushAt!.Value;
+
+        // A flush that removes no item changes nothing, so publishes nothing.
+        if (items.Values.Any(item => !item.IsExpiredAt(due)))
+        {
+            journal.Note(StoreChange.Deleted, string.Empty, null, flushExchangeId);
+        }
+
+        flushAt = null;
+        Clear();
+    }
+
+    // The items a reader sees at an instant, without removing the others.
+    private IEnumerable<KeyValuePair<string, MemcachedItem>> LiveEntries(DateTimeOffset now) =>
+        IsFlushDue(now) ? [] : items.Where(entry => !entry.Value.IsExpiredAt(now));
 
     private void Clear()
     {
@@ -258,7 +342,7 @@ public sealed class MemcachedItems
         earliestExpiry = DateTimeOffset.MaxValue;
     }
 
-    private MemcachedItem? Find(string name, DateTimeOffset now)
+    private MemcachedItem? Find(string name, DateTimeOffset now, long? exchangeId)
     {
         if (!items.TryGetValue(name, out var item))
         {
@@ -270,15 +354,30 @@ public sealed class MemcachedItems
             return item;
         }
 
-        Remove(name, item);
+        RemoveAndNote(name, item, exchangeId);
         return null;
     }
 
-    private void Remove(string name, MemcachedItem item)
+    private bool RemoveLive(string name, DateTimeOffset now, long? exchangeId)
+    {
+        if (Find(name, now, exchangeId) is not { } item)
+        {
+            return false;
+        }
+
+        RemoveAndNote(name, item, exchangeId);
+        return true;
+    }
+
+    private void RemoveAndNote(string name, MemcachedItem item, long? exchangeId)
     {
         items.Remove(name);
         byteCount -= item.HeldByteCount;
+        journal.Note(StoreChange.Deleted, MemcachedKeyNames.Of(item.Key.Span), null, exchangeId);
     }
+
+    private void NoteWritten(MemcachedItem item, long? exchangeId) =>
+        journal.Note(StoreChange.Written, MemcachedKeyNames.Of(item.Key.Span), item.Value.Length, exchangeId);
 
     private void Hold(string name, MemcachedItem item)
     {
@@ -291,7 +390,7 @@ public sealed class MemcachedItems
         }
     }
 
-    private void RemoveExpired(DateTimeOffset now)
+    private void RemoveExpired(DateTimeOffset now, long? exchangeId)
     {
         if (now < earliestExpiry)
         {
@@ -304,7 +403,7 @@ public sealed class MemcachedItems
         {
             if (item.IsExpiredAt(now))
             {
-                Remove(name, item);
+                RemoveAndNote(name, item, exchangeId);
             }
             else if (item.ExpiresAt < earliestExpiry)
             {
@@ -320,20 +419,28 @@ public sealed class MemcachedItems
             || byteCount - (older?.HeldByteCount ?? 0) + item.HeldByteCount > byteBound;
     }
 
-    // Stores the item under the next cas number, unless it passes a bound that expired items do not free.
-    private bool TryStore(string name, MemcachedItem item, DateTimeOffset now)
+    // Whether the item fits, once expired items are removed if it would not fit beside them.
+    private bool HasRoomFor(string name, MemcachedItem item, DateTimeOffset now, long? exchangeId)
     {
-        if (PassesABound(name, item))
+        if (!PassesABound(name, item))
         {
-            RemoveExpired(now);
+            return true;
+        }
 
-            if (PassesABound(name, item))
-            {
-                return false;
-            }
+        RemoveExpired(now, exchangeId);
+        return !PassesABound(name, item);
+    }
+
+    // Stores the item under the next cas number, unless it passes a bound that expired items do not free.
+    private bool TryStore(string name, MemcachedItem item, DateTimeOffset now, long? exchangeId)
+    {
+        if (!HasRoomFor(name, item, now, exchangeId))
+        {
+            return false;
         }
 
         Hold(name, item with { Cas = ++lastCas });
+        NoteWritten(item, exchangeId);
         return true;
     }
 
@@ -353,7 +460,24 @@ public sealed class MemcachedItems
         uint flags,
         int expTime,
         ReadOnlySpan<byte> value,
-        Func<MemcachedItem?, MemcachedStoreOutcome?> conditionRefusal)
+        Func<MemcachedItem?, MemcachedStoreOutcome?> conditionRefusal,
+        long? exchangeId)
+    {
+        using var publication = journal.PublishOnDispose();
+
+        lock (gate)
+        {
+            return StoreUnderGate(key, flags, expTime, value, conditionRefusal, exchangeId);
+        }
+    }
+
+    private MemcachedStoreOutcome StoreUnderGate(
+        ReadOnlySpan<byte> key,
+        uint flags,
+        int expTime,
+        ReadOnlySpan<byte> value,
+        Func<MemcachedItem?, MemcachedStoreOutcome?> conditionRefusal,
+        long? exchangeId)
     {
         if (value.Length > MaxValueByteCount)
         {
@@ -361,48 +485,49 @@ public sealed class MemcachedItems
         }
 
         var name = Name(key);
+        var now = NowAfterDueFlush();
 
-        lock (gate)
+        if (conditionRefusal(Find(name, now, exchangeId)) is { } refusal)
         {
-            var now = Now();
-
-            if (conditionRefusal(Find(name, now)) is { } refusal)
-            {
-                return refusal;
-            }
-
-            var item = new MemcachedItem(key.ToArray(), value.ToArray(), flags, 0, MemcachedExpiry.DeadlineOf(expTime, now));
-            return CountStored(TryStore(name, item, now), MemcachedStoreOutcome.OutOfMemory);
+            return refusal;
         }
+
+        var item = new MemcachedItem(key.ToArray(), value.ToArray(), flags, 0, MemcachedExpiry.DeadlineOf(expTime, now));
+        return CountStored(TryStore(name, item, now, exchangeId), MemcachedStoreOutcome.OutOfMemory);
     }
 
-    private MemcachedStoreOutcome Join(ReadOnlySpan<byte> key, ReadOnlySpan<byte> prefix, ReadOnlySpan<byte> suffix)
+    private MemcachedStoreOutcome Join(
+        ReadOnlySpan<byte> key, ReadOnlySpan<byte> prefix, ReadOnlySpan<byte> suffix, long? exchangeId)
     {
         var name = Name(key);
+        using var publication = journal.PublishOnDispose();
 
         lock (gate)
         {
-            var now = Now();
+            var now = NowAfterDueFlush();
 
-            if (Find(name, now) is not { } item || prefix.Length + (long)item.Value.Length + suffix.Length > MaxValueByteCount)
+            if (Find(name, now, exchangeId) is not { } item
+                || prefix.Length + (long)item.Value.Length + suffix.Length > MaxValueByteCount)
             {
                 return MemcachedStoreOutcome.NotStored;
             }
 
             byte[] joined = [.. prefix, .. item.Value.Span, .. suffix];
-            return CountStored(TryStore(name, item with { Value = joined }, now), MemcachedStoreOutcome.NotStored);
+            return CountStored(
+                TryStore(name, item with { Value = joined }, now, exchangeId), MemcachedStoreOutcome.NotStored);
         }
     }
 
-    private MemcachedArithmeticOutcome ChangeNumber(ReadOnlySpan<byte> key, Func<ulong, ulong> change)
+    private MemcachedArithmeticOutcome ChangeNumber(ReadOnlySpan<byte> key, Func<ulong, ulong> change, long? exchangeId)
     {
         var name = Name(key);
+        using var publication = journal.PublishOnDispose();
 
         lock (gate)
         {
-            var now = Now();
+            var now = NowAfterDueFlush();
 
-            if (Find(name, now) is not { } item)
+            if (Find(name, now, exchangeId) is not { } item)
             {
                 return new(MemcachedArithmeticKind.NotFound);
             }
@@ -416,7 +541,7 @@ public sealed class MemcachedItems
             // A shorter number is padded with spaces to the old length, as memcached does.
             var text = changed.ToString(CultureInfo.InvariantCulture).PadRight(item.Value.Length);
 
-            return TryStore(name, item with { Value = Encoding.ASCII.GetBytes(text) }, now)
+            return TryStore(name, item with { Value = Encoding.ASCII.GetBytes(text) }, now, exchangeId)
                 ? new(MemcachedArithmeticKind.Changed, changed)
                 : new(MemcachedArithmeticKind.OutOfMemory);
         }
