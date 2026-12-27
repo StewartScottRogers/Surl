@@ -8,7 +8,7 @@ depends-on: [BL-3047]
 touches: [Protocols/DataStore/Surl.Extended.Protocol.Memcached.UnitLibrary, Protocols/DataStore/Surl.Extended.Protocol.Memcached.UnitTests, Documentation/Planning/Decisions/ADR-0234-how-the-memcached-server-answers-memcached-and-memcacheds.md, Documentation/Conformance/Extended/Memcached.md]
 requirement: FR-105
 created: 2026-12-27
-completed:
+completed: 2026-12-27
 ---
 # BL-3051 — Read memcached exptimes and flags outside 32 bits as memcached does
 
@@ -41,3 +41,4 @@ An `exptime` or `flags` that does not fit in 32 bits is treated as memcached 1.6
 
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Doing.
+- 2026-12-27: Doing -> Done. memcached exptimes and delays count by their low 32 bits and flags likewise, as memcached 1.6.39 reads them; past 64 bits is refused
