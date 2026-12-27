@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UnitTests/MemcachedClientsMeetSurlTests.cs, Documentation/Planning/Decisions/ADR-0234-how-the-memcached-server-answers-memcached-and-memcacheds.md]
 requirement: FR-105
 created: 2026-12-27
-completed:
+completed: 2026-12-27
 ---
 # BL-3059 — Let the memcached client test pass with the php-memcached of the release runners
 
@@ -41,3 +41,4 @@ completed:
 
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Doing.
+- 2026-12-27: Doing -> Done. The memcached client tests pass with php-memcached 3.1.5 and 3.4.0: cas is called without its expiration and touch gives the item its hour.
