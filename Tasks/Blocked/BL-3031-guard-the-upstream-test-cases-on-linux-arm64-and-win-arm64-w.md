@@ -44,3 +44,4 @@ Found by BL-3028, which did this for `osx-x64`: these two platforms run the same
 
 - 2026-12-26: Created.
 - 2026-12-26: Backlog -> Doing.
+- 2026-12-26: Doing -> Blocked. Waiting for the next factory merge pull request's release dry run
