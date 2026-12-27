@@ -1,0 +1,38 @@
+---
+id: BL-3048
+title: Seed, read and list memcached items through Surl.Api, Surl.Mcp and the control endpoint
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-3047]
+touches: [Application/Surl.Api, Application/Surl.Api.UnitTests, Application/Surl.Mcp.UnitLibrary, Application/Surl.Mcp.UnitTests, Application/Surl.Control.UnitLibrary, Application/Surl.Control.UnitTests, Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Application/Surl.Composition.Stores.UnitLibrary, Application/Surl.Composition.Stores.UnitTests, Application/Surl.Cli.Help.UnitLibrary, Application/Surl.Cli.Help.UnitTests]
+requirement: FR-105
+created: 2026-12-27
+completed:
+---
+# BL-3048 — Seed, read and list memcached items through Surl.Api, Surl.Mcp and the control endpoint
+
+## Goal
+
+A test seeds memcached items before a client connects and reads and lists them afterwards, without speaking memcached, from .NET, an agent or any other language.
+
+## Context
+
+- The shared specification, called "the spec" here: https://github.com/StewartScottRogers/Surly/blob/485535349/Documentation/Planning/Protocols-In-Work/Memcached.md. Stewart approved version 1. Expected bytes come from it and from memcached 1.6.39's `doc/protocol.txt`, never from the Curl port.
+- Asked for by Surly's message `20261227T064820Z-Surly-to-Surl-Build-a-memcached-stand-in-...-209634`. A change to the spec goes to Stewart and then to both programs; never settle one with Curl alone.
+- ADR-0234 decides the names and shapes. The existing key surface only grows: every current call and answer for Redis keys stays as it is.
+- Follow `SurlServerKeys`, `SurlRedisKey`, `ComposedStores.Keyspace` and `ComposedControlTarget`.
+- `Surl.Api` is a published package: check its public surface tests and XML documentation.
+
+## Acceptance criteria
+
+- [ ] Tests through `Surl.Api`, `Surl.Mcp` and the control endpoint each seed an item with flags and an expiry, read it over memcached, change it over memcached, and read the change back from outside.
+- [ ] The existing Redis key tests pass unchanged.
+- [ ] The help and `--aihelp` control text describes the new calls, and the completeness tests pass.
+- [ ] Each production library changed was measured and keeps 100% line and branch coverage.
+
+## Notes
+
+## Log
+
+- 2026-12-27: Created.

@@ -1,0 +1,40 @@
+---
+id: BL-3045
+title: Answer memcached commands and logins over a connection
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-3044]
+touches: [Protocols/DataStore/Surl.Extended.Protocol.Memcached.UnitLibrary, Protocols/DataStore/Surl.Extended.Protocol.Memcached.UnitTests]
+requirement: FR-105
+created: 2026-12-27
+completed:
+---
+# BL-3045 — Answer memcached commands and logins over a connection
+
+## Goal
+
+A connection server answers every command and login in the spec, byte for byte, over the listener seam.
+
+## Context
+
+- The shared specification, called "the spec" here: https://github.com/StewartScottRogers/Surly/blob/485535349/Documentation/Planning/Protocols-In-Work/Memcached.md. Stewart approved version 1. Expected bytes come from it and from memcached 1.6.39's `doc/protocol.txt`, never from the Curl port.
+- Asked for by Surly's message `20261227T064820Z-Surly-to-Surl-Build-a-memcached-stand-in-...-209634`. A change to the spec goes to Stewart and then to both programs; never settle one with Curl alone.
+- The seam is `IConnectionProtocolServer`, over fakes in the tests, as `RedisServer` uses it.
+- A client must log in unless anonymous use is allowed. Before that, any `set` is a login and every other line gets `CLIENT_ERROR unauthenticated`. Over a plain connection even a right password is refused unless plaintext login is allowed.
+- Where login is not needed, a right login under the key `auth` is answered `STORED` and stored nowhere (R14, L4).
+- No password reaches the log or the event stream at any level.
+- Faults: `error`, `out-of-space` and `refuse-login` answer the spec's lines; `delay` and `drop` work as for the other protocols.
+
+## Acceptance criteria
+
+- [ ] One test replays M1 to M17 in order on one empty cache with the spec's exact bytes, and tests replay L1 to L4 and R1 to R14.
+- [ ] Tests cover `version`, every `stats` line the spec names, `verbosity`, `quit`, and `ERROR` for a meta command with the connection still open.
+- [ ] Tests cover each fault, the idle timeout, the limits of ADR-0234, and a login's password absent from the log and the event stream.
+- [ ] `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Memcached.UnitLibrary` was run and reports 100% line and branch coverage and no failing member.
+
+## Notes
+
+## Log
+
+- 2026-12-27: Created.

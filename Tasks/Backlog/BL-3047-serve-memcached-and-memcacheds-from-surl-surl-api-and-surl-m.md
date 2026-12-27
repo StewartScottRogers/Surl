@@ -1,0 +1,40 @@
+---
+id: BL-3047
+title: Serve memcached and memcacheds from surl, Surl.Api and Surl.Mcp
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-3046]
+touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Application/Surl.Composition.Stores.UnitLibrary, Application/Surl.Composition.Stores.UnitTests, Application/Surl.Cli.UnitLibrary, Application/Surl.Cli.UnitTests, Application/Surl.Cli.Help.UnitLibrary, Application/Surl.Cli.Help.UnitTests, Application/Surl.Console.UnitTests, Application/Surl.Api.UnitTests, Application/Surl.Mcp.UnitTests, Conformance/Surl.Conformance.CurlPort.UnitTests]
+requirement: FR-105
+created: 2026-12-27
+completed:
+---
+# BL-3047 — Serve memcached and memcacheds from surl, Surl.Api and Surl.Mcp
+
+## Goal
+
+`surl memcached://` and `surl memcacheds://` start the server, from the command line, `Surl.Api` and `Surl.Mcp`, with the items registered as a store that resets and snapshots with the others.
+
+## Context
+
+- The shared specification, called "the spec" here: https://github.com/StewartScottRogers/Surly/blob/485535349/Documentation/Planning/Protocols-In-Work/Memcached.md. Stewart approved version 1. Expected bytes come from it and from memcached 1.6.39's `doc/protocol.txt`, never from the Curl port.
+- Asked for by Surly's message `20261227T064820Z-Surly-to-Surl-Build-a-memcached-stand-in-...-209634`. A change to the spec goes to Stewart and then to both programs; never settle one with Curl alone.
+- Follow how `redis` and `rediss` are registered: `ExtendedProtocolServers`, `ExtendedSchemeDefaultPorts` (11211 for both), `RedisKeyspaceStoreRegistration`, `FaultReplyShapes`, and the TLS schemes. `SURL_EXTENSIONS=0` turns both off.
+- `memcacheds` needs `--cert` or `--self-signed`, else exit 58.
+- The scheme needs its `HelpCategories` row, topic paragraphs and an example (root `CLAUDE.md`), in the same change.
+- `Conformance/Surl.Conformance.CurlPort.UnitTests` is touched only if a completeness test there lists every scheme.
+
+## Acceptance criteria
+
+- [ ] Composition tests show both schemes on port 0, their default port, login required by default, and every refusal with its exit code and message.
+- [ ] A `Surl.Api` test and a `Surl.Mcp` test each start the server, store an item over TCP and over TLS, and read it back.
+- [ ] A test shows the items resetting and restoring with the other stores, and Redis keys on the same instance untouched by them.
+- [ ] The `--aihelp` completeness tests and `RunAsync_EveryAiHelpExample_WritesWhatTheExampleShows` pass with the memcached topic.
+- [ ] Each production library changed was measured and keeps 100% line and branch coverage.
+
+## Notes
+
+## Log
+
+- 2026-12-27: Created.
