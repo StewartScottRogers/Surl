@@ -67,3 +67,4 @@ Only tests changed.
 
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Doing.
+- 2026-12-27: Doing -> Blocked. Waiting for the CI and trial release of the coordinator's next pull request
