@@ -26,14 +26,20 @@ no object store entry (checked 2026-12-26). Upstream curl has no `s3` scheme: it
 
 ## Acceptance criteria
 
-- [ ] `StandInObjectStoreRecipeTests` uploads an object with pinned upstream curl and `--aws-sigv4`, then reads the same bytes over HTTP and over FTP or SFTP from the same instance.
-- [ ] It fetches over S3 a file uploaded over FTP or SFTP, and byte-compares it.
-- [ ] A wrong secret key is refused with the S3 error the specification names, and nothing is stored.
-- [ ] The wiki's Recipes section names the tests and shows the commands, run as written.
+- [x] `StandInObjectStoreRecipeTests` uploads an object with pinned upstream curl and `--aws-sigv4`, then reads the same bytes over HTTP and over FTP or SFTP from the same instance.
+- [x] It fetches over S3 a file uploaded over FTP or SFTP, and byte-compares it.
+- [x] A wrong secret key is refused with the S3 error the specification names, and nothing is stored.
+- [x] The wiki's Recipes section names the tests and shows the commands, run as written.
 
 ## Notes
+
+- `StandInObjectStoreRecipeTests` (3 `Integration` tests) passed on Windows with the pinned reference curl 8.21.0; no production change.
+- Objects put over S3 are read back over HTTP, FTP and SFTP; a file put over FTP is fetched over S3 (HTTPS, `--self-signed`, `-k`).
+- A wrong secret is `403 SignatureDoesNotMatch` (ADR-0108 decision 4.3) and the key stays `404` over HTTP.
+- The wiki commands were run as written (from Git Bash, `surl` as the built `surl.dll`, `curl` as the pinned build). Linux and macOS not run here.
 
 ## Log
 
 - 2026-12-26: Created.
 - 2026-12-26: Backlog -> Doing.
+- 2026-12-26: Recipe tests and wiki entry written; 3 of 3 pass with the pinned curl.
