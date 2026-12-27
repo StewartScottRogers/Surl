@@ -403,7 +403,7 @@ public sealed class SshKeyExchangeRareShapeTests
 
     private sealed record EllipticShapes(FixedEllipticKey Client, (string Name, FixedEllipticKey Key)[] Keys)
     {
-                public static EllipticShapes NistP256 { get; } = new(
+        public static EllipticShapes NistP256 { get; } = new(
             new(
                 "4587830B2E1CC7214C570B56D405DF78A4DF5A367088B943D8B253BA94DBAE84",
                 "847970DB737C313C3CD460D875283932EC303F37265F7C21556CFEA79B575150",
