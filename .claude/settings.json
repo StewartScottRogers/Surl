@@ -33,7 +33,6 @@
       "Bash(git push --force-with-lease:*)",
       "Bash(git push origin master:*)",
       "Bash(git push origin HEAD:master:*)",
-      "Bash(git merge:*)",
       "PowerShell(git push --force:*)",
       "PowerShell(git push -f:*)",
       "PowerShell(git push --force-with-lease:*)",
