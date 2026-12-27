@@ -210,8 +210,7 @@ public sealed class StreamConnectionPeekTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_AfterPeekingTheClientHellosFirstByte_CompletesTheHandshake()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], new FixedTimeProvider(TestCertificates.Now));
+        var settings = TestCertificates.SharedServerSettings;
         var (server, clientStream) = InMemoryDuplexStream.CreatePair();
         await using var connection = new StreamConnection(
             server, Local, Remote, new DuplexControl(server), ServerTlsHandshake.ForListener(settings, new ListenUrl("natss", "127.0.0.1", 4222)));
@@ -233,8 +232,7 @@ public sealed class StreamConnectionPeekTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_PeekSawTheHalfClose_ThrowsTlsHandshakeException()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], new FixedTimeProvider(TestCertificates.Now));
+        var settings = TestCertificates.SharedServerSettings;
         var (server, client) = InMemoryDuplexStream.CreatePair();
         await using var connection = new StreamConnection(
             server, Local, Remote, new DuplexControl(server), ServerTlsHandshake.ForListener(settings, new ListenUrl("natss", "127.0.0.1", 4222)));
@@ -248,8 +246,7 @@ public sealed class StreamConnectionPeekTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_AfterATimedOutPeekWhoseReadStillWaits_CompletesTheHandshake()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], new FixedTimeProvider(TestCertificates.Now));
+        var settings = TestCertificates.SharedServerSettings;
         var (server, clientStream) = InMemoryDuplexStream.CreatePair();
         await using var connection = new StreamConnection(
             server, Local, Remote, new DuplexControl(server), ServerTlsHandshake.ForListener(settings, new ListenUrl("natss", "127.0.0.1", 4222)));
@@ -270,8 +267,7 @@ public sealed class StreamConnectionPeekTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_AfterACancelledReadWaitingOnAPeeksRead_CompletesTheHandshake()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], new FixedTimeProvider(TestCertificates.Now));
+        var settings = TestCertificates.SharedServerSettings;
         var (server, clientStream) = InMemoryDuplexStream.CreatePair();
         await using var connection = new StreamConnection(
             server, Local, Remote, new DuplexControl(server), ServerTlsHandshake.ForListener(settings, new ListenUrl("natss", "127.0.0.1", 4222)));
@@ -295,8 +291,7 @@ public sealed class StreamConnectionPeekTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_WhileAPeekWaits_ThrowsInvalidOperationException()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], new FixedTimeProvider(TestCertificates.Now));
+        var settings = TestCertificates.SharedServerSettings;
         var (server, clientStream) = InMemoryDuplexStream.CreatePair();
         await using var connection = new StreamConnection(
             server, Local, Remote, new DuplexControl(server), ServerTlsHandshake.ForListener(settings, new ListenUrl("natss", "127.0.0.1", 4222)));
@@ -313,8 +308,7 @@ public sealed class StreamConnectionPeekTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_WhileAReadWaitsOnAPeeksRead_ThrowsInvalidOperationException()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], new FixedTimeProvider(TestCertificates.Now));
+        var settings = TestCertificates.SharedServerSettings;
         var (server, clientStream) = InMemoryDuplexStream.CreatePair();
         await using var connection = new StreamConnection(
             server, Local, Remote, new DuplexControl(server), ServerTlsHandshake.ForListener(settings, new ListenUrl("natss", "127.0.0.1", 4222)));

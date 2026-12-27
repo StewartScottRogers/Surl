@@ -42,6 +42,16 @@ decision 5). This is success criterion 2 of the
 | `linux-x64` | `48cba9ef` | 2026-12-04 | `153CA463957609117D21A848BE29B70691B85F9E5CC9370C7DAA037B839A4E45` | 2,013 | 1,505 | 1,505 | 0 | 508 | 34 | 100.0% |
 | `osx-arm64` | `ef451595` | 2026-12-03 | `04E0E69BCD3BD814EC093551A0447AC14EDEEA9D395B468A2025DCB3F766EEBF` | 2,013 | 1,336 | 1,336 | 0 | 677 | 34 | 100.0% |
 | `osx-x64` | `af88bd80` | 2026-12-26 | `D7FF98407835D4D54B6F6AA2164B63956073342E14A354C48166F01D169F4EBA` | 2,013 | 1,336 | 1,336 | 0 | 677 | 34 | 100.0% |
+| `linux-arm64` | `e8c3fc95` | 2026-12-26 | `1CD1DF1734854A9A427EA012E36306980F256C1A03AFED1F1F552D790FF474AE` | 2,013 | 1,338 | 1,338 | 0 | 675 | 34 | 100.0% |
+| `win-arm64` | `e8c3fc95` | 2026-12-26 | `AC672E4AF690B313C58CFB63537783604A7F28BF681CEA55B21F880D55D9736E` | 2,013 | 1,225 | 1,225 | 0 | 788 | 34 | 100.0% |
+
+BL-3031 (2026-12-26) added the `linux-arm64` and `win-arm64` rows and passing lists from the release workflow's
+conformance jobs in [CI run 52032447083](https://github.com/StewartScottRogers/Surl/actions/runs/52032447083) (release
+`v0.4.0-preview.36`, commit `e8c3fc95`), whose results files are identical to those of
+[CI run 52025704593](https://github.com/StewartScottRogers/Surl/actions/runs/52025704593) (dry run of `5a2ee652`):
+1,338 passed and 675 skipped on `linux-arm64`, 1,225 passed and 788 skipped on `win-arm64`. Neither runner has a Debug
+build or libtests binary, so those cases skip as `debug-build` and `libtest`. No published release has a row for either
+platform: the list and row were added after `preview.36`.
 
 BL-3028 (2026-12-26) added the `osx-x64` row and `upstream-test-cases-passing.osx-x64.txt` from
 [CI run 52016721896](https://github.com/StewartScottRogers/Surl/actions/runs/52016721896), the release workflow's
@@ -219,23 +229,23 @@ upstream's test-server greeting banner in a `-D` file, BL-776), TFTP 15 ran, 13 
 
 ### Skipped, by reason
 
-| Reason | `win-x64` | `linux-x64` | `osx-arm64` | `osx-x64` |
-| --- | ---: | ---: | ---: | ---: |
-| `debug-build` | 50 | 44 | 50 | 50 |
-| `disabled-upstream` | 19 | 14 | 14 | 14 |
-| `feature-missing:<name>` | 143 | 59 | 16 | 16 |
-| `libtest` | 349 | 116 | 350 | 350 |
-| `no-server-half` | 88 | 88 | 87 | 88 |
-| `perl-command` | 27 | 27 | 27 | 27 |
-| `postcheck` | 6 | 6 | 14 | 6 |
-| `precheck` | 6 | 7 | 19 | 6 |
-| `server-half-not-composed:<name>` | 0 | 0 | 0 | 0 |
-| `server-not-built:<name>` | 0 | 0 | 0 | 0 |
-| `servercmd-unsupported:<command>` | 0 | 27 | 0 | 0 |
-| `strippart-unsupported` | 1 | 1 | 1 | 1 |
-| `test-server-choice` | 34 | 34 | 34 | 34 |
-| `unittest` | 81 | 81 | 81 | 81 |
-| `unparsable` | 4 | 4 | 4 | 4 |
+| Reason | `win-x64` | `linux-x64` | `osx-arm64` | `osx-x64` | `linux-arm64` | `win-arm64` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `debug-build` | 50 | 44 | 50 | 50 | 50 | 50 |
+| `disabled-upstream` | 19 | 14 | 14 | 14 | 14 | 14 |
+| `feature-missing:<name>` | 143 | 59 | 16 | 16 | 16 | 127 |
+| `libtest` | 349 | 116 | 350 | 350 | 350 | 350 |
+| `no-server-half` | 88 | 88 | 87 | 88 | 88 | 88 |
+| `perl-command` | 27 | 27 | 27 | 27 | 27 | 27 |
+| `postcheck` | 6 | 6 | 14 | 6 | 6 | 6 |
+| `precheck` | 6 | 7 | 19 | 6 | 4 | 6 |
+| `server-half-not-composed:<name>` | 0 | 0 | 0 | 0 | 0 | 0 |
+| `server-not-built:<name>` | 0 | 0 | 0 | 0 | 0 | 0 |
+| `servercmd-unsupported:<command>` | 0 | 27 | 0 | 0 | 0 | 0 |
+| `strippart-unsupported` | 1 | 1 | 1 | 1 | 1 | 1 |
+| `test-server-choice` | 34 | 34 | 34 | 34 | 34 | 34 |
+| `unittest` | 81 | 81 | 81 | 81 | 81 | 81 |
+| `unparsable` | 4 | 4 | 4 | 4 | 4 | 4 |
 
 
 ## Releases

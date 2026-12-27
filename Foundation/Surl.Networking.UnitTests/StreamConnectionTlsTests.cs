@@ -24,8 +24,7 @@ public sealed class StreamConnectionTlsTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_EcdsaCertificate_CompletesAndExchangesBytesBothWays()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         await using var pair = ConnectionPair.Create(settings, "https");
 
         var (session, client) = await pair.HandshakeAsync(ClientOptions(), TestContext.CancellationToken);
@@ -66,8 +65,7 @@ public sealed class StreamConnectionTlsTests
     [OSCondition(ConditionMode.Exclude, OperatingSystems.OSX)]
     public async Task UpgradeToTlsAsync_ClientAsksForTls13Only_NegotiatesTls13()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         await using var pair = ConnectionPair.Create(settings, "https");
         var options = ClientOptions();
         options.EnabledSslProtocols = SslProtocols.Tls13;
@@ -82,8 +80,7 @@ public sealed class StreamConnectionTlsTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_ClientOffersTls12OnlyAgainstTheDefaults_NegotiatesTls12()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         await using var pair = ConnectionPair.Create(settings, "https");
         var options = ClientOptions();
         options.EnabledSslProtocols = SslProtocols.Tls12;
@@ -99,7 +96,7 @@ public sealed class StreamConnectionTlsTests
     [OSCondition(ConditionMode.Exclude, OperatingSystems.OSX)]
     public async Task UpgradeToTlsAsync_ServerAcceptsTls13OnlyAndClientOffersTls12Only_FailsTheHandshake()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         using var settings = new ServerTlsSettings(certificate, [], [], Time)
         {
             AcceptedVersions = new TlsVersionRange(SslProtocols.Tls13, SslProtocols.Tls13),
@@ -114,8 +111,7 @@ public sealed class StreamConnectionTlsTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_NoClientHelloWithinTheHeadTimeout_IsCutOffAndDisposingWritesNothing()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         await using var pair = ConnectionPair.Create(settings, "https");
         var clock = new ManualTimeProvider();
         using var headTimeout = new CancellationTokenSource(ExchangeLimits.Default.HeadTimeout, clock);
@@ -137,8 +133,7 @@ public sealed class StreamConnectionTlsTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_ClientSendsServerName_ReportsIt()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         await using var pair = ConnectionPair.Create(settings, "https");
 
         var (session, client) = await pair.HandshakeAsync(ClientOptions(), TestContext.CancellationToken);
@@ -151,8 +146,7 @@ public sealed class StreamConnectionTlsTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_ClientConnectsToAnIpLiteral_ReportsNoServerName()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         await using var pair = ConnectionPair.Create(settings, "https");
         var options = ClientOptions();
         options.TargetHost = "127.0.0.1";
@@ -167,8 +161,7 @@ public sealed class StreamConnectionTlsTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_TransportResetDuringHandshake_ThrowsTlsHandshakeException()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         var (server, _) = InMemoryDuplexStream.CreatePair();
         await using var connection = new StreamConnection(
             new ResetStream(), Local, Remote, new DuplexTransportControl(server), ServerTlsHandshake.ForListener(settings, new ListenUrl("https", "127.0.0.1", 443)));
@@ -184,8 +177,7 @@ public sealed class StreamConnectionTlsTests
     [DataRow("wss")]
     public async Task UpgradeToTlsAsync_HttpSchemeAndClientOffersHttp11_AgreesOnHttp11(string scheme)
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         await using var pair = ConnectionPair.Create(settings, scheme);
         var options = ClientOptions();
         options.ApplicationProtocols = [SslApplicationProtocol.Http11];
@@ -203,8 +195,7 @@ public sealed class StreamConnectionTlsTests
     [DataRow("wss", "http/1.1")]
     public async Task UpgradeToTlsAsync_ClientOffersH2AndHttp11LikeCurl_AgreesOnTheSchemesFirstChoice(string scheme, string expected)
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         await using var pair = ConnectionPair.Create(settings, scheme);
         var options = ClientOptions();
         options.ApplicationProtocols = [SslApplicationProtocol.Http2, SslApplicationProtocol.Http11];
@@ -219,8 +210,7 @@ public sealed class StreamConnectionTlsTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_ClientOffersHttp10AndHttp11LikeCurlHttp10_AgreesOnHttp11()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         await using var pair = ConnectionPair.Create(settings, "https");
         var options = ClientOptions();
         options.ApplicationProtocols = [new SslApplicationProtocol("http/1.0"), SslApplicationProtocol.Http11];
@@ -235,8 +225,7 @@ public sealed class StreamConnectionTlsTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_ClientOffersNoAlpn_ServesWithoutIt()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         await using var pair = ConnectionPair.Create(settings, "https");
 
         var (session, client) = await pair.HandshakeAsync(ClientOptions(), TestContext.CancellationToken);
@@ -249,8 +238,7 @@ public sealed class StreamConnectionTlsTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_GrpcsAndClientOffersNoAlpn_ServesWithoutIt()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         await using var pair = ConnectionPair.Create(settings, "grpcs");
 
         var (session, client) = await pair.HandshakeAsync(ClientOptions(), TestContext.CancellationToken);
@@ -263,8 +251,7 @@ public sealed class StreamConnectionTlsTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_GrpcsAndClientOffersH2_AgreesOnH2()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         await using var pair = ConnectionPair.Create(settings, "grpcs");
         var options = ClientOptions();
         options.ApplicationProtocols = [SslApplicationProtocol.Http2];
@@ -279,8 +266,7 @@ public sealed class StreamConnectionTlsTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_GrpcsAndClientOffersOnlyHttp11_AgreesOnHttp11()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         await using var pair = ConnectionPair.Create(settings, "grpcs");
         var options = ClientOptions();
         options.ApplicationProtocols = [SslApplicationProtocol.Http11];
@@ -295,8 +281,7 @@ public sealed class StreamConnectionTlsTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_GrpcsAndClientOffersH2ThenHttp11_AgreesOnH2()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         await using var pair = ConnectionPair.Create(settings, "grpcs");
         var options = ClientOptions();
         options.ApplicationProtocols = [SslApplicationProtocol.Http11, SslApplicationProtocol.Http2];
@@ -311,8 +296,7 @@ public sealed class StreamConnectionTlsTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_NonHttpSchemeAndClientOffersHttp11_AgreesOnNothing()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         await using var pair = ConnectionPair.Create(settings, "ftp");
         var options = ClientOptions();
         options.ApplicationProtocols = [SslApplicationProtocol.Http11];
@@ -327,7 +311,7 @@ public sealed class StreamConnectionTlsTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_ClientCertificateSignedByTrustAnchor_IsAcceptedAndReported()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         using var authority = TestCertificates.CreateCertificateAuthority("CN=surl test CA");
         using var clientCertificate = TestCertificates.CreateClientCertificate(authority);
         using var settings = new ServerTlsSettings(certificate, [], [authority], Time);
@@ -343,7 +327,7 @@ public sealed class StreamConnectionTlsTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_ClientCertificateSignedByAStranger_FailsTheHandshake()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         using var authority = TestCertificates.CreateCertificateAuthority("CN=surl test CA");
         using var stranger = TestCertificates.CreateCertificateAuthority("CN=stranger CA");
         using var clientCertificate = TestCertificates.CreateClientCertificate(stranger);
@@ -356,7 +340,7 @@ public sealed class StreamConnectionTlsTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_VerificationRequiredAndNoClientCertificate_FailsTheHandshake()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         using var authority = TestCertificates.CreateCertificateAuthority("CN=surl test CA");
         using var settings = new ServerTlsSettings(certificate, [], [authority], Time);
         await using var pair = ConnectionPair.Create(settings, "https");
@@ -367,8 +351,7 @@ public sealed class StreamConnectionTlsTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_ClientSendsGarbage_ThrowsTlsHandshakeExceptionAndLeavesTheConnectionUnusable()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         await using var pair = ConnectionPair.Create(settings, "https");
 
         await pair.ClientStream.WriteAsync(Encoding.ASCII.GetBytes("GET / HTTP/1.1\r\n\r\n"), TestContext.CancellationToken);
@@ -389,8 +372,7 @@ public sealed class StreamConnectionTlsTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_PeerClosesBeforeHello_ThrowsTlsHandshakeException()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         await using var pair = ConnectionPair.Create(settings, "https");
 
         pair.ClientStream.CompleteWrites();
@@ -402,8 +384,7 @@ public sealed class StreamConnectionTlsTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_CancelledWhileWaitingForHello_ThrowsAndLeavesTheConnectionUnusable()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         await using var pair = ConnectionPair.Create(settings, "https");
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
 
@@ -418,8 +399,7 @@ public sealed class StreamConnectionTlsTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_AbortedWhileWaitingForHello_ThrowsIOException()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         await using var pair = ConnectionPair.Create(settings, "https");
 
         var upgrade = pair.Connection.UpgradeToTlsAsync(TestContext.CancellationToken).AsTask();
@@ -433,8 +413,7 @@ public sealed class StreamConnectionTlsTests
     [TestMethod]
     public async Task CompleteWritesAsync_Secured_SendsCloseNotifyThenFin()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         await using var pair = ConnectionPair.Create(settings, "https");
         var (_, client) = await pair.HandshakeAsync(ClientOptions(), TestContext.CancellationToken);
 
@@ -450,8 +429,7 @@ public sealed class StreamConnectionTlsTests
     [TestMethod]
     public async Task DisposeAsync_Secured_ClosesGracefullyAndDisposesTheTransport()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         await using var pair = ConnectionPair.Create(settings, "https");
         var (_, client) = await pair.HandshakeAsync(ClientOptions(), TestContext.CancellationToken);
 
@@ -479,8 +457,7 @@ public sealed class StreamConnectionTlsTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_AlreadySecured_Throws()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         await using var pair = ConnectionPair.Create(settings, "https");
         var (_, client) = await pair.HandshakeAsync(ClientOptions(), TestContext.CancellationToken);
 
@@ -494,8 +471,7 @@ public sealed class StreamConnectionTlsTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_AfterCompleteWrites_Throws()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         await using var pair = ConnectionPair.Create(settings, "ftp");
 
         await pair.Connection.CompleteWritesAsync(TestContext.CancellationToken);
@@ -507,8 +483,7 @@ public sealed class StreamConnectionTlsTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_ReadPending_Throws()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         await using var pair = ConnectionPair.Create(settings, "ftp");
         var read = pair.Connection.ReadAsync(new byte[16], TestContext.CancellationToken).AsTask();
 
@@ -522,8 +497,7 @@ public sealed class StreamConnectionTlsTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_WritePending_Throws()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         var (server, _) = InMemoryDuplexStream.CreatePair();
         var stream = new WaitingWriteStream(server);
         await using var connection = new StreamConnection(

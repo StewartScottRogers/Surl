@@ -45,7 +45,7 @@ Where it stands:
   decision records.
 - **Gates.** CI builds and runs the fast tests on Windows, Linux and macOS before anything
   merges to `master`.
-- **Releases.** `v0.1.0` was tagged on 2026-11-16. On 2026-12-25 the latest is `v0.4.0-preview.35`, with
+- **Releases.** `v0.1.0` was tagged on 2026-11-16. On 2026-12-26 the latest is `v0.4.0-preview.36`, with
   three NuGet packages and binaries for five platforms; it has none for macOS on Arm64
   ([download page](DOWNLOAD.md)). The
   [releases page](https://github.com/StewartScottRogers/Surl/releases) lists them all.
@@ -64,9 +64,10 @@ been proven and what is not.
    parses, selects and checks them. The
    [pass-rate file](Documentation/Conformance/Upstream-Test-Case-Pass-Rate.md) records every
    runnable case passing: 1,205 on `win-x64` (2026-12-03), 1,505 on `linux-x64` (2026-12-04)
-   and 1,336 on each of `osx-arm64` (2026-12-03) and `osx-x64` (2026-12-26). Skipped cases are not counted as passed. Of the 16
+   and 1,336 on each of `osx-arm64` (2026-12-03) and `osx-x64` (2026-12-26), 1,338 on `linux-arm64` and 1,225 on
+   `win-arm64` (2026-12-26). Skipped cases are not counted as passed. Of the 16
    cases whose server is `http/2` or `http/3`, all pass on `linux-x64` and six on
-   each of `osx-arm64` and `osx-x64`; `win-x64` skips them. A native `surl` is smoke-tested on all six runtime
+   each of `osx-arm64`, `osx-x64`, `linux-arm64` and `win-arm64`; `win-x64` skips them. A native `surl` is smoke-tested on all six runtime
    identifiers (Windows, Linux and macOS on x64 and Arm64), and
    [`UpstreamCurlBuilds.json`](UpstreamCurlBuilds.json) pins an upstream curl build for each.
    The release workflow runs the conformance suite against the published binary on five of

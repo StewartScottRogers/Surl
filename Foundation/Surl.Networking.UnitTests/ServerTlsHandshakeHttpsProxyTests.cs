@@ -37,8 +37,7 @@ public sealed class ServerTlsHandshakeHttpsProxyTests
     [TestMethod]
     public void ForListener_HttpsProxy_OffersH2ThenHttp11()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
 
         var handshake = ServerTlsHandshake.ForListener(settings, HttpsProxy);
 
@@ -52,8 +51,7 @@ public sealed class ServerTlsHandshakeHttpsProxyTests
     public async Task ServeAsync_HttpsProxyHandshakeOfferingOnlyHttp11_AgreesHttp11AndProxiesOneRequest()
     {
         const string offered = "http/1.1";
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         var (serverStream, clientStream) = InMemoryDuplexStream.CreatePair();
         await using var connection = new StreamConnection(
             serverStream, Local, Remote, new DuplexTransportControl(serverStream), ServerTlsHandshake.ForListener(settings, HttpsProxy));
@@ -92,8 +90,7 @@ public sealed class ServerTlsHandshakeHttpsProxyTests
     [DataRow("h2")]
     public async Task ServeAsync_HttpsProxyHandshakeOfferingH2_AgreesH2AndForwardsOneGetOverHttp2(string offered)
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         var (serverStream, clientStream) = InMemoryDuplexStream.CreatePair();
         await using var connection = new StreamConnection(
             serverStream, Local, Remote, new DuplexTransportControl(serverStream), ServerTlsHandshake.ForListener(settings, HttpsProxy));
@@ -127,8 +124,7 @@ public sealed class ServerTlsHandshakeHttpsProxyTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_HttpsProxyAndClientSendsPlainHttp_ThrowsTlsHandshakeExceptionAndWritesNothing()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         var (serverStream, clientStream) = InMemoryDuplexStream.CreatePair();
         var control = new DuplexTransportControl(serverStream);
         var connection = new StreamConnection(

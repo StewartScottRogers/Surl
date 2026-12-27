@@ -70,8 +70,7 @@ public sealed class NamedPipeCancelledReadTests
     public async Task UpgradeToTlsAsync_OverAPipe_ACancelledReadLosesNothing()
     {
         var name = NewPipeName();
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         await using var listener = await NamedPipeConnectionListener.StartAsync(
             new ListenUrl("https", "localhost", 443) { NamedPipe = new NamedPipeAddress(name) }, settings, TestContext.CancellationToken);
         await using var pipe = await ConnectAsync(name);

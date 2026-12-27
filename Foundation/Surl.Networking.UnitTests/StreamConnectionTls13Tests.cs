@@ -29,8 +29,7 @@ public sealed class StreamConnectionTls13Tests
     [OSCondition(ConditionMode.Exclude, OperatingSystems.OSX)]
     public async Task CompleteWritesAsync_HandBuiltTls13Connection_SendsCloseNotifyBeforeFin()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         var (serverStream, clientStream) = InMemoryDuplexStream.CreatePair();
         var transport = new RecordingTransport(serverStream);
         await using var connection = CreateConnection(transport, settings);
@@ -48,8 +47,7 @@ public sealed class StreamConnectionTls13Tests
     [OSCondition(ConditionMode.Exclude, OperatingSystems.OSX)]
     public async Task CompleteWritesAsync_HandBuiltTls13ConnectionTwiceThenDisposed_WritesNoFurtherRecord()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         var (serverStream, clientStream) = InMemoryDuplexStream.CreatePair();
         var transport = new RecordingTransport(serverStream);
         var connection = CreateConnection(transport, settings);
@@ -68,8 +66,7 @@ public sealed class StreamConnectionTls13Tests
     [OSCondition(ConditionMode.Exclude, OperatingSystems.OSX)]
     public async Task UpgradeToTlsAsync_HandBuiltTls13AfterACancelledWatch_CompletesTheHandshake()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         var (serverStream, clientStream) = InMemoryDuplexStream.CreatePair();
         await using var connection = CreateConnection(new RecordingTransport(serverStream), settings);
         await using var client = new SslStream(clientStream, leaveInnerStreamOpen: true);

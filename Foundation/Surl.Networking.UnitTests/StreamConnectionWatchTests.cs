@@ -161,8 +161,7 @@ public sealed class StreamConnectionWatchTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_AfterAWatchReadAheadTheClientHello_CompletesTheHandshake()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], new FixedTimeProvider(TestCertificates.Now));
+        var settings = TestCertificates.SharedServerSettings;
         var (server, clientStream) = InMemoryDuplexStream.CreatePair();
         await using var connection = new StreamConnection(
             server, Local, Remote, new DuplexControl(server), ServerTlsHandshake.ForListener(settings, new ListenUrl("natss", "127.0.0.1", 4222)));
@@ -184,8 +183,7 @@ public sealed class StreamConnectionWatchTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_WhileAWatchWaits_ThrowsInvalidOperationException()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], new FixedTimeProvider(TestCertificates.Now));
+        var settings = TestCertificates.SharedServerSettings;
         var script = new ScriptedStream();
         var connection = new StreamConnection(
             script, Local, Remote, new ScriptedControl(), ServerTlsHandshake.ForListener(settings, new ListenUrl("natss", "127.0.0.1", 4222)));
@@ -203,8 +201,7 @@ public sealed class StreamConnectionWatchTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_APeeksReadFinishedWithBytesNobodyTook_HandsThemToTheHandshake()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], new FixedTimeProvider(TestCertificates.Now));
+        var settings = TestCertificates.SharedServerSettings;
         var (server, clientStream) = InMemoryDuplexStream.CreatePair();
         await using var connection = new StreamConnection(
             server, Local, Remote, new DuplexControl(server), ServerTlsHandshake.ForListener(settings, new ListenUrl("natss", "127.0.0.1", 4222)));
@@ -224,8 +221,7 @@ public sealed class StreamConnectionWatchTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_AfterACancelledWatchReadTheWholeClientHello_CompletesTheHandshake()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = NewSettings(certificate);
+        var settings = TestCertificates.SharedServerSettings;
         var (server, clientStream) = InMemoryDuplexStream.CreatePair();
         await using var connection = NewTlsConnection(server, new DuplexControl(server), settings);
         await using var client = new SslStream(clientStream, leaveInnerStreamOpen: true);
@@ -245,8 +241,7 @@ public sealed class StreamConnectionWatchTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_AfterACancelledWatchReadPartOfTheClientHello_CompletesTheHandshake()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = NewSettings(certificate);
+        var settings = TestCertificates.SharedServerSettings;
         // The test relays between two pipes, so it decides how much of the ClientHello the watch sees.
         var (server, relayToServer) = InMemoryDuplexStream.CreatePair();
         var (relayToClient, clientStream) = InMemoryDuplexStream.CreatePair();
@@ -274,8 +269,7 @@ public sealed class StreamConnectionWatchTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_AfterAWatchCancelledBeforeTheClientSentAnything_CompletesTheHandshake()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = NewSettings(certificate);
+        var settings = TestCertificates.SharedServerSettings;
         var (server, clientStream) = InMemoryDuplexStream.CreatePair();
         await using var connection = NewTlsConnection(server, new DuplexControl(server), settings);
         await using var client = new SslStream(clientStream, leaveInnerStreamOpen: true);
@@ -294,8 +288,7 @@ public sealed class StreamConnectionWatchTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_CancelledWhileAwaitingTheWatchsRead_ThrowsOperationCanceledExceptionAndLeavesTheConnectionUnusable()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = NewSettings(certificate);
+        var settings = TestCertificates.SharedServerSettings;
         var (server, _) = InMemoryDuplexStream.CreatePair();
         var control = new DuplexControl(server);
         var connection = NewTlsConnection(server, control, settings);
@@ -318,8 +311,7 @@ public sealed class StreamConnectionWatchTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_TheWatchsReadEndsAtAHalfClose_ThrowsTlsHandshakeException()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = NewSettings(certificate);
+        var settings = TestCertificates.SharedServerSettings;
         var (server, clientStream) = InMemoryDuplexStream.CreatePair();
         await using var connection = NewTlsConnection(server, new DuplexControl(server), settings);
         await CancelWatchOnceItsReadWaitsAsync(connection, server);
@@ -333,8 +325,7 @@ public sealed class StreamConnectionWatchTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_TheWatchsReadIsReset_ThrowsTlsHandshakeException()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = NewSettings(certificate);
+        var settings = TestCertificates.SharedServerSettings;
         var script = new ScriptedStream();
         await using var connection = NewTlsConnection(script, new ScriptedControl(), settings);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
@@ -352,8 +343,7 @@ public sealed class StreamConnectionWatchTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_AfterAWatchSawAReset_ThrowsTlsHandshakeException()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = NewSettings(certificate);
+        var settings = TestCertificates.SharedServerSettings;
         var script = new ScriptedStream();
         await using var connection = NewTlsConnection(script, new ScriptedControl(), settings);
         script.Reset();
@@ -366,8 +356,7 @@ public sealed class StreamConnectionWatchTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_AbortedWhileAwaitingTheWatchsRead_ThrowsIOException()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = NewSettings(certificate);
+        var settings = TestCertificates.SharedServerSettings;
         var (server, _) = InMemoryDuplexStream.CreatePair();
         await using var connection = NewTlsConnection(server, new DuplexControl(server), settings);
         await CancelWatchOnceItsReadWaitsAsync(connection, server);
@@ -381,8 +370,7 @@ public sealed class StreamConnectionWatchTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_AfterACancelledWatchReadPlaintext_HandsItToTheHandshakeAndFails()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = NewSettings(certificate);
+        var settings = TestCertificates.SharedServerSettings;
         var (server, clientStream) = InMemoryDuplexStream.CreatePair();
         await using var connection = NewTlsConnection(server, new DuplexControl(server), settings);
         await clientStream.WriteAsync(Encoding.ASCII.GetBytes("PLAIN TEXT\r\n"), TestContext.CancellationToken);
@@ -395,9 +383,6 @@ public sealed class StreamConnectionWatchTests
     }
 
     private static StreamConnection NewConnection(ScriptedStream script) => new(script, Local, Remote, new ScriptedControl());
-
-    private static ServerTlsSettings NewSettings(X509Certificate2 certificate) =>
-        new(certificate, [], [], new FixedTimeProvider(TestCertificates.Now));
 
     private static StreamConnection NewTlsConnection(Stream transport, IConnectionTransportControl control, ServerTlsSettings settings) =>
         new(transport, Local, Remote, control, ServerTlsHandshake.ForListener(settings, new ListenUrl("natss", "127.0.0.1", 4222)));

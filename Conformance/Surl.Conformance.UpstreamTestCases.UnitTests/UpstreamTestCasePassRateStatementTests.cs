@@ -31,7 +31,7 @@ public sealed class UpstreamTestCasePassRateStatementTests
     {
         var platforms = ReadPassRateFile().Current.Select(row => row.Platform).ToList();
 
-        CollectionAssert.AreEquivalent(new[] { "linux-x64", "osx-arm64", "osx-x64", "win-x64" }, platforms);
+        CollectionAssert.AreEquivalent(new[] { "linux-arm64", "linux-x64", "osx-arm64", "osx-x64", "win-arm64", "win-x64" }, platforms);
     }
 
     [TestMethod]
@@ -39,6 +39,8 @@ public sealed class UpstreamTestCasePassRateStatementTests
     [DataRow("linux-x64")]
     [DataRow("osx-arm64")]
     [DataRow("osx-x64")]
+    [DataRow("linux-arm64")]
+    [DataRow("win-arm64")]
     public void CommittedPassingList_OneListedCaseStopsPassing_IsARegressionNamingIt(string platform)
     {
         var listed = UpstreamTestCasePassingList.Parse(File.ReadAllText(Path.Combine(Folder, UpstreamTestCasePassingList.FileNameFor(platform))));

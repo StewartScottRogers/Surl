@@ -17,6 +17,34 @@ internal static class TestCertificates
     private static readonly Oid ServerAuthentication = new("1.3.6.1.5.5.7.3.1");
     private static readonly Oid ClientAuthentication = new("1.3.6.1.5.5.7.3.2");
 
+    // Each certificate made or imported is keychain work on macOS, which made this project take 12 minutes on an Intel
+    // Mac (BL-3015, BL-3021). The tests whose subject is something else share these three, each made once on first use
+    // (Lazy is safe for tests running side by side). No test may dispose or change them, so none is declared with
+    // using. A test about a certificate's name, dates, key type, chain, trust, import, disposal or a second
+    // certificate makes its own with the Create methods below.
+    private static readonly Lazy<X509Certificate2> SharedServer = new(CreateEcdsaServerCertificate);
+
+    private static readonly Lazy<X509Certificate2> SharedServable = new(
+        () => ServerCertificateImport.ReimportForServing(SharedServer.Value, OperatingSystem.IsLinux()));
+
+    private static readonly Lazy<ServerTlsSettings> SharedSettings = new(
+        () => new ServerTlsSettings(SharedServer.Value, [], [], new FixedTimeProvider(Now)));
+
+    /// <summary>The shared ECDSA P-256 server certificate for <c>localhost</c>; never dispose it.</summary>
+    public static X509Certificate2 SharedServerCertificate => SharedServer.Value;
+
+    /// <summary>
+    /// <see cref="SharedServerCertificate"/> re-imported as Surl serves it, for an <see cref="System.Net.Security.SslStream"/>
+    /// a test runs as the server itself; never dispose it.
+    /// </summary>
+    public static X509Certificate2 SharedServableCertificate => SharedServable.Value;
+
+    /// <summary>
+    /// Server settings for <see cref="SharedServerCertificate"/> with no intermediates, no client certificate and the
+    /// default TLS versions, at <see cref="Now"/>; never dispose them.
+    /// </summary>
+    public static ServerTlsSettings SharedServerSettings => SharedSettings.Value;
+
     /// <summary>A self-signed ECDSA P-256 server certificate for <c>localhost</c>.</summary>
     public static X509Certificate2 CreateEcdsaServerCertificate()
     {

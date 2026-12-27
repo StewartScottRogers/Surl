@@ -40,7 +40,7 @@ public sealed class ServerTlsHandshakeFailureReasonTests
     public async Task AuthenticateAsync_SslStreamRefusesTheClientCertificate_SaysWhetherItWasMissingOrNotTrusted(
         bool sendsACertificate, string expected)
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         using var authority = TestCertificates.CreateCertificateAuthority("CN=surl test CA");
         using var stranger = TestCertificates.CreateCertificateAuthority("CN=stranger CA");
         using var clientCertificate = TestCertificates.CreateClientCertificate(stranger);
@@ -60,7 +60,7 @@ public sealed class ServerTlsHandshakeFailureReasonTests
     public async Task AuthenticateAsync_HandBuiltTls13RefusesTheClientCertificate_SaysWhetherItWasMissingOrNotTrusted(
         bool sendsACertificate, string expected)
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         using var authority = TestCertificates.CreateCertificateAuthority("CN=surl test CA");
         using var stranger = TestCertificates.CreateCertificateAuthority("CN=stranger CA");
         using var clientCertificate = TestCertificates.CreateClientCertificate(stranger);
@@ -77,7 +77,7 @@ public sealed class ServerTlsHandshakeFailureReasonTests
     [TestMethod]
     public async Task AuthenticateAsync_TwoHandshakesAtOnceUnderTheSameSettings_KeepTheirOwnReasons()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         using var authority = TestCertificates.CreateCertificateAuthority("CN=surl test CA");
         using var stranger = TestCertificates.CreateCertificateAuthority("CN=stranger CA");
         using var clientCertificate = TestCertificates.CreateClientCertificate(stranger);
@@ -96,8 +96,7 @@ public sealed class ServerTlsHandshakeFailureReasonTests
     [DataRow(true, DisplayName = "The hand-built path's first record")]
     public async Task AuthenticateAsync_ClientSendsNoTls_SaysMoreThanThatTheHandshakeFailed(bool lacksTls13)
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         var handshake = new ServerTlsHandshake(settings, [], new FakeTls13Support(lacksTls13));
         var (serverStream, clientStream) = InMemoryDuplexStream.CreatePair();
         await clientStream.WriteAsync(Encoding.ASCII.GetBytes("GET / HTTP/1.1\r\n\r\n"), TestContext.CancellationToken);
