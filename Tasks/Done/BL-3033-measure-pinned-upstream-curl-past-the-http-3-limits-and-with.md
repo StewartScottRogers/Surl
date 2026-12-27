@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlMeetsSurlHttp3LimitsTests.cs, Documentation/Planning/Decisions/ADR-0082-how-surl-serves-http-3-over-quic.md]
 requirement: FR-055
 created: 2026-12-26
-completed:
+completed: 2026-12-26
 ---
 # BL-3033 — Measure pinned upstream curl past the HTTP/3 limits and with an Alt-Svc cache
 
@@ -37,3 +37,4 @@ ADR-0082's Consequences ask for these; BL-385 left them unmeasured. BL-709 has s
 - 2026-12-26: Created.
 - 2026-12-26: Backlog -> Doing.
 - 2026-12-26: Measured pinned curl (static 8.21.0, Windows); tests and ADR-0082 amendment 8 written.
+- 2026-12-26: Doing -> Done. Pinned upstream curl is measured past the HTTP/3 limits, on H3_VERSION_FALLBACK and with an Alt-Svc cache (ADR-0082 amendment 8)
