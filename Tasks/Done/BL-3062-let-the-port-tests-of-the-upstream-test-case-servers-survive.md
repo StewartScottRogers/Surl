@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitTests]
 requirement: NFR-002
 created: 2026-12-27
-completed:
+completed: 2026-12-27
 ---
 # BL-3062 — Let the port tests of the upstream test-case servers survive a port another program holds
 
@@ -44,3 +44,4 @@ No test of `Surl.Conformance.UpstreamTestCases.UnitTests` fails because another 
 
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Doing.
+- 2026-12-27: Doing -> Done. The port tests of the upstream test-case servers draw other numbers only when a drawn one is in use, and name the Unix socket listener even then
