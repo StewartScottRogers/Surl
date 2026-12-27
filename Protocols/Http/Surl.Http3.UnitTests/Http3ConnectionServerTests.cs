@@ -611,6 +611,61 @@ public sealed class Http3ConnectionServerTests
         CollectionAssert.Contains(log.Notes.ToArray(), "The exchange was cancelled; sent GOAWAY 4, and the connection ended before the server could close it.");
     }
 
+    [TestMethod]
+    public async Task ServeAsync_ConnectionErrorOnALiveConnection_NotesTheCloseOnceItIsSent()
+    {
+        using var client = new Http3TestQuicClient();
+        ulong? closeCodeAtTheNote = null;
+        var log = new UnitTestCallbackExchangeLog(note =>
+        {
+            if (note.StartsWith("the test broke a rule", StringComparison.Ordinal))
+            {
+                // A condition that already holds only takes what the server has sent, and completes at once.
+                Assert.IsTrue(client.UntilAsync(() => true, Token).IsCompletedSuccessfully);
+                closeCodeAtTheNote = client.CloseCode;
+            }
+        });
+        var time = UnitTestExtendedConnect.NewClock();
+        var handler = new UnitTestRequestStreamHandler((_, _) => throw new Http3ConnectionException(Http3ErrorCode.InternalError, "the test broke a rule"));
+        var serving = client.Serve(new Http3ConnectionServer(handler, new Http3ServerOptions(), Context(log, time, ExchangeLimits.Default)), time, Token);
+        await client.OpenAsync(Token);
+
+        client.Send(0, client.Request("GET", "/"), fin: true);
+        await client.UntilAsync(() => client.CloseCode is not null, Token);
+        time.Advance(TimeSpan.FromMinutes(1));
+        await serving.WaitAsync(TimeSpan.FromSeconds(30), Token);
+
+        Assert.AreEqual(H3InternalError, closeCodeAtTheNote, "CONNECTION_CLOSE is sent when the note says the connection was closed.");
+        CollectionAssert.Contains(log.Notes.ToArray(), "the test broke a rule; closed the HTTP/3 connection with InternalError.");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ConnectionErrorAfterTheConnectionWasDiscarded_NotesTheReasonAndNoClose()
+    {
+        using var client = new Http3TestQuicClient();
+        var waiting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var handler = new UnitTestRequestStreamHandler(async (_, _) =>
+        {
+            waiting.SetResult();
+            await release.Task;
+            throw new Http3ConnectionException(Http3ErrorCode.InternalError, "the test broke a rule");
+        });
+        var log = new UnitTestCallbackExchangeLog(_ => { });
+        var time = UnitTestExtendedConnect.NewClock();
+        var serving = client.Serve(new Http3ConnectionServer(handler, new Http3ServerOptions(), Context(log, time, ExchangeLimits.Default)), time, Token);
+        await client.OpenAsync(Token);
+        client.Send(0, client.Request("GET", "/"), fin: true);
+        await waiting.Task.WaitAsync(TimeSpan.FromSeconds(30), Token);
+
+        await UntilTheIdleConnectionIsDiscardedAsync(client, time);
+        release.SetResult();
+        await serving.WaitAsync(TimeSpan.FromSeconds(30), Token);
+
+        CollectionAssert.Contains(log.Notes.ToArray(), "the test broke a rule; the connection ended before the server could close it with InternalError.");
+        Assert.IsFalse(log.Notes.Any(note => note.Contains("closed the HTTP/3 connection", StringComparison.Ordinal)), string.Join('\n', log.Notes));
+    }
+
     // A request the handler holds on to while the exchange is cancelled and the QUIC idle timeout discards the connection.
     private async Task<UnitTestCallbackExchangeLog> ServeUntilTheIdleConnectionIsDiscardedAsync(TimeSpan? shutdownGrace, bool goAwayIsSentFirst)
     {
@@ -637,18 +692,21 @@ public sealed class Http3ConnectionServerTests
             await client.UntilAsync(() => Convert.ToHexString(client.StreamSent(Http3TestQuicClient.ServerControlStreamId).Data).EndsWith("070104", StringComparison.Ordinal), Token);
         }
 
-        await client.UntilAsync(
+        await UntilTheIdleConnectionIsDiscardedAsync(client, time);
+        release.SetResult();
+        await serving.WaitAsync(TimeSpan.FromSeconds(30), Token);
+
+        return log;
+    }
+
+    private Task UntilTheIdleConnectionIsDiscardedAsync(Http3TestQuicClient client, ManualTimeProvider time) =>
+        client.UntilAsync(
             () =>
             {
                 time.Advance(TimeSpan.FromMinutes(1));
                 return client.ApplicationConnection!.Ended.IsCancellationRequested;
             },
             Token);
-        release.SetResult();
-        await serving.WaitAsync(TimeSpan.FromSeconds(30), Token);
-
-        return log;
-    }
 
     /// <summary>Records every note and hands it to <paramref name="noted"/> as it is written.</summary>
     private sealed class UnitTestCallbackExchangeLog(Action<string> noted) : IExchangeLog

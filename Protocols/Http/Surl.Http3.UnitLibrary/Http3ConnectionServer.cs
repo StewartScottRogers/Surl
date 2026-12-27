@@ -436,8 +436,7 @@ public sealed class Http3ConnectionServer(IHttp3RequestStreamHandler handler, Ht
     {
         if (error is not null)
         {
-            context.Log.Note($"{error.Message}; closed the HTTP/3 connection with {error.Code}.");
-            await connection.CloseAsync((ulong)error.Code, cancellationToken);
+            await CloseForErrorAsync(connection, error, cancellationToken);
             return;
         }
 
@@ -459,6 +458,26 @@ public sealed class Http3ConnectionServer(IHttp3RequestStreamHandler handler, Ht
             await connection.WriteAsync(control!, Http3FrameWriter.GoAway(nextRequestStreamId), false, cancellationToken);
             context.Log.Note($"The exchange was cancelled; sent GOAWAY {nextRequestStreamId} and closed the HTTP/3 connection with H3_NO_ERROR.");
             await connection.CloseAsync((ulong)Http3ErrorCode.NoError, cancellationToken);
+        }
+    }
+
+    // The log gives the reason whether or not the close gets out, and says it was closed only once it
+    // has. An ended connection is asked before the close: the close itself may end it, and it does
+    // nothing, or throws, once the connection has ended.
+    private async Task CloseForErrorAsync(QuicApplicationConnection connection, Http3ConnectionException connectionError, CancellationToken cancellationToken)
+    {
+        var wasLive = !connection.Ended.IsCancellationRequested;
+        var isClosed = false;
+        try
+        {
+            await connection.CloseAsync((ulong)connectionError.Code, cancellationToken);
+            isClosed = wasLive;
+        }
+        finally
+        {
+            context.Log.Note(isClosed
+                ? $"{connectionError.Message}; closed the HTTP/3 connection with {connectionError.Code}."
+                : $"{connectionError.Message}; the connection ended before the server could close it with {connectionError.Code}.");
         }
     }
 }

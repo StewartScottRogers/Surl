@@ -67,10 +67,10 @@ internal sealed class UpstreamTestCaseTlsSrpServerHalf : IAsyncDisposable
 
     /// <summary>
     /// Binds both listeners on two numbers <paramref name="portRegistry"/> gives, held until this half is
-    /// disposed, and starts answering. A bind the system refuses, a number some other program holds, draws
-    /// again (BL-2913, BL-2984).
+    /// disposed, and starts answering. A number some other program holds ("address in use") draws again
+    /// (BL-2913, BL-2984); any other failure is thrown at once (BL-3062).
     /// </summary>
-    /// <exception cref="SocketException">No pair of numbers could be bound in any draw.</exception>
+    /// <exception cref="SocketException">No pair of numbers could be bound in any draw, or a bind failed for another reason.</exception>
     public static UpstreamTestCaseTlsSrpServerHalf Start(TlsSrpAccounts accounts, UpstreamTestCasePortRegistry portRegistry, CancellationToken cancellationToken)
     {
         for (var attempt = 1; ; attempt++)
@@ -84,7 +84,7 @@ internal sealed class UpstreamTestCaseTlsSrpServerHalf : IAsyncDisposable
                 ipv6.Start();
                 return new UpstreamTestCaseTlsSrpServerHalf(accounts, ipv4, ipv6, portRegistry, cancellationToken);
             }
-            catch (SocketException) when (attempt < MostPortDraws)
+            catch (SocketException exception) when (attempt < MostPortDraws && UpstreamTestCaseDrawnPortFailure.IsDrawnPortInUse(exception))
             {
                 ipv4.Stop();
                 ipv6.Stop();

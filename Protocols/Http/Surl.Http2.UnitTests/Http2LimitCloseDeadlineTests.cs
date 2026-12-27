@@ -159,7 +159,7 @@ public sealed class Http2LimitCloseDeadlineTests
     [TestMethod]
     public async Task ServeAsync_TheConnectionFailingOnTheLimitGoAway_NotesTheLimitAndThrows()
     {
-        var connection = new ResetOnTheGoAwayConnection(OversizedHeaderBlock(streamId: 1));
+        var connection = new ResetOnTheGoAwayConnection(OversizedHeaderBlock(streamId: 1), OpeningWrites);
 
         await Assert.ThrowsExactlyAsync<IOException>(() => Serve(connection, new WaitingHandler(), ExchangeLimits.Default with { MaxMessageBytes = 64 }));
 
@@ -204,32 +204,6 @@ public sealed class Http2LimitCloseDeadlineTests
     {
         public Task ServeStreamAsync(Http2RequestStream stream, CancellationToken cancellationToken) =>
             Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
-    }
-
-    // The client resets as the server writes its third frame, the GOAWAY.
-    private sealed class ResetOnTheGoAwayConnection(byte[] request) : IConnection
-    {
-        private readonly InMemoryConnection inner = new([request]);
-        private int writeCount;
-
-        public EndPoint LocalEndPoint => inner.LocalEndPoint;
-
-        public EndPoint RemoteEndPoint => inner.RemoteEndPoint;
-
-        public TlsSession? TlsSession => null;
-
-        public ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken) => inner.ReadAsync(buffer, cancellationToken);
-
-        public ValueTask WriteAsync(ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken) =>
-            ++writeCount <= OpeningWrites ? inner.WriteAsync(bytes, cancellationToken) : throw new IOException("The connection was reset.");
-
-        public ValueTask CompleteWritesAsync(CancellationToken cancellationToken) => inner.CompleteWritesAsync(cancellationToken);
-
-        public void Abort() => inner.Abort();
-
-        public ValueTask<TlsSession> UpgradeToTlsAsync(CancellationToken cancellationToken) => inner.UpgradeToTlsAsync(cancellationToken);
-
-        public ValueTask DisposeAsync() => inner.DisposeAsync();
     }
 
     // Answers with a header block, which the stalled connection never takes.

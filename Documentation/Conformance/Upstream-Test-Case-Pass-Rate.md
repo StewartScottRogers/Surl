@@ -50,8 +50,8 @@ conformance jobs in [CI run 52032447083](https://github.com/StewartScottRogers/S
 `v0.4.0-preview.36`, commit `e8c3fc95`), whose results files are identical to those of
 [CI run 52025704593](https://github.com/StewartScottRogers/Surl/actions/runs/52025704593) (dry run of `5a2ee652`):
 1,338 passed and 675 skipped on `linux-arm64`, 1,225 passed and 788 skipped on `win-arm64`. Neither runner has a Debug
-build or libtests binary, so those cases skip as `debug-build` and `libtest`. No published release has a row for either
-platform: the list and row were added after `preview.36`.
+build or libtests binary, so those cases skip as `debug-build` and `libtest`. The releases rows of
+both platforms start with `preview.37`: the list and row were added after `preview.36`.
 
 BL-3028 (2026-12-26) added the `osx-x64` row and `upstream-test-cases-passing.osx-x64.txt` from
 [CI run 52016721896](https://github.com/StewartScottRogers/Surl/actions/runs/52016721896), the release workflow's
@@ -340,6 +340,11 @@ of the release notes and fails when there are none. `0.1.0` is the first release
 | `0.4.0-preview.36` | `win-x64` | `1ffe549f` | `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778` | 1,205 | 1,205 | 0 | 808 | 34 | 100.0% |
 | `0.4.0-preview.36` | `linux-x64` | `48cba9ef` | `153CA463957609117D21A848BE29B70691B85F9E5CC9370C7DAA037B839A4E45` | 1,505 | 1,505 | 0 | 508 | 34 | 100.0% |
 | `0.4.0-preview.36` | `osx-x64` | `af88bd80` | `D7FF98407835D4D54B6F6AA2164B63956073342E14A354C48166F01D169F4EBA` | 1,336 | 1,336 | 0 | 677 | 34 | 100.0% |
+| `0.4.0-preview.37` | `win-x64` | `1ffe549f` | `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778` | 1,205 | 1,205 | 0 | 808 | 34 | 100.0% |
+| `0.4.0-preview.37` | `linux-x64` | `48cba9ef` | `153CA463957609117D21A848BE29B70691B85F9E5CC9370C7DAA037B839A4E45` | 1,505 | 1,505 | 0 | 508 | 34 | 100.0% |
+| `0.4.0-preview.37` | `osx-x64` | `af88bd80` | `D7FF98407835D4D54B6F6AA2164B63956073342E14A354C48166F01D169F4EBA` | 1,336 | 1,336 | 0 | 677 | 34 | 100.0% |
+| `0.4.0-preview.37` | `linux-arm64` | `e8c3fc95` | `1CD1DF1734854A9A427EA012E36306980F256C1A03AFED1F1F552D790FF474AE` | 1,338 | 1,338 | 0 | 675 | 34 | 100.0% |
+| `0.4.0-preview.37` | `win-arm64` | `e8c3fc95` | `AC672E4AF690B313C58CFB63537783604A7F28BF681CEA55B21F880D55D9736E` | 1,225 | 1,225 | 0 | 788 | 34 | 100.0% |
 
 ### Why 1072, 1073 and 4001 fail on CI (2026-11-14)
 
