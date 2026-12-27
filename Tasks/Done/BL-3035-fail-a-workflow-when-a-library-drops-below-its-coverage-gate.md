@@ -8,7 +8,7 @@ depends-on: []
 touches: [.github/workflows/coverage-gate.yml, Documentation/Planning/Decisions/ADR-0233-a-workflow-that-fails-on-a-coverage-gap.md, Documentation/Planning/Decisions/README.md]
 requirement: NFR-002
 created: 2026-12-26
-completed:
+completed: 2026-12-26
 ---
 # BL-3035 — Fail a workflow when a library drops below its coverage gates
 
@@ -48,3 +48,4 @@ NFR-002, NFR-003 and NFR-005 are `Draft`: `Measure-CodeQuality.ps1` exits 1 on a
 - 2026-12-26: Backlog -> Doing.
 - 2026-12-26: Doing -> Blocked. Waiting for run:52044065468 (Coverage gate)
 - 2026-12-26: Blocked -> Doing.
+- 2026-12-26: Doing -> Done. coverage-gate.yml fails on a coverage gap and names the member; two real gaps filed (BL-3040, BL-3041)
