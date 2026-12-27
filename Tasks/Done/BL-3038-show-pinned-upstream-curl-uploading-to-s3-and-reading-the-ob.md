@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UnitTests/StandInObjectStoreRecipeTests.cs, Documentation/Wiki/Surl-As-A-Stand-In.md]
 requirement: none
 created: 2026-12-26
-completed:
+completed: 2026-12-26
 ---
 # BL-3038 — Show pinned upstream curl uploading to S3 and reading the object back over other protocols
 
@@ -43,3 +43,4 @@ no object store entry (checked 2026-12-26). Upstream curl has no `s3` scheme: it
 - 2026-12-26: Created.
 - 2026-12-26: Backlog -> Doing.
 - 2026-12-26: Recipe tests and wiki entry written; 3 of 3 pass with the pinned curl.
+- 2026-12-26: Doing -> Done. A recipe test and wiki entry show pinned upstream curl using Surl as an object store over S3, HTTP, FTP and SFTP
