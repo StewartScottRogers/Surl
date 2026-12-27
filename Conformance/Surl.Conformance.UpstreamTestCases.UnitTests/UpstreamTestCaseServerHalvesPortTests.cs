@@ -48,6 +48,21 @@ public sealed class UpstreamTestCaseServerHalvesPortTests
     }
 
     [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public async Task StartAsync_ANumberHeldExclusivelyOnTheWildcardAddress_DrawsAgain()
+    {
+        var tls = SelfSignedSettings();
+        using var occupant = new TcpListener(IPAddress.Any, 0);
+        occupant.ExclusiveAddressUse = true;
+        occupant.Start();
+        var registry = new RecordingRegistry(((IPEndPoint)occupant.LocalEndpoint).Port);
+
+        await using var halves = await UpstreamTestCaseServerHalves.StartAsync(tls, tls, null, null, registry, CancellationToken.None);
+
+        Assert.IsGreaterThan(1, registry.Given.Count);
+    }
+
+    [TestMethod]
     public async Task StartAsync_TwoCasesAtOnce_ShareNoPort()
     {
         var tls = SelfSignedSettings();
@@ -74,23 +89,32 @@ public sealed class UpstreamTestCaseServerHalvesPortTests
         Assert.HasCount(UpstreamTestCasePortRegistry.PortCount, registry.Reserve(UpstreamTestCasePortRegistry.PortCount));
     }
 
+    // The draw whose first number another program holds: none, the first, or the last one StartAsync may make.
     [TestMethod]
-    public async Task StartAsync_AListenerCannotBind_TheErrorNamesItsSchemeTransportAndAddress()
+    [DataRow(0)]
+    [DataRow(1)]
+    [DataRow(20)]
+    public async Task StartAsync_AListenerCannotBind_TheErrorNamesItsSchemeTransportAndAddress(int drawWithAHeldNumber)
     {
         var tls = SelfSignedSettings();
-        var occupied = Path.Combine(Path.GetTempPath(), "surl-bl2918-" + Path.GetRandomFileName());
-        await File.WriteAllTextAsync(occupied, string.Empty);
+        using var occupant = new TcpListener(IPAddress.Loopback, 0);
+        occupant.Start();
+        var registry = new RecordingRegistry(((IPEndPoint)occupant.LocalEndpoint).Port, drawWithAHeldNumber);
+        var occupiedPath = Path.Combine(Path.GetTempPath(), "surl-bl2918-" + Path.GetRandomFileName());
+        await File.WriteAllTextAsync(occupiedPath, string.Empty);
         try
         {
             var failure = await Assert.ThrowsExactlyAsync<InvalidOperationException>(async () =>
-                await UpstreamTestCaseServerHalves.StartAsync(tls, tls, occupied, null, new UpstreamTestCasePortRegistry(), CancellationToken.None));
+                await UpstreamTestCaseServerHalves.StartAsync(tls, tls, occupiedPath, null, registry, CancellationToken.None));
 
             StringAssert.Contains(failure.Message, "BindFailed");
-            StringAssert.Contains(failure.Message, "The http listener over Unix socket on " + occupied + " could not bind");
+            StringAssert.Contains(failure.Message, "The http listener over Unix socket on " + occupiedPath + " could not bind");
+            // The Unix socket failure itself leads to no other draw, so the draws never run out.
+            Assert.IsLessThan(20, registry.Given.Count);
         }
         finally
         {
-            File.Delete(occupied);
+            File.Delete(occupiedPath);
         }
     }
 
@@ -103,15 +127,15 @@ public sealed class UpstreamTestCaseServerHalvesPortTests
         return new ServerTlsSettings(issued, [], [], TimeProvider.System);
     }
 
-    // Records what it gave; the first draw starts with the occupied number, when there is one.
-    private sealed class RecordingRegistry(int occupied = 0) : UpstreamTestCasePortRegistry
+    // Records what it gave; one draw, the first by default, starts with the occupied number, when there is one.
+    private sealed class RecordingRegistry(int occupied = 0, int occupiedDraw = 1) : UpstreamTestCasePortRegistry
     {
         public List<int[]> Given { get; } = [];
 
         public override int[] Reserve(int count)
         {
             var reserved = base.Reserve(count);
-            if (occupied != 0 && Given.Count == 0)
+            if (occupied != 0 && Given.Count == occupiedDraw - 1)
             {
                 reserved[0] = occupied;
             }

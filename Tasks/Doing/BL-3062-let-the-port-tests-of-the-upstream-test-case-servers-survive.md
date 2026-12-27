@@ -23,11 +23,22 @@ No test of `Surl.Conformance.UpstreamTestCases.UnitTests` fails because another 
 
 ## Acceptance criteria
 
-- [ ] The test proves that the error names the scheme, the transport and the address of the Unix socket listener, also when a drawn TCP port is held by another program. A test that holds a drawn port on purpose shows it.
-- [ ] Every other test in the project that binds a drawn port was checked for the same fault; the Notes name each and what was found.
-- [ ] Only "address in use" on a drawn port leads to another draw, a bounded number of times; any other failure fails the test at once.
+- [x] The test proves that the error names the scheme, the transport and the address of the Unix socket listener, also when a drawn TCP port is held by another program. A test that holds a drawn port on purpose shows it.
+- [x] Every other test in the project that binds a drawn port was checked for the same fault; the Notes name each and what was found.
+- [x] Only "address in use" on a drawn port leads to another draw, a bounded number of times; any other failure fails the test at once.
 
 ## Notes
+
+- Cause: `UpstreamTestCaseServerHalves.StartAsync` drew again on every failure, so the test's Unix socket failure used all 20 draws, and a TCP port held during the twentieth was the failure reported.
+- Fix: the two helpers (`UpstreamTestCaseServerHalves.StartAsync`, `UpstreamTestCaseTlsSrpServerHalf.Start`) draw again only for a drawn port in use (`UpstreamTestCaseDrawnPortFailure`).
+- Windows reports "access denied", not "address in use", when the other program holds the port exclusively on the wildcard address (measured on Windows 11). On Windows that counts as in use; elsewhere it does not.
+- Reproduced before the change: the new data rows 0, 1 and 20 all failed; row 20 failed with the CI run's own message.
+- Other tests binding a drawn port:
+  - `UpstreamTestCaseServerHalvesPortTests`: `ListensOnlyOnTheNumbers...`, `ANumberTheRegistryGaveIsInUse_DrawsAgain`, `TwoCasesAtOnce_ShareNoPort`, `DisposeAsync_ReleasesThePortsTheCaseHeld` - no fault: they succeed on whichever draw is last (BL-3008).
+  - `UpstreamTestCaseTlsSrpServerHalfTests.Start_ANumberTheRegistryGaveIsInUse_DrawsAgain...` - same kind of fault: it required exactly two draws. Fixed.
+  - Same class: `DisposeAsync_CalledTwice`, `DisposeAsync_AfterAConnectionWasAccepted`, `DisposeAsync_ReleasesThePortsTheHalfHeld` - no fault. `Start_EveryDrawIsInUse_GivesUpAfterTheMostDraws` - no fault: every draw holds the occupant first, so exactly 20 draws.
+  - `UpstreamTestCasesAgainstSurlTests` (Integration) - binds through the two helpers, so it redraws as they do.
+- The tests that hold a port use one the system gave them (port 0), outside the registry's 20000-29999, so no other test can draw it.
 
 ## Log
 

@@ -270,8 +270,8 @@ internal sealed class UpstreamTestCaseServerHalves : IAsyncDisposable
     {
         // Each listener binds a number the registry gave this case before anything bound it, so no listener of
         // this case is ever, even briefly, on another case's number: `localhost` resolves to ::1 first, and a
-        // client reaches whatever listens there (BL-1414, BL-2912, BL-2984). A bind the system refuses, a number
-        // some other program holds, draws again.
+        // client reaches whatever listens there (BL-1414, BL-2912, BL-2984). A number some other program holds
+        // ("address in use") draws again; any other failure ends the start at once (BL-3062).
         var portCount = Listeners.Sum(listener => listener.Hosts.Length) + DatagramListenerCount;
         for (var attempt = 1; ; attempt++)
         {
@@ -283,7 +283,7 @@ internal sealed class UpstreamTestCaseServerHalves : IAsyncDisposable
                 halves.reservedPorts = reserved;
                 return halves;
             }
-            catch (InvalidOperationException) when (attempt < MostPortDraws)
+            catch (InvalidOperationException exception) when (attempt < MostPortDraws && UpstreamTestCaseDrawnPortFailure.IsDrawnPortInUse(exception.InnerException))
             {
                 portRegistry.Release(reserved);
             }
@@ -323,7 +323,7 @@ internal sealed class UpstreamTestCaseServerHalves : IAsyncDisposable
         {
             stop.Dispose();
             var ended = await serving;
-            throw new InvalidOperationException($"The serving engine ended with {ended} before every listener bound.{listeners.FailureDescription}");
+            throw new InvalidOperationException($"The serving engine ended with {ended} before every listener bound.{listeners.FailureDescription}", listeners.BindFailure);
         }
 
         return new UpstreamTestCaseServerHalves(servers, tftp, dns, http3, stop, serving, log, await listeners.AllBound);
@@ -453,11 +453,15 @@ internal sealed class UpstreamTestCaseServerHalves : IAsyncDisposable
         private readonly TaskCompletionSource<IReadOnlyDictionary<string, int>> allBound = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         private string? failure;
+        private ListenerBindException? bindFailure;
 
         public Task<IReadOnlyDictionary<string, int>> AllBound => allBound.Task;
 
         /// <summary>What the first listener that could not bind was and why, as a sentence to append to a message; empty when none failed.</summary>
         public string FailureDescription => failure is null ? string.Empty : " " + failure;
+
+        /// <summary>What the first listener that could not bind threw; <see langword="null"/> when none failed.</summary>
+        public ListenerBindException? BindFailure => bindFailure;
 
         public async ValueTask<IConnectionListener> StartConnectionListenerAsync(ListenUrl listenUrl, CancellationToken cancellationToken)
         {
@@ -489,8 +493,13 @@ internal sealed class UpstreamTestCaseServerHalves : IAsyncDisposable
             }
         }
 
-        private void NoteBindFailure(ListenerBindException exception, bool isDatagram) =>
-            Interlocked.CompareExchange(ref failure, UpstreamTestCaseBindFailureDescription.Describe(exception, isDatagram), null);
+        private void NoteBindFailure(ListenerBindException exception, bool isDatagram)
+        {
+            if (Interlocked.CompareExchange(ref bindFailure, exception, null) is null)
+            {
+                failure = UpstreamTestCaseBindFailureDescription.Describe(exception, isDatagram);
+            }
+        }
 
         private void Record(ListenUrl asked, ListenUrl bound)
         {

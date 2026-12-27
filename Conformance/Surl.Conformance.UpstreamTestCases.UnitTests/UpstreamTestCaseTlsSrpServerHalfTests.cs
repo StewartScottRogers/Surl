@@ -37,8 +37,23 @@ public sealed class UpstreamTestCaseTlsSrpServerHalfTests
 
         await using var half = UpstreamTestCaseTlsSrpServerHalf.Start(NoAccounts(), registry, CancellationToken.None);
 
-        Assert.HasCount(2, registry.Given);
-        CollectionAssert.AreEqual(registry.Given[1], new[] { half.Port, half.IPv6Port });
+        // Another program may hold a drawn number too, so more than two draws are right (BL-3008, BL-3062).
+        Assert.IsGreaterThan(1, registry.Given.Count);
+        CollectionAssert.AreEqual(registry.Given[^1], new[] { half.Port, half.IPv6Port });
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    public async Task Start_ANumberHeldExclusivelyOnTheWildcardAddress_DrawsAgain()
+    {
+        using var occupant = new TcpListener(IPAddress.Any, 0);
+        occupant.ExclusiveAddressUse = true;
+        occupant.Start();
+        var registry = new OccupiedFirstRegistry(((IPEndPoint)occupant.LocalEndpoint).Port, occupiedDraws: 1);
+
+        await using var half = UpstreamTestCaseTlsSrpServerHalf.Start(NoAccounts(), registry, CancellationToken.None);
+
+        Assert.IsGreaterThan(1, registry.Given.Count);
     }
 
     [TestMethod]
