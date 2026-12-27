@@ -11,8 +11,8 @@ public sealed class ClientCertificateCheckTests
     public void Validate_TrustedCertificate_IsAcceptedWhateverThePlatformSaysAndRefusesNothing()
     {
         using var authority = TestCertificates.CreateCertificateAuthority("CN=surl test CA");
-        using var client = TestCertificates.CreateClientCertificate(authority);
-        var check = new ClientCertificateCheck(new ClientCertificateVerifier([authority], Time));
+        using var client = TestCertificates.CreatePublicClientCertificate(authority);
+        var check = new ClientCertificateCheck(new ClientCertificateVerifier([authority.Certificate], Time));
 
         Assert.IsTrue(check.Validate(new object(), client, null, SslPolicyErrors.RemoteCertificateChainErrors));
         Assert.IsTrue(check.IsChainTrusted([client.RawData]));
@@ -23,7 +23,7 @@ public sealed class ClientCertificateCheckTests
     public void Validate_NoCertificate_IsRefusedAsNoneSent()
     {
         using var authority = TestCertificates.CreateCertificateAuthority("CN=surl test CA");
-        var check = new ClientCertificateCheck(new ClientCertificateVerifier([authority], Time));
+        var check = new ClientCertificateCheck(new ClientCertificateVerifier([authority.Certificate], Time));
 
         Assert.IsFalse(check.Validate(new object(), null, null, SslPolicyErrors.None));
         Assert.AreEqual("The remote certificate was rejected: the client sent none.", check.Refusal);
@@ -34,8 +34,8 @@ public sealed class ClientCertificateCheckTests
     {
         using var authority = TestCertificates.CreateCertificateAuthority("CN=surl test CA");
         using var stranger = TestCertificates.CreateCertificateAuthority("CN=stranger CA");
-        using var client = TestCertificates.CreateClientCertificate(stranger);
-        var check = new ClientCertificateCheck(new ClientCertificateVerifier([authority], Time));
+        using var client = TestCertificates.CreatePublicClientCertificate(stranger);
+        var check = new ClientCertificateCheck(new ClientCertificateVerifier([authority.Certificate], Time));
 
         Assert.IsFalse(check.Validate(new object(), client, null, SslPolicyErrors.None));
         Assert.AreEqual("The remote certificate was rejected: the client's certificate is not trusted.", check.Refusal);
@@ -46,8 +46,8 @@ public sealed class ClientCertificateCheckTests
     {
         using var authority = TestCertificates.CreateCertificateAuthority("CN=surl test CA");
         using var stranger = TestCertificates.CreateCertificateAuthority("CN=stranger CA");
-        using var client = TestCertificates.CreateClientCertificate(stranger);
-        var check = new ClientCertificateCheck(new ClientCertificateVerifier([authority], Time));
+        using var client = TestCertificates.CreatePublicClientCertificate(stranger);
+        var check = new ClientCertificateCheck(new ClientCertificateVerifier([authority.Certificate], Time));
 
         Assert.IsFalse(check.IsChainTrusted([client.RawData]));
         Assert.AreEqual(ClientCertificateCheck.NotTrusted, check.Refusal);

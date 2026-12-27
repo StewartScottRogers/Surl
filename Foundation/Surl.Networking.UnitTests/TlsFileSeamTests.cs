@@ -52,11 +52,11 @@ public sealed class TlsFileSeamTests
     public void ClientTrustAnchorFileLoader_CertificateFromTheReader_LoadsIt()
     {
         using var authority = TestCertificates.CreateCertificateAuthority("CN=authority");
-        var pem = Encoding.ASCII.GetBytes(authority.ExportCertificatePem());
+        var pem = Encoding.ASCII.GetBytes(authority.Certificate.ExportCertificatePem());
 
         var anchors = ClientTrustAnchorFileLoader.Load("ca.pem", _ => pem);
 
-        Assert.AreEqual(authority.Thumbprint, anchors.Single().Thumbprint);
+        Assert.AreEqual(authority.Certificate.Thumbprint, anchors.Single().Thumbprint);
     }
 
     [TestMethod]

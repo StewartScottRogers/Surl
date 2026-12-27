@@ -314,7 +314,7 @@ public sealed class StreamConnectionTlsTests
         var certificate = TestCertificates.SharedServerCertificate;
         using var authority = TestCertificates.CreateCertificateAuthority("CN=surl test CA");
         using var clientCertificate = TestCertificates.CreateClientCertificate(authority);
-        using var settings = new ServerTlsSettings(certificate, [], [authority], Time);
+        using var settings = new ServerTlsSettings(certificate, [], [authority.Certificate], Time);
         await using var pair = ConnectionPair.Create(settings, "https");
 
         var (session, client) = await pair.HandshakeAsync(ClientOptions(clientCertificate), TestContext.CancellationToken);
@@ -331,7 +331,7 @@ public sealed class StreamConnectionTlsTests
         using var authority = TestCertificates.CreateCertificateAuthority("CN=surl test CA");
         using var stranger = TestCertificates.CreateCertificateAuthority("CN=stranger CA");
         using var clientCertificate = TestCertificates.CreateClientCertificate(stranger);
-        using var settings = new ServerTlsSettings(certificate, [], [authority], Time);
+        using var settings = new ServerTlsSettings(certificate, [], [authority.Certificate], Time);
         await using var pair = ConnectionPair.Create(settings, "https");
 
         await pair.AssertHandshakeFailsAsync(ClientOptions(clientCertificate), TestContext.CancellationToken);
@@ -342,7 +342,7 @@ public sealed class StreamConnectionTlsTests
     {
         var certificate = TestCertificates.SharedServerCertificate;
         using var authority = TestCertificates.CreateCertificateAuthority("CN=surl test CA");
-        using var settings = new ServerTlsSettings(certificate, [], [authority], Time);
+        using var settings = new ServerTlsSettings(certificate, [], [authority.Certificate], Time);
         await using var pair = ConnectionPair.Create(settings, "https");
 
         await pair.AssertHandshakeFailsAsync(ClientOptions(), TestContext.CancellationToken);

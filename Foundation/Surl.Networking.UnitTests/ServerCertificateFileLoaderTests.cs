@@ -44,14 +44,14 @@ public sealed class ServerCertificateFileLoaderTests
         using var first = TestCertificates.CreateCertificateAuthority("CN=first");
         using var second = TestCertificates.CreateCertificateAuthority("CN=second");
         var certificatePath = files.Write(
-            "chain.pem", certificate.ExportCertificatePem() + "\n" + first.ExportCertificatePem() + "\n" + second.ExportCertificatePem());
+            "chain.pem", certificate.ExportCertificatePem() + "\n" + first.Certificate.ExportCertificatePem() + "\n" + second.Certificate.ExportCertificatePem());
         var keyPath = files.Write("key.pem", ecdsa.ExportPkcs8PrivateKeyPem());
 
         using var loaded = ServerCertificateFileLoader.Load(certificatePath, ServerCertificateFormat.Pem, keyPath, ServerKeyFormat.Pem, null);
 
         Assert.AreEqual(certificate.Thumbprint, loaded.Certificate.Thumbprint);
         CollectionAssert.AreEqual(
-            new[] { first.Thumbprint, second.Thumbprint },
+            new[] { first.Certificate.Thumbprint, second.Certificate.Thumbprint },
             loaded.IntermediateCertificates.Select(intermediate => intermediate.Thumbprint).ToArray());
     }
 
@@ -151,14 +151,14 @@ public sealed class ServerCertificateFileLoaderTests
         using var certificate = TemporaryTlsFiles.CreateCertificate(rsa);
         using var withKey = certificate.CopyWithPrivateKey(rsa);
         using var intermediate = TestCertificates.CreateCertificateAuthority("CN=intermediate");
-        using var intermediatePublic = X509CertificateLoader.LoadCertificate(intermediate.RawData);
+        using var intermediatePublic = X509CertificateLoader.LoadCertificate(intermediate.Certificate.RawData);
         var path = files.Write("server.p12", new X509Certificate2Collection { withKey, intermediatePublic }.Export(X509ContentType.Pkcs12, Passphrase)!);
 
         using var loaded = ServerCertificateFileLoader.Load(path, ServerCertificateFormat.P12, null, ServerKeyFormat.Pem, Passphrase);
         using var settings = new ServerTlsSettings(loaded.Certificate, loaded.IntermediateCertificates, [], Time);
 
         Assert.AreEqual(certificate.Thumbprint, loaded.Certificate.Thumbprint);
-        Assert.AreEqual(intermediate.Thumbprint, loaded.IntermediateCertificates.Single().Thumbprint);
+        Assert.AreEqual(intermediate.Certificate.Thumbprint, loaded.IntermediateCertificates.Single().Thumbprint);
     }
 
     [TestMethod]
@@ -314,7 +314,7 @@ public sealed class ServerCertificateFileLoaderTests
         using var rsa = RSA.Create(2048);
         using var certificate = TemporaryTlsFiles.CreateCertificate(rsa);
         using var intermediate = TestCertificates.CreateCertificateAuthority("CN=intermediate");
-        var path = files.Write("server.pem", certificate.ExportCertificatePem() + "\n" + intermediate.ExportCertificatePem());
+        var path = files.Write("server.pem", certificate.ExportCertificatePem() + "\n" + intermediate.Certificate.ExportCertificatePem());
 
         AssertUnusable(() => ServerCertificateFileLoader.Load(path, ServerCertificateFormat.Pem, null, ServerKeyFormat.Pem, null));
     }
@@ -339,7 +339,7 @@ public sealed class ServerCertificateFileLoaderTests
         using var otherRsa = RSA.Create(2048);
         using var certificate = TemporaryTlsFiles.CreateCertificate(rsa);
         using var intermediate = TestCertificates.CreateCertificateAuthority("CN=intermediate");
-        var certificatePath = files.Write("server.pem", certificate.ExportCertificatePem() + "\n" + intermediate.ExportCertificatePem());
+        var certificatePath = files.Write("server.pem", certificate.ExportCertificatePem() + "\n" + intermediate.Certificate.ExportCertificatePem());
         var keyPath = files.Write("key.pem", otherRsa.ExportPkcs8PrivateKeyPem());
 
         AssertUnusable(() => ServerCertificateFileLoader.Load(certificatePath, ServerCertificateFormat.Pem, keyPath, ServerKeyFormat.Pem, null));

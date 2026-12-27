@@ -66,37 +66,39 @@ internal static class TestCertificates
     }
 
     /// <summary>A self-signed ECDSA P-256 certificate authority.</summary>
-    public static X509Certificate2 CreateCertificateAuthority(string subject)
+    public static TestCertificateAuthority CreateCertificateAuthority(string subject)
     {
-        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var request = new CertificateRequest(subject, key, HashAlgorithmName.SHA256);
-        request.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
-        request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, true));
-        request.CertificateExtensions.Add(new X509SubjectKeyIdentifierExtension(request.PublicKey, false));
+        var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var request = CreateAuthorityRequest(subject, key);
+        var certificate = request.Create(
+            request.SubjectName, X509SignatureGenerator.CreateForECDsa(key), Now.AddDays(-10), Now.AddDays(10), RandomNumberGenerator.GetBytes(8));
 
-        return request.CreateSelfSigned(Now.AddDays(-10), Now.AddDays(10));
+        return new TestCertificateAuthority(certificate, key);
     }
 
     /// <summary>
-    /// An ECDSA P-256 intermediate certificate authority signed by <paramref name="root"/>, with
-    /// its private key. Unlike a self-signed authority, no platform trims it from a chain as a root.
+    /// An ECDSA P-256 intermediate certificate authority signed by <paramref name="root"/>. Unlike a self-signed
+    /// authority, no platform trims its certificate from a chain as a root.
     /// </summary>
-    public static X509Certificate2 CreateIntermediateAuthority(X509Certificate2 root, string subject)
+    public static TestCertificateAuthority CreateIntermediateAuthority(TestCertificateAuthority root, string subject)
     {
-        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var request = CreateAuthorityRequest(subject, key);
+        request.CertificateExtensions.Add(X509AuthorityKeyIdentifierExtension.CreateFromCertificate(root.Certificate, true, false));
+        var certificate = request.Create(
+            root.Certificate.SubjectName, root.SignatureGenerator, Now.AddDays(-5), Now.AddDays(5), RandomNumberGenerator.GetBytes(8));
+
+        return new TestCertificateAuthority(certificate, key);
+    }
+
+    private static CertificateRequest CreateAuthorityRequest(string subject, ECDsa key)
+    {
         var request = new CertificateRequest(subject, key, HashAlgorithmName.SHA256);
         request.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
         request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, true));
         request.CertificateExtensions.Add(new X509SubjectKeyIdentifierExtension(request.PublicKey, false));
-        request.CertificateExtensions.Add(X509AuthorityKeyIdentifierExtension.CreateFromCertificate(root, true, false));
 
-        using var signed = request.Create(root, Now.AddDays(-5), Now.AddDays(5), RandomNumberGenerator.GetBytes(8));
-        using var withKey = signed.CopyWithPrivateKey(key);
-
-        return X509CertificateLoader.LoadPkcs12(
-            withKey.Export(X509ContentType.Pkcs12),
-            password: null,
-            ServerCertificateImport.KeyStorageFlagsFor(OperatingSystem.IsLinux()) | X509KeyStorageFlags.Exportable);
+        return request;
     }
 
     /// <summary>
@@ -128,37 +130,69 @@ internal static class TestCertificates
     }
 
     /// <summary>
-    /// A leaf certificate signed by <paramref name="authority"/>, with its private key, valid
-    /// from <paramref name="notBefore"/> to <paramref name="notAfter"/>. With
+    /// A leaf certificate signed by <paramref name="authority"/>, with its private key, for a test that serves or
+    /// presents it; valid from <paramref name="notBefore"/> to <paramref name="notAfter"/>. With
     /// <paramref name="extendedKeyUsage"/> <see langword="null"/> it carries no extended key usage.
     /// </summary>
     public static X509Certificate2 CreateSignedCertificate(
-        X509Certificate2 authority, Oid? extendedKeyUsage, DateTimeOffset notBefore, DateTimeOffset notAfter)
+        TestCertificateAuthority authority, Oid? extendedKeyUsage, DateTimeOffset notBefore, DateTimeOffset notAfter)
     {
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var signed = CreatePublicSignedCertificate(key, authority, extendedKeyUsage, notBefore, notAfter);
+        var withKey = signed.CopyWithPrivateKey(key);
+
+        if (!OperatingSystem.IsWindows())
+        {
+            return withKey;
+        }
+
+        // Schannel cannot present an ephemeral key, so on Windows the key goes through PKCS#12 as the server's does;
+        // it stays exportable, so a leaf can also be handed to ServerTlsSettings. Elsewhere that round trip is only
+        // more keychain work on macOS (BL-3039).
+        using (withKey)
+        {
+            return X509CertificateLoader.LoadPkcs12(
+                withKey.Export(X509ContentType.Pkcs12),
+                password: null,
+                X509KeyStorageFlags.DefaultKeySet | X509KeyStorageFlags.Exportable);
+        }
+    }
+
+    /// <summary>
+    /// The certificate <see cref="CreateSignedCertificate"/> makes, without a private key, for a test that only
+    /// verifies it: no keychain work on macOS.
+    /// </summary>
+    public static X509Certificate2 CreatePublicSignedCertificate(
+        TestCertificateAuthority authority, Oid? extendedKeyUsage, DateTimeOffset notBefore, DateTimeOffset notAfter)
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+
+        return CreatePublicSignedCertificate(key, authority, extendedKeyUsage, notBefore, notAfter);
+    }
+
+    private static X509Certificate2 CreatePublicSignedCertificate(
+        ECDsa key, TestCertificateAuthority authority, Oid? extendedKeyUsage, DateTimeOffset notBefore, DateTimeOffset notAfter)
+    {
         var request = new CertificateRequest("CN=surl test leaf", key, HashAlgorithmName.SHA256);
         request.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, true));
-        request.CertificateExtensions.Add(X509AuthorityKeyIdentifierExtension.CreateFromCertificate(authority, true, false));
+        request.CertificateExtensions.Add(X509AuthorityKeyIdentifierExtension.CreateFromCertificate(authority.Certificate, true, false));
 
         if (extendedKeyUsage is not null)
         {
             request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([extendedKeyUsage], false));
         }
 
-        using var signed = request.Create(authority, notBefore, notAfter, RandomNumberGenerator.GetBytes(8));
-        using var withKey = signed.CopyWithPrivateKey(key);
-
-        // Schannel cannot present an ephemeral key, so the key goes through PKCS#12 as the
-        // server's does; it stays exportable, so a leaf can also be handed to ServerTlsSettings.
-        return X509CertificateLoader.LoadPkcs12(
-            withKey.Export(X509ContentType.Pkcs12),
-            password: null,
-            ServerCertificateImport.KeyStorageFlagsFor(OperatingSystem.IsLinux()) | X509KeyStorageFlags.Exportable);
+        return request.Create(
+            authority.Certificate.SubjectName, authority.SignatureGenerator, notBefore, notAfter, RandomNumberGenerator.GetBytes(8));
     }
 
-    /// <summary>A client certificate for client authentication, valid around <see cref="Now"/>.</summary>
-    public static X509Certificate2 CreateClientCertificate(X509Certificate2 authority) =>
+    /// <summary>A client certificate for client authentication with its private key, valid around <see cref="Now"/>.</summary>
+    public static X509Certificate2 CreateClientCertificate(TestCertificateAuthority authority) =>
         CreateSignedCertificate(authority, ClientAuthentication, Now.AddDays(-1), Now.AddDays(1));
+
+    /// <summary>The certificate <see cref="CreateClientCertificate"/> makes, without a private key.</summary>
+    public static X509Certificate2 CreatePublicClientCertificate(TestCertificateAuthority authority) =>
+        CreatePublicSignedCertificate(authority, ClientAuthentication, Now.AddDays(-1), Now.AddDays(1));
 
     /// <summary>The client-authentication extended key usage.</summary>
     public static Oid ClientAuthenticationUsage => ClientAuthentication;

@@ -47,9 +47,13 @@ internal sealed class TemporaryTlsFiles : IDisposable
         var request = key is RSA rsa
             ? new CertificateRequest(subject, rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)
             : new CertificateRequest(subject, (ECDsa)key, HashAlgorithmName.SHA256);
-        using var withKey = request.CreateSelfSigned(TestCertificates.Now.AddDays(-1), TestCertificates.Now.AddDays(1));
+        var generator = key is RSA signer
+            ? X509SignatureGenerator.CreateForRSA(signer, RSASignaturePadding.Pkcs1)
+            : X509SignatureGenerator.CreateForECDsa((ECDsa)key);
 
-        return X509CertificateLoader.LoadCertificate(withKey.RawData);
+        // Signed with the generator, not CreateSelfSigned, which attaches the key: keychain work on macOS (BL-3039).
+        return request.Create(
+            request.SubjectName, generator, TestCertificates.Now.AddDays(-1), TestCertificates.Now.AddDays(1), RandomNumberGenerator.GetBytes(8));
     }
 
     /// <summary>

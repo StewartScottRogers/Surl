@@ -13,12 +13,12 @@ public sealed class ClientTrustAnchorFileLoaderTests
         using var files = new TemporaryTlsFiles();
         using var first = TestCertificates.CreateCertificateAuthority("CN=first");
         using var second = TestCertificates.CreateCertificateAuthority("CN=second");
-        var path = files.Write("ca.pem", first.ExportCertificatePem() + "\n" + second.ExportCertificatePem());
+        var path = files.Write("ca.pem", first.Certificate.ExportCertificatePem() + "\n" + second.Certificate.ExportCertificatePem());
 
         var anchors = ClientTrustAnchorFileLoader.Load(path);
 
         CollectionAssert.AreEqual(
-            new[] { first.Thumbprint, second.Thumbprint },
+            new[] { first.Certificate.Thumbprint, second.Certificate.Thumbprint },
             anchors.Select(anchor => anchor.Thumbprint).ToArray());
     }
 
@@ -27,11 +27,11 @@ public sealed class ClientTrustAnchorFileLoaderTests
     {
         using var files = new TemporaryTlsFiles();
         using var authority = TestCertificates.CreateCertificateAuthority("CN=authority");
-        var path = files.Write("ca.der", authority.RawData);
+        var path = files.Write("ca.der", authority.Certificate.RawData);
 
         var anchors = ClientTrustAnchorFileLoader.Load(path);
 
-        Assert.AreEqual(authority.Thumbprint, anchors.Single().Thumbprint);
+        Assert.AreEqual(authority.Certificate.Thumbprint, anchors.Single().Thumbprint);
     }
 
     [TestMethod]
