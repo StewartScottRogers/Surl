@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlMeetsSurlHttp3LimitsTests.cs]
 requirement: NFR-002
 created: 2026-12-27
-completed:
+completed: 2026-12-27
 ---
 # BL-3055 — Make the silent HTTP/3 upload test independent of which side goes idle first
 
@@ -40,3 +40,4 @@ completed:
 
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Doing.
+- 2026-12-27: Doing -> Done. The silent HTTP/3 upload test waits for surl to discard the connection and accepts curl's two measured exits, 28 and 55; 30 runs of the class passed
