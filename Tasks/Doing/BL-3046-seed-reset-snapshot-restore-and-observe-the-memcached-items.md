@@ -25,13 +25,16 @@ The memcached library lets its items be seeded, read, listed, reset, snapshotted
 
 ## Acceptance criteria
 
-- [ ] Tests cover seeding, reading, listing in pages, resetting to the seeds, and a snapshot restored after changes, flags and expiry included.
-- [ ] Tests show one change published for each item a command changes, naming its exchange, and none for a command that changes nothing.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Memcached.UnitLibrary` was run and reports 100% line and branch coverage and no failing member.
+- [x] Tests cover seeding, reading, listing in pages, resetting to the seeds, and a snapshot restored after changes, flags and expiry included.
+- [x] Tests show one change published for each item a command changes, naming its exchange, and none for a command that changes nothing.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Memcached.UnitLibrary` was run and reports 100% line and branch coverage and no failing member.
 
 ## Notes
 
 - 2026-12-27 (BL-3043): build to ADR-0234 decisions 8 and 11. The events carry the store name `memcached` (a `StoreName`, no `StoreKind`). A delayed flush publishes its one `Deleted` when the items go. The `cas` counter never goes back; reset and restore drop a pending flush; statistics are not reset.
+
+- 2026-12-27 (BL-3046) built. `new MemcachedItems(timeProvider, events, maxUploadBytes)`; `SeedItem`, `ReadItem`, `ListItems`, `Reset`, `TakeSnapshot`, `Restore`, `MemcachedItems.StoreName`. Each client operation takes the exchange ID; a change is noted under the item lock and published after it.
+- 2026-12-27 (BL-3046), where ADR-0234 does not say: a `flush_all` that finds only expired items publishes nothing; a delayed flush that is due is published by the next command, seed, reset or restore, while a read, listing, snapshot or `ItemCount` sees the items gone and publishes nothing; a seed takes the next `cas` number; a reset gives the kept seeds new ones and does not add them to `total_items`; a reset or restore drops expired items without a `Deleted`; `gat` naming a key twice sets and publishes its expiry once; a seed's value limit is 1 MiB whatever `--max-filesize` says (decision 11).
 
 ## Log
 
