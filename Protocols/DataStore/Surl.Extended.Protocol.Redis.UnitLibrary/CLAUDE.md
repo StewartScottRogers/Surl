@@ -144,7 +144,7 @@ snapshot or restore), and a kept seed is refused once they reach the keyspace's 
 snapshot with `ArgumentException`. `RedisStoredValue.Copy()` is what keeps a snapshot and the
 keyspace from sharing state; `RedisDatabase.Export`/`Replace` journal nothing.
 
-Read-back (BL-1218, ADR-0164 decision 9): `RedisKeyspace.ReadKey` and `ListKeys` read live keys under `SyncRoot` through `RedisDatabase.Peek`/`PeekLive`, which remove no expired key and journal nothing, so a read publishes no event and asks no fault rule. `ListKeys` matches a `KEYS` glob (`RedisGlobPattern`) in ordinal order of the key bytes, with an `after` cursor and a limit, and lists a key of any type without its value; `ReadKey` returns a string's value as a copy and no value for another type. Tests: `RedisKeyspaceReadBackTests`.
+Read-back (BL-1218, ADR-0164 decision 9): `RedisKeyspace.ReadKey` and `ListKeys` read live keys under `SyncRoot` through `RedisDatabase.Peek`/`PeekLive`, which remove no expired key and journal nothing, so a read publishes no event and asks no fault rule. `ListKeys` matches a `KEYS` glob (`RedisGlobPattern`) against the key bytes as the pattern's UTF-8 bytes (BL-3052; `?` counts one byte, as in `KEYS`), lists in ordinal order of the key bytes, with an `after` cursor and a limit, and lists a key of any type without its value; `ReadKey` returns a string's value as a copy and no value for another type. Tests: `RedisKeyspaceReadBackTests`.
 
 Exchange naming (BL-3000, ADR-0124 decision 1): `PUBLISH` passes `BusExchange.Of(context)` to the bus, so every bus
 change it makes names its exchange; a subscriber's bus connection is named too, though subscribing changes nothing.

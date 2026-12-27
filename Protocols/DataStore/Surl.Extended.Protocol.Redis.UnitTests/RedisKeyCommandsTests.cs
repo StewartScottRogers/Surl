@@ -1,3 +1,4 @@
+using System.Text;
 using static Surl.Extended.Protocol.Redis.RedisTestExchanges;
 
 namespace Surl.Extended.Protocol.Redis;
@@ -277,6 +278,25 @@ public sealed class RedisKeyCommandsTests
             + "-ERR value is not an integer or out of range\r\n" + SyntaxError + SyntaxError,
             written);
     }
+
+    [TestMethod]
+    public async Task KeysAndScanMatch_Utf8PatternOverAConnection_MatchesTheUtf8KeyOnItsBytes()
+    {
+        var key = Utf8AsSent("café:1");
+        var found = "*1\r\n" + $"$7\r\n{key}\r\n";
+
+        var written = await new RedisTestServer().SendAsync(
+            Token,
+            Command("MSET", key, "1", "cafe:1", "2"),
+            Command("KEYS", Utf8AsSent("café:*")),
+            Command("KEYS", Utf8AsSent("caf??:1")),
+            Command("SCAN", "0", "MATCH", Utf8AsSent("café:*")));
+
+        Assert.AreEqual(Ok + found + found + "*2\r\n$1\r\n0\r\n" + found, written);
+    }
+
+    // The UTF-8 bytes of the text, one character for each byte, as Command puts them on the wire.
+    private static string Utf8AsSent(string text) => Encoding.Latin1.GetString(Encoding.UTF8.GetBytes(text));
 
     [TestMethod]
     public async Task Select_IsolatesDatabases()

@@ -1,3 +1,4 @@
+using System.Text;
 using Surl.Protocol.Abstractions;
 
 namespace Surl.Api;
@@ -31,6 +32,20 @@ public sealed partial class SurlServerTests
         Assert.AreEqual("user:1", next.Keys.Single().Key);
         Assert.IsTrue(next.HasMore);
         Assert.AreEqual(before, server.FindEvents(new SurlEventQuery()).Count);
+    }
+
+    [TestMethod]
+    public async Task Keys_ListAsync_PatternWithNonAsciiCharacters_FindsTheKeyWrittenOverRedisInUtf8()
+    {
+        var token = TestContext.CancellationToken;
+        var seams = new ApiTestSeams();
+        await using var server = await SurlServer.StartAsync(LookupOptions(RedisUrl), seams.Host, token);
+        var written = await ServeBytesAsync(seams, "redis", Encoding.UTF8.GetBytes("SET café:1 x\r\nSET cafe:1 y\r\nQUIT\r\n"));
+
+        var page = await server.Keys.ListAsync("café:*", cancellationToken: token);
+
+        Assert.AreEqual("+OK\r\n+OK\r\n+OK\r\n", Encoding.ASCII.GetString(written));
+        Assert.AreEqual("café:1", page.Keys.Single().Key);
     }
 
     [TestMethod]
