@@ -59,6 +59,6 @@ public sealed class CurlPortClientCallsGrpcWebMethodsOnSurlTests
 
         var diagnostics = $"{result}; stderr: {result.StandardError}; surl: {surl.Log}";
         Assert.AreEqual(0, result.ExitCode, diagnostics);
-        StringAssert.Contains(surl.Log, $"gRPC-Web call /surl.test.Echo/Echo (binary, {expectedVersionName})", diagnostics);
+        await surl.WaitForLogAsync($"gRPC-Web call /surl.test.Echo/Echo (binary, {expectedVersionName})", TestContext.CancellationToken);
     }
 }

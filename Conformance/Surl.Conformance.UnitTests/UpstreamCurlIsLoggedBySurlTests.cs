@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using System.Text.RegularExpressions;
 using Surl.Console;
 
 namespace Surl.Conformance;
@@ -11,10 +12,11 @@ namespace Surl.Conformance;
 /// <c>surl</c>'s log options (FR-031, FR-034) and its agent help (FR-035) with the pinned upstream
 /// curl making the requests: what the log holds at each level of ADR-0033, that no level holds a
 /// client's password in clear or in its Basic base64 form (ADR-0182), what <c>--log-file</c> receives,
-/// and that curl completes a request example <c>surl --aihelp</c> prints. surl listens on a port the
-/// test chooses, because <c>-s</c> hides the <c>Listening on</c> line that would name it; curl retries
-/// a refused connection until surl has bound it. Runs the published binary <c>SURL_EXECUTABLE</c>
-/// names, when set. Inconclusive where no pinned build is installed.
+/// and that curl completes a request example <c>surl --aihelp</c> prints. surl listens on port 0 and
+/// the test reads the port from its <c>Listening on</c> line, except at the levels that write no such
+/// line: there the test names a port, curl retries a refused connection until surl has bound it, and
+/// the run is made again with another port when surl says that one is taken. Runs the published binary
+/// <c>SURL_EXECUTABLE</c> names, when set. Inconclusive where no pinned build is installed.
 /// </summary>
 [TestClass]
 [TestCategory("Integration")]
@@ -33,6 +35,13 @@ public sealed class UpstreamCurlIsLoggedBySurlTests
     private const int CouldNotWriteFile = 23;
 
     private const string Listening = "Listening on http://127.0.0.1:";
+
+    private const string ListeningPort = @"Listening on http://127\.0\.0\.1:(\d+)/";
+
+    // SurlExitCode.BindFailed.
+    private const int BindFailed = 45;
+
+    private const int PortAttempts = 5;
 
     private const string PlaintextWarning = "surl: warning: --allow-plaintext-auth";
 
@@ -54,7 +63,7 @@ public sealed class UpstreamCurlIsLoggedBySurlTests
     [DataRow("--log-level", "none", DisplayName = "--log-level none")]
     public async Task LevelNone_WritesNothingWhileCurlFetches(params string[] levelOptions)
     {
-        var run = await FetchThroughSurlAsync(levelOptions);
+        var run = await FetchThroughSilentSurlAsync(levelOptions);
 
         Assert.AreEqual(string.Empty, run.Output);
         Assert.AreEqual(string.Empty, run.Error);
@@ -65,7 +74,7 @@ public sealed class UpstreamCurlIsLoggedBySurlTests
     [DataRow("--log-level", "error", DisplayName = "--log-level error")]
     public async Task LevelError_WritesNothingForASuccessfulFetch(params string[] levelOptions)
     {
-        var run = await FetchThroughSurlAsync(levelOptions);
+        var run = await FetchThroughSilentSurlAsync(levelOptions);
 
         Assert.AreEqual(string.Empty, run.Output);
         Assert.AreEqual(string.Empty, run.Error);
@@ -138,14 +147,14 @@ public sealed class UpstreamCurlIsLoggedBySurlTests
     {
         var trace = Path.Combine(work.FullName, "trace.txt");
         var accountPassword = allowPlaintext ? "another-password" : Password;
-        var port = FreePort();
         List<string> options = ["--user", $"{UserName}:{accountPassword}", "--trace-ascii", trace];
         if (allowPlaintext)
         {
             options.Add("--allow-plaintext-auth");
         }
 
-        await using var surl = StartSurl([.. options, "--directory", work.FullName, $"http://127.0.0.1:{port}/"]);
+        await using var surl = StartSurl([.. options, "--directory", work.FullName, "http://127.0.0.1:0/"]);
+        var port = await ListeningPortAsync(surl);
         var curl = await CurlAsync(["-f", "-u", $"{UserName}:{Password}", $"http://127.0.0.1:{port}/"]);
         await surl.StopAsync();
 
@@ -200,7 +209,7 @@ public sealed class UpstreamCurlIsLoggedBySurlTests
     {
         var path = Path.Combine(work.FullName, "no-such-directory", "surl.log");
 
-        await using var surl = StartSurl([option, path, $"http://127.0.0.1:{FreePort()}/"]);
+        await using var surl = StartSurl([option, path, "http://127.0.0.1:0/"]);
         var exitCode = await surl.Exit.WaitAsync(Patience, TestContext.CancellationToken);
         await surl.StopAsync();
 
@@ -214,7 +223,7 @@ public sealed class UpstreamCurlIsLoggedBySurlTests
     {
         var path = Path.Combine(work.FullName, "no-such-directory", "surl.log");
 
-        await using var surl = StartSurl(["-s", "--log-file", path, $"http://127.0.0.1:{FreePort()}/"]);
+        await using var surl = StartSurl(["-s", "--log-file", path, "http://127.0.0.1:0/"]);
         var exitCode = await surl.Exit.WaitAsync(Patience, TestContext.CancellationToken);
         await surl.StopAsync();
 
@@ -237,9 +246,8 @@ public sealed class UpstreamCurlIsLoggedBySurlTests
         // The printed command lines quote no argument, so a space separates arguments.
         var surlArguments = lines.Skip(heading).First(line => line.StartsWith("surl ", StringComparison.Ordinal)).Split(' ')[1..];
         var curlArguments = lines.Skip(heading).First(line => line.StartsWith("curl ", StringComparison.Ordinal)).Split(' ')[1..];
-        var port = FreePort().ToString(CultureInfo.InvariantCulture);
-
-        await using var surl = StartSurl([.. surlArguments.Select(argument => argument.Replace(":0/", $":{port}/", StringComparison.Ordinal))]);
+        await using var surl = StartSurl(surlArguments);
+        var port = (await ListeningPortAsync(surl)).ToString(CultureInfo.InvariantCulture);
         var curl = await CurlAsync([.. curlArguments.Select(argument => argument.Replace("<port>", port, StringComparison.Ordinal))]);
         await surl.StopAsync();
 
@@ -249,36 +257,92 @@ public sealed class UpstreamCurlIsLoggedBySurlTests
         Assert.Contains($"Listening on http://127.0.0.1:{port}/", surl.Output);
     }
 
-    // Starts surl with an account, the level options and a directory holding hello.txt, has curl fetch
-    // the file with the account's password, waits for awaitedInError on stderr when given, and stops surl.
-    private async Task<(string Output, string Error)> FetchThroughSurlAsync(string[] logOptions, string awaitedInError = "")
+    // Starts surl with an account, the level options and a directory holding hello.txt on a port surl
+    // chooses, has curl fetch the file with the account's password, waits for awaitedInLog on stderr, or
+    // on stdout where --log-file - sends the log there,
+    // and stops surl.
+    private async Task<(string Output, string Error)> FetchThroughSurlAsync(string[] logOptions, string awaitedInLog = "")
     {
-        var served = work.CreateSubdirectory("served");
-        await File.WriteAllTextAsync(Path.Combine(served.FullName, "hello.txt"), Body + "\n", TestContext.CancellationToken);
-        var port = FreePort();
-
-        await using var surl = StartSurl(
-        [
-            .. logOptions, "--user", $"{UserName}:{Password}", "--allow-plaintext-auth",
-            "--directory", served.FullName, $"http://127.0.0.1:{port}/",
-        ]);
-        var curl = await CurlAsync(["-f", "-u", $"{UserName}:{Password}", $"http://127.0.0.1:{port}/hello.txt"]);
-        var waited = Stopwatch.StartNew();
-        while (!surl.Error.Contains(awaitedInError, StringComparison.Ordinal) && waited.Elapsed < Patience)
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(20), TestContext.CancellationToken);
-        }
-
+        await using var surl = StartSurl(await ServingHelloAsync(logOptions, port: 0));
+        var curl = await FetchHelloAsync(await ListeningPortAsync(surl));
+        await SurlOnLoopback.WaitUntilAsync(
+            () => (surl.Output + surl.Error).Contains(awaitedInLog, StringComparison.Ordinal),
+            () => $"surl's log did not hold \"{awaitedInLog}\". surl stdout and stderr:{Environment.NewLine}{surl.Output}{surl.Error}",
+            TestContext.CancellationToken);
         await surl.StopAsync();
 
-        Assert.AreEqual(0, curl.ExitCode, curl.StandardError + surl.Error);
-        Assert.AreEqual(Body + "\n", Encoding.UTF8.GetString(curl.StandardOutput));
+        AssertFetchedHello(curl, surl.Error);
         return (surl.Output, surl.Error);
     }
 
+    // As FetchThroughSurlAsync, for a level at which surl writes no Listening line: the test has to
+    // name the port, another process can take it before surl binds it, and the fetch is then made
+    // again with another.
+    private async Task<(string Output, string Error)> FetchThroughSilentSurlAsync(string[] logOptions)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            var port = FreePort();
+            await using var surl = StartSurl(await ServingHelloAsync(logOptions, port));
+            var curl = await FetchHelloAsync(port);
+            var portWasTaken = await SaysThePortIsTakenAsync(surl);
+            await surl.StopAsync();
+            if (!portWasTaken || attempt == PortAttempts)
+            {
+                AssertFetchedHello(curl, surl.Error);
+                return (surl.Output, surl.Error);
+            }
+        }
+    }
+
+    private async Task<string[]> ServingHelloAsync(string[] logOptions, int port)
+    {
+        var served = work.CreateSubdirectory("served");
+        await File.WriteAllTextAsync(Path.Combine(served.FullName, "hello.txt"), Body + "\n", TestContext.CancellationToken);
+        return
+        [
+            .. logOptions, "--user", $"{UserName}:{Password}", "--allow-plaintext-auth",
+            "--directory", served.FullName, $"http://127.0.0.1:{port}/",
+        ];
+    }
+
+    private Task<UpstreamCurlRunResult> FetchHelloAsync(int port) =>
+        CurlAsync(["-f", "-u", $"{UserName}:{Password}", $"http://127.0.0.1:{port}/hello.txt"]);
+
+    private static void AssertFetchedHello(UpstreamCurlRunResult curl, string surlError)
+    {
+        Assert.AreEqual(0, curl.ExitCode, curl.StandardError + surlError);
+        Assert.AreEqual(Body + "\n", Encoding.UTF8.GetString(curl.StandardOutput));
+    }
+
+    // The port surl chose for :0, read from its Listening line, so no port is given up before surl binds it.
+    private async Task<int> ListeningPortAsync(RunningSurl surl)
+    {
+        await SurlOnLoopback.WaitUntilAsync(
+            () => surl.Exit.IsCompleted || Regex.IsMatch(surl.Output, ListeningPort),
+            () => $"surl wrote no Listening line. surl stderr:{Environment.NewLine}{surl.Error}",
+            TestContext.CancellationToken);
+        var line = Regex.Match(surl.Output, ListeningPort);
+        Assert.IsTrue(line.Success, surl.Error);
+        return int.Parse(line.Groups[1].Value, CultureInfo.InvariantCulture);
+    }
+
+    // surl says a port is taken by exiting 45, with "Address already in use" where its level writes
+    // errors. Any other 45 message is another failure, and is not tried again.
+    private static async Task<bool> SaysThePortIsTakenAsync(RunningSurl surl) =>
+        surl.Exit.IsCompleted
+        && await surl.Exit == BindFailed
+        && (surl.Error.Length == 0 || surl.Error.Contains("Address already in use", StringComparison.Ordinal));
+
+    // --max-time and --retry-max-time end a request that whoever else holds a named port never answers,
+    // inside the runner's 30 seconds, so that the run can be made again with another port.
     private Task<UpstreamCurlRunResult> CurlAsync(string[] arguments) =>
         PinnedUpstreamCurl.RunAsync(
-            TestContext, ["-sS", "--retry", "10", "--retry-delay", "1", "--retry-connrefused", .. arguments]);
+            TestContext,
+            [
+                "-sS", "--retry", "10", "--retry-delay", "1", "--retry-connrefused",
+                "--max-time", "10", "--retry-max-time", "10", .. arguments,
+            ]);
 
     private static int FreePort()
     {

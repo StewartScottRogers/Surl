@@ -17,6 +17,7 @@ internal sealed class SurlOnLoopback : IAsyncDisposable
     private const string UnixSocketSeparator = " over unix://";
 
     private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan LogPatience = TimeSpan.FromSeconds(30);
 
     private readonly DirectoryInfo? servedDirectory;
     private readonly Func<string> readLog;
@@ -71,6 +72,36 @@ internal sealed class SurlOnLoopback : IAsyncDisposable
     /// <c>-v</c> for its log notes).
     /// </summary>
     public string Diagnosis => $"surl process: {describeProcess()}. surl stderr:{Environment.NewLine}{Log}";
+
+    /// <summary>
+    /// Waits until surl's log holds <paramref name="text"/>, returning as soon as it does, and fails
+    /// with <see cref="Diagnosis"/> when thirty seconds pass without it. surl can still be writing the
+    /// log when curl has already exited, and a published surl's log arrives over its error stream, so
+    /// every check that a running surl's log holds a text goes through here.
+    /// </summary>
+    public Task WaitForLogAsync(string text, CancellationToken cancellationToken) =>
+        WaitUntilAsync(
+            () => Log.Contains(text, StringComparison.Ordinal),
+            () => $"surl's log did not hold \"{text}\". {Diagnosis}",
+            cancellationToken);
+
+    /// <summary>
+    /// Waits until <paramref name="holds"/> answers <see langword="true"/>, asking every 20 ms, and
+    /// fails with what <paramref name="describeFailure"/> says when thirty seconds pass without it.
+    /// </summary>
+    internal static async Task WaitUntilAsync(Func<bool> holds, Func<string> describeFailure, CancellationToken cancellationToken)
+    {
+        var deadline = TimeProvider.System.GetUtcNow() + LogPatience;
+        while (!holds())
+        {
+            if (TimeProvider.System.GetUtcNow() >= deadline)
+            {
+                Assert.Fail($"Not within {LogPatience.TotalSeconds} s: {describeFailure()}");
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(20), cancellationToken);
+        }
+    }
 
     /// <summary>
     /// Writes <paramref name="files"/> into a new temporary directory and starts surl serving

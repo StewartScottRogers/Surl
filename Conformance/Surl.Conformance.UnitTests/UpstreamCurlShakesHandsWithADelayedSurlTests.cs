@@ -29,8 +29,8 @@ public sealed class UpstreamCurlShakesHandsWithADelayedSurlTests
 
         Assert.AreEqual(0, result.ExitCode, result.StandardError + Environment.NewLine + surl.Diagnosis);
         CollectionAssert.AreEqual(Hello, result.StandardOutput);
-        StringAssert.Contains(surl.Log, "held for 0.5 s by fault rule f1.");
-        StringAssert.Contains(surl.Log, "TLS handshake completed:");
+        await surl.WaitForLogAsync("held for 0.5 s by fault rule f1.", TestContext.CancellationToken);
+        await surl.WaitForLogAsync("TLS handshake completed:", TestContext.CancellationToken);
     }
 
     [TestMethod]
@@ -53,7 +53,7 @@ public sealed class UpstreamCurlShakesHandsWithADelayedSurlTests
 
             Assert.AreEqual(0, result.ExitCode, result.StandardError + Environment.NewLine + surl.Diagnosis);
             StringAssert.Contains(result.StandardError, "STARTTLS");
-            StringAssert.Contains(surl.Log, "STARTTLS held for 0.5 s by fault rule f1.");
+            await surl.WaitForLogAsync("STARTTLS held for 0.5 s by fault rule f1.", TestContext.CancellationToken);
         }
         finally
         {
