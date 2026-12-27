@@ -1,6 +1,6 @@
 ---
 name: message
-description: Walks Stewart through sending a message or a broadcast to the linked repositories, one question at a time, with a preview before anything is sent. Use when Stewart types /message, or asks to send, write or broadcast a message to a linked repository (ohreallymedia, Surly, Surl, Curl, Snippy, Snip) or to all of them. Not for messages Claude sends as part of its own work.
+description: Walks Stewart through sending a message or a broadcast to the linked repositories, one question at a time, with a preview before anything is sent. Use when Stewart types /message, or asks to send, write or broadcast a message to a linked repository (ohreallymedia, Surly, Surl, Curl, Snippy, Snip, ScOWLy, ScOWL-Nest, ScOWL-Wisdom) or to all of them. Not for messages Claude sends as part of its own work.
 ---
 
 # Send a message, step by step
