@@ -2,7 +2,7 @@
 
 - **Status:** Draft. Written for the Phase 0 shell and kept true as the phases are built; the
   numbers below are measured, not estimated. No section is awaiting a decision.
-- **Last updated:** 2026-11-27
+- **Last updated:** 2026-12-26
 - **Measured against:** upstream curl 8.21.0 (released 2026-06-24), tag `curl-8_21_0` of
   https://github.com/curl/curl, and the builds pinned in `UpstreamCurlBuilds.json`
 
@@ -492,7 +492,8 @@ run each case against a live `surl` on loopback.
   (38), `--allow-anonymous`, the Sicily NTLM, `GSS-SPNEGO` and `DIGEST-MD5` binds completed through
   their security layers, the in-memory directory, and `--ssl-reqd` (4). `WinLDAP` checks an
   `ldaps` certificate itself and ignores `-k`, so against surl's throwaway certificate it ends 38
-  `Server Down` (60 without `-k`): no test proves an `ldaps` search succeeding. These tests run the
+  `Server Down` (60 without `-k`): no test with this build proves an `ldaps` search succeeding
+  (the OpenLDAP-backed build's tests below do). These tests run the
   platform's reference build only and are Inconclusive on Linux and macOS, whose reference builds
   list no `ldap`. LDAP over the OpenLDAP-backed upstream curl is proven by
   `UpstreamCurlBindsAndSearchesSurlOverOpenLdapTests` (BL-312): ADR-0076 pins that build
@@ -655,6 +656,11 @@ when their tasks were done (BL-371, BL-385), and on `linux-x64` and `osx-arm64` 
 43906686682
 ([`Conformance-Off-Windows.md`](../Conformance/Conformance-Off-Windows.md)). BL-1549 added the
 two AWS Signature Version 4 tests on 2026-11-21.
+`UpstreamCurlMeetsSurlHttp2LimitsTests` and `UpstreamCurlMeetsSurlHttp3LimitsTests` measure curl
+at the limits it can reach (ADR-0081 Amendment 1, ADR-0082 Amendment 8), the latter also curl's
+move to HTTP/3 from an `--alt-svc` file and its answer to `H3_VERSION_FALLBACK`. What curl
+cannot cause (`FRAME_SIZE_ERROR` and `FLOW_CONTROL_ERROR` over HTTP/2, and the HTTP/3 limits
+amendment 8 lists) is proven by the unit tests those amendments name.
 
 **Native publishing** ([ADR-0085](../Planning/Decisions/ADR-0085-what-proves-the-native-surl-on-each-published-runtime-identifier.md)):
 every leg of `.github/workflows/release.yml` publishes `surl` natively and runs
@@ -683,9 +689,12 @@ run 42225649001, BL-603) was green on all six publish legs, and a later one (CI 
 **What is not proven.**
 
 - `win-x64` conformance against the published binary runs only locally, so no workflow checks it.
-- Some behaviour the ADRs ask to be measured is unmeasured: for HTTP/2 the `413`,
-  `FRAME_SIZE_ERROR`, `FLOW_CONTROL_ERROR` and idle `GOAWAY` cases (BL-371's notes), and for
-  HTTP/3 curl past each decision 7 limit and `Alt-Svc` with `--alt-svc` (BL-385's notes).
+- No test has upstream curl complete an HTTP/3 exchange over any of the seven ADR-0147 groups;
+  unit tests prove them with a test-side TLS client and recorded ClientHellos.
+- The tests of curl at the HTTP/2 and HTTP/3 limits and with an `--alt-svc` file
+  (`UpstreamCurlMeetsSurlHttp2LimitsTests`, `UpstreamCurlMeetsSurlHttp3LimitsTests`) have run on
+  Windows only. Where `surl` closes or discards an HTTP/3 connection, curl's exit code is
+  measured on Windows only, and on Linux and macOS the test asserts only that curl failed.
 
 ### Built for Phase 7: the Curl port measured beside pinned upstream curl
 

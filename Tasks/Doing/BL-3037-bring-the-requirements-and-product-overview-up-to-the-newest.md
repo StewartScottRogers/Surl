@@ -24,11 +24,18 @@ four tasks this one waits on prove more; their Notes name the tests.
 
 ## Acceptance criteria
 
-- [ ] FR-031, FR-034, FR-035, FR-088, FR-089, NFR-002, NFR-003 and NFR-005 each name their proof, or say exactly what is still missing.
-- [ ] "What is not proven" lists only what no test or workflow proves.
-- [ ] Each other `Draft` row is checked against the code, and its reason is true.
+- [x] FR-031, FR-034, FR-035, FR-088, FR-089, NFR-002, NFR-003 and NFR-005 each name their proof, or say exactly what is still missing.
+- [x] "What is not proven" lists only what no test or workflow proves.
+- [x] Each other `Draft` row is checked against the code, and its reason is true.
 
 ## Notes
+
+- Left `Draft`: FR-031, FR-034, FR-035, FR-088 and FR-089 (now `Proven by`). Still `Draft`: FR-060 (reason was false, corrected),
+  FR-061, FR-063, FR-064 (reasons checked, unchanged), NFR-002, NFR-003, NFR-005 (reasons rewritten), NFR-006 (unchanged).
+- FR-054 and FR-055 no longer say the HTTP/2 and HTTP/3 limits are unmeasured; the overview's LDAP section no longer says no
+  test proves any `ldaps` search. Roadmap needed no change.
+- Platforms: the WebDAV and OTLP tests passed on `linux-x64` and `osx-arm64` in CI run 52025704649 and on Windows here; the
+  BL-3032 to BL-3034 tests have run on Windows only. The 128 conformance tests of the classes cited, run on Windows, all passed.
 
 ## Log
 
