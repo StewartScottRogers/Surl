@@ -26,14 +26,18 @@ A test seeds memcached items before a client connects and reads and lists them a
 
 ## Acceptance criteria
 
-- [ ] Tests through `Surl.Api`, `Surl.Mcp` and the control endpoint each seed an item with flags and an expiry, read it over memcached, change it over memcached, and read the change back from outside.
-- [ ] The existing Redis key tests pass unchanged.
-- [ ] The help and `--aihelp` control text describes the new calls, and the completeness tests pass.
-- [ ] Each production library changed was measured and keeps 100% line and branch coverage.
+- [x] Tests through `Surl.Api`, `Surl.Mcp` and the control endpoint each seed an item with flags and an expiry, read it over memcached, change it over memcached, and read the change back from outside.
+- [x] The existing Redis key tests pass unchanged.
+- [x] The help and `--aihelp` control text describes the new calls, and the completeness tests pass.
+- [x] Each production library changed was measured and keeps 100% line and branch coverage.
 
 ## Notes
 
 - 2026-12-27 (BL-3043): the names and shapes are ADR-0234 decision 11: store operations `set_item`, `read_item`, `list_items`; `SurlServer.MemcachedItems`; `SurlServerOptions.MemcachedItems`; `start_server`'s `memcached_items`. No new `surl-mcp` tool and no new control route: both reach the items through the store operations, so `Surl.Control` may need only tests.
+
+- 2026-12-27 (BL-3048) built. The control endpoint and `run_store_operation` needed no code; `Surl.Control` and `Surl.Composition` are unchanged, and the control endpoint's end-to-end test is in `Surl.Api.UnitTests` (`SurlServerTests.MemcachedItems.cs`). `--seed memcached:set_item` is proved there too.
+- 2026-12-27 (BL-3048), where ADR-0234 does not say: a bad key, value or expiry is `ArgumentException` from `Surl.Api` (`bad_request` on the control endpoint), as for Redis keys, and a bound or no memcached URL is the store's refusal; a `list_items` or `ListAsync` pattern is matched as its UTF-8 bytes, so a non-ASCII pattern finds a UTF-8 key; `read_item` of an absent key is refused `No such key.`.
+- 2026-12-27 (BL-3048): also outside `touches`: `Documentation/Product/Requirements.md` (FR-105), `Application/Surl.Mcp/README.md`. `Documentation/Conformance/Extended/Memcached.md` was left to BL-3051.
 
 ## Log
 
