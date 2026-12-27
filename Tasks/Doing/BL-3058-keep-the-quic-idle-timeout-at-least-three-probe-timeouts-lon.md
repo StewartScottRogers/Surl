@@ -27,6 +27,11 @@ RFC 9000 section 10.1: "endpoints MUST increase the idle timeout period to be at
 
 ## Notes
 
+- PTO: `smoothed_rtt + max(4 * rttvar, kGranularity)` (`QuicRttEstimator.ProbeTimeout`, the one loss detection and the closing state use), plus the client's `max_ack_delay` once the handshake is confirmed (RFC 9002 section 6.2.1: 0 for Initial and Handshake, the client's value for Application Data).
+- Back-off is not counted, as for the closing state (ADR-0082 amendment 2), so a peer that answers nothing cannot lengthen the period: only its acknowledgments move the RTT estimates. A peer that acknowledges late can raise them, as one that sends `PING` can hold the connection; `--max-time` bounds both. No cap, since RFC 9000 section 10.1 says MUST.
+- Recorded as ADR-0082 amendment 9. Help, manual and glossary say the floor. The advertised `max_idle_timeout` is unchanged.
+- Tests: `QuicServerConnectionTests.Limits.cs`, `HandleTimeout_ProbeTimeoutLongerThanAThirdOfTheIdleTimeout_DiscardsAtThreeProbeTimeouts` and `HandleTimeout_ShortRoundTripTime_DiscardsAtTheIdleTimeout`.
+
 ## Log
 
 - 2026-12-27: Created.
