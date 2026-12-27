@@ -1,8 +1,8 @@
 # Surl.Extended.Protocol.Memcached.UnitLibrary
 
 An extended server (ADR-0083): it answers the `memcached` and `memcacheds` schemes, which upstream curl does
-not have. ADR-0234 and its Amendment 1 decide how. It is judged by the shared specification (Memcached.md
-version 2) and memcached 1.6.39's `doc/protocol.txt`, never by the Curl port's output, and its unit tests replay
+not have. ADR-0234 and its Amendments 1 and 2 decide how. It is judged by the shared specification (Memcached.md
+version 4) and memcached 1.6.39's `doc/protocol.txt`, never by the Curl port's output, and its unit tests replay
 bytes written from them.
 
 `surl`, `Surl.Api` and `surl-mcp` serve it: `Surl.Composition` registers one server for both schemes and, when one is

@@ -26,14 +26,17 @@ An `exptime` or `flags` that does not fit in 32 bits is treated as memcached 1.6
 
 ## Acceptance criteria
 
-- [ ] Tests replay R20, R21 and R22 with the spec's bytes over a connection.
-- [ ] Tests cover `set`, `gat` and `flush_all` with 4294967296 and 2147483648, both ends of the 64 bit range, and one past each end with its refusal; a refused `set` leaves its data line to be read as a command.
-- [ ] Tests cover `flags` of 4294967296 and 4294967303 read back as 0 and 7, the largest 64 bit number, and one past it with its refusal.
-- [ ] ADR-0234 has a dated amendment for versions 3 and 4, and the matrix has R20 to R22 with the tests that prove them.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Memcached.UnitLibrary` was run and reports 100% line and branch coverage and no failing member.
+- [x] Tests replay R20, R21 and R22 with the spec's bytes over a connection.
+- [x] Tests cover `set`, `gat` and `flush_all` with 4294967296 and 2147483648, both ends of the 64 bit range, and one past each end with its refusal; a refused `set` leaves its data line to be read as a command.
+- [x] Tests cover `flags` of 4294967296 and 4294967303 read back as 0 and 7, the largest 64 bit number, and one past it with its refusal.
+- [x] ADR-0234 has a dated amendment for versions 3 and 4, and the matrix has R20 to R22 with the tests that prove them.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Memcached.UnitLibrary` was run and reports 100% line and branch coverage and no failing member.
 
 ## Notes
 
+- `flags` follows `safe_strtoul` as the source has it: a `-` word whose value, negated modulo 2^64, has its top bit set is refused, so `-1` to `-9223372036854775808` are refused, not wrapped as the Context line expected. `-0` is 0 and a magnitude past 2^63 wraps (ADR-0234 Amendment 2).
+- Changed tests: the `MemcachedCommandLineTests.Read_BadArgument_IsRefusedWithItsLine` rows `set k 4294967296 0 1`, `set k 0 2147483648 1` and `set k 0 -2147483649 1` became the past-64-bit rows.
+- Coverage on the final code: line 100, branch 100, 201 members, 0 failing, worst CRAP 10.
 ## Log
 
 - 2026-12-27: Created.

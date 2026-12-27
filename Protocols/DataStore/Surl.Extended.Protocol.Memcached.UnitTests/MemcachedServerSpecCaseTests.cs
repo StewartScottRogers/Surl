@@ -3,7 +3,7 @@ using Surl.Protocol.Abstractions;
 
 namespace Surl.Extended.Protocol.Memcached;
 
-/// <summary>The cases of the shared specification (Memcached.md version 2), byte for byte.</summary>
+/// <summary>The cases of the shared specification (Memcached.md version 4), byte for byte.</summary>
 [TestClass]
 public sealed class MemcachedServerSpecCaseTests
 {
@@ -319,5 +319,39 @@ public sealed class MemcachedServerSpecCaseTests
 
         Assert.AreEqual(string.Empty, written);
         Assert.Contains("An HTTP request line arrived; closed with no reply.", server.Log.Notes);
+    }
+
+    [TestMethod]
+    public async Task R20_ExptimePast32Bits_CountsItsLow32BitsAsASignedNumber()
+    {
+        var server = new MemcachedTestServer();
+
+        var written = await server.SendAsync(
+            "set greeting 0 0 5\r\nhello\r\ntouch greeting 4294967296\r\nget greeting\r\n"
+            + "touch greeting 2147483648\r\nget greeting\r\n",
+            TestContext.CancellationToken);
+
+        Assert.AreEqual("STORED\r\nTOUCHED\r\nVALUE greeting 0 5\r\nhello\r\nEND\r\nTOUCHED\r\nEND\r\n", written);
+    }
+
+    [TestMethod]
+    public async Task R21_ExptimePast64Bits_IsAnInvalidExptimeArgument()
+    {
+        var server = new MemcachedTestServer();
+
+        var written = await server.SendAsync("touch greeting 9223372036854775808\r\n", TestContext.CancellationToken);
+
+        Assert.AreEqual("CLIENT_ERROR invalid exptime argument\r\n", written);
+    }
+
+    [TestMethod]
+    public async Task R22_LineEndingLeftAfterABadDataChunk_IsAnEmptyLineAndAnError()
+    {
+        var server = new MemcachedTestServer();
+
+        var written = await server.SendAsync("set greeting 0 0 5\r\nhelloXX\r\n", TestContext.CancellationToken);
+
+        Assert.AreEqual("CLIENT_ERROR bad data chunk\r\nERROR\r\n", written);
+        Assert.AreEqual(0, server.Items.ItemCount);
     }
 }

@@ -318,6 +318,113 @@ public sealed class MemcachedServerTests
     }
 
     [TestMethod]
+    [DataRow("0", true)]
+    [DataRow("4294967296", true)]
+    [DataRow("4294967356", true)]
+    [DataRow("2147483648", false)]
+    [DataRow("-2147483649", true)]
+    [DataRow("9223372036854775807", false)]
+    [DataRow("-9223372036854775808", true)]
+    public async Task SetWithAnExptimeOfUpTo64Bits_ExpiresByItsLow32Bits(string expTime, bool isThere)
+    {
+        var server = new MemcachedTestServer();
+
+        var written = await server.SendAsync($"set k 0 {expTime} 1\r\na\r\nget k\r\n", TestContext.CancellationToken);
+
+        Assert.AreEqual(isThere ? "STORED\r\nVALUE k 0 1\r\na\r\nEND\r\n" : "STORED\r\nEND\r\n", written);
+    }
+
+    [TestMethod]
+    [DataRow("4294967296", true)]
+    [DataRow("2147483648", false)]
+    [DataRow("9223372036854775807", false)]
+    [DataRow("-9223372036854775808", true)]
+    public async Task GatWithAnExptimeOfUpTo64Bits_AnswersTheValueAndExpiresItByItsLow32Bits(string expTime, bool isThereAfter)
+    {
+        var server = new MemcachedTestServer();
+
+        var written = await server.SendAsync($"set k 0 0 1\r\na\r\ngat {expTime} k\r\nget k\r\n", TestContext.CancellationToken);
+
+        const string found = "VALUE k 0 1\r\na\r\nEND\r\n";
+        Assert.AreEqual("STORED\r\n" + found + (isThereAfter ? found : "END\r\n"), written);
+    }
+
+    [TestMethod]
+    [DataRow("4294967296")]
+    [DataRow("2147483648")]
+    [DataRow("9223372036854775807")]
+    [DataRow("-9223372036854775808")]
+    public async Task FlushAllWithADelayWhoseLow32BitsAreNotPositive_FlushesAtOnce(string delay)
+    {
+        var server = new MemcachedTestServer();
+
+        var written = await server.SendAsync($"set k 0 0 1\r\na\r\nflush_all {delay}\r\nget k\r\n", TestContext.CancellationToken);
+
+        Assert.AreEqual("STORED\r\nOK\r\nEND\r\n", written);
+    }
+
+    [TestMethod]
+    public async Task FlushAllWithADelayPast32Bits_FlushesAfterTheSecondsOfItsLow32Bits()
+    {
+        var server = new MemcachedTestServer();
+
+        var before = await server.SendAsync("set k 0 0 1\r\na\r\nflush_all 4294967356\r\nget k\r\n", TestContext.CancellationToken);
+        server.Clock.Advance(TimeSpan.FromSeconds(60));
+        var after = await server.SendAsync("get k\r\n", TestContext.CancellationToken);
+
+        Assert.AreEqual("STORED\r\nOK\r\nVALUE k 0 1\r\na\r\nEND\r\n", before);
+        Assert.AreEqual("END\r\n", after);
+    }
+
+    [TestMethod]
+    [DataRow("9223372036854775808")]
+    [DataRow("-9223372036854775809")]
+    public async Task ExptimePast64Bits_IsRefusedAndARefusedSetLeavesItsDataAsACommand(string expTime)
+    {
+        var server = new MemcachedTestServer();
+
+        var written = await server.SendAsync(
+            $"set k 0 0 1\r\na\r\nset k 0 {expTime} 5\r\nhello\r\ngat {expTime} k\r\nflush_all {expTime}\r\nget k\r\n",
+            TestContext.CancellationToken);
+
+        Assert.AreEqual(
+            "STORED\r\nCLIENT_ERROR bad command line format\r\nERROR\r\n"
+            + "CLIENT_ERROR invalid exptime argument\r\nCLIENT_ERROR invalid exptime argument\r\n"
+            + "VALUE k 0 1\r\na\r\nEND\r\n",
+            written);
+    }
+
+    [TestMethod]
+    [DataRow("4294967296", "0")]
+    [DataRow("4294967303", "7")]
+    [DataRow("18446744073709551615", "4294967295")]
+    [DataRow("-0", "0")]
+    [DataRow("-9223372036854775809", "4294967295")]
+    [DataRow("-18446744073709551615", "1")]
+    public async Task FlagsOfUpTo64Bits_AreReadBackAsTheirLow32Bits(string flags, string readBack)
+    {
+        var server = new MemcachedTestServer();
+
+        var written = await server.SendAsync($"set k {flags} 0 1\r\na\r\nget k\r\n", TestContext.CancellationToken);
+
+        Assert.AreEqual($"STORED\r\nVALUE k {readBack} 1\r\na\r\nEND\r\n", written);
+    }
+
+    [TestMethod]
+    [DataRow("18446744073709551616")]
+    [DataRow("-18446744073709551616")]
+    [DataRow("-1")]
+    [DataRow("-9223372036854775808")]
+    public async Task FlagsMemcachedRefuses_AreABadCommandLineAndTheDataIsReadAsACommand(string flags)
+    {
+        var server = new MemcachedTestServer();
+
+        var written = await server.SendAsync($"set k {flags} 0 5\r\nhello\r\n", TestContext.CancellationToken);
+
+        Assert.AreEqual("CLIENT_ERROR bad command line format\r\nERROR\r\n", written);
+        Assert.AreEqual(0, server.Items.ItemCount);
+    }
+    [TestMethod]
     public async Task RefusedConnection_IsToldThereAreTooManyAndClosed()
     {
         var connection = MemcachedTestServer.Connection(string.Empty);

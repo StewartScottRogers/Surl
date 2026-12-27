@@ -106,15 +106,15 @@ public static class MemcachedCommandLine
     {
         var unique = 0UL;
 
-        if (!MemcachedNumbers.TryReadUnsigned(words[2], uint.MaxValue, out var flags)
-            || !MemcachedNumbers.TryReadSigned(words[3], out var expTime)
+        if (!MemcachedNumbers.TryReadUnsignedKeepingLow32Bits(words[2], out var flags)
+            || !MemcachedNumbers.TryReadSignedKeepingLow32Bits(words[3], out var expTime)
             || !MemcachedNumbers.TryReadUnsigned(words[4], MaxDeclaredByteCount, out var byteCount)
             || (command.Verb == MemcachedVerb.Cas && !MemcachedNumbers.TryReadUnsigned(words[5], ulong.MaxValue, out unique)))
         {
             return Refuse(command, MemcachedReplyLines.BadCommandLineFormat);
         }
 
-        var numbered = command with { Flags = (uint)flags, ExpTime = expTime, ByteCount = (int)byteCount, Unique = unique };
+        var numbered = command with { Flags = flags, ExpTime = expTime, ByteCount = (int)byteCount, Unique = unique };
         return AcceptKeys(numbered, [words[1]]);
     }
 
@@ -122,7 +122,7 @@ public static class MemcachedCommandLine
         AcceptKeys(command, words[1..]);
 
     private static MemcachedCommandLineOutcome ReadTouchingRetrieval(MemcachedCommand command, List<byte[]> words) =>
-        MemcachedNumbers.TryReadSigned(words[1], out var expTime)
+        MemcachedNumbers.TryReadSignedKeepingLow32Bits(words[1], out var expTime)
             ? AcceptKeys(command with { ExpTime = expTime }, words[2..])
             : Refuse(command, MemcachedReplyLines.InvalidExptime);
 
@@ -155,7 +155,7 @@ public static class MemcachedCommandLine
             return keyed;
         }
 
-        return MemcachedNumbers.TryReadSigned(words[2], out var expTime)
+        return MemcachedNumbers.TryReadSignedKeepingLow32Bits(words[2], out var expTime)
             ? MemcachedCommandLineOutcome.Accepted(keyed.Command with { ExpTime = expTime })
             : Refuse(command, MemcachedReplyLines.InvalidExptime);
     }
@@ -165,7 +165,7 @@ public static class MemcachedCommandLine
         var delay = 0;
         var wordsBeforeNoReply = words.Count - (command.NoReply ? 1 : 0);
 
-        return wordsBeforeNoReply < 2 || MemcachedNumbers.TryReadSigned(words[1], out delay)
+        return wordsBeforeNoReply < 2 || MemcachedNumbers.TryReadSignedKeepingLow32Bits(words[1], out delay)
             ? MemcachedCommandLineOutcome.Accepted(command with { ExpTime = delay })
             : Refuse(command, MemcachedReplyLines.InvalidExptime);
     }

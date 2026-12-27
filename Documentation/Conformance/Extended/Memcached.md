@@ -2,10 +2,10 @@
 
 The server-side requirements `Surl.Extended.Protocol.Memcached` is to answer, for the `memcached`
 and `memcacheds` schemes. Written from the shared specification
-[Memcached.md version 2](https://github.com/StewartScottRogers/Surly/blob/52b370182/Documentation/Planning/Protocols-In-Work/Memcached.md)
+[Memcached.md version 4](https://github.com/StewartScottRogers/Surly/blob/305f699db/Documentation/Planning/Protocols-In-Work/Memcached.md)
 and memcached 1.6.39's `doc/protocol.txt`, as
 [ADR-0234](../../Planning/Decisions/ADR-0234-how-the-memcached-server-answers-memcached-and-memcacheds.md)
-decides, never from the Curl port. The server is built (BL-3045) but not yet registered: "covered by" names the test, or the task that is
+decides, never from the Curl port. "Covered by" names the test, or the task that is
 to build the row and replace its ID with the named test. `n/a: reason` says why a row needs no test.
 
 ## The specification's cases, in order on one empty cache
@@ -52,6 +52,9 @@ to build the row and replace its ID with the named test. `n/a: reason` says why 
 | R17 | before login, `set auth 0 0 18` `alice s3cret extra` | `STORED` | `MemcachedServerSpecCaseTests.R17_LoginWithMoreThanTwoWords_UsesTheFirstTwo` |
 | R18 | before login, a login block not ended by CR LF | `CLIENT_ERROR bad command line termination` | `MemcachedServerSpecCaseTests.R18_LoginBlockNotEndedByCrLf_IsABadCommandLineTermination` |
 | R19 | `POST / HTTP/1.1` where no login is needed | no reply, the connection closes | `MemcachedServerSpecCaseTests.R19_HttpRequestLineWhereNoLoginIsNeeded_ClosesWithNoReply` |
+| R20 | `touch greeting 4294967296`, then `touch greeting 2147483648`, with a `get` after each | `TOUCHED` each time; the key is there, then gone | `MemcachedServerSpecCaseTests.R20_ExptimePast32Bits_CountsItsLow32BitsAsASignedNumber` |
+| R21 | `touch greeting 9223372036854775808` | `CLIENT_ERROR invalid exptime argument` | `MemcachedServerSpecCaseTests.R21_ExptimePast64Bits_IsAnInvalidExptimeArgument` |
+| R22 | `set greeting 0 0 5` `helloXX` and its line ending | `CLIENT_ERROR bad data chunk`, `ERROR` | `MemcachedServerSpecCaseTests.R22_LineEndingLeftAfterABadDataChunk_IsAnEmptyLineAndAnError` |
 
 ## The server
 
@@ -60,6 +63,7 @@ to build the row and replace its ID with the named test. `n/a: reason` says why 
 | ID | Requirement | Covered by |
 | --- | --- | --- |
 | Memcached:D2-1 | Lines, words, word counts, numbers and `ERROR`; an `HTTP/` line closes. | `MemcachedCommandLineTests`, `MemcachedServerTests.Command_IsAnswered` |
+| Memcached:A2-1 | An `exptime` or a delay of up to 64 bits counts by its low 32, and `flags` likewise, a negative one as `safe_strtoul` reads it; past 64 bits the line is refused. | `MemcachedServerTests.SetWithAnExptimeOfUpTo64Bits_ExpiresByItsLow32Bits`, `MemcachedServerTests.GatWithAnExptimeOfUpTo64Bits_AnswersTheValueAndExpiresItByItsLow32Bits`, `MemcachedServerTests.FlushAllWithADelayWhoseLow32BitsAreNotPositive_FlushesAtOnce`, `MemcachedServerTests.FlushAllWithADelayPast32Bits_FlushesAfterTheSecondsOfItsLow32Bits`, `MemcachedServerTests.ExptimePast64Bits_IsRefusedAndARefusedSetLeavesItsDataAsACommand`, `MemcachedServerTests.FlagsOfUpTo64Bits_AreReadBackAsTheirLow32Bits`, `MemcachedServerTests.FlagsMemcachedRefuses_AreABadCommandLineAndTheDataIsReadAsACommand` |
 | Memcached:D2-2 | `noreply` silences every reply of a command that takes it, refusals included, and nothing before login. | `MemcachedServerTests.NoReply_SilencesEveryReplyOfItsCommand`, `MemcachedServerTests.LoginWithNoReply_IsAnsweredAllTheSame` |
 | Memcached:D2-3 | A line past its bound closes with no bytes. | `MemcachedCommandReaderTests.ReadLineAsync_LineWithNoEndPastMaxLine_IsTooLong`, `MemcachedServerTests.LineWithNoEndPastMaxLine_ClosesWithNoBytes` |
 | Memcached:D3-1 | Every command of the spec, `cas` numbers, `append`, `prepend`, `incr`, `decr` and expiry. | `MemcachedItemsTests` |
