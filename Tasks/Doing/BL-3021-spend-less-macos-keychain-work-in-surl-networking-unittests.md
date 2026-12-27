@@ -22,10 +22,20 @@ BL-3015 measured 12 minutes alone there (run 51906559773, job `Measure alone`): 
 
 ## Acceptance criteria
 
-- [ ] A run on `macos-15-intel` of the project alone takes 5 minutes or less, named in the Notes.
-- [ ] The test total is the same as before; none is skipped, moved to `Integration` or given a weaker assertion.
+- [x] A run on `macos-15-intel` of the project alone takes 5 minutes or less, named in the Notes.
+- [x] The test total is the same as before; none is skipped, moved to `Integration` or given a weaker assertion.
 
 ## Notes
+
+- Mac: run 52038959462 (`CI` on `factory/bl-3021-work` at 7bb6f62d0, a temporary ci.yml holding only a measuring job, never to
+  be merged), job 160902947304 on `macos-15-intel`: the project alone took 281 s wall (test duration 4 m 38 s), 838 tests,
+  798 passed, 40 skipped, 0 failed. BL-3015 measured 12 m 2 s (run 51906559773) with the same totals.
+- Windows counts for one run of the project (temporary instrumentation, removed): certificates generated 284 -> 164,
+  imported 249 -> 160. Tests 838 before and after (832 passed, 6 skipped).
+- Shared: one server certificate, its servable re-import and one `ServerTlsSettings` (`TestCertificates.Shared*`), each a
+  `Lazy<T>`, immutable after first use. No test declares them with `using`, disposes or changes them; a test that sets
+  `AcceptedVersions`, trusts an authority, uses an intermediate or disposes builds its own settings. Certificate file,
+  import, trust, store, throwaway and verifier tests keep their own certificates.
 
 ## Log
 
