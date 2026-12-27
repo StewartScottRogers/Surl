@@ -1,6 +1,6 @@
 # ADR-0234 - How the memcached server answers `memcached` and `memcacheds`
 
-- **Status:** Accepted; amended 2026-12-27 (Amendment 1: spec version 2; Amendment 2: spec versions 3 and 4; Amendment 3: decision 6 covers the logs, not the event stream's bytes)
+- **Status:** Accepted; amended 2026-12-27 (Amendment 1: spec version 2; Amendment 2: spec versions 3 and 4; Amendment 3: decision 6 covers the logs, not the event stream's bytes; Amendment 4: the client versions the live tests run against)
 - **Date:** 2026-12-27
 - **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), in BL-3043
 - **Oracle:** the shared specification below, memcached 1.6.39's
@@ -505,3 +505,26 @@ decision 8 holds a value or a password. Nothing in the server changes.
 Decision 13 as run (CI run 52143062843): `ubuntu-latest` is by then a newer Ubuntu than the 24.04 the decision
 checked. Its packages gave PHP's memcached 3.4.0 over libmemcached 1.1.4, `Cache::Memcached::Fast` 0.28 with Perl
 5.40.1 and stunnel 5.77, and all eight tests passed. They run in a step of their own, so that the log shows them.
+
+## Amendment 4 - 2026-12-27: the client versions the live tests run against (BL-3059)
+
+Decided by Claude under Stewart's delegation. The release workflow's Linux runners are Ubuntu 22.04, older than
+decision 13 checked. `MemcachedClientsMeetSurlTests` has run against:
+
+| Runner | PHP | php-memcached | libmemcached | `Cache::Memcached::Fast` (Perl) | stunnel |
+| --- | --- | --- | --- | --- | --- |
+| `ubuntu-22.04` | 8.1.2 | 3.1.5 (`3.1.5+2.2.0-14.1`) | 1.0.18 | 0.27 (5.34.0) | 5.63 |
+| `ubuntu-latest` | 8.5.4 | 3.4.0 | 1.1.4 | 0.28 (5.40.1) | 5.77 |
+
+**php-memcached 3.1.5 as packaged cannot pass `cas` an expiration.** Every `cas` and `casByKey` with that
+argument throws `TypeError: ... ($expiration) must be of type int, int given` before anything is sent (CI run
+52159655005). The package's patch `0002-generate-arginfo-from-stub-for-PHP-7-and-8` removes the last
+`Z_PARAM_LONG(ignored)` from `php_memc_cas_impl` and leaves its `ZEND_PARSE_PARAMETERS_START(3, 5)`.
+PHP 8.1's `ZEND_PARSE_PARAMETERS_END` asserts that the last argument read is the maximum, which a release
+build compiles to `__builtin_unreachable()`, so a call that reaches that point is undefined behaviour and
+ends in the type error. A call without the argument leaves the parsing early and works.
+
+So the libmemcached program calls `cas` without an expiration on every version, which stores an item that
+never expires, and then `touch` gives it its hour. That libmemcached's `cas` carries an expiration Surl
+honours is therefore not proved; `Cache::Memcached::Fast`'s `cas` still passes one, and its test checks the
+stored expiry.
