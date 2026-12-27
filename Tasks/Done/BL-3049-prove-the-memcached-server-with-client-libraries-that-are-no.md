@@ -8,7 +8,7 @@ depends-on: [BL-3048]
 touches: [Conformance/Surl.Conformance.UnitTests/MemcachedClientsMeetSurlTests.cs, .github/workflows/ci.yml, Documentation/Conformance/Extended/Memcached.md, Documentation/Product, Documentation/Wiki, README.md]
 requirement: FR-105
 created: 2026-12-27
-completed:
+completed: 2026-12-27
 ---
 # BL-3049 — Prove the memcached server with client libraries that are not ours, and document it
 
@@ -43,3 +43,4 @@ Two memcached client libraries that are not ours work against `surl`, with and w
 
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Doing.
+- 2026-12-27: Doing -> Done. libmemcached and Cache::Memcached::Fast work against the memcached server over TCP and TLS in CI, and the stand-in page shows how a test uses it.
