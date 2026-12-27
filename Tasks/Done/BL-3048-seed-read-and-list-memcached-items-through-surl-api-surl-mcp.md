@@ -8,7 +8,7 @@ depends-on: [BL-3047]
 touches: [Application/Surl.Api, Application/Surl.Api.UnitTests, Application/Surl.Mcp.UnitLibrary, Application/Surl.Mcp.UnitTests, Application/Surl.Control.UnitLibrary, Application/Surl.Control.UnitTests, Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Application/Surl.Composition.Stores.UnitLibrary, Application/Surl.Composition.Stores.UnitTests, Application/Surl.Cli.Help.UnitLibrary, Application/Surl.Cli.Help.UnitTests]
 requirement: FR-105
 created: 2026-12-27
-completed:
+completed: 2026-12-27
 ---
 # BL-3048 — Seed, read and list memcached items through Surl.Api, Surl.Mcp and the control endpoint
 
@@ -43,3 +43,4 @@ A test seeds memcached items before a client connects and reads and lists them a
 
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Doing.
+- 2026-12-27: Doing -> Done. Memcached items are seeded, read and listed through Surl.Api, Surl.Mcp, the control endpoint and --seed.
