@@ -1,5 +1,5 @@
 ---
-id: BL-3056
+id: BL-3058
 title: Keep the QUIC idle timeout at least three probe timeouts long
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: FR-055
 created: 2026-12-27
 completed:
 ---
-# BL-3056 — Keep the QUIC idle timeout at least three probe timeouts long
+# BL-3058 — Keep the QUIC idle timeout at least three probe timeouts long
 
 ## Goal
 
