@@ -8,7 +8,7 @@ depends-on: [BL-3032, BL-3033, BL-3034, BL-3035]
 touches: [Documentation/Product/Requirements.md, Documentation/Product/Product-Overview.md, Documentation/Planning/Roadmap.md]
 requirement: none
 created: 2026-12-26
-completed:
+completed: 2026-12-26
 ---
 # BL-3037 — Bring the requirements and product overview up to the newest proofs
 
@@ -41,3 +41,4 @@ four tasks this one waits on prove more; their Notes name the tests.
 
 - 2026-12-26: Created.
 - 2026-12-26: Backlog -> Doing.
+- 2026-12-26: Doing -> Done. Requirements and product overview say what the tests now prove
