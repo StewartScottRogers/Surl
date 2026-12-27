@@ -727,3 +727,11 @@ has `sftp` and `IPv6` as the Windows x64, Linux and macOS pins do: they name onl
   BL-2363, answers `chmod 444` `OK`, so 614 no longer fails for that reason.) BL-2343 records the verdicts and
   files what fails.
 - Only the exact forms above are played. A new tag or a new form is a new amendment.
+
+## Amendment (2026-12-26, BL-3028): `osx-x64` has a passing list
+
+Decided by Claude under Stewart's delegation. Decision 5 now covers `osx-x64` too: it has a
+`upstream-test-cases-passing.osx-x64.txt`, a row in the current table and, from the next release, releases rows. The
+list comes from the release workflow's `Conformance against the published osx-x64` job (CI run 52016721896, commit
+`af88bd80`), so that job now fails when a listed case stops passing. `linux-arm64` and `win-arm64` run the same job
+and have no list yet.

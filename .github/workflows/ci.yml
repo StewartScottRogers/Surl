@@ -132,6 +132,20 @@ jobs:
           name: ntlm-non-ascii-password-macos
           path: ${{ runner.temp }}/ntlm-non-ascii-password-macos
 
+      # SyslogClientsSendToSurlTests sends to surl with programs that are not ours: util-linux logger and rsyslog over TLS
+      # (ADR-0232 decision 11). Its tests are inconclusive where these are missing. The runner's AppArmor profile keeps
+      # rsyslogd to system paths, so it is unloaded: each test runs its own rsyslogd out of a temporary folder.
+      - name: Install rsyslog for the syslog client tests
+        if: runner.os == 'Linux' && (success() || (matrix.attempt && !cancelled()))
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rsyslog rsyslog-openssl
+          if [ -f /etc/apparmor.d/usr.sbin.rsyslogd ] && command -v apparmor_parser >/dev/null; then
+            sudo apparmor_parser -R /etc/apparmor.d/usr.sbin.rsyslogd || echo "no rsyslogd AppArmor profile was loaded"
+          fi
+          logger --version
+          rsyslogd -v | head -1
+
       # The upstream test cases run in their own job below (ADR-0080, decision 6).
       - name: Conformance tests
         if: matrix.upstream-curl-platform && (success() || (matrix.attempt && !cancelled()))

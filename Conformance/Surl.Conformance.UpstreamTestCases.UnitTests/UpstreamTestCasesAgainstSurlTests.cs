@@ -157,7 +157,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
         var work = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "upstream-test-case-runs", Path.GetRandomFileName()));
         try
         {
-            var run = new CaseRun(location, smbLocation.IsAvailable ? smbLocation : null, work.FullName, TestContext, debugLocation.IsAvailable ? debugLocation : null, libtestLocation);
+            using var run = new CaseRun(location, smbLocation.IsAvailable ? smbLocation : null, work.FullName, TestContext, debugLocation.IsAvailable ? debugLocation : null, libtestLocation);
             var results = await run.RunAllAsync(TestCaseFiles());
 
             var text = UpstreamTestCaseResult.Format(results);
@@ -335,7 +335,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
     /// the Debug build and <c>libtests</c> binary where pinned, the generated certificates, the
     /// SSH keys, the TLS-SRP accounts and the work folder.
     /// </summary>
-    internal sealed class CaseRun
+    internal sealed class CaseRun : IDisposable
     {
         private readonly CaseClient reference;
         private readonly CaseClient? smb;
@@ -344,6 +344,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
         private readonly string work;
         private readonly string certificateDirectory;
         private Http3GatewayCertificate? http3Certificate;
+        private CaseTlsSettings? madeTlsSettings;
         private readonly TestContext testContext;
         private readonly UpstreamTestCaseFileServers fileServers = new();
         private readonly string sshUser = UpstreamTestCaseFileServers.SshLoginNameFor(Environment.UserName);
@@ -382,8 +383,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
 
         public async Task<IReadOnlyList<UpstreamTestCaseResult>> RunAllAsync(IEnumerable<string> paths)
         {
-            using var keys = fileServers;
-            using var tlsSettings = WriteCertificates();
+            var tlsSettings = TlsSettings();
             var results = new ConcurrentBag<UpstreamTestCaseResult>();
             var options = new ParallelOptions
             {
@@ -408,8 +408,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
         /// </summary>
         public async Task<IReadOnlyList<(int Number, string Family, UpstreamTestCaseResult Upstream, UpstreamTestCaseResult Port)>> RunBesideAsync(IEnumerable<string> paths, CaseClient port)
         {
-            using var keys = fileServers;
-            using var tlsSettings = WriteCertificates();
+            var tlsSettings = TlsSettings();
             var rows = new ConcurrentBag<(int Number, string Family, UpstreamTestCaseResult Upstream, UpstreamTestCaseResult Port)>();
             var options = new ParallelOptions
             {
@@ -692,6 +691,29 @@ public sealed class UpstreamTestCasesAgainstSurlTests
             // The results file names the section only: "file (log/jar31.txt)" is "file".
             return UpstreamTestCaseResult.Fail(number, verdict.FailedSection!.Split(' ')[0]);
         }
+
+        /// <summary>Releases the run's host key and TLS settings.</summary>
+        public void Dispose()
+        {
+            fileServers.Dispose();
+            madeTlsSettings?.Dispose();
+        }
+
+        /// <summary>
+        /// Deletes the folders the cases ran in, so the next run of the same cases reads nothing an
+        /// earlier one wrote. The certificates' folder stays.
+        /// </summary>
+        public void DeleteCaseFolders()
+        {
+            foreach (var folder in new DirectoryInfo(work).GetDirectories().Where(folder => folder.FullName != certificateDirectory))
+            {
+                folder.Delete(recursive: true);
+            }
+        }
+
+        // Made on the first run and kept for later ones. Making and importing the certificates takes most of a
+        // minute on the Intel Mac release runner, so a repeat test must not pay it every round (BL-3020).
+        private CaseTlsSettings TlsSettings() => madeTlsSettings ??= WriteCertificates();
 
         private CaseTlsSettings WriteCertificates()
         {
