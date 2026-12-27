@@ -73,6 +73,8 @@ BOARD STEPS. Stewart manages the work from the board page, so say what you are d
    A failure to publish never stops your work. After the task is moved and pushed, run it once without -Id and -Step.
 DELETING. Never delete with a wildcard or by piping a list into a delete. List the exact items by full path, read the
 list, then delete those items by name in a separate command (Remove-Item -LiteralPath). See CLAUDE.md, "Things to never do".
+SHARED SCRATCHPAD. The session scratchpad is shared by every lane. Put your task ID in the name of each file you keep there
+(BL-1234-fast.txt), or two lanes write into one log and both read a wrong result.
 INTEGRATION STEPS (short lock, ADR-0202). Use PowerShell only.
 A. Outside the lock (as long as it takes; others keep landing meanwhile):
    1. git fetch origin; git rebase origin/factory/phase-1 (resolve conflicts here).
