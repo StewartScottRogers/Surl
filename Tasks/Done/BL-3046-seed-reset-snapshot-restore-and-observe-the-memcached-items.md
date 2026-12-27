@@ -8,7 +8,7 @@ depends-on: [BL-3045]
 touches: [Protocols/DataStore/Surl.Extended.Protocol.Memcached.UnitLibrary, Protocols/DataStore/Surl.Extended.Protocol.Memcached.UnitTests]
 requirement: FR-105
 created: 2026-12-27
-completed:
+completed: 2026-12-27
 ---
 # BL-3046 — Seed, reset, snapshot, restore and observe the memcached items
 
@@ -40,3 +40,4 @@ The memcached library lets its items be seeded, read, listed, reset, snapshotted
 
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Doing.
+- 2026-12-27: Doing -> Done. The memcached items can be seeded, read, listed, reset, snapshotted and restored, and each change is published with its exchange ID.
