@@ -1,6 +1,6 @@
 # ADR-0234 - How the memcached server answers `memcached` and `memcacheds`
 
-- **Status:** Accepted; amended 2026-12-27 (Amendment 1: spec version 2; Amendment 2: spec versions 3 and 4)
+- **Status:** Accepted; amended 2026-12-27 (Amendment 1: spec version 2; Amendment 2: spec versions 3 and 4; Amendment 3: decision 6 covers the logs, not the event stream's bytes)
 - **Date:** 2026-12-27
 - **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), in BL-3043
 - **Oracle:** the shared specification below, memcached 1.6.39's
@@ -493,3 +493,15 @@ bytes than the client declared. The redactor reads a storage line as the server 
 
 After `CLIENT_ERROR bad data chunk`, reading goes on after the two bytes that follow the block (decision 2), so the
 line ending left by `helloXX\r\n` is an empty line and is answered `ERROR`. Nothing changed for it.
+
+## Amendment 3 - 2026-12-27: what decision 6 covers (BL-3049)
+
+Decided by Claude under Stewart's delegation. Decision 6's heading names the event stream; it should not. The server's
+redactor masks a password in what is logged (`-v`, the trace dumps, `--log-file`, `Surl.Api`'s `Log`), and the
+event stream's byte events keep the bytes exactly as they crossed the connection, as ADR-0182 decision 4 decides for
+every server: a test that reads `Surl.Api`'s `Exchanges` after a login sees the password it gave. No event of
+decision 8 holds a value or a password. Nothing in the server changes.
+
+Decision 13 as run (CI run 52143062843): `ubuntu-latest` is by then a newer Ubuntu than the 24.04 the decision
+checked. Its packages gave PHP's memcached 3.4.0 over libmemcached 1.1.4, `Cache::Memcached::Fast` 0.28 with Perl
+5.40.1 and stunnel 5.77, and all eight tests passed. They run in a step of their own, so that the log shows them.

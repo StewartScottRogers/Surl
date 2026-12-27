@@ -15,7 +15,7 @@ items yet (BL-3048).
   `MemcachedServerOptions` (`AllowsAnonymous`,
   `AllowsPlaintextAuth`), the policy for the login a connection must make, a second policy over the same accounts
   with anonymous use off, plain-text logins allowed and no fault plan (for the login under the key `auth`), one
-  `MemcachedItems` and a `TimeProvider`. No note or event holds a value or a password, and its redactor masks a
+  `MemcachedItems` and a `TimeProvider`. No note or store event holds a value or a password, and its redactor masks a
   login in the exchange log.
 - `MemcachedCommandReader` reads one connection's lines and data blocks, however their bytes are split.
   `ReadLineAsync` gives the line without its LF and one CR, or `LineTooLong` past `--max-line`
