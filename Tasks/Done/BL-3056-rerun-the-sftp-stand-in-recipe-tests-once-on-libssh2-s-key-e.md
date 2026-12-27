@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UnitTests/StandInFileUploadRecipeTests.cs, Conformance/Surl.Conformance.UnitTests/StandInObjectStoreRecipeTests.cs]
 requirement: NFR-002
 created: 2026-12-27
-completed:
+completed: 2026-12-27
 ---
 # BL-3056 — Rerun the SFTP stand-in recipe tests once on libssh2's key exchange defect
 
@@ -32,3 +32,4 @@ The rerun is decided in PinnedUpstreamCurlOverSsh.RunRerunningOnceOnKeyExchangeD
 
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Doing.
+- 2026-12-27: Doing -> Done. The SFTP stand-in recipe tests run curl once more only on libssh2's key exchange defect, and the upload test counts exactly the failed exchange that rerun left.
