@@ -28,6 +28,7 @@ public sealed class MemcachedItems
     private readonly Dictionary<string, MemcachedItem> items = new(StringComparer.Ordinal);
     private long byteCount;
     private ulong lastCas;
+    private long storedItemCount;
     private DateTimeOffset? flushAt;
 
     // No item expires before this instant, so there is nothing to sweep until then.
@@ -80,6 +81,9 @@ public sealed class MemcachedItems
             }
         }
     }
+
+    /// <summary>How many values storage commands have stored since the cache was made.</summary>
+    public long StoredItemCount => Interlocked.Read(ref storedItemCount);
 
     /// <summary>The item under <paramref name="key"/>, or <see langword="null"/>.</summary>
     /// <param name="key">The key.</param>
@@ -333,6 +337,17 @@ public sealed class MemcachedItems
         return true;
     }
 
+    private MemcachedStoreOutcome CountStored(bool stored, MemcachedStoreOutcome refusal)
+    {
+        if (!stored)
+        {
+            return refusal;
+        }
+
+        Interlocked.Increment(ref storedItemCount);
+        return MemcachedStoreOutcome.Stored;
+    }
+
     private MemcachedStoreOutcome StoreUnlessRefused(
         ReadOnlySpan<byte> key,
         uint flags,
@@ -357,7 +372,7 @@ public sealed class MemcachedItems
             }
 
             var item = new MemcachedItem(key.ToArray(), value.ToArray(), flags, 0, MemcachedExpiry.DeadlineOf(expTime, now));
-            return TryStore(name, item, now) ? MemcachedStoreOutcome.Stored : MemcachedStoreOutcome.OutOfMemory;
+            return CountStored(TryStore(name, item, now), MemcachedStoreOutcome.OutOfMemory);
         }
     }
 
@@ -375,7 +390,7 @@ public sealed class MemcachedItems
             }
 
             byte[] joined = [.. prefix, .. item.Value.Span, .. suffix];
-            return TryStore(name, item with { Value = joined }, now) ? MemcachedStoreOutcome.Stored : MemcachedStoreOutcome.NotStored;
+            return CountStored(TryStore(name, item with { Value = joined }, now), MemcachedStoreOutcome.NotStored);
         }
     }
 

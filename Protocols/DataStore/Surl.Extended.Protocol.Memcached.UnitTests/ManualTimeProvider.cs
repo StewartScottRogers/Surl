@@ -1,11 +1,89 @@
 namespace Surl.Extended.Protocol.Memcached;
 
-/// <summary>A clock that moves only when a test calls <see cref="Advance"/>.</summary>
+/// <summary>
+/// A clock that moves only when a test calls <see cref="Advance"/>, firing every timer that falls
+/// due on the way, on the caller's thread.
+/// </summary>
 internal sealed class ManualTimeProvider : TimeProvider
 {
+    private readonly Lock gate = new();
+    private readonly List<ManualTimer> timers = [];
     private DateTimeOffset utcNow = new(2026, 12, 27, 8, 0, 0, TimeSpan.Zero);
 
-    public override DateTimeOffset GetUtcNow() => utcNow;
+    public override long TimestampFrequency => TimeSpan.TicksPerSecond;
 
-    public void Advance(TimeSpan duration) => utcNow += duration;
+    public override DateTimeOffset GetUtcNow()
+    {
+        lock (gate)
+        {
+            return utcNow;
+        }
+    }
+
+    public override long GetTimestamp() => GetUtcNow().UtcTicks;
+
+    public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+    {
+        var timer = new ManualTimer(this, callback, state);
+
+        lock (gate)
+        {
+            timer.Change(dueTime, period);
+            timers.Add(timer);
+        }
+
+        return timer;
+    }
+
+    public void Advance(TimeSpan duration)
+    {
+        List<ManualTimer> due;
+
+        lock (gate)
+        {
+            utcNow += duration;
+            due = timers.Where(timer => timer.DueAt <= utcNow).ToList();
+
+            foreach (var timer in due)
+            {
+                timer.DueAt = null;
+            }
+        }
+
+        foreach (var timer in due)
+        {
+            timer.Fire();
+        }
+    }
+
+    private sealed class ManualTimer(ManualTimeProvider owner, TimerCallback callback, object? state) : ITimer
+    {
+        public DateTimeOffset? DueAt { get; set; }
+
+        public bool Change(TimeSpan dueTime, TimeSpan period)
+        {
+            lock (owner.gate)
+            {
+                DueAt = dueTime == Timeout.InfiniteTimeSpan ? null : owner.utcNow + dueTime;
+            }
+
+            return true;
+        }
+
+        public void Fire() => callback(state);
+
+        public void Dispose()
+        {
+            lock (owner.gate)
+            {
+                owner.timers.Remove(this);
+            }
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            Dispose();
+            return ValueTask.CompletedTask;
+        }
+    }
 }

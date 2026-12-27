@@ -62,9 +62,13 @@ public static class MemcachedCommandLine
         return shape.ReadArguments(command, words);
     }
 
+    /// <summary>Whether <paramref name="word"/> is the name of a command answered.</summary>
+    internal static bool IsCommandName(ReadOnlySpan<byte> word) => Shapes.ContainsKey(Encoding.Latin1.GetString(word));
+
     private static CommandShape Storage(MemcachedVerb verb, int words) => new(verb, words, words + 1, true, ReadStorage);
 
-    private static List<byte[]> SplitAtSpaces(ReadOnlySpan<byte> line)
+    /// <summary>The words of <paramref name="line"/>, split at spaces alone; runs of them count as one.</summary>
+    internal static List<byte[]> SplitAtSpaces(ReadOnlySpan<byte> line)
     {
         var words = new List<byte[]>();
 

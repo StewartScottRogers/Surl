@@ -1,13 +1,19 @@
 # Surl.Extended.Protocol.Memcached.UnitLibrary
 
-An extended server (ADR-0083): it will answer the `memcached` and `memcacheds` schemes, which upstream curl does
-not have. ADR-0234 decides how. It is judged by the shared specification (Memcached.md version 1) and memcached
-1.6.39's `doc/protocol.txt`, never by the Curl port's output, and its unit tests replay bytes written from them.
+An extended server (ADR-0083): it answers the `memcached` and `memcacheds` schemes, which upstream curl does
+not have. ADR-0234 and its Amendment 1 decide how. It is judged by the shared specification (Memcached.md
+version 2) and memcached 1.6.39's `doc/protocol.txt`, never by the Curl port's output, and its unit tests replay
+bytes written from them.
 
-What is here so far (BL-3044, ADR-0234 decisions 2 and 3) is the command reader and the item store. There is no
-server yet: nothing answers a connection (BL-3045), and nothing seeds, lists, snapshots or publishes a change
-(BL-3046).
+Nothing registers the server yet, so `surl` does not serve it (BL-3047), and nothing seeds, lists, snapshots or
+publishes a change to the items (BL-3046).
 
+- `MemcachedServer` answers connections over the listener seam: every command, the login, the head timeout, the
+  connection-limit refusal and the fault plan. Composition gives it `MemcachedServerOptions` (`AllowsAnonymous`,
+  `AllowsPlaintextAuth`), the policy for the login a connection must make, a second policy over the same accounts
+  with anonymous use off, plain-text logins allowed and no fault plan (for the login under the key `auth`), one
+  `MemcachedItems` and a `TimeProvider`. No note or event holds a value or a password, and its redactor masks a
+  login in the exchange log.
 - `MemcachedCommandReader` reads one connection's lines and data blocks, however their bytes are split.
   `ReadLineAsync` gives the line without its LF and one CR, or `LineTooLong` past `--max-line`
   (`AllowsLongRetrievalLines` raises a `get`, `gets`, `gat` or `gats` line to 1 MiB; the server sets it once no
@@ -17,7 +23,7 @@ server yet: nothing answers a connection (BL-3045), and nothing seeds, lists, sn
   block differently.
 - `MemcachedCommandLine.Read` reads what one line says: a `MemcachedCommand` (`MemcachedVerb`, keys, numbers,
   `NoReply`), a refusal (`MemcachedReplyLines`; no data block is taken for it), or an HTTP request line, which
-  closes. It does not know whether a login is needed: before one, `set` lines are the server's to read.
+  closes. It does not know whether a login is needed: before one, the server reads `set` lines itself.
 - `MemcachedItems` is the cache, shared by every connection, each operation atomic: `Get`, `Set`, `Add`,
   `Replace`, `Append`, `Prepend`, `CompareAndSet`, `Delete`, `Increment`, `Decrement`, `Touch`, `GetAndTouch` and
   `FlushAll`. Time comes from the injected `TimeProvider`. It holds 64 MiB of key and value bytes and 1000000

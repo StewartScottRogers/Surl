@@ -36,6 +36,7 @@ completed:
 ## Notes
 
 - 2026-12-27 (BL-3043): `memcacheds` also needs its entry in `Foundation/Surl.Protocol.Abstractions.UnitLibrary/TlsSchemes.cs` (ADR-0234 decision 1), which this task's `touches` does not list; its test may need the row too. Composition builds the second login policy of decision 5 and passes `AllowsAnonymous`. The store `memcached` is registered after the keyspace, only when a memcached URL is served (decision 11).
+- 2026-12-27 (BL-3045): `MemcachedServer` is built. When registering it, also add a `PeerDisclosureTests` class to `Surl.Extended.Protocol.Memcached.UnitTests` (`UsesPlantedPeerSecrets` in its csproj; a refused login, bad lines and `stats`, and a throwing fault plan) and its row in `PeerDisclosureCoverageTests`: the class cannot exist before a row, and a row needs a registered scheme. Add that test project to `touches`.
 
 ## Log
 

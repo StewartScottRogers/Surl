@@ -41,6 +41,11 @@ public sealed class MemcachedCommandReader
     /// </summary>
     public bool AllowsLongRetrievalLines { get; set; }
 
+    /// <summary>Waits until a byte of the next command has arrived.</summary>
+    /// <param name="cancellationToken">Ends the wait.</param>
+    /// <returns><see langword="false"/> when the client closed its side first.</returns>
+    public ValueTask<bool> WaitForCommandStartAsync(CancellationToken cancellationToken) => TryBufferAsync(1, cancellationToken);
+
     /// <summary>Reads up to the next line feed.</summary>
     /// <param name="cancellationToken">Ends the read.</param>
     /// <returns>The line, or why there is none.</returns>

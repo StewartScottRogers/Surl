@@ -28,14 +28,15 @@ A connection server answers every command and login in the spec, byte for byte, 
 
 ## Acceptance criteria
 
-- [ ] One test replays M1 to M17 in order on one empty cache with the spec's exact bytes, and tests replay L1 to L4 and R1 to R14.
-- [ ] Tests cover `version`, every `stats` line the spec names, `verbosity`, `quit`, and `ERROR` for a meta command with the connection still open.
-- [ ] Tests cover each fault, the idle timeout, the limits of ADR-0234, and a login's password absent from the log and the event stream.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Memcached.UnitLibrary` was run and reports 100% line and branch coverage and no failing member.
+- [x] One test replays M1 to M17 in order on one empty cache with the spec's exact bytes, and tests replay L1 to L4 and R1 to R14.
+- [x] Tests cover `version`, every `stats` line the spec names, `verbosity`, `quit`, and `ERROR` for a meta command with the connection still open.
+- [x] Tests cover each fault, the idle timeout, the limits of ADR-0234, and a login's password absent from the log and the event stream.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Memcached.UnitLibrary` was run and reports 100% line and branch coverage and no failing member.
 
 ## Notes
 
 - 2026-12-27 (BL-3043): build to ADR-0234 decisions 4 to 7, 9 and 10. The server takes `MemcachedServerOptions.AllowsAnonymous` and a second `IAuthenticationPolicy` (anonymous off, plain text allowed, no fault plan) that judges the optional login under key `auth`; it implements `IExchangeBytesRedactingServer` (decision 6) and `IConnectionRefusalWriter`. `stats` answers `pid` 1. R14 is tested with `--allow-plaintext-auth` (plaintext allowed).
+- 2026-12-27: Built `MemcachedServer` to ADR-0234 and its Amendment 1 (spec version 2, sent by the coordinator: a login uses the first two words, R14 needs plain text allowed or TLS, R15 to R19). Composition (BL-3047) gives it `MemcachedServerOptions { AllowsAnonymous, AllowsPlaintextAuth }`, the login policy, a second policy (anonymous off, plain text allowed, no fault plan), one `MemcachedItems` and a `TimeProvider`; it must also add `memcacheds` to `TlsSchemes` and `FaultReplyShapes` rows. BL-3046 can name keys with `MemcachedKeyNames.Of`. Coverage 100% line and branch, 0 failing members.
 
 ## Log
 

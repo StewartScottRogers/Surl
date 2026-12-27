@@ -1,6 +1,6 @@
 # ADR-0234 - How the memcached server answers `memcached` and `memcacheds`
 
-- **Status:** Accepted
+- **Status:** Accepted; amended 2026-12-27 (Amendment 1: spec version 2)
 - **Date:** 2026-12-27
 - **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), in BL-3043
 - **Oracle:** the shared specification below, memcached 1.6.39's
@@ -431,3 +431,33 @@ Surl follows the answer in the second column until Stewart and both programs say
   behaviour decides.
 - **Counting a per-item overhead instead of an item bound.** `bytes` would then not be what a test
   can add up.
+
+## Amendment 1 - 2026-12-27: the specification's version 2 (BL-3045)
+
+Decided by Claude under Stewart's delegation. The spec's
+[version 2](https://github.com/StewartScottRogers/Surly/blob/52b370182/Documentation/Planning/Protocols-In-Work/Memcached.md)
+answers the questions above. Where this amendment and the decisions differ, this amendment holds.
+
+### One rule changes (decision 5)
+
+A login uses the **first two words** of its data and ignores the rest, as memcached does. Fewer than two words is
+`CLIENT_ERROR bad authentication token format` (R17). The same rule reads the optional login under the key `auth`
+where no login is needed: when the first two words are a right login, nothing is stored, whatever follows them.
+
+### The questions, answered
+
+A value of exactly 1048576 bytes is stored; `append` or `prepend` past it is `NOT_STORED` (R16); a login block not
+ended by `\r\n` is `CLIENT_ERROR bad command line termination` (R18); a right password in clear text is refused
+under `--allow-anonymous` too, with nothing stored, so R14 needs `--allow-plaintext-auth` or TLS (R14, R15); control
+characters in a key are accepted; an unknown command whose line ends in `HTTP/x` closes with no reply (R19).
+
+### What building the server settled
+
+- `MemcachedServerOptions` also has `AllowsPlaintextAuth`: decision 5's plain-text rule for the optional login needs it.
+- Before login an `HTTP/` line is `CLIENT_ERROR unauthenticated`, as every other line is.
+- `total_items` counts the values `set`, `add`, `replace`, `append`, `prepend` and `cas` stored, and seeds that go
+  through them; `incr`, `decr` and `touch` do not add to it. `cmd_set` does not count a value refused for its size.
+- A `bad data chunk` is answered without asking the fault plan: there is no command to run.
+- Decision 6, two more maskings: after a `set` that may carry a password and was refused, or whose block did not end
+  where it said, the next line is written `****` unless its first word is a command name; a line longer than
+  1048576 bytes is written `****` and nothing after it on that connection is logged.
