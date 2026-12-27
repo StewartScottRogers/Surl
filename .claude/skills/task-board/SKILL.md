@@ -108,6 +108,9 @@ and when to look again.
 
 ## The script — the only way tasks move
 
+On Linux and macOS, run these scripts with `pwsh` where this page says `powershell`. `Test-BoardScripts.ps1`
+(beside them) checks them against a throwaway repository, on any of the three systems.
+
 ```
 powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/task-board/task-board.ps1 <command> [options]
 ```

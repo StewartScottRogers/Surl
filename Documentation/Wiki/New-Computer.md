@@ -174,6 +174,9 @@ The code builds, tests and publishes on both; CI does so. There you need git and
 `build` and `test` commands. Publishing native AOT needs `clang` and, on Linux, `zlib1g-dev` (on macOS,
 `xcode-select --install`).
 
-The tooling is written for Windows. The hooks start `powershell`, which Linux and macOS do not have under that name, so
-they do not run there. The board and integration scripts, and `Test-ComputerSetup.ps1` (which needs PowerShell 7 there),
-have not been tried on either system. `Record-CurlExchange.ps1 -LibcurlWebSocket` and `-LibcurlRtsp` run only on Windows.
+The task board and integration scripts (`.claude/skills/task-board/`, `Get-AffectedProjects.ps1` and
+`Test-AffectedProjects.ps1`) and `Test-ComputerSetup.ps1` run there too, in PowerShell 7: where a document says
+`powershell`, type `pwsh`. [`board-scripts.yml`](../../.github/workflows/board-scripts.yml) checks them on Windows,
+Linux and macOS for a pull request that changes them, and by hand. `dispatch-workflow.ps1` is checked as a dry run
+only. The hooks start `powershell`, which Linux and macOS do not have under that name, so they do not run there, and
+`Record-CurlExchange.ps1 -LibcurlWebSocket` and `-LibcurlRtsp` run only on Windows.

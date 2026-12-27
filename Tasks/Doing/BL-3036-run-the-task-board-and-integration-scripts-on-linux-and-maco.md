@@ -14,19 +14,26 @@ completed:
 
 ## Goal
 
-The requirements table and the product overview's "What is not proven" say what the tests now prove.
+The task board and integration scripts, and `Test-ComputerSetup.ps1`, run on Linux and macOS as they do on Windows,
+and a workflow shows it.
 
 ## Context
 
-FR-088 and FR-089 say `Draft … once built`, but `UpstreamCurlListsAWebDavFolderOnSurlTests`, `UpstreamCurlWritesAWebDavFolderOnSurlTests` and `UpstreamCurlExportsTelemetryToSurlTests` exist (checked 2026-12-26). The four tasks this one waits on prove more; their Notes name the tests.
+`Documentation/Wiki/New-Computer.md` said these scripts had not been tried on Linux or macOS. Until BL-3036 was claimed,
+this file held a copy of BL-3037's Goal, Context and criteria by mistake; the lane replaced them from the task's title,
+`touches` and brief.
 
 ## Acceptance criteria
 
-- [ ] FR-031, FR-034, FR-035, FR-088, FR-089, NFR-002, NFR-003 and NFR-005 each name their proof, or say exactly what is still missing.
-- [ ] "What is not proven" lists only what no test or workflow proves.
-- [ ] Each other `Draft` row is checked against the code, and its reason is true.
+- [ ] `board-scripts.yml` runs the board and integration scripts and `Test-ComputerSetup.ps1` on Linux, macOS and Windows (PowerShell 7 and Windows PowerShell 5.1), and a run is green. The run is named in the Notes.
+- [ ] What they print and exit with in Windows PowerShell 5.1 is unchanged.
+- [ ] `New-Computer.md` says what runs on Linux and macOS and what still does not.
 
 ## Notes
+
+- Found by reading, fixed for Linux and macOS: `publish-board.ps1` piped `mktree` through `cmd`; `Test-AffectedProjects.ps1` started `powershell`; printed task paths used backslashes; `dispatch-workflow.ps1` built one path with a backslash; the `integrate-queue.ps1` selftest expected a backslash and a case-insensitive file system.
+- `Test-BoardScripts.ps1` copies the scripts into a temporary checkout, worktree and bare origin, and stops unless the queue and lock are inside it. Passed on this Windows computer in 5.1 and 7.6.6 on 2026-12-26.
+- Temporary branch `factory/bl-3036-work` holds the work and a push trigger commit that never lands.
 
 ## Log
 
