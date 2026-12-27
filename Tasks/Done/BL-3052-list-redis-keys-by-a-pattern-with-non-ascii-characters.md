@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/DataStore/Surl.Extended.Protocol.Redis.UnitLibrary, Protocols/DataStore/Surl.Extended.Protocol.Redis.UnitTests, Application/Surl.Api.UnitTests]
 requirement: FR-061
 created: 2026-12-27
-completed:
+completed: 2026-12-27
 ---
 # BL-3052 — List Redis keys by a pattern with non-ASCII characters
 
@@ -41,3 +41,4 @@ Listing Redis keys from a host with a pattern such as `café:*` finds the keys a
 
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Doing.
+- 2026-12-27: Doing -> Done. RedisKeyspace.ListKeys matches a pattern as its UTF-8 bytes, so Surl.Api, Surl.Mcp and the control endpoint find non-ASCII keys
