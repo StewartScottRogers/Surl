@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitTests, Cryptography/Surl.Cryptography.Curve25519.UnitLibrary, Cryptography/Surl.Cryptography.Curve25519.UnitTests, Cryptography/Surl.Cryptography.Ed25519.UnitLibrary, Cryptography/Surl.Cryptography.Ed25519.UnitTests, Conformance/Surl.Conformance.UnitTests/UpstreamCurlLogsInToSurlOverSshTests.cs]
 requirement: NFR-002
 created: 2026-12-27
-completed:
+completed: 2026-12-27
 ---
 # BL-3054 — Find why an SSH key exchange with upstream curl fails now and then
 
@@ -44,6 +44,11 @@ rsa-sha2-512, cipher chacha20-poly1305@openssh.com/...`, sends `SSH_MSG_KEX_DH_G
 `NEWKEYS`, then notes `SSH disconnect received: 11 Shutdown`; curl exits 2. Under the default offer
 this is the method and host-key algorithm the build agrees.
 
+Seen a second time the same day at 78ebf0390, before this change, by
+`Login_CompressedSsh_NegotiatesZlibAndDownloadsTheFile("sftp")`: the same method, host-key
+algorithm and message sequence. `surl`'s log does not show K, so that its K was short is inferred
+from the measurements, not seen.
+
 Exchanges per host-key method the build offers: `rsa-sha2-512` 11264 (+30 group18), `rsa-sha2-256`
 1024, `ssh-rsa` 1024. The `-cert-v01` forms it also offers were not measured: they sign with the same
 RSA code. It offers no `ssh-dss`, `ssh-ed25519` or `ecdsa-sha2-*`.
@@ -62,3 +67,4 @@ are the signature encodings, split out of `SignRaw`.
 
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Doing.
+- 2026-12-27: Doing -> Done. The -8 is libssh2 1.11.1 WinCNG's defect (ADR-0062): surl is not at fault; rare shapes are tested and the SSH conformance helper reruns that one failure once
