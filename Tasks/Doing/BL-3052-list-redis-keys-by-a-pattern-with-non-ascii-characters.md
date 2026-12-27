@@ -25,12 +25,17 @@ Listing Redis keys from a host with a pattern such as `café:*` finds the keys a
 
 ## Acceptance criteria
 
-- [ ] A test that failed before the change lists a UTF-8 key by a non-ASCII pattern through `RedisKeyspace.ListKeys`, and one does it through `Surl.Api` for a key written over Redis.
-- [ ] Tests show that `KEYS` and `SCAN` match a UTF-8 pattern over a connection, and that ASCII patterns answer as before; no existing test is edited.
-- [ ] The documentation of `ListKeys` says how the pattern is matched, including what `?` counts.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Redis.UnitLibrary` was run and reports 100% line and branch coverage and no failing member.
+- [x] A test that failed before the change lists a UTF-8 key by a non-ASCII pattern through `RedisKeyspace.ListKeys`, and one does it through `Surl.Api` for a key written over Redis.
+- [x] Tests show that `KEYS` and `SCAN` match a UTF-8 pattern over a connection, and that ASCII patterns answer as before; no existing test is edited.
+- [x] The documentation of `ListKeys` says how the pattern is matched, including what `?` counts.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Redis.UnitLibrary` was run and reports 100% line and branch coverage and no failing member.
 
 ## Notes
+
+- `KEYS` and `SCAN` were already right: both turn the wire bytes into one character per byte. New tests over a connection passed before the change; they did not change.
+- Only `RedisKeyspace.ListKeys` changed: it matches the pattern as its UTF-8 bytes, so `Surl.Api`, `Surl.Mcp` and the control endpoint get it. `?` counts one byte, as in `KEYS`.
+- Before the change the `café:*` and `*é:1` cases and the `Surl.Api` test failed.
+- Measured 2026-12-27: line 100, branch 100, 556 members, 0 failing, worst CRAP 10.
 
 ## Log
 
