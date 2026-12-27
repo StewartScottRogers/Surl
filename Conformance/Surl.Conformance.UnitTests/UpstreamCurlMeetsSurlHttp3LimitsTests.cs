@@ -63,17 +63,22 @@ public sealed class UpstreamCurlMeetsSurlHttp3LimitsTests
     }
 
     // A curl that reads its upload from stdin (-T -) blocks on the read and sends nothing, so the
-    // connection goes idle and surl discards it silently: curl, sending again, is never answered
-    // and gives up at its own --max-time.
+    // connection goes idle and surl discards it silently (RFC 9000 section 10.1): curl, resumed only
+    // once surl, having begun to store the upload, has ended the exchange, sends again, is never
+    // answered and gives up in one of the two ways AssertGaveUpUnansweredAsMeasuredOnWindows describes.
     [TestMethod]
     public async Task Upload_SilentPastIdleTimeout_IsDiscardedLeavingNoPartialUpload()
     {
         using var accounts = await AccountsFile.WriteAsync(TestContext.CancellationToken);
         await using var surl = await StartSurlAsync("--allow-uploads", "--user-file", accounts.Path, "--idle-timeout", "2");
 
-        var result = await RunUploadPausingMidwayAsync(surl, "-");
+        var result = await RunUploadPausingMidwayAsync(surl, "-", async stdin =>
+        {
+            await FeedCurlUntilSurlIsStoringTheUploadAsync(surl, stdin);
+            await surl.WaitForLogAsync("Exchange 1 ended", TestContext.CancellationToken);
+        });
 
-        AssertFailedAsMeasuredOnWindows(28, result);
+        AssertGaveUpUnansweredAsMeasuredOnWindows(result);
         Assert.AreEqual("000 0", Output(result), result.StandardError);
         AssertNothingUploaded(surl);
     }
@@ -87,7 +92,9 @@ public sealed class UpstreamCurlMeetsSurlHttp3LimitsTests
         using var accounts = await AccountsFile.WriteAsync(TestContext.CancellationToken);
         await using var surl = await StartSurlAsync("--allow-uploads", "--user-file", accounts.Path, "--idle-timeout", "2");
 
-        var result = await RunUploadPausingMidwayAsync(surl, ".");
+        // curl keeps the connection alive, so nothing happens to wait for: only time passes.
+        var result = await RunUploadPausingMidwayAsync(
+            surl, ".", _ => Task.Delay(TimeSpan.FromSeconds(5), TestContext.CancellationToken));
 
         Assert.AreEqual(0, result.ExitCode, result.StandardError);
         Assert.AreEqual("201 3", Output(result), result.StandardError);
@@ -236,6 +243,29 @@ public sealed class UpstreamCurlMeetsSurlHttp3LimitsTests
         }
     }
 
+    // Which of the two the pinned curl does is a race in curl itself. Where it had read surl's
+    // acknowledgement of its request before its read of stdin blocked, its idle timeout is surl's
+    // two seconds and ends it (exit 55). Where that acknowledgement waited unread in its socket
+    // through the pause, the round-trip time it takes from it is the whole pause, three probe
+    // timeouts (its floor for the idle timeout) outlast --max-time, and that ends it (exit 28).
+    private static void AssertGaveUpUnansweredAsMeasuredOnWindows(UpstreamCurlRunResult result)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.AreNotEqual(0, result.ExitCode, result.StandardError);
+            return;
+        }
+
+        var expected = result.ExitCode switch
+        {
+            28 => "Operation timed out",
+            55 => "ngtcp2_conn_handle_expiry returned error: ERR_IDLE_CLOSE",
+            _ => null,
+        };
+        Assert.IsNotNull(expected, $"curl exited {result.ExitCode}, neither 28 nor 55: {result.StandardError}");
+        StringAssert.Contains(result.StandardError, expected);
+    }
+
     private static void AssertCutOffPartWay(UpstreamCurlRunResult result)
     {
         var written = Output(result).Split(' ');
@@ -285,10 +315,29 @@ public sealed class UpstreamCurlMeetsSurlHttp3LimitsTests
         return result;
     }
 
+    // curl can block on its next read of stdin with its request still unsent (ngtcp2 paces what
+    // follows the handshake), and then surl has no upload to discard. Each further byte returns it
+    // from that read to send, until surl's temporary upload file shows the upload has reached it.
+    private Task FeedCurlUntilSurlIsStoringTheUploadAsync(SurlOnLoopback surl, Stream curlStandardInput) =>
+        SurlOnLoopback.WaitUntilAsync(
+            () =>
+            {
+                if (Directory.EnumerateFiles(surl.ServedDirectory!, ".surl-upload-*").Any())
+                {
+                    return true;
+                }
+
+                curlStandardInput.WriteByte(0);
+                curlStandardInput.Flush();
+                return false;
+            },
+            () => $"surl did not begin to store the upload. {surl.Diagnosis}",
+            TestContext.CancellationToken);
+
     // The runner writes stdin all at once, so this starts the verified build itself: 2,000 bytes,
-    // a pause of five seconds (past --idle-timeout 2), 2,000 more, then the end of the input.
+    // the pause (which outlasts --idle-timeout 2), 2,000 more, then the end of the input.
     private async Task<UpstreamCurlRunResult> RunUploadPausingMidwayAsync(
-        SurlOnLoopback surl, string uploadFrom)
+        SurlOnLoopback surl, string uploadFrom, Func<Stream, Task> pauseAsync)
     {
         var runner = await LocateRunnerAsync();
         using var curl = Process.Start(runner.CreateStartInfo(
@@ -302,7 +351,7 @@ public sealed class UpstreamCurlMeetsSurlHttp3LimitsTests
             var stdin = curl.StandardInput.BaseStream;
             await stdin.WriteAsync(new byte[2000], TestContext.CancellationToken);
             await stdin.FlushAsync(TestContext.CancellationToken);
-            await Task.Delay(TimeSpan.FromSeconds(5), TestContext.CancellationToken);
+            await pauseAsync(stdin);
             await UpstreamCurlRunner.WriteStandardInputAsync(curl.StandardInput, new byte[2000], TestContext.CancellationToken);
             await curl.WaitForExitAsync(TestContext.CancellationToken).WaitAsync(TimeSpan.FromSeconds(20), TestContext.CancellationToken);
         }

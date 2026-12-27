@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UnitTests/SurlOnLoopback.cs, Conformance/Surl.Conformance.UnitTests/UpstreamCurlMeetsSurlHttp2LimitsTests.cs, Conformance/Surl.Conformance.UnitTests/UpstreamCurlMeetsSurlHttp3LimitsTests.cs, Conformance/Surl.Conformance.UnitTests/UpstreamCurlLogsInToSurlOverSshTests.cs, Conformance/Surl.Conformance.UnitTests/UpstreamCurlShakesHandsWithADelayedSurlTests.cs, Conformance/Surl.Conformance.UnitTests/UpstreamCurlIsLoggedBySurlTests.cs, Conformance/Surl.Conformance.UnitTests/UpstreamCurlUsesSurlOverFtpOnAUnixSocketTests.cs]
 requirement: NFR-002
 created: 2026-12-27
-completed:
+completed: 2026-12-27
 ---
 # BL-3053 — Fix three timing faults in the conformance tests that failed a trial release
 
@@ -30,7 +30,7 @@ None of them concerns the change in that pull request, and the servers they test
 - [x] No test in `UpstreamCurlIsLoggedBySurlTests` gives up a port before `surl` binds it, or a test that must name a port tries again with another when, and only when, `surl` says the address is in use.
 - [x] The passive FTP test does not depend on how fast the runner refuses a name, and still proves that curl does not get the file and why.
 - [x] No check is weakened or removed: each changed test still fails when the behaviour it proves is broken, shown once for each and written in the Notes.
-- [ ] The changed classes pass three times in a row on this computer, and the CI or trial release run that passed them on Linux and macOS is named.
+- [x] The changed classes pass three times in a row on this computer, and the CI or trial release run that passed them on Linux and macOS is named.
 
 ## Notes
 
@@ -62,9 +62,13 @@ Only tests changed.
   `Upload_SilentPastIdleTimeout_IsDiscardedLeavingNoPartialUpload` got exit 55 (`ERR_IDLE_CLOSE`) for 28, and in 1
   `HostKey_NotInKnownHosts_Exits60` got exit 2 (`Unable to exchange encryption keys`) for 60. Neither test's code
   changed; neither cause was investigated.
+- 2026-12-27 (coordinator): the six classes three times in a row at `78ebf0390`: runs 1 and 3 had 66 passed, 4 skipped, 0 failed; run 2 failed `Login_CompressedSsh_NegotiatesZlibAndDownloadsTheFile("sftp")` with libssh2's key exchange defect (BL-3054, ADR-0062), not one of the three faults here. To be repeated once BL-3055 has landed.
+- 2026-12-27 (coordinator): the six classes three times in a row at `fbc4bca76`: 66 passed, 4 skipped, 0 failed each time. Trial release run 52151691234 (pull request 274, `78ebf0390`): the conformance job on osx-x64 had 868 passed, 0 failed; on linux-x64 938 passed and 1 failed, the PHP memcached client test (BL-3059), which none of the three concerns.
 
 ## Log
 
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Doing.
 - 2026-12-27: Doing -> Blocked. Waiting for the CI and trial release of the coordinator's next pull request
+- 2026-12-27: Blocked -> Doing.
+- 2026-12-27: Doing -> Done. The three conformance tests give the same answer on slow runners; passed on Windows, Linux and Intel Mac.

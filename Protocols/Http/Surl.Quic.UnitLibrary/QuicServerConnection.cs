@@ -19,8 +19,9 @@ namespace Surl.Quic;
 /// discarded when the first Handshake packet opens, Handshake keys when the handshake completes
 /// (RFC 9001 section 4.9). An error ends the connection with <c>CONNECTION_CLOSE</c> carrying its
 /// RFC 9000 code and holds the closing state, or on the client's holds the draining state, for three
-/// probe timeouts (RFC 9000 section 10.2); the idle timeout ends it silently. Time comes from the injected
-/// <see cref="TimeProvider"/>: call <see cref="HandleTimeout"/> at <see cref="NextDeadline"/>.
+/// probe timeouts (RFC 9000 section 10.2); the idle timeout, never shorter than three probe timeouts
+/// (section 10.1), ends it silently. Time comes from the injected <see cref="TimeProvider"/>: call
+/// <see cref="HandleTimeout"/> at <see cref="NextDeadline"/>.
 /// </remarks>
 public sealed partial class QuicServerConnection : IDisposable
 {
@@ -38,6 +39,9 @@ public sealed partial class QuicServerConnection : IDisposable
 
     /// <summary>The longest frame <see cref="SendApplicationFrames"/> accepts: what fits in a 1-RTT packet of a 1200-byte datagram whatever the client's connection ID.</summary>
     public const int MaxApplicationFrameLength = MaxDatagramSize - 1 - 20 - 4 - QuicPacketProtection.AeadTagLength;
+
+    /// <summary>The fewest probe timeouts the idle period lasts (RFC 9000 section 10.1).</summary>
+    private const int MinIdlePeriodProbeTimeouts = 3;
 
     private const byte VersionNegotiationUnusedBits = 0x40;
 
@@ -110,7 +114,21 @@ public sealed partial class QuicServerConnection : IDisposable
     /// <summary>When <see cref="HandleTimeout"/> next has something to do - after the connection ends, the end of its closing or draining state - or null when nothing is timed.</summary>
     public DateTimeOffset? NextDeadline => closingPeriodEnd ?? (IsClosed ? null : Earliest(Earliest(IdleDeadline, handshakeDeadline), LossDetectionDeadline));
 
-    private DateTimeOffset? IdleDeadline => tls is not null && idleTimeout is { } timeout ? lastActivity + timeout : null;
+    private DateTimeOffset? IdleDeadline => tls is not null && idleTimeout is { } timeout ? lastActivity + IdlePeriod(timeout) : null;
+
+    /// <summary>
+    /// The idle timeout, raised to three current probe timeouts where those are longer (RFC 9000
+    /// section 10.1): <c>smoothed_rtt + max(4 * rttvar, kGranularity)</c>, plus the client's
+    /// <c>max_ack_delay</c> once the handshake is confirmed, when probes are of Application Data
+    /// (RFC 9002 section 6.2.1). Without backoff, so only the client's acknowledgments move it: a
+    /// client that answers no probe cannot lengthen it.
+    /// </summary>
+    private TimeSpan IdlePeriod(TimeSpan timeout)
+    {
+        var probeTimeout = recovery.Rtt.ProbeTimeout + (IsHandshakeComplete ? recovery.MaxAckDelay : TimeSpan.Zero);
+        var shortest = probeTimeout * MinIdlePeriodProbeTimeouts;
+        return timeout > shortest ? timeout : shortest;
+    }
 
     /// <summary>Whether the server holds keys for <paramref name="level"/>: installed and not yet discarded.</summary>
     /// <param name="level">The encryption level.</param>

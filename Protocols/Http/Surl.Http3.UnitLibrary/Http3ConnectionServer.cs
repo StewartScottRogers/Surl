@@ -443,16 +443,21 @@ public sealed class Http3ConnectionServer(IHttp3RequestStreamHandler handler, Ht
 
         if (drainedGoAwayStreamId is { } goAwayStreamId)
         {
-            context.Log.Note($"The exchange was cancelled; sent GOAWAY {goAwayStreamId}, served the open streams for up to the shutdown grace and closed the HTTP/3 connection with H3_NO_ERROR.");
+            // DrainAtShutdownAsync wrote the GOAWAY; the connection may have ended while the streams drained.
+            var ending = connection.Ended.IsCancellationRequested
+                ? ", and the connection ended before the server could close it"
+                : ", served the open streams for up to the shutdown grace and closed the HTTP/3 connection with H3_NO_ERROR";
+            context.Log.Note($"The exchange was cancelled; sent GOAWAY {goAwayStreamId}{ending}.");
             await connection.CloseAsync((ulong)Http3ErrorCode.NoError, cancellationToken);
             return;
         }
 
-        // Once the connection has ended the write throws, which tells the flow loop the same.
         if (context.CancellationToken.IsCancellationRequested)
         {
-            context.Log.Note($"The exchange was cancelled; sent GOAWAY {nextRequestStreamId} and closed the HTTP/3 connection with H3_NO_ERROR.");
+            // Once the connection has ended the write throws, which tells the flow loop the same, and
+            // nothing was sent: the note comes only after the write.
             await connection.WriteAsync(control!, Http3FrameWriter.GoAway(nextRequestStreamId), false, cancellationToken);
+            context.Log.Note($"The exchange was cancelled; sent GOAWAY {nextRequestStreamId} and closed the HTTP/3 connection with H3_NO_ERROR.");
             await connection.CloseAsync((ulong)Http3ErrorCode.NoError, cancellationToken);
         }
     }

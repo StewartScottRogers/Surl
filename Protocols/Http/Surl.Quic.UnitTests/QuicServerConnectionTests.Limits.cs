@@ -161,7 +161,7 @@ public sealed partial class QuicServerConnectionTests
 
     [TestMethod]
     [DataRow(30000, 100, 100)]
-    [DataRow(50, 100, 50)]
+    [DataRow(90, 100, 90)]
     [DataRow(0, 100, 100)]
     public void HandleTimeout_ClientMaxIdleTimeout_TheSmallerOfTheTwoApplies(int serverMilliseconds, int clientMilliseconds, int expectedMilliseconds)
     {
@@ -173,10 +173,100 @@ public sealed partial class QuicServerConnectionTests
             editClientHello: UnitTestClientHelloEdits.Replace("090480040000", maxIdleTimeout));
         exchange.SendRecordedInitials();
         exchange.SendFinished();
+        exchange.AcknowledgeOneRtt();
         var start = exchange.Time.GetUtcNow();
 
         Assert.AreEqual(start + TimeSpan.FromMilliseconds(expectedMilliseconds), exchange.Server.NextDeadline);
         Assert.AreEqual((ulong)clientMilliseconds, exchange.Server.PeerTransportParameters!.MaxIdleTimeout);
+    }
+
+    [TestMethod]
+    public void HandleTimeout_ProbeTimeoutLongerThanAThirdOfTheIdleTimeout_DiscardsAtThreeProbeTimeouts()
+    {
+        using var key = RSA.Create(2048);
+        using var exchange = CompletedWithIdleTimeout(key, TimeSpan.FromSeconds(2));
+        exchange.AcknowledgeOneRtt();
+        exchange.Server.OpenUnidirectionalStream()!.Write("late"u8, fin: true);
+        exchange.Take(exchange.Server.Transmit());
+        exchange.Time.Advance(TimeSpan.FromMilliseconds(1500));
+        exchange.AcknowledgeOneRtt();
+        var restarted = exchange.Time.GetUtcNow();
+        var deadline = exchange.Server.NextDeadline;
+
+        exchange.Time.Advance(TimeSpan.FromSeconds(2));
+        exchange.Take(exchange.Server.HandleTimeout());
+        var openAtTheIdleTimeout = !exchange.Server.IsClosed;
+        exchange.AdvanceToNextDeadline();
+
+        Assert.IsTrue(openAtTheIdleTimeout);
+        Assert.AreEqual(restarted + (ProbeTimeoutAfterALateAcknowledgment * 3), deadline);
+        Assert.AreEqual(deadline, exchange.Time.GetUtcNow());
+        Assert.IsTrue(exchange.Server.IsClosed);
+        Assert.IsNull(exchange.Server.NextDeadline);
+    }
+
+    [TestMethod]
+    public void HandleTimeout_ShortRoundTripTime_DiscardsAtTheIdleTimeout()
+    {
+        using var key = RSA.Create(2048);
+        using var exchange = CompletedWithIdleTimeout(key, TimeSpan.FromSeconds(2));
+        exchange.AcknowledgeOneRtt();
+        var restarted = exchange.Time.GetUtcNow();
+
+        exchange.AdvanceToNextDeadline();
+
+        Assert.AreEqual(restarted + TimeSpan.FromSeconds(2), exchange.Time.GetUtcNow());
+        Assert.IsTrue(exchange.Server.IsClosed);
+    }
+
+    [TestMethod]
+    public void HandleTimeout_PeerNeverAnswersTheProbes_BackedOffProbeTimeoutsDoNotDelayTheIdleTimeout()
+    {
+        using var key = RSA.Create(2048);
+        using var exchange = CompletedWithIdleTimeout(key, TimeSpan.FromSeconds(2));
+        exchange.AcknowledgeOneRtt();
+        exchange.Server.OpenUnidirectionalStream()!.Write("unanswered"u8, fin: true);
+        exchange.Take(exchange.Server.Transmit());
+        var restarted = exchange.Time.GetUtcNow();
+
+        var probes = 0;
+        while (!exchange.Server.IsClosed)
+        {
+            probes += exchange.AdvanceToNextDeadline().Datagrams.Count;
+        }
+
+        Assert.IsGreaterThan(3, probes);
+        Assert.AreEqual(restarted + TimeSpan.FromSeconds(2), exchange.Time.GetUtcNow());
+    }
+
+    [TestMethod]
+    public void HandleTimeout_NoRoundTripTimeSampleYet_DiscardsAtThreeInitialProbeTimeoutsWithoutMaxAckDelay()
+    {
+        using var key = RSA.Create(2048);
+        var options = UnitTestCertificates.Options(key);
+        using var exchange = new UnitTestExchange(new QuicServerConnectionOptions { CertificateChain = options.CertificateChain, CertificateKey = key, IdleTimeout = TimeSpan.FromSeconds(1) });
+        exchange.SendRecordedInitials();
+        var sent = exchange.Time.GetUtcNow();
+
+        // The first probe is the first ack-eliciting packet since the client's last, so it restarts the idle timer.
+        exchange.AdvanceToNextDeadline();
+        var restarted = exchange.Time.GetUtcNow();
+        while (!exchange.Server.IsClosed)
+        {
+            exchange.AdvanceToNextDeadline();
+        }
+
+        // RFC 9002 section 6.2.2: 333 ms + 4 * 166.5 ms, three times.
+        Assert.AreEqual(sent + TimeSpan.FromMilliseconds(999), restarted);
+        Assert.AreEqual(restarted + TimeSpan.FromMilliseconds(3 * 999), exchange.Time.GetUtcNow());
+    }
+
+    private static readonly TimeSpan ProbeTimeoutAfterALateAcknowledgment = TimeSpan.FromMilliseconds(1712.5);
+
+    private static UnitTestExchange CompletedWithIdleTimeout(RSA key, TimeSpan idleTimeout)
+    {
+        var options = UnitTestCertificates.Options(key);
+        return UnitTestExchange.Completed(new QuicServerConnectionOptions { CertificateChain = options.CertificateChain, CertificateKey = key, IdleTimeout = idleTimeout });
     }
 
     [TestMethod]

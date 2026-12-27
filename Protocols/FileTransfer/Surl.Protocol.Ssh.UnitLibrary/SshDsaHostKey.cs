@@ -40,7 +40,7 @@ internal sealed class SshDsaHostKey : SshHostKey
         var z = hash >> Math.Max(0, 8 * SHA1.HashSizeInBytes - (int)q.GetBitLength());
         var (r, s) = SignHash(p, q, Unsigned(parameters.G!), Unsigned(parameters.X!), z, () => RandomK(q));
 
-        return [.. FixedLength(r), .. FixedLength(s)];
+        return EncodeSignature(r, s);
     }
 
     /// <summary>
@@ -68,6 +68,15 @@ internal sealed class SshDsaHostKey : SshHostKey
 
         return (r, s);
     }
+
+    /// <summary>
+    /// <c>ssh-dss</c>'s 40 bytes: r then s, each 20 bytes with its leading zeros kept (RFC 4253,
+    /// section 6.6).
+    /// </summary>
+    /// <param name="r">r, below the 160-bit q.</param>
+    /// <param name="s">s, below the 160-bit q.</param>
+    /// <returns>The signature.</returns>
+    internal static byte[] EncodeSignature(BigInteger r, BigInteger s) => [.. FixedLength(r), .. FixedLength(s)];
 
     private static BigInteger RandomK(BigInteger q) =>
         (Unsigned(RandomNumberGenerator.GetBytes(SubgroupLength + 8)) % (q - 1)) + 1;

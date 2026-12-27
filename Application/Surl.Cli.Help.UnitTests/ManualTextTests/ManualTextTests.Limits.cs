@@ -13,7 +13,7 @@ public sealed partial class ManualTextTests
         "    - --max-connections-per-address <number>: connections at once from one",
         "      address; default 100.",
         "    - --idle-timeout <seconds>: an exchange idle this long is closed; default",
-        "      120.",
+        "      120. A QUIC connection is kept for at least three probe timeouts.",
         "    - -m, --max-time <seconds>: the longest one exchange may take; default",
         "      3600.",
         "    - --head-timeout <seconds>: the time a client has to send a request head,",

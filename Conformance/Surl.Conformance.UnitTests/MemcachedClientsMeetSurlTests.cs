@@ -52,6 +52,8 @@ public sealed class MemcachedClientsMeetSurlTests
         """;
 
     // php -r <program> -- <port> <password>
+    // cas is called without its expiration argument, then touch gives the item its hour. php-memcached 3.1.5 as
+    // packaged for PHP 8 (Ubuntu 22.04) throws a TypeError for every cas that passes one (ADR-0234 amendment 4).
     private const string LibmemcachedProgram =
         """
         $memcached = new Memcached();
@@ -74,9 +76,10 @@ public sealed class MemcachedClientsMeetSurlTests
         ksort($found);
         report('several', implode(',', array_map(fn ($key) => "$key=$found[$key]", array_keys($found))));
         $entry = $memcached->get('greeting', null, Memcached::GET_EXTENDED);
-        report('cas', yes($memcached->cas($entry['cas'], 'greeting', 'changed', 3600)));
-        report('cas with the old number', yes($memcached->cas($entry['cas'], 'greeting', 'lost', 3600)));
+        report('cas', yes($memcached->cas($entry['cas'], 'greeting', 'changed')));
+        report('cas with the old number', yes($memcached->cas($entry['cas'], 'greeting', 'lost')));
         report('read after cas', read($memcached->get('greeting')));
+        $memcached->touch('greeting', 3600);
         $memcached->set('visits', '9');
         report('incr', read($memcached->increment('visits', 5)));
         report('decr', read($memcached->decrement('visits', 100)));

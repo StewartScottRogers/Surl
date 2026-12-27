@@ -16,7 +16,12 @@ namespace Surl.Protocol.Ssh;
 /// the platform's generator; it is used for one exchange and disposed.
 /// </remarks>
 /// <param name="curve">The curve.</param>
-internal sealed class SshEcdhKeyExchange(SshNistCurve curve) : SshKeyExchangeMethod(curve.HashAlgorithm)
+/// <param name="createServerKey">
+/// Where the server's ephemeral key pair comes from instead of the platform's generator, so a
+/// test can fix it; <see langword="null"/>, as the server always passes, for a new one.
+/// </param>
+internal sealed class SshEcdhKeyExchange(SshNistCurve curve, Func<ECDiffieHellman>? createServerKey = null)
+    : SshKeyExchangeMethod(curve.HashAlgorithm)
 {
     /// <inheritdoc/>
     public override async ValueTask<SshKeyExchangeOutput> RunAsync(
@@ -29,7 +34,7 @@ internal sealed class SshEcdhKeyExchange(SshNistCurve curve) : SshKeyExchangeMet
         var init = await channel.ReadAsync(SshMessageNumber.DiffieHellmanInit, cancellationToken);
         var clientPoint = init.ReadString().ToArray();
         using var clientKey = ECDiffieHellman.Create(curve.DecodePublicPoint(clientPoint));
-        using var serverKey = ECDiffieHellman.Create(curve.Curve);
+        using var serverKey = createServerKey?.Invoke() ?? ECDiffieHellman.Create(curve.Curve);
         var serverPoint = curve.EncodePoint(serverKey.ExportParameters(includePrivateParameters: false).Q);
         using var clientPublicKey = clientKey.PublicKey;
         var sharedSecret = new BigInteger(serverKey.DeriveRawSecretAgreement(clientPublicKey), isUnsigned: true, isBigEndian: true);

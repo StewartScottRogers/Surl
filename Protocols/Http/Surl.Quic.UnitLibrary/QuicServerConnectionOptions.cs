@@ -21,7 +21,8 @@ public sealed class QuicServerConnectionOptions
     /// <summary>
     /// The idle timeout, sent as <c>max_idle_timeout</c>; 30 seconds by default, and
     /// <see cref="TimeSpan.Zero"/> for none. The connection is discarded silently once no packet
-    /// has gone either way for the smaller of this and the client's (RFC 9000 section 10.1).
+    /// has gone either way for the smaller of this and the client's, or for three current probe
+    /// timeouts where those are longer (RFC 9000 section 10.1).
     /// </summary>
     public TimeSpan IdleTimeout { get; init; } = TimeSpan.FromSeconds(30);
 

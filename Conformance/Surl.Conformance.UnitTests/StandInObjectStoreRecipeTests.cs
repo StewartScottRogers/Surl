@@ -51,8 +51,10 @@ public sealed class StandInObjectStoreRecipeTests
         var overHttp = await PinnedUpstreamCurl.RunAsync(TestContext, "-sS", UrlOf(server, "http", "/photos/up.bin"));
         var overFtp = await PinnedUpstreamCurl.RunAsync(
             TestContext, "-sS", "-u", $"{AccessKey}:{SecretKey}", UrlOf(server, "ftp", "/photos/up.bin"));
-        var overSftp = await PinnedUpstreamCurl.RunReferenceForProtocolAsync(
-            TestContext, "sftp", "-sS", "-k", "-u", $"{AccessKey}:{SecretKey}", UrlOf(server, "sftp", "/photos/up.bin"));
+        var (overSftp, _) = await PinnedUpstreamCurlOverSsh.RunRerunningOnceOnKeyExchangeDefectAsync(
+            TestContext,
+            () => PinnedUpstreamCurl.RunReferenceForProtocolAsync(
+                TestContext, "sftp", "-sS", "-k", "-u", $"{AccessKey}:{SecretKey}", UrlOf(server, "sftp", "/photos/up.bin")));
 
         // Assert: PutObject answered with no body, and all three reads are byte for byte the upload.
         Assert.AreEqual(0, uploaded.ExitCode, uploaded.StandardError);

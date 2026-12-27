@@ -27,6 +27,8 @@
   parameters from its caller (BL-572), and sends QUIC DATAGRAM frames for a caller that asks
   (BL-573); decision 3's ALPN `h3` and decision 4's "no datagram extension" are the HTTP server's
   choices, not every `Surl.Quic` caller's. Every byte this ADR pins is unchanged.
+- **Amended by:** Amendment 9 below (2026-12-27, BL-3058): the QUIC idle period is never shorter than
+  three probe timeouts.
 - **Date:** 2026-11-04
 - **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-11-04,
   in BL-372. BL-373 to BL-385, BL-544 and BL-545 build what it decides.
@@ -571,12 +573,21 @@ only that curl failed.
 | `--max-connections`, `--max-connections-per-address` | a TCP connection holds the one slot | Every attempt is refused `CONNECTION_REFUSED`; curl says `Weird server reply`, retries, and exits 28 at `--connect-timeout` |
 | `--max-time` | a `--limit-rate` download | `200`, part of the body, exit 56 (`ERR_DRAINING`) |
 | Shutdown | surl stopped during that download | the download goes on for the shutdown grace, then exit 56 |
-| `--idle-timeout` | `-T -` with a five-second pause, past 2 | curl sends nothing while its read of stdin blocks, surl discards the connection silently, and curl exits 28 at `--max-time` with no status; no partial upload is left |
+| `--idle-timeout` | `-T -` paused until surl has ended the exchange, past 2 | curl sends nothing while its read of stdin blocks, surl discards the connection silently, and curl, sending again, is never answered: it exits 28 at `--max-time` or 55 (`ERR_IDLE_CLOSE`), see below; no partial upload is left |
 
 - **A waiting curl is not idle.** With `-T .`, which reads stdin without blocking, the same pause
   ends `201` with the whole upload stored: curl keeps the connection alive, so decision 7's "no
   packet either way" never comes true. A download held by a `--fault` delay of 8 seconds under
   `--idle-timeout 2` was likewise answered `200` (measured, not pinned).
+- **Exit 28 or 55 past the idle timeout (BL-3055, 2026-12-27).** curl announces no
+  `max_idle_timeout`, so ngtcp2 uses surl's 2 s, raised to three probe timeouts (RFC 9000 section
+  10.1). Where curl had read surl's acknowledgement of its request before its read of stdin
+  blocked, the timeout stays 2 s and curl exits 55 two seconds after it resumes. Where the
+  acknowledgement waited unread in the socket, curl takes the whole pause as a round-trip time,
+  three probe timeouts outlast `--max-time` and curl exits 28. Of 25 runs with a five-second
+  pause, 19 exited 28 and 6 exited 55. curl can also block on stdin with its request still unsent
+  (ngtcp2 paces what follows the handshake), so the test feeds it a byte at a time until surl is
+  storing the upload, and only then lets the connection go idle.
 
 **Limits curl cannot reach**, each proven by a unit test:
 
@@ -598,3 +609,19 @@ VERSION_FALLBACK)`, exit 95 (`CURLE_HTTP3`). A client that wants NTLM or Negotia
 `h2 127.0.0.1 <port> h3 127.0.0.1 <port> "<expiry>" 0 0` to the file (`-v`: `Added alt-svc:
 127.0.0.1:<port> over h3`); the second run, with the same file and no `--http3`, says `using
 HTTP/3`.
+
+## Amendment 9 (2026-12-27, BL-3058): the idle period is at least three probe timeouts
+
+Decided by Claude under Stewart's delegation. RFC 9000 section 10.1 requires it; decision 7's idle
+timeout is otherwise unchanged, and so is the advertised `max_idle_timeout`. No byte the server sends
+changes, only when it discards a silent connection, so there is nothing of upstream curl's to measure.
+
+1. **The period** is the larger of the idle timeout (the smaller of the two sides') and three probe
+   timeouts as the connection measures them now. No idle timeout on either side stays none.
+2. **The probe timeout** is `smoothed_rtt + max(4 * rttvar, kGranularity)` (RFC 9002 section 6.2.1),
+   plus the client's `max_ack_delay` once the handshake is confirmed, when probes are of Application
+   Data; before, it is 0, as section 6.2.1 says for Initial and Handshake.
+3. **Without backoff.** The doubled periods of an unanswered probe do not count, so a client that
+   answers nothing cannot lengthen the period: only its acknowledgments move the RTT estimates.
+   A client that acknowledges late can raise them, as one that sends a `PING` can hold the
+   connection; `--max-time` bounds both.
