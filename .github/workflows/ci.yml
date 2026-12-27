@@ -135,11 +135,13 @@ jobs:
       # SyslogClientsSendToSurlTests sends to surl with programs that are not ours: util-linux logger and rsyslog over TLS
       # (ADR-0232 decision 11). Its tests are inconclusive where these are missing. The runner's AppArmor profile keeps
       # rsyslogd to system paths, so it is unloaded: each test runs its own rsyslogd out of a temporary folder.
-      - name: Install rsyslog for the syslog client tests
+      # MemcachedClientsMeetSurlTests runs two memcached client libraries that are not ours, with stunnel4 in front of
+      # memcacheds for their TLS tests (ADR-0234 decision 13). They are installed in the same step, to save time.
+      - name: Install the programs the syslog and memcached client tests run
         if: runner.os == 'Linux' && (success() || (matrix.attempt && !cancelled()))
         run: |
           sudo apt-get update
-          sudo apt-get install -y rsyslog rsyslog-openssl
+          sudo apt-get install -y rsyslog rsyslog-openssl libcache-memcached-fast-perl php-cli php-memcached stunnel4
           if [ -f /etc/apparmor.d/usr.sbin.rsyslogd ] && command -v apparmor_parser >/dev/null; then
             sudo apparmor_parser -R /etc/apparmor.d/usr.sbin.rsyslogd || echo "no rsyslogd AppArmor profile was loaded"
           fi
@@ -149,7 +151,7 @@ jobs:
       # The upstream test cases run in their own job below (ADR-0080, decision 6).
       - name: Conformance tests
         if: matrix.upstream-curl-platform && (success() || (matrix.attempt && !cancelled()))
-        run: dotnet test -c Release --no-build --filter "FullyQualifiedName~Surl.Conformance&TestCategory!=UpstreamTestCases&FullyQualifiedName!~UpstreamCurlShowsItsBuildOptionsTests" --logger trx --blame-hang-timeout 5m --blame-hang-dump-type none --results-directory "${{ runner.temp }}/test-results"
+        run: dotnet test -c Release --no-build --filter "FullyQualifiedName~Surl.Conformance&TestCategory!=UpstreamTestCases&FullyQualifiedName!~UpstreamCurlShowsItsBuildOptionsTests&FullyQualifiedName!~MemcachedClientsMeetSurlTests" --logger trx --blame-hang-timeout 5m --blame-hang-dump-type none --results-directory "${{ runner.temp }}/test-results"
 
       # The build option probe test runs on its own with detailed console verbosity, because
       # dotnet test prints a passing test's TestContext lines nowhere at normal verbosity. Its
@@ -158,6 +160,12 @@ jobs:
       - name: Build option probe test
         if: matrix.upstream-curl-platform && (success() || (matrix.attempt && !cancelled()))
         run: dotnet test -c Release --no-build --filter "FullyQualifiedName~UpstreamCurlShowsItsBuildOptionsTests" --logger "console;verbosity=detailed" --logger trx --blame-hang-timeout 5m --blame-hang-dump-type none --results-directory "${{ runner.temp }}/test-results"
+
+      # The memcached client tests run on their own with detailed console verbosity, so that a green run's log shows
+      # each one passed, not skipped, with the client's version and what it printed.
+      - name: Memcached client tests
+        if: runner.os == 'Linux' && (success() || (matrix.attempt && !cancelled()))
+        run: dotnet test -c Release --no-build Conformance/Surl.Conformance.UnitTests --filter "FullyQualifiedName~MemcachedClientsMeetSurlTests" --logger "console;verbosity=detailed" --logger trx --blame-hang-timeout 5m --blame-hang-dump-type none --results-directory "${{ runner.temp }}/test-results"
 
       # The .trx files and any blame Sequence file (the test a hang stopped in, BL-2916) of this
       # leg, named by OS and, on a flake hunt (BL-1104), attempt; uploaded even when a step failed.
