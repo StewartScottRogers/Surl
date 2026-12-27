@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Http2.UnitLibrary, Protocols/Http/Surl.Http2.UnitTests, Protocols/Http/Surl.Http3.UnitLibrary, Protocols/Http/Surl.Http3.UnitTests]
 requirement: FR-055
 created: 2026-12-27
-completed:
+completed: 2026-12-27
 ---
 # BL-3060 — Log an HTTP/2 or HTTP/3 error close only as far as it was sent
 
@@ -41,3 +41,4 @@ When a connection error ends an HTTP/2 or HTTP/3 connection, the log always give
 
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Doing.
+- 2026-12-27: Doing -> Done. An HTTP/2 or HTTP/3 connection error always logs its reason, and claims an answer or a close only when it was sent.
