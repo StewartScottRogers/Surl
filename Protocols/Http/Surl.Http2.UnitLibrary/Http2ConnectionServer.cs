@@ -759,6 +759,8 @@ public sealed class Http2ConnectionServer
 
     private static string AnsweredNote(Http2ConnectionError error) => $"{error.Reason}; answered GOAWAY {error.Code} and closed.";
 
+    private static string FailedNote(Http2ConnectionError error) => $"{error.Reason}; the connection failed before it was closed with GOAWAY {error.Code}.";
+
     // The client closed: the open streams finish what their windows let them send. A
     // connection error: they are cut off, and GOAWAY names the highest stream received.
     private async Task EndAsync(Http2ConnectionError? error)
@@ -793,11 +795,32 @@ public sealed class Http2ConnectionServer
 
         if (error is not null)
         {
-            context.Log.Note(AnsweredNote(error));
-            await frames.WriteAsync(new Http2GoAwayFrame(lastStreamId, error.Code, []), ConnectionToken);
+            await AnswerConnectionErrorAsync(error);
+            return;
         }
 
         await connection.CompleteWritesAsync(ConnectionToken);
+    }
+
+    // The log gives the reason whether or not the GOAWAY gets out, and says it was answered only once it has.
+    private async Task AnswerConnectionErrorAsync(Http2ConnectionError error)
+    {
+        try
+        {
+            await frames.WriteAsync(new Http2GoAwayFrame(lastStreamId, error.Code, []), ConnectionToken);
+            await connection.CompleteWritesAsync(ConnectionToken);
+            context.Log.Note(AnsweredNote(error));
+        }
+        catch (OperationCanceledException)
+        {
+            context.Log.Note($"{error.Reason}; the exchange was cancelled before it was closed with GOAWAY {error.Code}.");
+            throw;
+        }
+        catch (IOException)
+        {
+            context.Log.Note(FailedNote(error));
+            throw;
+        }
     }
 
     // The whole close within one deadline from the violation (ADR-0006, section 5 and
@@ -819,7 +842,7 @@ public sealed class Http2ConnectionServer
         }
         catch (IOException)
         {
-            context.Log.Note($"{limit.Reason}; the connection failed before it was closed with GOAWAY {limit.Code}.");
+            context.Log.Note(FailedNote(limit));
             throw;
         }
     }
