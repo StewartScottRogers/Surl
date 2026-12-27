@@ -22,14 +22,20 @@ ADR-0081's Consequences ask for the `413`, `FRAME_SIZE_ERROR`, `FLOW_CONTROL_ERR
 
 ## Acceptance criteria
 
-- [ ] `UpstreamCurlMeetsSurlHttp2LimitsTests` runs pinned upstream curl against `surl` for an upload past `--max-filesize` (declared length and undeclared) and an idle connection past `--idle-timeout`, asserting exit code, status and that no partial upload is left.
-- [ ] For `FRAME_SIZE_ERROR` and `FLOW_CONTROL_ERROR`, either a test as above, or an ADR-0081 amendment that says why curl cannot cause it and names the unit test that proves Surl's answer.
-- [ ] An ADR-0081 amendment records the measured exit codes and corrects the Consequences.
-- [ ] A Surl defect found is fixed when small, otherwise filed as its own task.
+- [x] `UpstreamCurlMeetsSurlHttp2LimitsTests` runs pinned upstream curl against `surl` for an upload past `--max-filesize` (declared length and undeclared) and an idle connection past `--idle-timeout`, asserting exit code, status and that no partial upload is left.
+- [x] For `FRAME_SIZE_ERROR` and `FLOW_CONTROL_ERROR`, either a test as above, or an ADR-0081 amendment that says why curl cannot cause it and names the unit test that proves Surl's answer.
+- [x] An ADR-0081 amendment records the measured exit codes and corrects the Consequences.
+- [x] A Surl defect found is fixed when small, otherwise filed as its own task.
 
 ## Notes
+
+- `UpstreamCurlMeetsSurlHttp2LimitsTests`: 413 exit 0 (22 with `-f`), declared and undeclared; stalled upload exit 16; idle between transfers exit 0 on a new connection. No Surl defect found, no production change.
+- FRAME_SIZE_ERROR and FLOW_CONTROL_ERROR are out of curl's reach: ADR-0081 Amendment 1 names the unit tests.
+- `--limit-rate` cannot make the stall reliably, so a relay inside the test file does.
+- Run on Windows only; CI runs Linux and macOS.
 
 ## Log
 
 - 2026-12-26: Created.
 - 2026-12-26: Backlog -> Doing.
+- 2026-12-26: Measured pinned curl at the limits; tests and ADR-0081 Amendment 1 written.
