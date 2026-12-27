@@ -80,3 +80,40 @@ length alone explained every failure.
   reference pin is explained, and needs no new task unless its rate is clearly above 1 in 256.
 - Surl's key exchange stays RFC 4251-correct and constant in shape for every client.
 - Never cited as evidence here: the Curl port (ADR-0003).
+
+## Amendment 1 (BL-3054, 2026-12-27): measured per method, and where the one rerun happens
+
+The same failure was seen from a test that was not a transfer, so it was measured again per key
+exchange method, the pinned Windows reference build against a `surl` whose offer was narrowed to
+one method by a temporary, uncommitted change that also logged K's length:
+
+| Offered alone | Host-key algorithm | Exchanges | `-8` failures | K shorter than the group |
+| --- | --- | --- | --- | --- |
+| `diffie-hellman-group-exchange-sha256` | `rsa-sha2-512` | 3072 | 11 | 11 |
+| `diffie-hellman-group-exchange-sha1` | `rsa-sha2-512` | 2048 | 10 | 10 |
+| `diffie-hellman-group16-sha512` | `rsa-sha2-512` | 1024 | 4 | 4 |
+| `diffie-hellman-group14-sha256` | `rsa-sha2-512` | 3072 | 11 | 11 |
+| `diffie-hellman-group14-sha256` | `rsa-sha2-256` | 1024 | 2 | 2 |
+| `diffie-hellman-group14-sha256` | `ssh-rsa` | 1024 | 4 | 4 |
+| `diffie-hellman-group14-sha1` | `rsa-sha2-512` | 1024 | 8 | 8 |
+| `diffie-hellman-group1-sha1` | `rsa-sha2-512` | 1024 | 1 | 1 |
+| `diffie-hellman-group18-sha512` | `rsa-sha2-512` | 30 | 30 | K never computed |
+
+Every failure but group18's was an exchange with a short K, and no other exchange failed: 51 of
+13312, 1 in 261. (A first run of 1024 `group-exchange-sha1` exchanges, not in the table, had 6
+failures and 5 counted short K; its script took the widest K seen so far as the group's width.)
+
+In libssh2 1.11.1's source (tag `libssh2-1.11.1`), `_libssh2_dh_secret` (`src/wincng.c`) resizes K
+to the length `BCryptDeriveKey` reports and leaves it there, `_libssh2_bn_bytes` (`src/wincng.h`)
+is that length, and `src/kex.c` writes that many bytes into the `k_value` it hashes.
+
+`diffie-hellman-group18-sha512` never works with this build: it disconnects with `11 Shutdown`
+before `SSH_MSG_KEXDH_INIT`, and ends with the same `-8`. Windows CNG's Diffie-Hellman takes keys
+of at most 4096 bits, so libssh2's WinCNG key pair cannot be made; that is read from CNG's
+documented limit, not traced. The build prefers `group-exchange-sha256`, so `surl`'s default offer
+never reaches it. It offers no `curve25519-sha256`, `ecdh-sha2-*`, `ssh-ed25519`, `ecdsa-sha2-*`
+or `ssh-dss`.
+
+`PinnedUpstreamCurlOverSsh` now runs a curl that ends this way once more, on the `win-x64`
+reference only, as the upstream test case runner does. Decision 3's rate therefore holds for the
+tests that run curl another way.

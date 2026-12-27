@@ -38,10 +38,22 @@ internal sealed class SshEcdsaHostKey : SshHostKey
     internal override byte[] SignRaw(string algorithm, byte[] data)
     {
         using var ecdsa = ECDsa.Create(parameters);
-        var signature = ecdsa.SignData(data, curve.HashAlgorithm, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+
+        return EncodeSignatureValues(ecdsa.SignData(data, curve.HashAlgorithm, DSASignatureFormat.IeeeP1363FixedFieldConcatenation));
+    }
+
+    /// <summary>
+    /// The signature blob's value from the platform's signature: r and s, each an <c>mpint</c>
+    /// (RFC 5656, section 3.1.2).
+    /// </summary>
+    /// <param name="fixedWidthRThenS">r then s, each half of the buffer, padded with zeros to the field's length.</param>
+    /// <returns>The two <c>mpint</c>s.</returns>
+    internal static byte[] EncodeSignatureValues(ReadOnlySpan<byte> fixedWidthRThenS)
+    {
+        var half = fixedWidthRThenS.Length / 2;
         var values = new SshWireWriter();
-        values.WriteMpint(new BigInteger(signature.AsSpan(0, curve.FieldLength), isUnsigned: true, isBigEndian: true));
-        values.WriteMpint(new BigInteger(signature.AsSpan(curve.FieldLength), isUnsigned: true, isBigEndian: true));
+        values.WriteMpint(new BigInteger(fixedWidthRThenS[..half], isUnsigned: true, isBigEndian: true));
+        values.WriteMpint(new BigInteger(fixedWidthRThenS[half..], isUnsigned: true, isBigEndian: true));
 
         return values.ToArray();
     }
