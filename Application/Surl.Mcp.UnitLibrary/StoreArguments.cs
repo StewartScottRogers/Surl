@@ -14,7 +14,7 @@ internal static class StoreArguments
     internal const string SchemaProperty = """
         "stores": { "type": "array", "minItems": 1,
           "items": { "type": "string", "minLength": 1 },
-          "description": "Only these stores, each a lower-case name of letters, digits and single underscores that the server holds, e.g. content, mail, bus, accounts, keyspace, directory, zones, exchanges, sessions, producers, uploads, proxy_accounts, tls_srp_accounts, or a store of the test's own such as calendar; every other store is left as it is. Absent means every store the server holds (restore_server: every store the snapshot holds). Mail follows the accounts when exactly one of mail and accounts is named. content and uploads are named separately." }
+          "description": "Only these stores, each a lower-case name of letters, digits and single underscores that the server holds, e.g. content, mail, bus, accounts, keyspace, directory, zones, exchanges, sessions, producers, uploads, proxy_accounts, tls_srp_accounts, memcached, or a store of the test's own such as calendar; every other store is left as it is. Absent means every store the server holds (restore_server: every store the snapshot holds). Mail follows the accounts when exactly one of mail and accounts is named. content and uploads are named separately." }
         """;
 
     /// <summary>The refusal of a name that is not a valid store name.</summary>

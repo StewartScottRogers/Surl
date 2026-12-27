@@ -766,6 +766,24 @@ public sealed class SurlServerOptions
     } = [];
 
     /// <summary>
+    /// The items the memcached cache holds before any listener binds, set in order (a later one replaces an earlier one
+    /// of the same key); none by default, and not a <c>surl</c> option (<c>--seed memcached:set_item</c> is, in
+    /// <see cref="Seeds"/>). A reset returns the cache to them, each expiry measured again (ADR-0234 decision 11). Each
+    /// publishes a <see cref="Protocol.Abstractions.StoreChangedEvent"/> with
+    /// <see cref="Protocol.Abstractions.StoreChange.Seeded"/>; the fault plan is not consulted. A null item, a key that is
+    /// not 1 to 250 bytes with no space, carriage return or line feed, a value over 1048576 bytes or an expiry outside
+    /// 1 millisecond to 365 days is an <see cref="ArgumentException"/>. An item past the cache's bounds, or any item when
+    /// no <c>memcached</c> or <c>memcacheds</c> listen URL is served (the extended servers off included), refuses the
+    /// start with a <see cref="SurlStoreOperationRefusedException"/>. Assigning <see langword="null"/> leaves it empty.
+    /// </summary>
+    [System.Diagnostics.CodeAnalysis.AllowNull]
+    public IReadOnlyList<SurlMemcachedSeed> MemcachedItems
+    {
+        get;
+        set => field = value ?? [];
+    } = [];
+
+    /// <summary>
     /// The LDIF content records (RFC 2849, at most 16 MiB) the LDAP directory holds before any listener binds, beside
     /// those read from <see cref="DataDirectory"/>; <see langword="null"/>, the default, for none, and not a
     /// <c>surl</c> option. A reset returns the directory to them (ADR-0158, decisions 3 and 4); a server with a

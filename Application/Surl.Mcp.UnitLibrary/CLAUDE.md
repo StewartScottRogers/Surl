@@ -35,7 +35,10 @@ with one `McpServerRegistry.AddTool` line and holds nothing else of the tools.
     It also takes the start-time seeds (ADR-0158 decisions 3 and 9, BL-2032), read by `StartTimeSeedArguments`:
     `redis_keys` (items as `set_key` takes them, read by `RedisKeyArguments`), `directory_ldif` (as
     `add_ldap_entries`' `ldif`) and `dns_zones` (`apex`, `zone_text`), filling `SurlServerOptions.RedisKeys`,
-    `DirectoryLdif` and `DnsZones`. A `redis_keys` item with bad content is `isError` naming it
+    `DirectoryLdif` and `DnsZones`; and `memcached_items` (ADR-0234 decision 11, BL-3048; `key` or `key_base64`,
+    `value` or `value_base64`, `flags`, `expire_ms`, read by `MemcachedItemArguments`), filling
+    `SurlServerOptions.MemcachedItems`, refused the same ways, a `SurlStoreOperationRefusedException` with its text
+    included. A `redis_keys` item with bad content is `isError` naming it
     (`redis_keys[1]: ...`), never its value; an item the input schema refuses (an unknown property, a number out of
     range) is `-32602` naming it, as for any argument (ADR-0158 amendment 5). A `SurlSeedRefusedException`, such as
     a seed for a store no listen URL serves, is `isError` with its text; nothing is left running and no

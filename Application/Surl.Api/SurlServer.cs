@@ -50,6 +50,7 @@ public sealed partial class SurlServer : IAsyncDisposable
         Files = new SurlServerFiles(composedServing.Stores, ThrowIfStopped);
         Messages = new SurlServerMessages(composedServing.Stores, ThrowIfStopped);
         Keys = new SurlServerKeys(composedServing.Stores, ThrowIfStopped);
+        MemcachedItems = new SurlServerMemcachedItems(composedServing.Stores, ThrowIfStopped);
         Directory = new SurlServerDirectory(composedServing.Stores, ThrowIfStopped);
         Zones = new SurlServerZones(composedServing.Stores, ThrowIfStopped);
         Accounts = new SurlServerAccounts(composedServing.Stores, instruments.Log);
@@ -194,6 +195,12 @@ public sealed partial class SurlServer : IAsyncDisposable
 
     /// <summary>The server's Redis keyspace, to seed string keys (ADR-0158, decision 9).</summary>
     public SurlServerKeys Keys { get; }
+
+    /// <summary>
+    /// The server's memcached items, to seed, read and list them (ADR-0234, decision 11); the store <c>memcached</c>,
+    /// held when a <c>memcached</c> or <c>memcacheds</c> listen URL is served.
+    /// </summary>
+    public SurlServerMemcachedItems MemcachedItems { get; }
 
     /// <summary>
     /// The server's LDAP directory, to seed entries (ADR-0158, decision 9). Naming
@@ -439,8 +446,9 @@ public sealed partial class SurlServer : IAsyncDisposable
     /// <summary>
     /// Starts a server on every listen URL in <paramref name="options"/> and returns once every
     /// listener has bound. Before any binds, its stores hold the start-time seeds
-    /// <see cref="SurlServerOptions.RedisKeys"/>, <see cref="SurlServerOptions.DirectoryLdif"/> and
-    /// <see cref="SurlServerOptions.DnsZones"/> give, applied in that order.
+    /// <see cref="SurlServerOptions.RedisKeys"/>, <see cref="SurlServerOptions.MemcachedItems"/>,
+    /// <see cref="SurlServerOptions.DirectoryLdif"/> and <see cref="SurlServerOptions.DnsZones"/> give, applied in that
+    /// order.
     /// </summary>
     /// <param name="options">What to serve.</param>
     /// <param name="cancellationToken">Cancels the start only; a started server ignores it.</param>
@@ -450,6 +458,9 @@ public sealed partial class SurlServer : IAsyncDisposable
     /// <exception cref="SurlServerStartException"><c>surl</c> would refuse the start; nothing is left bound or locked.</exception>
     /// <exception cref="SurlSeedRefusedException">A store refused a start-time seed, or no listen URL serves it; nothing
     /// is left bound or locked.</exception>
+    /// <exception cref="SurlStoreOperationRefusedException">The memcached cache refused one of
+    /// <see cref="SurlServerOptions.MemcachedItems"/>, or no <c>memcached</c> or <c>memcacheds</c> listen URL is served;
+    /// nothing is left bound or locked.</exception>
     /// <exception cref="OperationCanceledException">The start was cancelled before every listener bound.</exception>
     public static Task<SurlServer> StartAsync(SurlServerOptions options, CancellationToken cancellationToken = default) =>
         StartAsync(options, SurlServerHostSeams.Production, cancellationToken);

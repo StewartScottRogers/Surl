@@ -37,10 +37,11 @@ public static class StartServerTool
         + "--allow-non-loopback; the result's `vm_socket` member (also in list_servers) is the endpoint to connect to. "
         + "Script answers with seeds, one --seed item each (for example a routes:add_route seed that answers a POST); "
         + "list_store_operations lists what a store takes. "
-        + "Seed Redis keys with redis_keys, LDAP entries with directory_ldif and DNS zones with dns_zones; they are "
-        + "held before any listener binds and `reset_server` returns the server to them. A seed a store refuses, "
-        + "or one for a store no listen URL serves, starts nothing and is answered with the store's words, which for "
-        + "directory_ldif or dns_zones may quote part of the text; a Redis value is never shown back by this tool. "
+        + "Seed Redis keys with redis_keys, memcached items with memcached_items, LDAP entries with directory_ldif and "
+        + "DNS zones with dns_zones; they are held before any listener binds and `reset_server` returns the server to "
+        + "them. A seed a store refuses, or one for a store no listen URL serves, starts nothing and is answered with "
+        + "the store's words, which for directory_ldif or dns_zones may quote part of the text; a Redis or memcached "
+        + "value is never shown back by this tool. "
         + "The whole `tools/call` message is at most 4 MiB (4194304 bytes); seed larger files one at a "
         + "time with `put_file`.";
 
@@ -71,6 +72,18 @@ public static class StartServerTool
                   "value_base64": { "type": "string", "description": "The value as base64 bytes" },
                   "database": { "type": "integer", "minimum": 0, "maximum": 15, "description": "The database (default 0)" },
                   "expire_ms": { "type": "integer", "minimum": 1, "maximum": 31536000000, "description": "Milliseconds until the key expires (default: never)" }
+                },
+                "additionalProperties": false } },
+            "memcached_items": { "type": "array",
+              "description": "Memcached items held at start",
+              "items": { "type": "object",
+                "properties": {
+                  "key": { "type": "string", "description": "The key as UTF-8 text" },
+                  "key_base64": { "type": "string", "description": "The key as base64 bytes" },
+                  "value": { "type": "string", "description": "The value as UTF-8 text" },
+                  "value_base64": { "type": "string", "description": "The value as base64 bytes" },
+                  "flags": { "type": "integer", "minimum": 0, "maximum": 4294967295, "description": "The number a client reads with the value (default 0)" },
+                  "expire_ms": { "type": "integer", "minimum": 1, "maximum": 31536000000, "description": "Milliseconds until the item expires (default: never)" }
                 },
                 "additionalProperties": false } },
             "directory_ldif": { "type": "string", "minLength": 1,
@@ -161,6 +174,10 @@ public static class StartServerTool
             return StartRefused(exception);
         }
         catch (SurlSeedRefusedException exception)
+        {
+            return McpToolResult.FromFailure(exception.Message);
+        }
+        catch (SurlStoreOperationRefusedException exception)
         {
             return McpToolResult.FromFailure(exception.Message);
         }

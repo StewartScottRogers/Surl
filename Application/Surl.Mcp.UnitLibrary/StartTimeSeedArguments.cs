@@ -5,8 +5,9 @@ namespace Surl.Mcp;
 
 /// <summary>
 /// Reads <c>start_server</c>'s start-time seeds, <c>redis_keys</c>, <c>directory_ldif</c> and <c>dns_zones</c>, each
-/// in the shape of its seed tool (ADR-0158 decisions 3 and 9), into <see cref="SurlServerOptions.RedisKeys"/>,
-/// <see cref="SurlServerOptions.DirectoryLdif"/> and <see cref="SurlServerOptions.DnsZones"/>. No local path is read.
+/// in the shape of its seed tool (ADR-0158 decisions 3 and 9), and <c>memcached_items</c> (ADR-0234 decision 11), into
+/// <see cref="SurlServerOptions.RedisKeys"/>, <see cref="SurlServerOptions.DirectoryLdif"/>,
+/// <see cref="SurlServerOptions.DnsZones"/> and <see cref="SurlServerOptions.MemcachedItems"/>. No local path is read.
 /// </summary>
 internal static class StartTimeSeedArguments
 {
@@ -14,8 +15,8 @@ internal static class StartTimeSeedArguments
     /// <param name="options">What is about to start.</param>
     /// <param name="arguments">The call's arguments; the schema has checked their shape.</param>
     /// <returns>
-    /// Why a <c>redis_keys</c> item is refused, naming it (<c>redis_keys[1]: ...</c>) and never showing its value, or
-    /// <see langword="null"/>.
+    /// Why a <c>redis_keys</c> or <c>memcached_items</c> item is refused, naming it (<c>redis_keys[1]: ...</c>) and
+    /// never showing its value, or <see langword="null"/>.
     /// </returns>
     public static string? AddTo(SurlServerOptions options, JsonElement arguments)
     {
@@ -25,7 +26,24 @@ internal static class StartTimeSeedArguments
             .. ReadItems(arguments, "dns_zones").Select(
                 zone => new SurlDnsZone(zone.GetProperty("apex").GetString()!, zone.GetProperty("zone_text").GetString()!)),
         ];
-        return AddRedisKeys(options, arguments);
+        return AddRedisKeys(options, arguments) ?? AddMemcachedItems(options, arguments);
+    }
+
+    private static string? AddMemcachedItems(SurlServerOptions options, JsonElement arguments)
+    {
+        List<SurlMemcachedSeed> items = [];
+        foreach (var argument in ReadItems(arguments, "memcached_items"))
+        {
+            if (MemcachedItemArguments.TryRead(argument, out var item) is { } refusal)
+            {
+                return $"memcached_items[{items.Count}]: {refusal}";
+            }
+
+            items.Add(item!);
+        }
+
+        options.MemcachedItems = items;
+        return null;
     }
 
     private static string? AddRedisKeys(SurlServerOptions options, JsonElement arguments)

@@ -95,12 +95,13 @@ The `surl://aihelp` resources carry `surl --aihelp`'s topics.
 
 ## Start-time seeds
 
-Three optional `start_server` properties give a server's stores what they hold from the start (ADR-0158
-decisions 3, 4 and 9):
+Four optional `start_server` properties give a server's stores what they hold from the start (ADR-0158
+decisions 3, 4 and 9; ADR-0234 decision 11):
 
 | Property | Shape |
 | --- | --- |
 | `redis_keys` | An array of Redis string keys, each as `set_key` takes it: exactly one of `key` and `key_base64`, exactly one of `value` and `value_base64`, and optionally `database` (0 to 15, default 0) and `expire_ms` (1 to 31536000000, default never) |
+| `memcached_items` | An array of memcached items: exactly one of `key` and `key_base64`, exactly one of `value` and `value_base64`, and optionally `flags` (0 to 4294967295, default 0) and `expire_ms` (1 to 31536000000, default never). A key is 1 to 250 bytes with no space, carriage return or line feed, a value at most 1048576 bytes. While the server runs, `run_store_operation` seeds, reads and lists them (store `memcached`: `set_item`, `read_item`, `list_items`) |
 | `directory_ldif` | A non-empty string of LDIF content records, as `add_ldap_entries`' `ldif` |
 | `dns_zones` | An array of `{"apex", "zone_text"}`, both required and non-empty, as `add_dns_zone` takes them |
 
@@ -117,7 +118,7 @@ decisions 3, 4 and 9):
 }
 ```
 
-They are applied before any listener binds (keys, then entries, then zones), publish `seeded` store changes
+They are applied before any listener binds (keys, then items, then entries, then zones), publish `seeded` store changes
 `get_events` finds, and are what `reset_server` returns to. No local path is read. The whole `tools/call`
 message is at most 4 MiB. A refused call starts nothing:
 
@@ -127,7 +128,7 @@ message is at most 4 MiB. A refused call starts nothing:
 | A `redis_keys` item's content: both or neither of `key` and `key_base64`, or of `value` and `value_base64`, an empty key, bad base64 | `isError: true` naming the item, such as `redis_keys[1]: give exactly one of key and key_base64` |
 | A store refuses the seed, or no listen URL serves the store | `isError: true` with the refusal, such as `Keyspace: A key in database 0 was refused: This instance holds no Redis keyspace.` |
 
-No answer shows a Redis value. A store's refusal of `directory_ldif` or of a zone is in the store's own words,
+A `memcached_items` item is refused the same two ways. No answer shows a Redis or memcached value. A store's refusal of `directory_ldif` or of a zone is in the store's own words,
 which may quote part of the text.
 
 ## Options

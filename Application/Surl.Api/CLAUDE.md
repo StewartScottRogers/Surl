@@ -93,6 +93,12 @@ measures it by name.
   `SeedAsync` with `keepOnReset: true`, so `ResetAsync` returns to them and drops every runtime seed. A refusal (a
   store no listen URL serves included) disposes the recording and the composed serving and throws
   `SurlSeedRefusedException` from `StartAsync`, so nothing is bound or locked.
+- Memcached items (BL-3048, ADR-0234 decision 11): `SurlServer.MemcachedItems` (`SurlServerMemcachedItems`: `SetAsync`,
+  `GetAsync`, `ListAsync`) over `ComposedStores`' memcached members, and `SurlServerOptions.MemcachedItems`
+  (`SurlMemcachedSeed`s), checked by `ThrowIfMisused` and applied by `StartTimeSeeds` after the Redis keys, kept on
+  reset. A refused seed is a `SurlStoreOperationRefusedException` (store `memcached`, `set_item`), not a
+  `SurlSeedRefusedException`, which names a `StoreKind`. Tests: `SurlServerTests.MemcachedItems.cs`, the control
+  endpoint's `set_item`, `read_item` and `list_items` included.
 - Removing the last server account does not open the server (ADR-0132 amendment 5, BL-1866): without
   `--allow-anonymous` it still asks for a login wherever it did, until `ResetAsync` or `RestoreAsync` returns what
   held at start or at the snapshot. `Accounts.Remove` then writes

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Authentication;
 using Surl.Cli;
 using Surl.Composition;
+using Surl.Extended.Protocol.Memcached;
 using Surl.Extended.Protocol.Redis;
 using Surl.Output;
 
@@ -19,11 +20,14 @@ internal static class SurlServerArguments
     // The keyspace's databases are numbered 0 to 15, as Redis numbers them by default.
     private const int HighestRedisDatabase = 15;
 
+    // The longest key memcached's protocol takes.
+    private const int LongestMemcachedKeyByteCount = 250;
+
     /// <summary>
     /// Throws for options no start can be made from: nothing that could name a listen URL (ListenUrls, ConfigFiles and AdditionalArguments all empty), a null word, a data directory
     /// together with in-memory files, an in-memory file path that is not a plain relative path, or a start-time seed
-    /// no store could be asked for (<see cref="SurlServerOptions.RedisKeys"/> and
-    /// <see cref="SurlServerOptions.DnsZones"/> say which).
+    /// no store could be asked for (<see cref="SurlServerOptions.RedisKeys"/>,
+    /// <see cref="SurlServerOptions.MemcachedItems"/> and <see cref="SurlServerOptions.DnsZones"/> say which).
     /// </summary>
     /// <param name="options">The options.</param>
     /// <exception cref="ArgumentNullException"><paramref name="options"/> is null.</exception>
@@ -69,6 +73,7 @@ internal static class SurlServerArguments
         }
 
         ThrowIfRedisKeyMisused(options.RedisKeys);
+        ThrowIfMemcachedItemMisused(options.MemcachedItems);
         ThrowIfDnsZoneMisused(options.DnsZones);
         SurlServerEventStreams.ThrowIfMisused(options.EventStreams);
     }
@@ -111,6 +116,31 @@ internal static class SurlServerArguments
 
     private static bool IsOutsideSeedExpiry(TimeSpan expiry) =>
         expiry < TimeSpan.FromMilliseconds(1) || expiry > RedisKeyspace.MaxSeedExpiry;
+
+    private static void ThrowIfMemcachedItemMisused(IReadOnlyList<SurlMemcachedSeed> items)
+    {
+        if (items.Any(item => item is null || IsNoMemcachedKey(item.Key.Span)))
+        {
+            throw new ArgumentException(
+                "MemcachedItems may not hold null or a key that is not 1 to 250 bytes with no space, carriage return or line feed.", "options");
+        }
+
+        if (items.Any(item => item.Value.Length > MemcachedItems.LargestValueByteCount))
+        {
+            throw new ArgumentException($"A MemcachedItems value holds at most {MemcachedItems.LargestValueByteCount} bytes.", "options");
+        }
+
+        if (items.Any(item => item.Expiry is { } expiry && IsOutsideMemcachedSeedExpiry(expiry)))
+        {
+            throw new ArgumentException("A MemcachedItems expiry must be from 1 millisecond to 365 days.", "options");
+        }
+    }
+
+    private static bool IsNoMemcachedKey(ReadOnlySpan<byte> key) =>
+        key.Length is 0 or > LongestMemcachedKeyByteCount || key.IndexOfAny(" \r\n"u8) >= 0;
+
+    private static bool IsOutsideMemcachedSeedExpiry(TimeSpan expiry) =>
+        expiry < TimeSpan.FromMilliseconds(1) || expiry > MemcachedItems.MaxSeedExpiry;
 
     private static void ThrowIfDnsZoneMisused(IReadOnlyList<SurlDnsZone> zones)
     {
