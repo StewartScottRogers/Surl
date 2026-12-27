@@ -196,7 +196,7 @@ function ConvertTo-Task([IO.FileInfo] $File) {
         State     = $state
         Archived  = ($state -eq 'Done') -and ($File.DirectoryName -ne $DoneFolder)
         Path      = $File.FullName
-        Relative  = 'Tasks\' + $relative
+        Relative  = 'Tasks' + [IO.Path]::DirectorySeparatorChar + $relative
     }
 }
 
@@ -554,7 +554,7 @@ switch ($Command) {
             Replace('{{REQUIREMENT}}', $Requirement).
             Replace('{{DATE}}', $Today)
         Write-Text $path $text
-        Write-Output "$newId  Tasks\Backlog\$fileName"
+        Write-Output "$newId  $(Join-Path (Join-Path 'Tasks' 'Backlog') $fileName)"
     }
 
     'move' {
@@ -601,7 +601,7 @@ switch ($Command) {
 
         Write-Text $task.Path $text
         Move-Item -LiteralPath $task.Path -Destination $destination
-        Write-Output "$($task.Id)  $from -> $To  Tasks\$To\$fileName"
+        Write-Output "$($task.Id)  $from -> $To  $(Join-Path (Join-Path 'Tasks' $To) $fileName)"
     }
 
     'close-split' {
@@ -644,7 +644,7 @@ switch ($Command) {
         if (Test-Path -LiteralPath $destination) { throw "$destination already exists." }
         Write-Text $task.Path $text
         Move-Item -LiteralPath $task.Path -Destination $destination
-        Write-Output "$($task.Id)  Deferred -> Done  Tasks\Done\$fileName"
+        Write-Output "$($task.Id)  Deferred -> Done  $(Join-Path (Join-Path 'Tasks' 'Done') $fileName)"
     }
 
     'dedupe' {
@@ -765,6 +765,6 @@ switch ($Command) {
             Move-Item -LiteralPath $task.Path -Destination (Join-Path $folder (Split-Path $task.Path -Leaf))
         }
         $ids = ($due | Sort-Object Number | ForEach-Object { $_.Id }) -join ', '
-        Write-Output ('Archived {0} task(s) to Tasks\Done\{1}: {2}' -f $due.Count, $stamp, $ids)
+        Write-Output ('Archived {0} task(s) to {1}: {2}' -f $due.Count, (Join-Path (Join-Path 'Tasks' 'Done') $stamp), $ids)
     }
 }
