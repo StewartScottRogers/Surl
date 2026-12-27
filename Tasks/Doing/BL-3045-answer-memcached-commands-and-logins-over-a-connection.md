@@ -40,3 +40,4 @@ A connection server answers every command and login in the spec, byte for byte, 
 ## Log
 
 - 2026-12-27: Created.
+- 2026-12-27: Backlog -> Doing.
