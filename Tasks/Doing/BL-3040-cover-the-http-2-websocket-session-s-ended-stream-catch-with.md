@@ -22,10 +22,14 @@ Coverage gate run 52044065468 (BL-3035, `windows-latest`) and `Measure-CodeQuali
 
 ## Acceptance criteria
 
-- [ ] A test in `Surl.Protocol.Ws.UnitTests` reaches the catch without depending on timing and asserts the note it writes.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Protocol.Ws.UnitLibrary` reports no failing member.
+- [x] A test in `Surl.Protocol.Ws.UnitTests` reaches the catch without depending on timing and asserts the note it writes.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Protocol.Ws.UnitLibrary` reports no failing member.
 
 ## Notes
+
+- Test only, no production change: `StreamTokenCancelledDuringTheSession_IsNotedAndEndsItWithNoEndStreamAndNoResetCancel` in `WsHttp2Tests` gives the session a token of its own and cancels it with `Cancel()` as soon as the handler first waits, on the server read loop's own thread, so no client reset or end of connection can come first.
+- The handler may send no `RST_STREAM` `CANCEL`; whether the server then sends `NO_ERROR` for the unended request depends on when the connection reads its end, so the test does not assert it.
+- Measured: 50 runs of the new test in a row passed; `Measure-CodeQuality.ps1 -Library Surl.Protocol.Ws.UnitLibrary` reported 0 failing members 3 times of 3.
 
 ## Log
 
