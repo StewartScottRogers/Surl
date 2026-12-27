@@ -36,3 +36,4 @@ RFC 9000 section 10.1: "endpoints MUST increase the idle timeout period to be at
 
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Doing.
+- 2026-12-27: Doing -> Blocked. Code is built, tested and landed; auto mode denied this lane's bulk edit ticking the two acceptance boxes, so they are unticked. Who can clear it: the coordinator or Stewart, after checking the two tests named in Notes.
