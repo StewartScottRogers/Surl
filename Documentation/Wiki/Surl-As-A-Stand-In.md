@@ -456,6 +456,35 @@ code under test, and a test is inconclusive where no pinned build is installed.
   `SeedMessage_ThenReadOverPop3_ReturnsTheSeededMessage`, `ResetAsync_AfterSeeding_LeavesTheMailboxEmptyForTheNextTest`.
 - **File upload** - `StandInFileUploadRecipeTests.cs`: `UploadOverFtp_ThenFetchOverHttp_ReturnsTheUploadedBytes`,
   `UploadOverSftp_ThenFetchOverHttp_ReturnsTheUploadedBytes`.
+- **Object store** - `StandInObjectStoreRecipeTests.cs`: `UploadOverS3_ThenFetchOverHttpFtpAndSftp_ReturnsTheUploadedBytes`,
+  `UploadOverFtp_ThenFetchOverS3_ReturnsTheUploadedBytes`, `UploadOverS3WithAWrongSecretKey_IsSignatureDoesNotMatchAndStoresNothing`.
+  A bucket is a top-level folder of the content store, so S3, FTP, SFTP and HTTP see the same files. Upstream curl has no `s3`
+  scheme: it signs an ordinary `https` request with `--aws-sigv4`. Start the server (the key pair is made up):
+
+  ```
+  surl --self-signed --throwaway-hostkey --allow-uploads --allow-anonymous -u AKIDSURLEXAMPLE:made-up-secret s3://127.0.0.1:9000/ ftp://127.0.0.1:2121/ sftp://127.0.0.1:2222/ http://127.0.0.1:8080/
+  ```
+
+  In a folder holding a file `report.txt`, run these with upstream curl. The first makes the bucket `reports`; the next gets that
+  file over S3; then an object put over S3 is read back over HTTP, FTP and SFTP:
+
+  ```
+  curl -sS --ftp-create-dirs -u AKIDSURLEXAMPLE:made-up-secret -T report.txt ftp://127.0.0.1:2121/reports/from-ftp.txt
+  curl -sS -k --aws-sigv4 aws:amz:us-east-1:s3 -u AKIDSURLEXAMPLE:made-up-secret https://127.0.0.1:9000/reports/from-ftp.txt
+  curl -sS -k --aws-sigv4 aws:amz:us-east-1:s3 -u AKIDSURLEXAMPLE:made-up-secret -T report.txt https://127.0.0.1:9000/reports/from-s3.txt
+  curl -sS http://127.0.0.1:8080/reports/from-s3.txt
+  curl -sS -u AKIDSURLEXAMPLE:made-up-secret ftp://127.0.0.1:2121/reports/from-s3.txt
+  curl -sS -k -u AKIDSURLEXAMPLE:made-up-secret sftp://127.0.0.1:2222/reports/from-s3.txt
+  ```
+
+  A wrong secret key is answered `403` with `<Code>SignatureDoesNotMatch</Code>`, and nothing is stored (the second command is
+  answered `404`):
+
+  ```
+  curl -sS -k -i --aws-sigv4 aws:amz:us-east-1:s3 -u AKIDSURLEXAMPLE:wrong-secret -T report.txt https://127.0.0.1:9000/reports/refused.txt
+  curl -sS -i http://127.0.0.1:8080/reports/refused.txt
+  ```
+
 - **LDAP directory seeds** - `StandInLdapDirectoryRecipeTests.cs` (tests named above).
 - **Injected faults** - `StandInFaultRecipeTests.cs` (tests named above).
 - **Parallel instances** - `StandInParallelInstancesRecipeTests.cs` (tests named above).

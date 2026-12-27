@@ -504,6 +504,36 @@ public sealed class WsHttp2Tests
         Assert.IsTrue(dataFrames[0] is { StreamId: 1, EndStream: true, Data: [0x88, 0x02, 0x03, 0xE9] });
     }
 
+    // BL-3040: the session's token is cancelled while it waits for the client, before the server can read on, so no
+    // client reset or end of connection races the cancellation.
+    [TestMethod]
+    public async Task StreamTokenCancelledDuringTheSession_IsNotedAndEndsItWithNoEndStreamAndNoResetCancel()
+    {
+        using var sessionEnd = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var client = new Http2TestClient();
+        var afterPreface = Http2TestClient.Start()[Http2TestClient.Preface.Length..];
+        var connection = new InMemoryConnection([Http2TestClient.Concat(afterPreface, client.Headers(1, Connect(), endStream: false))]);
+        var log = new RecordingExchangeLog();
+        var context = Context(log, new ManualTimeProvider(Now), TestContext.CancellationToken);
+        var sessionContext = context with { CancellationToken = sessionEnd.Token, ShutdownToken = sessionEnd.Token };
+        var contentStore = new ContentStore(Root, StandardFileSystem(), new ContentExposureOptions());
+        var handler = new WebSocketHttp2Connection(
+            sessionContext,
+            contentStore,
+            new AnonymousAuthenticationPolicy().StartHttpConnection(null),
+            new WebSocketHandshakePolicy(sessionContext, contentStore, true, new WebSocketSubprotocolSet([]), false));
+        var cancelling = new CancellingSessionHandler(handler, sessionEnd);
+
+        await WithinTimeout(new Http2ConnectionServer(handler, context, connection, [cancelling]).ServeAsync());
+
+        Assert.IsTrue(cancelling.WasCancelledDuringTheSession);
+        Assert.Contains("The stream or the connection ended before the session did.", log.Notes);
+        var response = Http2TestClient.Responses(connection.WrittenBytes)[1];
+        Assert.AreEqual("200", response.Status);
+        Assert.IsFalse(response.EndedOnData);
+        Assert.AreNotEqual(Http2ErrorCode.Cancel, response.ResetCode);
+    }
+
     [TestMethod]
     public void CreateRedactor_WithHttp2_WithholdsTheTunnelsDataAndMasksTheUpgradeCredentials()
     {
@@ -578,6 +608,24 @@ public sealed class WsHttp2Tests
     }
 
     private sealed record Run(InMemoryConnection Connection, RecordingExchangeLog Log, RecordingSurlEventPublisher Events);
+
+    // Runs the handler up to its first wait, then cancels its session token on the same thread. Cancel, not
+    // CancelAsync: the waiting read is cancelled before this returns to the server's read loop.
+    private sealed class CancellingSessionHandler(IHttp2ExtendedConnectHandler inner, CancellationTokenSource sessionEnd) : IHttp2ExtendedConnectHandler
+    {
+        public bool WasCancelledDuringTheSession { get; private set; }
+
+        public string Protocol => inner.Protocol;
+
+        public Task ServeSessionAsync(Http2ExtendedConnectSession session, CancellationToken cancellationToken)
+        {
+            var serving = inner.ServeSessionAsync(session, sessionEnd.Token);
+            WasCancelledDuringTheSession = !serving.IsCompleted;
+            sessionEnd.Cancel();
+
+            return serving;
+        }
+    }
 
     // A subprotocol that answers every message with the text "greeting".
     private sealed class GreetingSubprotocol(string name) : IWebSocketSubprotocol

@@ -24,7 +24,7 @@ public sealed class ServerTlsSettingsTests
     {
         var certificate = TestCertificates.SharedServerCertificate;
         using var authority = TestCertificates.CreateCertificateAuthority("CN=surl test CA");
-        using var settings = new ServerTlsSettings(certificate, [], [authority], Time);
+        using var settings = new ServerTlsSettings(certificate, [], [authority.Certificate], Time);
 
         Assert.IsTrue(settings.CanServeTls13Stream);
     }
@@ -45,20 +45,20 @@ public sealed class ServerTlsSettingsTests
     [TestMethod]
     public void CreateTls13Options_TrustAnchors_TrustsAChainThatEndsAtAnAnchorWithItsIntermediate()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         using var root = TestCertificates.CreateCertificateAuthority("CN=surl test root");
         using var intermediate = TestCertificates.CreateIntermediateAuthority(root, "CN=surl test intermediate");
-        using var client = TestCertificates.CreateClientCertificate(intermediate);
+        using var client = TestCertificates.CreatePublicClientCertificate(intermediate);
         using var stranger = TestCertificates.CreateCertificateAuthority("CN=stranger CA");
-        using var settings = new ServerTlsSettings(certificate, [], [root], Time);
+        using var settings = new ServerTlsSettings(certificate, [], [root.Certificate], Time);
 
         var options = settings.CreateTls13Options([], out var key);
         using (key)
         {
             Assert.IsNotNull(options.TrustsClientCertificateChain);
-            Assert.IsTrue(options.TrustsClientCertificateChain([client.RawData, intermediate.RawData]));
+            Assert.IsTrue(options.TrustsClientCertificateChain([client.RawData, intermediate.Certificate.RawData]));
             Assert.IsFalse(options.TrustsClientCertificateChain([client.RawData]));
-            Assert.IsFalse(options.TrustsClientCertificateChain([client.RawData, stranger.RawData]));
+            Assert.IsFalse(options.TrustsClientCertificateChain([client.RawData, stranger.Certificate.RawData]));
         }
     }
 
@@ -88,7 +88,7 @@ public sealed class ServerTlsSettingsTests
     {
         using var certificate = TestCertificates.CreateEcdsaServerCertificate();
         using var authority = TestCertificates.CreateCertificateAuthority("CN=surl test CA");
-        using var settings = new ServerTlsSettings(certificate, [authority], [], Time);
+        using var settings = new ServerTlsSettings(certificate, [authority.Certificate], [], Time);
 
         var options = settings.CreateTls13Options([SslApplicationProtocol.Http2, SslApplicationProtocol.Http11], out var key);
         using (key)
@@ -96,7 +96,7 @@ public sealed class ServerTlsSettingsTests
             Assert.IsInstanceOfType<System.Security.Cryptography.ECDsa>(key);
             Assert.HasCount(2, options.CertificateChain);
             CollectionAssert.AreEqual(certificate.RawData, options.CertificateChain[0].ToArray());
-            CollectionAssert.AreEqual(authority.RawData, options.CertificateChain[1].ToArray());
+            CollectionAssert.AreEqual(authority.Certificate.RawData, options.CertificateChain[1].ToArray());
             CollectionAssert.AreEqual(new[] { "h2", "http/1.1" }, options.ApplicationProtocols.ToArray());
         }
     }
@@ -163,7 +163,7 @@ public sealed class ServerTlsSettingsTests
     [TestMethod]
     public void Constructor_CertificateWithoutPrivateKey_Throws()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         using var publicOnly = X509CertificateLoader.LoadCertificate(certificate.RawData);
 
         Assert.ThrowsExactly<ArgumentException>(() => new ServerTlsSettings(publicOnly, [], [], Time));
@@ -188,7 +188,7 @@ public sealed class ServerTlsSettingsTests
     [TestMethod]
     public void CreateAuthenticationOptions_Defaults_AcceptTls12AndTls13_RefuseRenegotiation_AndKeepTheSystemCipherSuites()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         using var settings = new ServerTlsSettings(certificate, [], [], Time);
 
         var options = settings.CreateAuthenticationOptions([]);
@@ -243,7 +243,7 @@ public sealed class ServerTlsSettingsTests
     {
         var certificate = TestCertificates.SharedServerCertificate;
         using var authority = TestCertificates.CreateCertificateAuthority("CN=surl test CA");
-        using var settings = new ServerTlsSettings(certificate, [], [authority], Time);
+        using var settings = new ServerTlsSettings(certificate, [], [authority.Certificate], Time);
 
         var options = settings.CreateAuthenticationOptions([SslApplicationProtocol.Http11]);
 
@@ -269,16 +269,16 @@ public sealed class ServerTlsSettingsTests
 
         try
         {
-            using var settings = new ServerTlsSettings(certificate, [intermediate], [], Time);
+            using var settings = new ServerTlsSettings(certificate, [intermediate.Certificate], [], Time);
 
             var context = settings.CreateAuthenticationOptions([]).ServerCertificateContext!;
 
             Assert.AreEqual(certificate.Thumbprint, context.TargetCertificate.Thumbprint);
-            Assert.AreEqual(intermediate.Thumbprint, context.IntermediateCertificates.Single().Thumbprint);
+            Assert.AreEqual(intermediate.Certificate.Thumbprint, context.IntermediateCertificates.Single().Thumbprint);
         }
         finally
         {
-            TestCertificates.RemoveFromWindowsIntermediateStores(intermediate);
+            TestCertificates.RemoveFromWindowsIntermediateStores(intermediate.Certificate);
         }
     }
 
@@ -289,12 +289,12 @@ public sealed class ServerTlsSettingsTests
         using var added = TestCertificates.CreateIntermediateAuthority(root, "CN=surl store added");
         using var held = TestCertificates.CreateIntermediateAuthority(root, "CN=surl store held");
         using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        var store = new FakeUserIntermediateStore(held);
-        var settings = new ServerTlsSettings(certificate, [added, held], [], Time, null, new IntermediateStoreLeases(store));
+        var store = new FakeUserIntermediateStore(held.Certificate);
+        var settings = new ServerTlsSettings(certificate, [added.Certificate, held.Certificate], [], Time, null, new IntermediateStoreLeases(store));
 
         settings.Dispose();
 
-        CollectionAssert.AreEqual(new[] { added.Thumbprint }, store.Removed);
+        CollectionAssert.AreEqual(new[] { added.Certificate.Thumbprint }, store.Removed);
     }
 
     [TestMethod]
@@ -305,8 +305,8 @@ public sealed class ServerTlsSettingsTests
         using var certificate = TestCertificates.CreateEcdsaServerCertificate();
         var store = new FakeUserIntermediateStore();
         var leases = new IntermediateStoreLeases(store);
-        var first = new ServerTlsSettings(certificate, [intermediate, intermediate], [], Time, null, leases);
-        var second = new ServerTlsSettings(certificate, [intermediate], [], Time, null, leases);
+        var first = new ServerTlsSettings(certificate, [intermediate.Certificate, intermediate.Certificate], [], Time, null, leases);
+        var second = new ServerTlsSettings(certificate, [intermediate.Certificate], [], Time, null, leases);
 
         first.Dispose();
         var removedAfterTheFirst = store.Removed.Count;
@@ -314,7 +314,7 @@ public sealed class ServerTlsSettingsTests
         second.Dispose();
 
         Assert.AreEqual(0, removedAfterTheFirst);
-        CollectionAssert.AreEqual(new[] { intermediate.Thumbprint }, store.Removed);
+        CollectionAssert.AreEqual(new[] { intermediate.Certificate.Thumbprint }, store.Removed);
     }
 
     [TestMethod]
@@ -323,10 +323,10 @@ public sealed class ServerTlsSettingsTests
         using var root = TestCertificates.CreateCertificateAuthority("CN=surl users root");
         using var users = TestCertificates.CreateIntermediateAuthority(root, "CN=surl users intermediate");
         using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        var store = new FakeUserIntermediateStore(users);
+        var store = new FakeUserIntermediateStore(users.Certificate);
         var leases = new IntermediateStoreLeases(store);
-        var first = new ServerTlsSettings(certificate, [users], [], Time, null, leases);
-        var second = new ServerTlsSettings(certificate, [users], [], Time, null, leases);
+        var first = new ServerTlsSettings(certificate, [users.Certificate], [], Time, null, leases);
+        var second = new ServerTlsSettings(certificate, [users.Certificate], [], Time, null, leases);
 
         first.Dispose();
         second.Dispose();
@@ -343,15 +343,15 @@ public sealed class ServerTlsSettingsTests
         var store = new FakeUserIntermediateStore();
 
         Assert.ThrowsExactly<CryptographicException>(() => new ServerTlsSettings(
-            certificate, [intermediate], [], Time, (_, _) => throw new CryptographicException("chain"), new IntermediateStoreLeases(store)));
+            certificate, [intermediate.Certificate], [], Time, (_, _) => throw new CryptographicException("chain"), new IntermediateStoreLeases(store)));
 
-        CollectionAssert.AreEqual(new[] { intermediate.Thumbprint }, store.Removed);
+        CollectionAssert.AreEqual(new[] { intermediate.Certificate.Thumbprint }, store.Removed);
     }
 
     [TestMethod]
     public void Constructor_AContextFactory_MakesTheContextTheSettingsServe()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         SslStreamCertificateContext? made = null;
 
         using var settings = new ServerTlsSettings(
@@ -363,11 +363,25 @@ public sealed class ServerTlsSettingsTests
     [TestMethod]
     public void UserIntermediateStores_ForAnotherPlatform_HoldsEverythingAndRemovesNothing()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         var store = UserIntermediateStores.For(isWindows: false);
 
         Assert.IsTrue(store.Contains(certificate));
         store.Remove(certificate);
+    }
+
+    [TestMethod]
+    public void UserIntermediateStores_RemoveEach_PassesEveryHeldCertificateToTheRemovalInOrder()
+    {
+        var first = TestCertificates.SharedServerCertificate;
+        var second = TestCertificates.SharedServableCertificate;
+        List<X509Certificate2> removed = [];
+
+        UserIntermediateStores.RemoveEach([first, second], removed.Add);
+
+        Assert.HasCount(2, removed);
+        Assert.AreSame(first, removed[0]);
+        Assert.AreSame(second, removed[1]);
     }
 
     [TestMethod]
@@ -384,8 +398,8 @@ public sealed class ServerTlsSettingsTests
 
         try
         {
-            var settings = new ServerTlsSettings(certificate, [intermediate], [], Time);
-            var heldWhileServing = IsInUserCaStore(intermediate);
+            var settings = new ServerTlsSettings(certificate, [intermediate.Certificate], [], Time);
+            var heldWhileServing = IsInUserCaStore(intermediate.Certificate);
 
             settings.Dispose();
 
@@ -393,7 +407,7 @@ public sealed class ServerTlsSettingsTests
         }
         finally
         {
-            TestCertificates.RemoveFromWindowsIntermediateStores(intermediate);
+            TestCertificates.RemoveFromWindowsIntermediateStores(intermediate.Certificate);
         }
     }
 
@@ -412,16 +426,16 @@ public sealed class ServerTlsSettingsTests
         using var certificate = TestCertificates.CreateEcdsaServerCertificate();
         var store = new FakeUserIntermediateStore { RefuseRemoval = true };
         var leases = new IntermediateStoreLeases(store);
-        var first = new ServerTlsSettings(certificate, [intermediate], [], Time, null, leases);
+        var first = new ServerTlsSettings(certificate, [intermediate.Certificate], [], Time, null, leases);
 
         first.Dispose();
         first.Dispose();
         store.RefuseRemoval = false;
-        var second = new ServerTlsSettings(certificate, [intermediate], [], Time, null, leases);
+        var second = new ServerTlsSettings(certificate, [intermediate.Certificate], [], Time, null, leases);
         second.Dispose();
 
         Assert.AreEqual(1, store.RemoveCalls.Count - store.Removed.Count);
-        CollectionAssert.AreEqual(new[] { intermediate.Thumbprint }, store.Removed);
+        CollectionAssert.AreEqual(new[] { intermediate.Certificate.Thumbprint }, store.Removed);
     }
 
     private sealed class FakeUserIntermediateStore(params X509Certificate2[] held) : IUserIntermediateStore

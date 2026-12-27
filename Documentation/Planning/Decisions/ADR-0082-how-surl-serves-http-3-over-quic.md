@@ -17,6 +17,8 @@
 - **Amended by:** [ADR-0196](ADR-0196-a-quic-closing-period-never-holds-a-stop-past-the-shutdown-grace.md) (2026-12-02, BL-2209): Amendment 6 decision 3 holds only once `ShutdownToken` is cancelled, after the shutdown grace; today the closing period can hold a stop past it, until BL-2311 to BL-2314 are built
 - **Amended by:** Amendment 7 below (2026-11-13, BL-1100): on macOS the conformance test accepts exit
   7 or 55 from `--http3-only` with HTTP/3 off; Linux still requires 7 and Windows 56.
+- **Amended by:** Amendment 8 below (2026-12-26, BL-3033): curl past the decision 7 limits, on
+  `H3_VERSION_FALLBACK` and with `--alt-svc`, measured; the Consequences corrected.
 - **Amended by:** [ADR-0086](ADR-0086-how-the-extended-servers-share-http-2-http-3-and-quic.md)
   (2026-11-04, BL-402): decision 2's HTTP/3 frames and control and QPACK streams move from
   `Surl.Protocol.Http` to the horizontal library `Surl.Http3.UnitLibrary` (BL-410), which
@@ -357,7 +359,7 @@ Costs and caveats:
   the quality gates; RFC 8448, RFC 9001 Appendix A and FIPS 203's vectors test them.
 - The macOS build's ClientHello is inferred from its sources and recorded only when BL-385 runs in
   CI. The behaviour of curl past each limit, for `H3_VERSION_FALLBACK`, and for `Alt-Svc` with
-  `--alt-svc` is not yet measured; BL-385 measures it.
+  `--alt-svc` was left unmeasured by BL-385 and is measured in Amendment 8.
 - The recorder sends nothing, so nothing here shows curl accepting a server flight; BL-376's
   test-side client and BL-385's live runs do.
 
@@ -553,3 +555,46 @@ curl's to measure first.
 Decided by Claude under Stewart's delegation.
 
 The "Measured" section says exit 7 on Linux and macOS. CI run 43398470597 (PR #27, commit ccf2a38) saw macOS answer exit 55, `Failed to connect to 127.0.0.1:49962 after 2 ms: Failed sending data to the peer`, while an earlier run (BL-768) saw 7. With no UDP listener the ICMP port-unreachable lands either on curl's connect check (7) or on its first send (55), depending on timing. Decision: on macOS the conformance test accepts 7 or 55; Linux still requires 7 and Windows 56. The Curl-port-beside mirror test applies the same expectation.
+
+## Amendment 8 (2026-12-26, BL-3033): curl past the limits, on `H3_VERSION_FALLBACK` and with `--alt-svc`
+
+Decided by Claude under Stewart's delegation. Measured with the static 8.21.0 Windows build (S)
+against a live `surl --http3`, and pinned by `UpstreamCurlMeetsSurlHttp3LimitsTests`. Decisions 6,
+7 and 9 are unchanged; no Surl defect was found. Where the answer is surl closing or discarding the
+connection, the exit code is measured on Windows only, and the test asserts on Linux and macOS
+only that curl failed.
+
+| Limit curl reaches | Curl's run | What curl did |
+| --- | --- | --- |
+| `--max-filesize`, declared or undeclared length | `-T file`, `-T -` | `413`, exit 0; nothing is left in the served directory |
+| `--max-message`, request fields | a 20,000-byte `-H` past 4,000 | `431`, exit 0 |
+| `--max-connections`, `--max-connections-per-address` | a TCP connection holds the one slot | Every attempt is refused `CONNECTION_REFUSED`; curl says `Weird server reply`, retries, and exits 28 at `--connect-timeout` |
+| `--max-time` | a `--limit-rate` download | `200`, part of the body, exit 56 (`ERR_DRAINING`) |
+| Shutdown | surl stopped during that download | the download goes on for the shutdown grace, then exit 56 |
+| `--idle-timeout` | `-T -` with a five-second pause, past 2 | curl sends nothing while its read of stdin blocks, surl discards the connection silently, and curl exits 28 at `--max-time` with no status; no partial upload is left |
+
+- **A waiting curl is not idle.** With `-T .`, which reads stdin without blocking, the same pause
+  ends `201` with the whole upload stored: curl keeps the connection alive, so decision 7's "no
+  packet either way" never comes true. A download held by a `--fault` delay of 8 seconds under
+  `--idle-timeout 2` was likewise answered `200` (measured, not pinned).
+
+**Limits curl cannot reach**, each proven by a unit test:
+
+| Limit | Why curl does not reach it | Unit test |
+| --- | --- | --- |
+| Handshake time | curl has no option that stalls its handshake | `QuicDatagramFlowServerTests.ServeAsync_HandshakeTimeoutPassesOnTheClock_ClosesWithNoErrorAndNeverStartsTheApplication` |
+| Head timeout | curl sends `HEADERS` whole | `Http3ConnectionServerTests.ServeAsync_HeadersNotWholeWithinTheHeadTimeout_ResetsAndStopsWithRequestIncomplete` |
+| Frame size | its one other long frame is its 13-byte `SETTINGS`; a `--max-message` below 13 is also under every request's `HEADERS`, so curl gets `431` or `H3_EXCESSIVE_LOAD` (exit 56) as surl reads one stream or the other first (measured at 1, 4 and 12) | `Http3ConnectionServerTests.ServeAsync_ControlFrameLongerThanMaxMessage_ClosesWithExcessiveLoad` |
+| Concurrent streams | curl keeps to `MAX_STREAMS` | `QuicStreamTests.ReceiveDatagram_ClientStreamBeyondMaxStreams_EndsWithStreamLimitError` |
+| Flow-control windows | curl keeps to the credit it is given | `QuicStreamTests.ReceiveDatagram_StreamDataBeyondTheStreamCredit_EndsWithFlowControlError` |
+
+**`H3_VERSION_FALLBACK`.** `--ntlm` against `--auth ntlm` is reset `0x110`; curl does not retry
+over TCP, with `--http3-only` or with `--http3`: `HTTP/3 stream 0 reset by server (error 0x110
+VERSION_FALLBACK)`, exit 95 (`CURLE_HTTP3`). A client that wants NTLM or Negotiate from a
+`surl --http3` must ask for HTTP/1.1.
+
+**`Alt-Svc`.** Curl switches, for a `127.0.0.1` URL on an ephemeral port: the first run with
+`--alt-svc <file>` is answered over HTTP/2 and writes
+`h2 127.0.0.1 <port> h3 127.0.0.1 <port> "<expiry>" 0 0` to the file (`-v`: `Added alt-svc:
+127.0.0.1:<port> over h3`); the second run, with the same file and no `--http3`, says `using
+HTTP/3`.

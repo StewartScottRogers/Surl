@@ -1,0 +1,146 @@
+# Fails when a production library is below the line coverage, branch coverage, complexity or
+# CRAP gates of Measure-CodeQuality.ps1 (ADR-0233). It runs for a pull request to master and by
+# hand. It is not a required check of master.
+#
+#   * plan    - lists the production libraries tracked in the checkout and splits them, in path
+#               order, into the shards, so a new library is picked up without an edit here;
+#   * measure - on Windows, where the gates are measured: Measure-CodeQuality.ps1 -Library over
+#               one shard; it fails when the script does, and keeps the script's JSON;
+#   * gate    - reads every shard's JSON, fails unless each library in the checkout was measured
+#               exactly once and every shard passed, and lists the gaps in the run's summary.
+#
+# The shard count: unsharded, gource.yml's coverage job took 14.7 to 17 minutes on a
+# windows-latest runner (2026-12-26), 11 of them building and testing.
+name: Coverage gate
+
+on:
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coverage-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SHARD_COUNT: 4
+
+jobs:
+  plan:
+    name: Plan the coverage shards
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Split the libraries into shards
+        id: plan
+        shell: pwsh
+        run: |
+          $libraries = @(git ls-files '*.csproj' |
+            Where-Object { [IO.Path]::GetFileNameWithoutExtension($_) -match '\.UnitLibrary$|^Surl\.(Console|Api|Mcp)$' } |
+            ForEach-Object { [IO.Path]::GetFileNameWithoutExtension($_) })
+          if ($libraries.Count -eq 0) { throw 'no production library found in the checkout' }
+          $count = [Math]::Min([int] $env:SHARD_COUNT, $libraries.Count)
+          # Contiguous slices of the path order keep a category's libraries, which share test
+          # projects, in one shard.
+          $shards = @(foreach ($index in 0..($count - 1)) {
+            $from = [Math]::Floor($index * $libraries.Count / $count)
+            $to = [Math]::Floor(($index + 1) * $libraries.Count / $count) - 1
+            $names = $libraries[$from..$to]
+            Write-Host "shard $($index + 1): $($names.Count) libraries: $($names -join ' ')"
+            @{ shard = $index + 1; libraries = $names -join ',' }
+          })
+          "matrix=$(ConvertTo-Json -Compress -InputObject @{ include = $shards })" >> $env:GITHUB_OUTPUT
+
+  measure:
+    name: Measure coverage (shard ${{ matrix.shard }})
+    needs: plan
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      # Exit code 1 is a gap, a failing test or a failing build: each fails the shard.
+      - name: Measure
+        shell: pwsh
+        env:
+          LIBRARIES: ${{ matrix.libraries }}
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File Measure-CodeQuality.ps1 -Library $env:LIBRARIES -JsonPath "$env:RUNNER_TEMP\coverage-shard-${{ matrix.shard }}.json"
+          exit $LASTEXITCODE
+
+      - name: Keep the measurements
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/coverage-shard-${{ matrix.shard }}.json
+          if-no-files-found: ignore
+
+  gate:
+    name: Coverage gate
+    needs: [plan, measure]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: coverage-shard-*
+          path: ${{ runner.temp }}/shards
+          merge-multiple: true
+
+      - name: Check every library was measured once and list the gaps
+        shell: pwsh
+        env:
+          MEASURE_RESULT: ${{ needs.measure.result }}
+        run: |
+          $expected = @(git ls-files '*.csproj' |
+            ForEach-Object { [IO.Path]::GetFileNameWithoutExtension($_) } |
+            Where-Object { $_ -match '\.UnitLibrary$|^Surl\.(Console|Api|Mcp)$' })
+          $measured = @{}
+          $gaps = @()
+          foreach ($file in @(Get-ChildItem "$env:RUNNER_TEMP/shards" -Filter *.json -ErrorAction SilentlyContinue)) {
+            $data = Get-Content $file.FullName -Raw | ConvertFrom-Json
+            foreach ($library in $data.libraries) { $measured[$library.name] = 1 + $measured[$library.name] }
+            $gaps += @($data.failing)
+          }
+          $problems = @(
+            foreach ($name in $expected) {
+              if ($measured[$name] -ne 1) { "$name was measured $([int] $measured[$name]) times" }
+            }
+            foreach ($name in $measured.Keys) {
+              if ($name -notin $expected) { "$name was measured and is not in the checkout" }
+            }
+            if ($env:MEASURE_RESULT -ne 'success') { "a shard did not pass (measure: $env:MEASURE_RESULT)" }
+            if ($gaps.Count -gt 0) { "$($gaps.Count) member(s) outside the gates" }
+          )
+          $summary = @(
+            '## Coverage gate', ''
+            "$($measured.Count) of $($expected.Count) libraries measured."
+            ''
+            if ($problems.Count -eq 0) { 'Every library is within the gates.' } else { $problems | ForEach-Object { "- $_" } }
+            if ($gaps.Count -gt 0) {
+              '', '| Library | Member | Where | Line % | Branch % | CRAP | Fails | Uncovered lines |'
+              '| --- | --- | --- | ---: | ---: | ---: | --- | --- |'
+              $gaps | ForEach-Object {
+                "| $($_.library) | ``$($_.member)`` | $($_.file):$($_.line) | $($_.linePercent) | $($_.branchPercent) | $($_.crap) | $($_.fails -join ' ') | $($_.uncoveredLines) |"
+              }
+            }
+          )
+          $summary | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          if ($problems.Count -gt 0) { exit 1 }

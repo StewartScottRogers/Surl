@@ -33,7 +33,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $filter = 'TestCategory!=Integration'
 
-$output = @(& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Get-AffectedProjects.ps1') -From $From -To $To)
+# Linux and macOS have PowerShell only as pwsh: use it there.
+$shell = if ($env:OS -eq 'Windows_NT') { 'powershell' } else { 'pwsh' }
+$output = @(& $shell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Get-AffectedProjects.ps1') -From $From -To $To)
 if ($LASTEXITCODE -ne 0) { Write-Output 'TESTS FAILED: Get-AffectedProjects.ps1 failed'; exit 1 }
 
 $statusLine = @($output | Where-Object { $_ -like '# *' })

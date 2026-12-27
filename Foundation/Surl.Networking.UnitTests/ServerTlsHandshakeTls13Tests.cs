@@ -58,7 +58,7 @@ public sealed class ServerTlsHandshakeTls13Tests
     {
         using var authority = TestCertificates.CreateCertificateAuthority("CN=surl test CA");
         using var certificate = TestCertificates.CreateRsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [authority], [], Time);
+        using var settings = new ServerTlsSettings(certificate, [authority.Certificate], [], Time);
 
         var (server, _, client) = await HandshakeAsync(settings, lacksTls13: true, ClientOptions(SslProtocols.Tls13));
         await using (client)
@@ -119,7 +119,7 @@ public sealed class ServerTlsHandshakeTls13Tests
         var certificate = TestCertificates.SharedServerCertificate;
         using var authority = TestCertificates.CreateCertificateAuthority("CN=surl test CA");
         using var clientCertificate = TestCertificates.CreateClientCertificate(authority);
-        using var settings = new ServerTlsSettings(certificate, [], [authority], Time);
+        using var settings = new ServerTlsSettings(certificate, [], [authority.Certificate], Time);
         var options = ClientOptions(SslProtocols.Tls13);
         options.ClientCertificates = [clientCertificate];
         options.LocalCertificateSelectionCallback = (_, _, _, _, _) => clientCertificate;
@@ -140,7 +140,7 @@ public sealed class ServerTlsHandshakeTls13Tests
     {
         var certificate = TestCertificates.SharedServerCertificate;
         using var authority = TestCertificates.CreateCertificateAuthority("CN=surl test CA");
-        using var settings = new ServerTlsSettings(certificate, [], [authority], Time);
+        using var settings = new ServerTlsSettings(certificate, [], [authority.Certificate], Time);
 
         await AssertClientRefusedAsync(settings, ClientOptions(SslProtocols.Tls13));
     }
@@ -153,7 +153,7 @@ public sealed class ServerTlsHandshakeTls13Tests
         using var authority = TestCertificates.CreateCertificateAuthority("CN=surl test CA");
         using var stranger = TestCertificates.CreateCertificateAuthority("CN=stranger CA");
         using var clientCertificate = TestCertificates.CreateClientCertificate(stranger);
-        using var settings = new ServerTlsSettings(certificate, [], [authority], Time);
+        using var settings = new ServerTlsSettings(certificate, [], [authority.Certificate], Time);
         var options = ClientOptions(SslProtocols.Tls13);
         options.ClientCertificates = [clientCertificate];
         options.LocalCertificateSelectionCallback = (_, _, _, _, _) => clientCertificate;

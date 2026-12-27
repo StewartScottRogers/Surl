@@ -8,7 +8,7 @@ depends-on: [BL-3028]
 touches: [Documentation/Conformance, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests, Documentation/Product, Documentation/Planning/Decisions, README.md]
 requirement: none
 created: 2026-12-26
-completed:
+completed: 2026-12-26
 ---
 # BL-3031 — Guard the upstream test cases on linux-arm64 and win-arm64 with passing lists
 
@@ -23,7 +23,7 @@ Found by BL-3028, which did this for `osx-x64`: these two platforms run the same
 ## Acceptance criteria
 
 - [x] Both passing lists are committed unchanged from a CI run named in the Notes, after two runs with the same results.
-- [ ] A dry run of `release.yml` passes with the lists, and the pass-rate table states both platforms' rates.
+- [x] A dry run of `release.yml` passes with the lists, and the pass-rate table states both platforms' rates.
 
 ## Notes
 
@@ -39,9 +39,12 @@ Found by BL-3028, which did this for `osx-x64`: these two platforms run the same
   2. Its `upstream-test-cases` step log has no `No passing list at` line.
   3. Its artifact's results file has 1338 / 1225 `pass`, 0 `fail`, 675 / 788 `skip`.
   4. The `pass-rate` job's summary shows both rows at 100.0%.
+- 2026-12-26: Run 52041792105, the `Release` dry run of pull request 270 (`50bcaa9d6`), passed whole and passed all four checks on both platforms: jobs green, no `No passing list at` line, results 1338 pass, 0 fail, 675 skip (`linux-arm64`) and 1225 pass, 0 fail, 788 skip (`win-arm64`), and both rows at 100.0% in the summary.
 
 ## Log
 
 - 2026-12-26: Created.
 - 2026-12-26: Backlog -> Doing.
 - 2026-12-26: Doing -> Blocked. Waiting for the next factory merge pull request's release dry run
+- 2026-12-26: Blocked -> Doing.
+- 2026-12-26: Doing -> Done. A release now fails when a listed upstream case stops passing on linux-arm64 or win-arm64

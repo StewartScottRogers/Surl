@@ -5,6 +5,7 @@
   (2026-11-04, BL-402): decision 4's frames, streams, flow control and connection move from
   `Surl.Protocol.Http` to the horizontal library `Surl.Http2.UnitLibrary` (BL-409), which
   `Surl.Protocol.Http` and the gRPC server both reference. Every byte this ADR pins is unchanged.
+  Amendment 1 below (2026-12-26, BL-3032): what pinned curl does at the limits of decision 7.
 - **Date:** 2026-11-04
 - **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-11-04,
   in BL-364. BL-365 to BL-371 build what it decides.
@@ -253,6 +254,35 @@ Costs and caveats:
 - The recorder serves one `-Raw` connection, so curl's retry after `REFUSED_STREAM`,
   `GOAWAY` last-stream 0 and `HTTP_1_1_REQUIRED` is recorded only as far as the second
   connection's ALPN; BL-371 pins the full retries against a live surl.
-- Upload refusal (`413` then `RST_STREAM NO_ERROR`), `FRAME_SIZE_ERROR`, `FLOW_CONTROL_ERROR` and
-  the idle `GOAWAY` follow RFC 9113 and are not yet run against curl; BL-371 measures curl's exit
-  code for each and corrects this ADR by amendment if curl differs.
+- The upload refusal and the idle `GOAWAY` were run against curl by BL-3032, and `FRAME_SIZE_ERROR`
+  and `FLOW_CONTROL_ERROR` are out of curl's reach: Amendment 1.
+
+## Amendment 1 (BL-3032, 2026-12-26)
+
+Measured on Windows with build S against a live, in-process `surl`, by
+`UpstreamCurlMeetsSurlHttp2LimitsTests` (`Surl.Conformance.UnitTests`), which pins the same exit
+codes for the Linux and macOS reference builds. Surl behaves as decision 5 says; nothing changes.
+
+| Case | curl's arguments beyond the upload or URL | Exit | What curl saw, and what was left |
+| --- | --- | --- | --- |
+| Upload past `--max-filesize`, length declared | `-T file` | 0 (22 with `-f`) | status `413`; curl stops sending; no file and no partial upload |
+| Upload past `--max-filesize`, length undeclared | `-T file -H "Content-Length:"` | 0 (22 with `-f`) | the same, refused once `DATA` passes the limit |
+| Upload stalled past `--idle-timeout` | `--http2-prior-knowledge -T file`, through a relay that passes on 65536 bytes and no more | 16 | `GOAWAY` `NO_ERROR` last-stream 1, no status (`000`); no partial upload |
+| Connection idle past `--idle-timeout` between two transfers | two URLs with `--rate 12/m` | 0 | curl reads the `GOAWAY` when it returns to the connection, opens a new one and gets `200`; on macOS it finds the connection closed (`Connection 0 seems to be dead`) without reading the `GOAWAY`, and does the same |
+
+The stall is made by a relay because `--limit-rate` cannot make one reliably: at `1k`, curl goes on
+sending a small piece about every second, so whether an `--idle-timeout` of a second or two fires
+depends on timing, and curl does not read a `GOAWAY` that arrives while it is pacing.
+
+**`FRAME_SIZE_ERROR` and `FLOW_CONTROL_ERROR`: curl cannot cause them.** Curl's HTTP/2 framing is
+nghttp2's, which keeps to the peer's `MAX_FRAME_SIZE` and windows, and curl has no option that
+changes that. Shown, not assumed: a 32 KiB header value goes out as `HEADERS` and `CONTINUATION`
+frames no longer than 16384 bytes and is served; an upload of 1 MiB, sixteen initial windows, goes
+out in `DATA` frames of at most 16384 bytes and is stored whole. Surl's answers are proven by unit
+tests:
+
+- `FRAME_SIZE_ERROR`: `Http2FrameReaderTests.ReadFrameAsync_FrameOverTheMaximumSize_IsAFrameSizeConnectionErrorAndReadsNoPayloadByte`
+  and `Http2LimitCloseDeadlineTests.ServeAsync_AFrameOverTheFrameSizeLimitAndAStalledGoAway_EndsAfterOneSecond`
+  (`Surl.Http2.UnitTests`).
+- `FLOW_CONTROL_ERROR`: `Http2ConnectionServerTests.ServeAsync_DataPastTheStreamsReceiveWindow_EndsWithGoAwayFlowControlError`
+  (`Surl.Protocol.Http.UnitTests`).

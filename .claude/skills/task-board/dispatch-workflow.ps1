@@ -90,7 +90,7 @@ function Select-DispatchedRun {
 $repo = (git rev-parse --show-toplevel).Trim()
 $common = (git rev-parse --path-format=absolute --git-common-dir).Trim()
 $mainRoot = Split-Path (Resolve-Path $common).Path -Parent
-$countFile = "$mainRoot.logs\workflow-dispatches.txt"
+$countFile = Join-Path "$mainRoot.logs" 'workflow-dispatches.txt'
 
 $refusal = Get-DispatchRefusal -Workflow $Workflow -Ref $Ref -WorkflowInput $WorkflowInput -WorkflowDir (Join-Path $repo '.github\workflows')
 if ($refusal) { Write-FailureAndExit -ExitCode 2 -Message $refusal }

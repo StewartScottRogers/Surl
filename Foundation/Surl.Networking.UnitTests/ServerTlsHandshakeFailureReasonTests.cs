@@ -44,7 +44,7 @@ public sealed class ServerTlsHandshakeFailureReasonTests
         using var authority = TestCertificates.CreateCertificateAuthority("CN=surl test CA");
         using var stranger = TestCertificates.CreateCertificateAuthority("CN=stranger CA");
         using var clientCertificate = TestCertificates.CreateClientCertificate(stranger);
-        using var settings = new ServerTlsSettings(certificate, [], [authority], Time);
+        using var settings = new ServerTlsSettings(certificate, [], [authority.Certificate], Time);
 
         var failure = await FailHandshakeAsync(
             settings, lacksTls13: false, ClientOptions(SslProtocols.None, sendsACertificate ? clientCertificate : null));
@@ -64,7 +64,7 @@ public sealed class ServerTlsHandshakeFailureReasonTests
         using var authority = TestCertificates.CreateCertificateAuthority("CN=surl test CA");
         using var stranger = TestCertificates.CreateCertificateAuthority("CN=stranger CA");
         using var clientCertificate = TestCertificates.CreateClientCertificate(stranger);
-        using var settings = new ServerTlsSettings(certificate, [], [authority], Time);
+        using var settings = new ServerTlsSettings(certificate, [], [authority.Certificate], Time);
 
         var failure = await FailHandshakeAsync(
             settings, lacksTls13: true, ClientOptions(SslProtocols.Tls13, sendsACertificate ? clientCertificate : null));
@@ -81,7 +81,7 @@ public sealed class ServerTlsHandshakeFailureReasonTests
         using var authority = TestCertificates.CreateCertificateAuthority("CN=surl test CA");
         using var stranger = TestCertificates.CreateCertificateAuthority("CN=stranger CA");
         using var clientCertificate = TestCertificates.CreateClientCertificate(stranger);
-        using var settings = new ServerTlsSettings(certificate, [], [authority], Time);
+        using var settings = new ServerTlsSettings(certificate, [], [authority.Certificate], Time);
 
         var failures = await Task.WhenAll(
             FailHandshakeAsync(settings, lacksTls13: false, ClientOptions(SslProtocols.None, null)),

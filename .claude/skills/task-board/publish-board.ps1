@@ -90,7 +90,9 @@ function Publish-Board {
         [IO.File]::WriteAllText($file, $json, $utf8)
         $blob = "$(git -C $root hash-object -w -- $file)".Trim()
         [IO.File]::WriteAllText($treeFile, "100644 blob $blob`tstatus.json`n", $utf8)
-        $tree = "$(cmd /s /c ('git -C "{0}" mktree < "{1}"' -f $root, $treeFile))".Trim()
+        # mktree reads a file redirected by the system shell, which on Linux and macOS is sh, not cmd.
+        if ($env:OS -eq 'Windows_NT') { $tree = "$(cmd /s /c ('git -C "{0}" mktree < "{1}"' -f $root, $treeFile))".Trim() }
+        else { $tree = "$(sh -c 'git -C "$1" mktree < "$2"' sh $root $treeFile)".Trim() }
     } finally { [IO.File]::Delete($file); [IO.File]::Delete($treeFile) }
     $commit = "$(git -C $root commit-tree $tree -m "chore(board): lane status $stamp")".Trim()
     git -C $root push -q --force origin "${commit}:refs/heads/board" 2>&1 | Out-Null

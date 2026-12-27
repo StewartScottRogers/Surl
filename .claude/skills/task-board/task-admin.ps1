@@ -134,7 +134,7 @@ function ConvertTo-Task([IO.FileInfo] $File) {
         BoxesOpen   = $boxesOpen
         HasHeader   = $header.Success
         Path        = $File.FullName
-        Relative    = 'Tasks\' + $relative
+        Relative    = 'Tasks' + [IO.Path]::DirectorySeparatorChar + $relative
         Text        = $text
     }
 }

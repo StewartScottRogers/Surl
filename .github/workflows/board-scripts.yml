@@ -1,0 +1,70 @@
+# Checks that the task board and integration scripts run on Windows, Linux and macOS (BL-3036):
+# Test-BoardScripts.ps1 runs them against a throwaway repository, never this one's board;
+# Test-ComputerSetup.ps1 reports the runner; and Test-AffectedProjects.ps1 runs the tests of one
+# real test project. On Windows the checks run in both Windows PowerShell 5.1 and PowerShell 7.
+#
+# Triggers: a pull request that changes one of those scripts or this file, and by hand
+# (workflow_dispatch, which GitHub offers once this file is on master). Not every push: the
+# scripts change rarely, and GitHub is short of macOS runners.
+name: Board scripts
+
+on:
+  pull_request:
+    paths:
+      - '.claude/skills/task-board/**'
+      - 'Get-AffectedProjects.ps1'
+      - 'Test-AffectedProjects.ps1'
+      - 'Test-ComputerSetup.ps1'
+      - '.github/workflows/board-scripts.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: board-scripts-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  board-scripts:
+    name: Board scripts (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Board scripts (PowerShell 7)
+        shell: pwsh
+        run: ./.claude/skills/task-board/Test-BoardScripts.ps1
+
+      - name: Board scripts (Windows PowerShell 5.1)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: ./.claude/skills/task-board/Test-BoardScripts.ps1
+
+      - name: Computer setup check
+        shell: pwsh
+        run: ./Test-ComputerSetup.ps1
+
+      # A file added beside one leaf test project, committed only on the runner, makes that
+      # project the whole affected set.
+      - name: Affected projects and their tests
+        shell: pwsh
+        run: |
+          dotnet build Foundation/Surl.Cookies.UnitTests
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Set-Content Foundation/Surl.Cookies.UnitTests/board-scripts-check.txt 'changed'
+          git add Foundation/Surl.Cookies.UnitTests/board-scripts-check.txt
+          git -c user.name=ci -c user.email=ci@invalid commit -q -m 'ci: a change to test'
+          $output = @(./Test-AffectedProjects.ps1 -From HEAD~1)
+          $code = $LASTEXITCODE
+          $output
+          if ($code -ne 0 -or -not ($output -match '^TESTS PASSED: 1 test project')) { throw 'expected exactly one test project to run and pass' }

@@ -20,6 +20,20 @@ internal static class UserIntermediateStores
     public static IUserIntermediateStore For(bool isWindows) =>
         isWindows ? new CurrentUserIntermediateStore() : new NoIntermediateStore();
 
+    /// <summary>
+    /// Passes every certificate the store holds to the removal, in order; a refusal is the caller's to see.
+    /// Apart from the store, so it is tested without a machine that allows a removal from one.
+    /// </summary>
+    /// <param name="held">The store's entries for one intermediate; possibly none.</param>
+    /// <param name="remove">What removes one entry from the store.</param>
+    internal static void RemoveEach(X509Certificate2Collection held, Action<X509Certificate2> remove)
+    {
+        foreach (var certificate in held)
+        {
+            remove(certificate);
+        }
+    }
+
     private sealed class NoIntermediateStore : IUserIntermediateStore
     {
         public bool Contains(X509Certificate2 certificate) => true;
@@ -40,10 +54,7 @@ internal static class UserIntermediateStores
         public void Remove(X509Certificate2 certificate)
         {
             using var store = Open(OpenFlags.ReadWrite | OpenFlags.OpenExistingOnly);
-            foreach (var held in store.Certificates.Find(X509FindType.FindByThumbprint, certificate.Thumbprint, validOnly: false))
-            {
-                store.Remove(held);
-            }
+            RemoveEach(store.Certificates.Find(X509FindType.FindByThumbprint, certificate.Thumbprint, validOnly: false), store.Remove);
         }
 
         private static X509Store Open(OpenFlags flags)

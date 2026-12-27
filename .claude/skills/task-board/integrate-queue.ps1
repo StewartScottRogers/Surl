@@ -285,7 +285,7 @@ function Test-LockInTemporaryCheckouts {
         # git may spell the temporary folder in full where TEMP holds a short (8.3) name.
         $fromMain = Get-LanesFolder (Join-Path $main $inside)
         $fromTree = Get-LanesFolder (Join-Path $tree $inside)
-        Check ($fromMain.EndsWith('\main checkout.lanes')) 'the lanes folder is found from the main checkout'
+        Check ($fromMain.EndsWith([System.IO.Path]::DirectorySeparatorChar + 'main checkout.lanes')) 'the lanes folder is found from the main checkout'
         Check ($fromTree -eq $fromMain) 'the lanes folder is found from a worktree'
 
         # Point git somewhere else, as an inherited environment would.
@@ -300,8 +300,10 @@ function Test-LockInTemporaryCheckouts {
         $first = Invoke-Copy $tree take -TaskId BL-1
         $second = Invoke-Copy $main take -TaskId BL-2
         Check ($first.Exit -eq 0 -and @(Get-TicketPaths $queue).Count -eq 2) 'both checkouts use one queue'
-        $turn = Invoke-Copy $tree turn -Ticket $first.Text.ToUpperInvariant()
-        Check ($turn.Text -eq 'YES') 'turn accepts a ticket path spelled in another case'
+        if ($env:OS -eq 'Windows_NT') {   # elsewhere a path in another case names another folder
+            $turn = Invoke-Copy $tree turn -Ticket $first.Text.ToUpperInvariant()
+            Check ($turn.Text -eq 'YES') 'turn accepts a ticket path spelled in another case'
+        }
 
         $got = Invoke-Copy $tree acquire -TaskId BL-1
         Check ($got.Exit -eq 0 -and $got.Text -like 'ACQUIRED*' -and (Get-LockHolder $lock) -eq 'BL-1') 'acquire makes the lock and records the holder'
