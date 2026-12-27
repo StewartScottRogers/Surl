@@ -22,10 +22,14 @@ Coverage gate run 52044065468 (BL-3035) left line 46 of `Foundation/Surl.Network
 
 ## Acceptance criteria
 
-- [ ] The removal of each held certificate is covered by a fast test that does not need the machine to allow a removal from the real store, with no coverage exclusion added and no threshold changed.
+- [x] The removal of each held certificate is covered by a fast test that does not need the machine to allow a removal from the real store, with no coverage exclusion added and no threshold changed.
 - [ ] `Measure-CodeQuality.ps1 -Library Surl.Networking.UnitLibrary` reports no failing member here, and a Coverage gate run names none for that library (the run is named in the Notes).
 
 ## Notes
+
+- Seam: `UserIntermediateStores.RemoveEach(held, remove)`, the loop that was in `CurrentUserIntermediateStore.Remove`; `Remove` passes it the same `Find` result and `store.Remove`. A new fast test calls it with a recording removal, opening no store and using the shared certificates. Behaviour is unchanged: same entries, same order, same exceptions.
+- Inferred from run 52044065468, not proved: only line 46 was uncovered, so `Find` likely returned nothing on the runner rather than the removal throwing.
+- Here: `Measure-CodeQuality.ps1 -Library Surl.Networking.UnitLibrary` reports 0 failing members.
 
 ## Log
 

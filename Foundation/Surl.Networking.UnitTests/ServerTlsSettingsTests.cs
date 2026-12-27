@@ -371,6 +371,20 @@ public sealed class ServerTlsSettingsTests
     }
 
     [TestMethod]
+    public void UserIntermediateStores_RemoveEach_PassesEveryHeldCertificateToTheRemovalInOrder()
+    {
+        var first = TestCertificates.SharedServerCertificate;
+        var second = TestCertificates.SharedServableCertificate;
+        List<X509Certificate2> removed = [];
+
+        UserIntermediateStores.RemoveEach([first, second], removed.Add);
+
+        Assert.HasCount(2, removed);
+        Assert.AreSame(first, removed[0]);
+        Assert.AreSame(second, removed[1]);
+    }
+
+    [TestMethod]
     [OSCondition(OperatingSystems.Windows)]
     public void Dispose_AChainWithAFreshIntermediate_HoldsItWhileServingAndNeverThrows()
     {
