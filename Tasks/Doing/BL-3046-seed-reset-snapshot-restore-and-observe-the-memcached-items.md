@@ -36,3 +36,4 @@ The memcached library lets its items be seeded, read, listed, reset, snapshotted
 ## Log
 
 - 2026-12-27: Created.
+- 2026-12-27: Backlog -> Doing.

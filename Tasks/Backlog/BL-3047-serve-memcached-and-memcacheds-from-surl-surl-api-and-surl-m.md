@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: [BL-3046]
-touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary/TlsSchemes.cs, Foundation/Surl.Protocol.Abstractions.UnitTests, Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Application/Surl.Composition.Stores.UnitLibrary, Application/Surl.Composition.Stores.UnitTests, Application/Surl.Cli.UnitLibrary, Application/Surl.Cli.UnitTests, Application/Surl.Cli.Help.UnitLibrary, Application/Surl.Cli.Help.UnitTests, Application/Surl.Console.UnitTests, Application/Surl.Api.UnitTests, Application/Surl.Mcp.UnitTests, Conformance/Surl.Conformance.CurlPort.UnitTests]
+touches: [Protocols/DataStore/Surl.Extended.Protocol.Memcached.UnitTests, Foundation/Surl.Protocol.Abstractions.UnitLibrary/TlsSchemes.cs, Foundation/Surl.Protocol.Abstractions.UnitTests, Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Application/Surl.Composition.Stores.UnitLibrary, Application/Surl.Composition.Stores.UnitTests, Application/Surl.Cli.UnitLibrary, Application/Surl.Cli.UnitTests, Application/Surl.Cli.Help.UnitLibrary, Application/Surl.Cli.Help.UnitTests, Application/Surl.Console.UnitTests, Application/Surl.Api.UnitTests, Application/Surl.Mcp.UnitTests, Conformance/Surl.Conformance.CurlPort.UnitTests]
 requirement: FR-105
 created: 2026-12-27
 completed:
@@ -37,6 +37,8 @@ completed:
 
 - 2026-12-27 (BL-3043): `memcacheds` also needs its entry in `Foundation/Surl.Protocol.Abstractions.UnitLibrary/TlsSchemes.cs` (ADR-0234 decision 1), which this task's `touches` does not list; its test may need the row too. Composition builds the second login policy of decision 5 and passes `AllowsAnonymous`. The store `memcached` is registered after the keyspace, only when a memcached URL is served (decision 11).
 - 2026-12-27 (BL-3045): `MemcachedServer` is built. When registering it, also add a `PeerDisclosureTests` class to `Surl.Extended.Protocol.Memcached.UnitTests` (`UsesPlantedPeerSecrets` in its csproj; a refused login, bad lines and `stats`, and a throwing fault plan) and its row in `PeerDisclosureCoverageTests`: the class cannot exist before a row, and a row needs a registered scheme. Add that test project to `touches`.
+- 2026-12-27, from BL-3045: pass `MemcachedServer` its options (`AllowsAnonymous`, `AllowsPlaintextAuth`), the login policy, a second policy over the same accounts (anonymous use off, plain-text logins allowed, no fault plan), the shared `MemcachedItems` and the `TimeProvider`. Both schemes need rows in `Application/Surl.Cli.UnitLibrary/FaultReplyShapes.cs` (ADR-0234 decision 9).
+- 2026-12-27, from BL-3045: add a `PeerDisclosureTests` class to the memcached test project together with its row in the composition table that `EveryDisclosureTestClassInTheRepository_IsNamedInChecked` checks. It could not land earlier, because a row needs a registered scheme.
 
 ## Log
 
