@@ -29,8 +29,7 @@ public sealed class ServerTlsHandshakeTls13Tests
     [OSCondition(ConditionMode.Exclude, OperatingSystems.OSX)]
     public async Task AuthenticateAsync_Tls13OnlyOnAPlatformWithoutTls13_IsServedByTheHandBuiltStream()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
 
         var (server, session, client) = await HandshakeAsync(settings, lacksTls13: true, ClientOptions(SslProtocols.Tls13));
         await using (client)
@@ -73,8 +72,7 @@ public sealed class ServerTlsHandshakeTls13Tests
     [TestMethod]
     public async Task AuthenticateAsync_ClientAlsoOffersTls12_IsServedBySslStream()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
 
         var (server, session, client) = await HandshakeAsync(settings, lacksTls13: true, ClientOptions(SslProtocols.Tls12 | SslProtocols.Tls13));
         await using (client)
@@ -88,8 +86,7 @@ public sealed class ServerTlsHandshakeTls13Tests
     [TestMethod]
     public async Task AuthenticateAsync_Tls12OnlyClient_IsServedBySslStream()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
 
         var (server, session, client) = await HandshakeAsync(settings, lacksTls13: true, ClientOptions(SslProtocols.Tls12));
         await using (client)
@@ -104,8 +101,7 @@ public sealed class ServerTlsHandshakeTls13Tests
     [OSCondition(ConditionMode.Exclude, OperatingSystems.OSX)]
     public async Task AuthenticateAsync_Tls13OnlyOnAPlatformWithTls13_IsServedBySslStream()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
 
         var (server, session, client) = await HandshakeAsync(settings, lacksTls13: false, ClientOptions(SslProtocols.Tls13));
         await using (client)
@@ -120,7 +116,7 @@ public sealed class ServerTlsHandshakeTls13Tests
     [OSCondition(ConditionMode.Exclude, OperatingSystems.OSX)]
     public async Task AuthenticateAsync_Tls13OnlyWithClientCertificateSetting_IsServedByTheHandBuiltStreamWithTheVerifiedCertificate()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         using var authority = TestCertificates.CreateCertificateAuthority("CN=surl test CA");
         using var clientCertificate = TestCertificates.CreateClientCertificate(authority);
         using var settings = new ServerTlsSettings(certificate, [], [authority], Time);
@@ -142,7 +138,7 @@ public sealed class ServerTlsHandshakeTls13Tests
     [OSCondition(ConditionMode.Exclude, OperatingSystems.OSX)]
     public async Task AuthenticateAsync_Tls13OnlyWithClientCertificateSettingAndNoCertificateSent_IsTlsHandshakeException()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         using var authority = TestCertificates.CreateCertificateAuthority("CN=surl test CA");
         using var settings = new ServerTlsSettings(certificate, [], [authority], Time);
 
@@ -153,7 +149,7 @@ public sealed class ServerTlsHandshakeTls13Tests
     [OSCondition(ConditionMode.Exclude, OperatingSystems.OSX)]
     public async Task AuthenticateAsync_Tls13OnlyWithClientCertificateSettingAndAnUntrustedCertificate_IsTlsHandshakeException()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         using var authority = TestCertificates.CreateCertificateAuthority("CN=surl test CA");
         using var stranger = TestCertificates.CreateCertificateAuthority("CN=stranger CA");
         using var clientCertificate = TestCertificates.CreateClientCertificate(stranger);
@@ -189,8 +185,7 @@ public sealed class ServerTlsHandshakeTls13Tests
     [TestMethod]
     public async Task AuthenticateAsync_Tls13OnlyHelloAndTheClientVanishes_IsTlsHandshakeExceptionAfterTheServerHello()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         var handshake = new ServerTlsHandshake(settings, [], new FakeTls13Support(true));
         var (serverStream, clientStream) = InMemoryDuplexStream.CreatePair();
         var hello = ClientHelloBytes.Record(22, ClientHelloBytes.Message([0x0304]));
@@ -208,8 +203,7 @@ public sealed class ServerTlsHandshakeTls13Tests
     [TestMethod]
     public async Task AuthenticateAsync_Tls13OnlyHelloWithNoSharedCipherSuite_IsTlsHandshakeExceptionAfterAFatalAlert()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         var handshake = new ServerTlsHandshake(settings, [], new FakeTls13Support(true));
         var (serverStream, clientStream) = InMemoryDuplexStream.CreatePair();
         var hello = ClientHelloBytes.Record(22, ClientHelloBytes.Message([0x0304], cipherSuite: 0x1399));
@@ -226,7 +220,7 @@ public sealed class ServerTlsHandshakeTls13Tests
     [TestMethod]
     public async Task AuthenticateAsync_Tls13OnlyListenerAndHelloOffersTls12And13_IsServedByTheHandBuiltStream()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         using var settings = new ServerTlsSettings(certificate, [], [], Time) { AcceptedVersions = new TlsVersionRange(SslProtocols.Tls13, SslProtocols.Tls13) };
         var handshake = new ServerTlsHandshake(settings, [], new FakeTls13Support(true));
         var (serverStream, clientStream) = InMemoryDuplexStream.CreatePair();
@@ -246,7 +240,7 @@ public sealed class ServerTlsHandshakeTls13Tests
     [OSCondition(ConditionMode.Exclude, OperatingSystems.OSX)]
     public async Task AuthenticateAsync_Tls13OnlyListenerAndClientOffersTls12And13_CompletesAsTls13OnTheHandBuiltStream()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         using var settings = new ServerTlsSettings(certificate, [], [], Time) { AcceptedVersions = new TlsVersionRange(SslProtocols.Tls13, SslProtocols.Tls13) };
 
         var (server, session, client) = await HandshakeAsync(settings, lacksTls13: true, ClientOptions(SslProtocols.Tls12 | SslProtocols.Tls13));
@@ -261,7 +255,7 @@ public sealed class ServerTlsHandshakeTls13Tests
     [TestMethod]
     public async Task AuthenticateAsync_Tls13OnlyListenerAndHelloOffersTls12Only_SendsProtocolVersionAlert()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         using var settings = new ServerTlsSettings(certificate, [], [], Time) { AcceptedVersions = new TlsVersionRange(SslProtocols.Tls13, SslProtocols.Tls13) };
         var handshake = new ServerTlsHandshake(settings, [], new FakeTls13Support(true));
         var (serverStream, clientStream) = InMemoryDuplexStream.CreatePair();
@@ -278,7 +272,7 @@ public sealed class ServerTlsHandshakeTls13Tests
     [TestMethod]
     public async Task AuthenticateAsync_Tls13OnlyListenerAndBytesAreNoClientHello_GoesToSslStreamWhichRefuses()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         using var settings = new ServerTlsSettings(certificate, [], [], Time) { AcceptedVersions = new TlsVersionRange(SslProtocols.Tls13, SslProtocols.Tls13) };
         var handshake = new ServerTlsHandshake(settings, [], new FakeTls13Support(true));
         var (serverStream, clientStream) = InMemoryDuplexStream.CreatePair();
@@ -293,7 +287,7 @@ public sealed class ServerTlsHandshakeTls13Tests
     [TestMethod]
     public async Task AuthenticateAsync_Tls13OnlyListenerRefusesAndTheClientIsGone_StillThrowsTlsHandshakeException()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         using var settings = new ServerTlsSettings(certificate, [], [], Time) { AcceptedVersions = new TlsVersionRange(SslProtocols.Tls13, SslProtocols.Tls13) };
         var handshake = new ServerTlsHandshake(settings, [], new FakeTls13Support(true));
         var hello = ClientHelloBytes.Record(22, ClientHelloBytes.Message([0x0303]));
@@ -305,8 +299,7 @@ public sealed class ServerTlsHandshakeTls13Tests
     [TestMethod]
     public async Task AuthenticateAsync_ClientThatSendsNothingOnAPlatformWithoutTls13_IsTlsHandshakeException()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         var handshake = new ServerTlsHandshake(settings, [], new FakeTls13Support(true));
         var (serverStream, clientStream) = InMemoryDuplexStream.CreatePair();
 
@@ -342,8 +335,7 @@ public sealed class ServerTlsHandshakeTls13Tests
     [TestMethod]
     public async Task AuthenticateAsync_TransportResetWhileReadingTheHelloOnTheHandBuiltPath_ThrowsTlsHandshakeException()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         var handshake = new ServerTlsHandshake(settings, [SslApplicationProtocol.Http11], new FakeTls13Support(true));
 
         var failure = await Assert.ThrowsExactlyAsync<TlsHandshakeException>(

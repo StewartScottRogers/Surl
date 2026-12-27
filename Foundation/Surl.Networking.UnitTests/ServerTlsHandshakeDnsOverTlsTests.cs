@@ -25,8 +25,7 @@ public sealed class ServerTlsHandshakeDnsOverTlsTests
     [TestMethod]
     public void ForListener_DnsOverTls_OffersExactlyDot()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
 
         var handshake = ServerTlsHandshake.ForListener(settings, DnsOverTls);
 
@@ -39,8 +38,7 @@ public sealed class ServerTlsHandshakeDnsOverTlsTests
     [DataRow("", "")]
     public async Task UpgradeToTlsAsync_DnsOverTlsClient_AgreesDotOrNoProtocol(string offered, string expected)
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         var (serverStream, clientStream) = InMemoryDuplexStream.CreatePair();
         await using var connection = new StreamConnection(
             serverStream, Local, Remote, new DuplexTransportControl(serverStream), ServerTlsHandshake.ForListener(settings, DnsOverTls));
@@ -60,8 +58,7 @@ public sealed class ServerTlsHandshakeDnsOverTlsTests
     [OSCondition(OperatingSystems.Windows | OperatingSystems.Linux)]
     public async Task UpgradeToTlsAsync_DnsOverTlsClientOffersOnlyH2_ThrowsTlsHandshakeException()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         var (serverStream, clientStream) = InMemoryDuplexStream.CreatePair();
         await using var connection = new StreamConnection(
             serverStream, Local, Remote, new DuplexTransportControl(serverStream), ServerTlsHandshake.ForListener(settings, DnsOverTls));

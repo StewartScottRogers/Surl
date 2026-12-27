@@ -13,7 +13,7 @@ public sealed class ServerTlsSettingsTests
     [TestMethod]
     public void CanServeTls13Stream_CertificateNoClientCertificateAndTls13_IsTrue()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         using var settings = new ServerTlsSettings(certificate, [], [], Time);
 
         Assert.IsTrue(settings.CanServeTls13Stream);
@@ -22,7 +22,7 @@ public sealed class ServerTlsSettingsTests
     [TestMethod]
     public void CanServeTls13Stream_ClientCertificateRequired_IsTrue()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         using var authority = TestCertificates.CreateCertificateAuthority("CN=surl test CA");
         using var settings = new ServerTlsSettings(certificate, [], [authority], Time);
 
@@ -32,7 +32,7 @@ public sealed class ServerTlsSettingsTests
     [TestMethod]
     public void CreateTls13Options_NoTrustAnchors_RequestsNoClientCertificate()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         using var settings = new ServerTlsSettings(certificate, [], [], Time);
 
         var options = settings.CreateTls13Options([], out var key);
@@ -65,7 +65,7 @@ public sealed class ServerTlsSettingsTests
     [TestMethod]
     public void CanServeTls13Stream_Tls13NotAccepted_IsFalse()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         using var settings = new ServerTlsSettings(certificate, [], [], Time)
         {
             AcceptedVersions = new TlsVersionRange(SslProtocols.Tls12, SslProtocols.Tls12),
@@ -117,7 +117,7 @@ public sealed class ServerTlsSettingsTests
     [TestMethod]
     public void Constructor_NullArgument_Throws()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
 
         Assert.ThrowsExactly<ArgumentNullException>(() => new ServerTlsSettings(null!, [], [], Time));
         Assert.ThrowsExactly<ArgumentNullException>(() => new ServerTlsSettings(certificate, null!, [], Time));
@@ -152,7 +152,7 @@ public sealed class ServerTlsSettingsTests
     [TestMethod]
     public void TlsSrpAccounts_CertificateSettings_IsNull()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
 
         using var settings = new ServerTlsSettings(certificate, [], [], Time);
 
@@ -172,7 +172,7 @@ public sealed class ServerTlsSettingsTests
     [TestMethod]
     public void CreateAuthenticationOptions_NoTrustAnchors_RequestsNoClientCertificate()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         using var settings = new ServerTlsSettings(certificate, [], [], Time);
 
         var options = settings.CreateAuthenticationOptions([]);
@@ -204,7 +204,7 @@ public sealed class ServerTlsSettingsTests
     [TestMethod]
     public void CreateAuthenticationOptions_GrpcsListenerWithDefaults_EnablesOnlyTls12AndTls13AndOffersH2ThenHttp11()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         using var settings = new ServerTlsSettings(certificate, [], [], Time);
 
         var options = settings.CreateAuthenticationOptions(
@@ -218,7 +218,7 @@ public sealed class ServerTlsSettingsTests
     [TestMethod]
     public void CreateAuthenticationOptions_AcceptedVersionsSet_EnablesExactlyThoseVersions()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         using var settings = new ServerTlsSettings(certificate, [], [], Time)
         {
             AcceptedVersions = new TlsVersionRange(SslProtocols.Tls13, SslProtocols.Tls13),
@@ -233,7 +233,7 @@ public sealed class ServerTlsSettingsTests
     [TestMethod]
     public void AcceptedVersions_Null_Throws()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
 
         Assert.ThrowsExactly<ArgumentNullException>(() => new ServerTlsSettings(certificate, [], [], Time) { AcceptedVersions = null! });
     }
@@ -241,7 +241,7 @@ public sealed class ServerTlsSettingsTests
     [TestMethod]
     public void CreateAuthenticationOptions_TrustAnchorsAndAlpn_RequiresAClientCertificateAndOffersTheProtocols()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         using var authority = TestCertificates.CreateCertificateAuthority("CN=surl test CA");
         using var settings = new ServerTlsSettings(certificate, [], [authority], Time);
 

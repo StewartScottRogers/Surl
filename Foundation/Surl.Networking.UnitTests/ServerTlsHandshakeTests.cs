@@ -17,8 +17,7 @@ public sealed class ServerTlsHandshakeTests
     [TestMethod]
     public void ForListener_Settings_OffersTheSchemesProtocols()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], new FixedTimeProvider(TestCertificates.Now));
+        var settings = TestCertificates.SharedServerSettings;
 
         var handshake = ServerTlsHandshake.ForListener(settings, new ListenUrl("https", "127.0.0.1", 443))!;
 

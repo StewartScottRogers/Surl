@@ -23,8 +23,7 @@ public sealed class TlsStreamUpgraderTests
     [TestMethod]
     public async Task UpgradeAsync_NoTransportOrListenUrl_IsRefused()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         var upgrader = new TlsStreamUpgrader(settings);
 
         await Assert.ThrowsExactlyAsync<ArgumentNullException>(() => upgrader.UpgradeAsync(null!, new ListenUrl("https", "127.0.0.1", 443), TestContext.CancellationToken));
@@ -34,8 +33,8 @@ public sealed class TlsStreamUpgraderTests
     [TestMethod]
     public async Task UpgradeAsync_AnHttpsListenUrl_ServesTheCertificateOffersHttp11AndCarriesPlaintext()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var certificate = TestCertificates.SharedServerCertificate;
+        var settings = TestCertificates.SharedServerSettings;
         var upgrader = new TlsStreamUpgrader(settings);
         var (server, clientTransport) = InMemoryDuplexStream.CreatePair();
         await using var _s = server;
@@ -62,8 +61,7 @@ public sealed class TlsStreamUpgraderTests
     [TestMethod]
     public async Task UpgradeAsync_SendCloseNotify_EndsTheClientsReadOfTheSecuredStream()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         var upgrader = new TlsStreamUpgrader(settings);
         var (server, clientTransport) = InMemoryDuplexStream.CreatePair();
         await using var _s = server;
@@ -83,8 +81,7 @@ public sealed class TlsStreamUpgraderTests
     [TestMethod]
     public async Task UpgradeAsync_ClientThatSendsNoTlsAndCloses_IsATlsHandshakeException()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         var upgrader = new TlsStreamUpgrader(settings);
         var (server, clientTransport) = InMemoryDuplexStream.CreatePair();
         await using var _s = server;

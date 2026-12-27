@@ -10,7 +10,7 @@ public sealed class TlsFileSeamTests
     [TestMethod]
     public void ServerCertificateFileLoader_CertificateAndKeyFromTheReader_LoadsThem()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         var files = new Dictionary<string, byte[]>
         {
             ["c.pem"] = Encoding.ASCII.GetBytes(certificate.ExportCertificatePem()),
@@ -26,7 +26,7 @@ public sealed class TlsFileSeamTests
     [TestMethod]
     public void ServerCertificateFileLoader_DerCertificateAndKeyFromTheReader_LoadsThem()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
+        var certificate = TestCertificates.SharedServerCertificate;
         var files = new Dictionary<string, byte[]>
         {
             ["c.der"] = certificate.RawData,

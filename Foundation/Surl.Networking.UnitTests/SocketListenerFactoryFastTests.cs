@@ -12,8 +12,7 @@ public sealed class SocketListenerFactoryFastTests
     [TestMethod]
     public void Constructors_WithAndWithoutTlsSettings_MakeAListenerFactory()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], new FixedTimeProvider(TestCertificates.Now));
+        var settings = TestCertificates.SharedServerSettings;
 
         Assert.IsInstanceOfType<IListenerFactory>(new SocketListenerFactory());
         Assert.IsInstanceOfType<IListenerFactory>(new SocketListenerFactory(settings));

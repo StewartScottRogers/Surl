@@ -31,8 +31,7 @@ public sealed class ServingEngineAcceptDelayTlsTests
     public async Task ServeAsync_AcceptDelayOnAnImplicitTlsListenUrl_CompletesTheHandshakeAndOneExchange(
         bool clientHelloArrivesDuringTheDelay)
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], new FixedTimeProvider(TestCertificates.Now));
+        var settings = TestCertificates.SharedServerSettings;
         var (serverStream, clientStream) = InMemoryDuplexStream.CreatePair();
         var connection = new StreamConnection(
             serverStream, new IPEndPoint(IPAddress.Loopback, 443), new IPEndPoint(IPAddress.Loopback, 50000),

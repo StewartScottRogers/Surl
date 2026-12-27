@@ -25,8 +25,7 @@ public sealed class CancelledSecuredReadTests
     [TestMethod]
     public async Task ReadAsync_CancelledOnAnAcceptedSecuredConnection_CancelsNothingUnderTlsAndTheNextReadGetsTheBytes()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         var (server, clientTransport) = InMemoryDuplexStream.CreatePair();
         await using var connection = Connection(settings, server);
         var upgrade = connection.UpgradeToTlsAsync(TestContext.CancellationToken).AsTask();
@@ -43,8 +42,7 @@ public sealed class CancelledSecuredReadTests
     [TestMethod]
     public async Task ReadAsync_CancelledOnAnUpgradedStream_CancelsNothingUnderTlsAndTheNextReadGetsTheBytes()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         var (server, clientTransport) = InMemoryDuplexStream.CreatePair();
         await using var _ = server;
         var upgrade = new TlsStreamUpgrader(settings).UpgradeAsync(server, new ListenUrl("https", "127.0.0.1", 443), TestContext.CancellationToken);
@@ -61,9 +59,7 @@ public sealed class CancelledSecuredReadTests
     [TestMethod]
     public async Task ReadAsync_CancelledOnASecuredOriginConnection_CancelsNothingUnderTlsAndTheNextReadGetsTheBytes()
     {
-        using var ephemeral = TestCertificates.CreateEcdsaServerCertificate();
-        using var certificate = X509CertificateLoader.LoadPkcs12(
-            ephemeral.Export(X509ContentType.Pkcs12), null, ServerCertificateImport.KeyStorageFlagsFor(OperatingSystem.IsLinux()));
+        var certificate = TestCertificates.SharedServableCertificate;
         var transport = InMemoryDataTransport.Create(Remote, Local);
         var sockets = new FakeOriginSockets
         {
@@ -90,8 +86,7 @@ public sealed class CancelledSecuredReadTests
     [DataRow(true)]
     public async Task DisposeAsync_AfterACancelledSecuredRead_WaitsForThatReadThenDiscardsUnderTls(bool clientSendsBeforeClosing)
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         var (server, clientTransport) = InMemoryDuplexStream.CreatePair();
         var connection = Connection(settings, server);
         var upgrade = connection.UpgradeToTlsAsync(TestContext.CancellationToken).AsTask();
@@ -115,8 +110,7 @@ public sealed class CancelledSecuredReadTests
     [TestMethod]
     public async Task DisposeAsync_TheUnfinishedSecuredReadFailsOnAMalformedRecord_StillDiscardsUnderTls()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         var (server, clientTransport) = InMemoryDuplexStream.CreatePair();
         var connection = Connection(settings, server);
         var upgrade = connection.UpgradeToTlsAsync(TestContext.CancellationToken).AsTask();
@@ -134,8 +128,7 @@ public sealed class CancelledSecuredReadTests
     [TestMethod]
     public async Task DisposeAsync_TheUnfinishedSecuredReadOutlastsTheLingeringTime_ClosesAtThatTime()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         var closing = new ManualTimeProvider();
         var (server, clientTransport) = InMemoryDuplexStream.CreatePair();
         var connection = Connection(settings, server, closing);
@@ -170,8 +163,7 @@ public sealed class CancelledSecuredReadTests
     [TestMethod]
     public async Task DisposeAsync_CloseNotifyFailsAfterAMalformedRecord_StillEndsTheSendSideAndDiscardsUnderTls()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         var (server, clientTransport) = InMemoryDuplexStream.CreatePair();
         var control = new CountingControl(server);
         var connection = new StreamConnection(
@@ -249,8 +241,7 @@ public sealed class CancelledSecuredReadTests
     [TestMethod]
     public async Task DisposeAsync_TheUnfinishedSecuredReadEndsBeforeTheTransportDoes_StillDiscardsUnderTls()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         var (server, clientTransport) = InMemoryDuplexStream.CreatePair();
         var connection = Connection(settings, server);
         var upgrade = connection.UpgradeToTlsAsync(TestContext.CancellationToken).AsTask();
@@ -273,8 +264,7 @@ public sealed class CancelledSecuredReadTests
     [TestMethod]
     public async Task SslStream_AReadPendingAcrossItsShutdown_EndsOnAMalformedRecordWithTheTransportStillOpen()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         var (server, clientTransport) = InMemoryDuplexStream.CreatePair();
         await using var _ = server;
         var upgrade = new TlsStreamUpgrader(settings).UpgradeAsync(server, new ListenUrl("https", "127.0.0.1", 443), TestContext.CancellationToken);
@@ -304,8 +294,7 @@ public sealed class CancelledSecuredReadTests
     [TestMethod]
     public async Task DisposeAsync_AfterASecuredReadFailedOnAMalformedRecord_StillEndsTheSendSideAndDiscardsUnderTls()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], Time);
+        var settings = TestCertificates.SharedServerSettings;
         var (server, clientTransport) = InMemoryDuplexStream.CreatePair();
         var control = new CountingControl(server);
         var connection = new StreamConnection(

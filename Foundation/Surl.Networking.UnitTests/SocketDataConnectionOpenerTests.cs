@@ -393,8 +393,8 @@ public sealed class SocketDataConnectionOpenerTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_PassiveDataConnection_UsesTheServersTlsSettingsWithNoAlpn()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], new FixedTimeProvider(TestCertificates.Now));
+        var certificate = TestCertificates.SharedServerCertificate;
+        var settings = TestCertificates.SharedServerSettings;
         var sockets = new FakeDataConnectionSockets();
         var opener = new SocketDataConnectionOpener(settings, new ManualTimeProvider(), sockets);
         await using var listener = await opener.StartPassiveListenerAsync(ControlLocal, ControlRemote, TestContext.CancellationToken);

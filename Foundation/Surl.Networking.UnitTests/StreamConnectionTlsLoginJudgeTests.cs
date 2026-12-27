@@ -87,8 +87,7 @@ public sealed class StreamConnectionTlsLoginJudgeTests
     [TestMethod]
     public async Task UpgradeToTlsAsync_JudgeSetAndSslStreamHandshake_NeverCallsTheJudge()
     {
-        using var certificate = TestCertificates.CreateEcdsaServerCertificate();
-        using var settings = new ServerTlsSettings(certificate, [], [], new FixedTimeProvider(TestCertificates.Now));
+        var settings = TestCertificates.SharedServerSettings;
         var (server, clientStream) = InMemoryDuplexStream.CreatePair();
         var handshake = ServerTlsHandshake.ForListener(settings, new ListenUrl("https", "127.0.0.1", 443));
         await using var connection = new StreamConnection(server, Local, Remote, new ShutdownControl(server), handshake);
