@@ -571,12 +571,21 @@ only that curl failed.
 | `--max-connections`, `--max-connections-per-address` | a TCP connection holds the one slot | Every attempt is refused `CONNECTION_REFUSED`; curl says `Weird server reply`, retries, and exits 28 at `--connect-timeout` |
 | `--max-time` | a `--limit-rate` download | `200`, part of the body, exit 56 (`ERR_DRAINING`) |
 | Shutdown | surl stopped during that download | the download goes on for the shutdown grace, then exit 56 |
-| `--idle-timeout` | `-T -` with a five-second pause, past 2 | curl sends nothing while its read of stdin blocks, surl discards the connection silently, and curl exits 28 at `--max-time` with no status; no partial upload is left |
+| `--idle-timeout` | `-T -` paused until surl has ended the exchange, past 2 | curl sends nothing while its read of stdin blocks, surl discards the connection silently, and curl, sending again, is never answered: it exits 28 at `--max-time` or 55 (`ERR_IDLE_CLOSE`), see below; no partial upload is left |
 
 - **A waiting curl is not idle.** With `-T .`, which reads stdin without blocking, the same pause
   ends `201` with the whole upload stored: curl keeps the connection alive, so decision 7's "no
   packet either way" never comes true. A download held by a `--fault` delay of 8 seconds under
   `--idle-timeout 2` was likewise answered `200` (measured, not pinned).
+- **Exit 28 or 55 past the idle timeout (BL-3055, 2026-12-27).** curl announces no
+  `max_idle_timeout`, so ngtcp2 uses surl's 2 s, raised to three probe timeouts (RFC 9000 section
+  10.1). Where curl had read surl's acknowledgement of its request before its read of stdin
+  blocked, the timeout stays 2 s and curl exits 55 two seconds after it resumes. Where the
+  acknowledgement waited unread in the socket, curl takes the whole pause as a round-trip time,
+  three probe timeouts outlast `--max-time` and curl exits 28. Of 25 runs with a five-second
+  pause, 19 exited 28 and 6 exited 55. curl can also block on stdin with its request still unsent
+  (ngtcp2 paces what follows the handshake), so the test feeds it a byte at a time until surl is
+  storing the upload, and only then lets the connection go idle.
 
 **Limits curl cannot reach**, each proven by a unit test:
 
