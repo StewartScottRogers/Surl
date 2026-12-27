@@ -87,7 +87,7 @@ internal static class ConfiguredFaultReader
     /// scheme; a new scheme adds a row here, nothing else (BL-2875 checked each registered scheme against its server).
     /// <c>delay</c> and <c>drop</c> are applied for every scheme by the serving engine at accept, and <c>error</c> by
     /// every scheme's server at a command, so no row holds them. <c>out-of-space</c> is asked only by the content,
-    /// mail and message stores and Redis's keyspace, so a server that writes to none of them has it: DICT, Gopher,
+    /// mail and message stores, Redis's keyspace and memcached's items, so a server that writes to none of them has it: DICT, Gopher,
     /// LDAP, POP3 (which only removes), WebSocket, XMPP, DNS, gRPC, SignalR, Socket.IO, WebTransport, MASQUE
     /// (ADR-0216 decision 6), both proxies, SOCKS and Telnet. <c>refuse-login</c> is asked only where a login names an
     /// account, so a server with no login (DICT, Gopher, TFTP, Telnet, plain CoAP) or whose login names none (SOCKS4)

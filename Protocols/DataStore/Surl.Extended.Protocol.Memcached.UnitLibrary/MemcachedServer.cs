@@ -29,6 +29,12 @@ namespace Surl.Extended.Protocol.Memcached;
 /// </remarks>
 public sealed class MemcachedServer : IConnectionProtocolServer, IConnectionRefusalWriter, IExchangeBytesRedactingServer
 {
+    /// <summary>
+    /// The longest the reply that closes a connection for a limit, a login past 16384 bytes, waits to be written and
+    /// the connection half-closed before it is closed anyway (ADR-0006 section 5).
+    /// </summary>
+    public static readonly TimeSpan LimitRefusalWriteDeadline = TimeSpan.FromSeconds(1);
+
     private readonly MemcachedServerOptions options;
     private readonly IAuthenticationPolicy authenticationPolicy;
     private readonly IAuthenticationPolicy optionalLoginPolicy;

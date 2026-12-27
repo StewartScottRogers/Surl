@@ -902,6 +902,7 @@ when its first datagram flow arrives.
 | `Stomp` | `stomp`, `stomps` | STOMP 1.2 | [Stomp](../Conformance/Extended/Stomp.md) |
 | `Xmpp` | `xmpp`, `xmpps` | RFC 6120, 6121, 7622, XEP-0030, 0199, 0368 | [Xmpp](../Conformance/Extended/Xmpp.md) |
 | `Redis` | `redis`, `rediss` | RESP2 and RESP3, the command reference, Pub/Sub | [Redis](../Conformance/Extended/Redis.md) |
+| `Memcached` | `memcached`, `memcacheds` | memcached 1.6.39's `doc/protocol.txt` and the shared memcached specification | [Memcached](../Conformance/Extended/Memcached.md) |
 | `Syslog` | `syslog`, `syslogs` | RFC 3164, 5424, 5425, 5426, 6587 and the shared syslog specification | [Syslog](../Conformance/Extended/Syslog.md) |
 
 The syslog collector receives only, and was asked for before the Curl port has the scheme (ADR-0232

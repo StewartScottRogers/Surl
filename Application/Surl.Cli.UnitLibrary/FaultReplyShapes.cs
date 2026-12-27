@@ -56,6 +56,8 @@ internal static class FaultReplyShapes
         ["oci"] = IsOciError,
         ["pop3"] = IsText,
         ["pop3s"] = IsText,
+        ["memcached"] = IsText,
+        ["memcacheds"] = IsText,
         ["redis"] = IsText,
         ["rediss"] = IsText,
         ["rtsp"] = reply => IsCodeWithOptionalText(reply, 400, 599),

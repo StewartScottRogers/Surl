@@ -49,6 +49,7 @@ public sealed class PeerDisclosureCoverageTests
         (["masque"], ["Surl.Extended.Protocol.Masque.UnitTests"]),
         (["wireguard"], ["Surl.Extended.Protocol.WireGuard.UnitTests"]),
         (["syslog", "syslogs"], ["Surl.Extended.Protocol.Syslog.UnitTests"]),
+        (["memcached", "memcacheds"], ["Surl.Extended.Protocol.Memcached.UnitTests"]),
     ];
 
     /// <summary>Servers with no peer to tell anything to, each with why.</summary>

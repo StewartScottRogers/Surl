@@ -441,7 +441,9 @@ Without a set, `ResetAsync`, `SnapshotAsync` and `RestoreAsync` take every store
 every store the snapshot holds), in this order: files,
 mail, messages and accounts, then, each only when composed or served, proxy accounts, TLS-SRP accounts, the
 Redis keyspace, the LDAP directory, AMQP 0-9-1 exchanges, Kafka producers, sessions, DNS zones and uploads
-(`StoreKind` names each; ADR-0158, ADR-0159, ADR-0167, ADR-0170). With a set, each row below happens only when
+(`StoreKind` names each; ADR-0158, ADR-0159, ADR-0167, ADR-0170). A server serving `memcached` or `memcacheds` also
+holds the `memcached` store, after the Redis keyspace: the whole-instance members reset, snapshot and restore it (its
+items are dropped, copied and put back), and `StoreKind` has no member for it. With a set, each row below happens only when
 its store is named (Kafka consumer groups are `Producers`; MQTT 5, OCI tokens and MCP are `Sessions`).
 
 | State | `ResetAsync` leaves | A snapshot copies | `RestoreAsync` leaves |

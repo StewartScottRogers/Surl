@@ -11,6 +11,7 @@ using Surl.Extended.Protocol.Grpc;
 using Surl.Extended.Protocol.Kafka;
 using Surl.Extended.Protocol.Masque;
 using Surl.Extended.Protocol.McpServer;
+using Surl.Extended.Protocol.Memcached;
 using Surl.Extended.Protocol.Mqtt5;
 using Surl.Extended.Protocol.Nats;
 using Surl.Extended.Protocol.OciRegistry;
@@ -64,7 +65,7 @@ public sealed class ExtendedProtocolServersTests
 
         var servers = ExtendedProtocolServers.Compose(services);
 
-        Assert.HasCount(30, servers);
+        Assert.HasCount(31, servers);
         Assert.IsInstanceOfType<Amqp0Broker>(servers[0]);
         Assert.IsInstanceOfType<Amqp1Container>(servers[1]);
         Assert.IsInstanceOfType<AzureStorageProtocolServer>(servers[2]);
@@ -80,25 +81,26 @@ public sealed class ExtendedProtocolServersTests
         var mcp = Assert.IsInstanceOfType<McpProtocolServer>(servers[12]);
         CollectionAssert.AreEqual(new[] { "mcp", "mcps" }, mcp.Schemes.ToArray());
         Assert.IsInstanceOfType<McpStdioListenUrlServer>(servers[13]);
-        Assert.IsInstanceOfType<Mqtt5Broker>(servers[14]);
-        Assert.IsInstanceOfType<Mqtt5WebSocketServer>(servers[15]);
-        Assert.IsInstanceOfType<NatsServer>(servers[16]);
-        Assert.IsInstanceOfType<OciRegistryProtocolServer>(servers[17]);
-        Assert.IsInstanceOfType<RedisServer>(servers[18]);
-        Assert.IsInstanceOfType<S3ProtocolServer>(servers[19]);
-        Assert.IsInstanceOfType<SignalRHubRoutingProtocolServer>(servers[20]);
-        Assert.IsInstanceOfType<SocketIoProtocolServer>(servers[21]);
-        Assert.IsInstanceOfType<StompServer>(servers[22]);
-        CollectionAssert.AreEqual(new[] { "stomps" }, servers[23].Schemes.ToArray());
-        Assert.IsInstanceOfType<SyslogDatagramProtocolServer>(servers[24]);
-        Assert.IsInstanceOfType<SyslogConnectionProtocolServer>(servers[25]);
-        Assert.IsInstanceOfType<WebTransportProtocolServer>(servers[26]);
-        Assert.IsInstanceOfType<WireGuardProtocolServer>(servers[27]);
-        Assert.IsInstanceOfType<XmppServer>(servers[28]);
-        CollectionAssert.AreEqual(new[] { "xmpps" }, servers[29].Schemes.ToArray());
-        CollectionAssert.AreEqual(new[] { "amqp", "amqps", "amqp1", "amqp1s", "az", "abfs", "abfss", "coap", "coaps", "dns", "dns", "gs", "grpc", "grpcs", "kafka", "kafkas", "masque", "masque", "mcp", "mcps", "mcp+stdio", "mqtt5", "mqtt5s", "mqtt5+ws", "nats", "natss", "oci", "redis", "rediss", "s3", "signalr", "signalrs", "socketio", "socketios", "stomp", "stomps", "syslog", "syslog", "syslogs", "webtransport", "wireguard", "xmpp", "xmpps" }, servers.SelectMany(server => server.Schemes).ToArray());
+        Assert.IsInstanceOfType<MemcachedServer>(servers[14]);
+        Assert.IsInstanceOfType<Mqtt5Broker>(servers[15]);
+        Assert.IsInstanceOfType<Mqtt5WebSocketServer>(servers[16]);
+        Assert.IsInstanceOfType<NatsServer>(servers[17]);
+        Assert.IsInstanceOfType<OciRegistryProtocolServer>(servers[18]);
+        Assert.IsInstanceOfType<RedisServer>(servers[19]);
+        Assert.IsInstanceOfType<S3ProtocolServer>(servers[20]);
+        Assert.IsInstanceOfType<SignalRHubRoutingProtocolServer>(servers[21]);
+        Assert.IsInstanceOfType<SocketIoProtocolServer>(servers[22]);
+        Assert.IsInstanceOfType<StompServer>(servers[23]);
+        CollectionAssert.AreEqual(new[] { "stomps" }, servers[24].Schemes.ToArray());
+        Assert.IsInstanceOfType<SyslogDatagramProtocolServer>(servers[25]);
+        Assert.IsInstanceOfType<SyslogConnectionProtocolServer>(servers[26]);
+        Assert.IsInstanceOfType<WebTransportProtocolServer>(servers[27]);
+        Assert.IsInstanceOfType<WireGuardProtocolServer>(servers[28]);
+        Assert.IsInstanceOfType<XmppServer>(servers[29]);
+        CollectionAssert.AreEqual(new[] { "xmpps" }, servers[30].Schemes.ToArray());
+        CollectionAssert.AreEqual(new[] { "amqp", "amqps", "amqp1", "amqp1s", "az", "abfs", "abfss", "coap", "coaps", "dns", "dns", "gs", "grpc", "grpcs", "kafka", "kafkas", "masque", "masque", "mcp", "mcps", "mcp+stdio", "memcached", "memcacheds", "mqtt5", "mqtt5s", "mqtt5+ws", "nats", "natss", "oci", "redis", "rediss", "s3", "signalr", "signalrs", "socketio", "socketios", "stomp", "stomps", "syslog", "syslog", "syslogs", "webtransport", "wireguard", "xmpp", "xmpps" }, servers.SelectMany(server => server.Schemes).ToArray());
         CollectionAssert.AreEqual(
-            new[] { "amqp", "amqps", "amqp1", "amqp1s", "az", "abfs", "abfss", "coap", "coaps", "dns", "dns", "gs", "grpc", "grpcs", "kafka", "kafkas", "masque", "masque", "mcp", "mcps", "mcp+stdio", "mqtt5", "mqtt5s", "mqtt5+ws", "nats", "natss", "oci", "redis", "rediss", "s3", "signalr", "signalrs", "socketio", "socketios", "stomp", "stomps", "syslog", "syslog", "syslogs", "webtransport", "wireguard", "xmpp", "xmpps" }, ExtendedProtocolServers.Registrations.SelectMany(registration => registration.Schemes).ToArray());
+            new[] { "amqp", "amqps", "amqp1", "amqp1s", "az", "abfs", "abfss", "coap", "coaps", "dns", "dns", "gs", "grpc", "grpcs", "kafka", "kafkas", "masque", "masque", "mcp", "mcps", "mcp+stdio", "memcached", "memcacheds", "mqtt5", "mqtt5s", "mqtt5+ws", "nats", "natss", "oci", "redis", "rediss", "s3", "signalr", "signalrs", "socketio", "socketios", "stomp", "stomps", "syslog", "syslog", "syslogs", "webtransport", "wireguard", "xmpp", "xmpps" }, ExtendedProtocolServers.Registrations.SelectMany(registration => registration.Schemes).ToArray());
     }
 
     [TestMethod]

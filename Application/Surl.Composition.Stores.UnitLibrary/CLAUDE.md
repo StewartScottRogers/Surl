@@ -53,7 +53,8 @@ which are in `Surl.Composition.Stores.UnitTests`; BL-2569 moves the ones that st
   (ADR-0195, BL-2291; below). The built-in stores come first four always (content, mail, bus, accounts) and the others
   follow them, each only when composed or served, in the order `BuiltInStoreOrder` declares (BL-2515; derived from
   each one's `Dependencies`, never from registration order): proxy accounts, TLS-SRP accounts, Redis keyspace, LDAP directory, AMQP 0-9-1 exchanges, Kafka producers,
-  sessions, DNS zones, uploads. The Redis keyspace, the LDAP directory and the DNS zones are held only when a
+  sessions, DNS zones, uploads; a store that order does not name, such as `memcached`, keeps its place in the list it
+  is registered in, which puts it after the Redis keyspace. The Redis keyspace, the LDAP directory and the DNS zones are held only when a
   listen URL serves them (`redis` or `rediss`, `ldap` or `ldaps`, `dns`; ADR-0158 Amendment 1). The
   first refusal stops a whole-instance operation with a `ComposedStoreException`
   (an `InvalidOperationException` whose `Store` names the store, the store's own refusal inner). A
@@ -80,6 +81,10 @@ which are in `Surl.Composition.Stores.UnitTests`; BL-2569 moves the ones that st
   ones (BL-2292); `surl-mcp` takes the set through `Surl.Api` when a tool's `stores` argument is given (BL-2293). Tests: `ComposedStoresChosenStoresTests`,
   `ComposedStoresMailAgreementTests`.
 - The Redis keyspace (ADR-0158, BL-1161): the instance's one keyspace (made by `ComposedProtocolServices.RegisterKeyspace()` on first use over its `TimeProvider` and `Events`, registered in `Stores` and found with `GetStore<RedisKeyspace>()`), which the `redis`/`rediss` `RedisServer` is built over; when that server is composed and a `redis` or `rediss` listen URL is served (never with `SURL_EXTENSIONS=0`; ADR-0158 Amendment 1, BL-1410) `RedisKeyspaceStoreRegistration` registers the `keyspace` store (`StoreName.Keyspace`; `BuiltInStoreOrder` puts it after the accounts and before the directory), and `ComposedStores.SeedKeyAsync` seeds a string key. A reset drops it unless it was seeded through the overload with `keepOnReset: true` (BL-2030), and then writes it back, its expiry measured again from the reset. Tests: `RedisKeyspaceStoreTests`.
+- The memcached items (ADR-0234 decision 11, BL-3047): the instance's one `MemcachedItems` (made by
+  `ComposedProtocolServices.RegisterMemcachedItems()`), which the `MemcachedServer` is built over; when a `memcached` or
+  `memcacheds` listen URL is served, `MemcachedItemsStoreRegistration` registers the `memcached` store (reset, snapshot,
+  restore; no operations yet, BL-3048), memory only with `--directory` too. Tests: `MemcachedItemsStoreRegistrationTests`.
 - The DNS zones (ADR-0158, BL-1165): when a `dns` server is composed and a `dns` listen URL is served (never with `SURL_EXTENSIONS=0`; BL-1410) `DnsZoneStoreRegistration` registers the `zones` store (`StoreName.Zones`; `BuiltInStoreOrder` puts it after the sessions and before the uploads), over the `DnsZoneSet` in `ServiceState.Stores`, which `LoadDnsZonesAsync` builds over the instance's events; `ComposedStores.SeedZoneAsync` seeds a zone. Zones loaded from `--directory` are an in-memory copy of files read once (decision 6): a reset returns to them plus every zone seeded with `keepOnReset: true` (BL-2030), drops every other, and writes no file. The LDAP directory likewise is held and registered only when an `ldap` or `ldaps` listen URL is served, and `ComposedStores.SeedEntriesAsync` seeds it: a reset returns to the entries loaded at start plus every seed made with `keepOnReset: true`, writing no file. A seed of an unserved store is an `InvalidOperationException` (BL-1410). The control endpoint seeds through the signatures without the flag, so a reset drops what it seeds. Tests: `DnsZoneStoreTests`, `LdapDirectoryStoreTests`, `ServedStoresTests`, `ComposedStoresTests`.
 
 - Adding a store (ADR-0200, BL-2469 to BL-2484; the wiki's "Adding a store" walks a test through it). Every store

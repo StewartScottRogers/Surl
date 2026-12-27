@@ -41,6 +41,8 @@ public sealed class ExtendedSchemeDefaultPortsTests
     [DataRow("xmpps", 5223)]
     [DataRow("syslog", 514)]
     [DataRow("syslogs", 6514)]
+    [DataRow("memcached", 11211)]
+    [DataRow("memcacheds", 11211)]
     [DataRow("redis", 6379)]
     [DataRow("rediss", 6379)]
     public void TryGetDefaultPort_AdrSchemes_GiveTheAdrsPort(string scheme, int port)
@@ -52,11 +54,11 @@ public sealed class ExtendedSchemeDefaultPortsTests
     }
 
     [TestMethod]
-    public void Schemes_AreTheAdrsThirtyNineSchemesWithAPort()
+    public void Schemes_AreTheAdrsFortyOneSchemesWithAPort()
     {
         var schemes = ExtendedSchemeDefaultPorts.Schemes;
 
-        Assert.HasCount(39, schemes);
+        Assert.HasCount(41, schemes);
     }
 
     [TestMethod]

@@ -5,11 +5,14 @@ not have. ADR-0234 and its Amendment 1 decide how. It is judged by the shared sp
 version 2) and memcached 1.6.39's `doc/protocol.txt`, never by the Curl port's output, and its unit tests replay
 bytes written from them.
 
-Nothing registers the server yet, so `surl` does not serve it (BL-3047), and no host seeds, reads or lists the
-items (BL-3048).
+`surl`, `Surl.Api` and `surl-mcp` serve it: `Surl.Composition` registers one server for both schemes and, when one is
+served, the `memcached` store (reset, snapshot, restore). No host seeds, reads or lists the
+items yet (BL-3048).
 
 - `MemcachedServer` answers connections over the listener seam: every command, the login, the head timeout, the
-  connection-limit refusal and the fault plan. Composition gives it `MemcachedServerOptions` (`AllowsAnonymous`,
+  connection-limit refusal and the fault plan. A refusal of a login data block past 16384 bytes has
+  `LimitRefusalWriteDeadline` (1 s) to be written (the engine bounds the connection-limit refusal). Composition gives it
+  `MemcachedServerOptions` (`AllowsAnonymous`,
   `AllowsPlaintextAuth`), the policy for the login a connection must make, a second policy over the same accounts
   with anonymous use off, plain-text logins allowed and no fault plan (for the login under the key `auth`), one
   `MemcachedItems` and a `TimeProvider`. No note or event holds a value or a password, and its redactor masks a

@@ -38,6 +38,7 @@ public sealed class HelpTextTests
         " mail           Mail domains, mailboxes and aliases",
         " masque         MASQUE proxy over HTTP/3 protocol (extended)",
         " mcp            MCP over Streamable HTTP and over TLS protocol (extended)",
+        " memcached      Memcached and Memcacheds protocol (extended)",
         " messages       Topics, queues and topic access",
         " mqtt           MQTT and MQTTS protocol",
         " mqtt5          MQTT 5.0 protocol: mqtt5, mqtt5s and mqtt5+ws (extended)",
@@ -402,9 +403,9 @@ public sealed class HelpTextTests
             "Use \"--help category\" to get an overview of all categories, which are:",
             "amqp, amqp1, auth, azure-storage, coap, compression, content, dict, dns, ftp,",
             "gopher, grpc, gs, http, imap, kafka, ldap, limits, logging, mail, masque, mcp,",
-            "messages, mqtt, mqtt5, nats, oci, pop3, proxy, redis, rtsp, s3, security,",
-            "signalr, smb, smtp, socketio, socks, ssh, stomp, surl, syslog, telnet,",
-            "testing, tftp, tls, websocket, webtransport, wireguard, xmpp.",
+            "memcached, messages, mqtt, mqtt5, nats, oci, pop3, proxy, redis, rtsp, s3,",
+            "security, signalr, smb, smtp, socketio, socks, ssh, stomp, surl, syslog,",
+            "telnet, testing, tftp, tls, websocket, webtransport, wireguard, xmpp.",
             "Use \"--help all\" to list all options",
             "Use \"--help [option]\" to view documentation for a given option");
     }
@@ -958,8 +959,8 @@ public sealed class HelpTextTests
             "        Add an account (repeatable). Default: no accounts.",
             "",
             "        Categories: amqp, amqp1, auth, azure-storage, coap, dns, ftp, grpc, gs,",
-            "        http, imap, kafka, ldap, mcp, mqtt, mqtt5, nats, oci, pop3, redis,",
-            "        rtsp, s3, signalr, smb, smtp, socketio, ssh, stomp, websocket,",
+            "        http, imap, kafka, ldap, mcp, memcached, mqtt, mqtt5, nats, oci, pop3,",
+            "        redis, rtsp, s3, signalr, smb, smtp, socketio, ssh, stomp, websocket,",
             "        webtransport, xmpp.",
             "");
 
@@ -971,8 +972,8 @@ public sealed class HelpTextTests
             "        Read accounts from a file. Default: none.",
             "",
             "        Categories: amqp, amqp1, auth, azure-storage, coap, dns, ftp, grpc, gs,",
-            "        http, imap, kafka, ldap, mcp, mqtt, mqtt5, nats, oci, pop3, redis,",
-            "        rtsp, s3, signalr, smb, smtp, socketio, ssh, stomp, websocket,",
+            "        http, imap, kafka, ldap, mcp, memcached, mqtt, mqtt5, nats, oci, pop3,",
+            "        redis, rtsp, s3, signalr, smb, smtp, socketio, ssh, stomp, websocket,",
             "        webtransport, xmpp.",
             "");
 
@@ -987,9 +988,9 @@ public sealed class HelpTextTests
                 .. AllowAnonymousExplanationLines,
                 "",
                 "        Categories: amqp, amqp1, auth, azure-storage, coap, dns, ftp, grpc, gs,",
-                "        http, imap, kafka, ldap, mcp, mqtt, mqtt5, nats, oci, pop3, proxy,",
-                "        redis, rtsp, s3, security, signalr, smb, smtp, socketio, socks, ssh,",
-                "        stomp, syslog, testing, websocket, webtransport, xmpp.",
+                "        http, imap, kafka, ldap, mcp, memcached, mqtt, mqtt5, nats, oci, pop3,",
+                "        proxy, redis, rtsp, s3, security, signalr, smb, smtp, socketio, socks,",
+                "        ssh, stomp, syslog, testing, websocket, webtransport, xmpp.",
                 "",
             ]);
 
@@ -1006,8 +1007,8 @@ public sealed class HelpTextTests
                 .. AllowPlaintextAuthExplanationLines,
                 "",
                 "        Categories: amqp, amqp1, auth, azure-storage, ftp, grpc, gs, http,",
-                "        imap, kafka, ldap, mcp, mqtt, mqtt5, nats, oci, pop3, proxy, redis,",
-                "        rtsp, security, signalr, smtp, socketio, socks, stomp, testing,",
+                "        imap, kafka, ldap, mcp, memcached, mqtt, mqtt5, nats, oci, pop3, proxy,",
+                "        redis, rtsp, security, signalr, smtp, socketio, socks, stomp, testing,",
                 "        websocket, xmpp.",
                 "",
             ]);
@@ -1421,6 +1422,7 @@ public sealed class HelpTextTests
         // WireGuard has no login: a client is known by its public key (--wireguard-peer), never by --user or --auth.
         ["wireguard"] = "",
         ["mcp"] = AllFive,
+        ["memcached"] = AccountsAndBothLoosenings,
         ["mqtt"] = AccountsAndBothLoosenings,
         ["mqtt5"] = AllFive,
         ["nats"] = AccountsAndBothLoosenings,

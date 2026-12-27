@@ -27,11 +27,11 @@ completed:
 
 ## Acceptance criteria
 
-- [ ] Composition tests show both schemes on port 0, their default port, login required by default, and every refusal with its exit code and message.
-- [ ] A `Surl.Api` test and a `Surl.Mcp` test each start the server, store an item over TCP and over TLS, and read it back.
-- [ ] A test shows the items resetting and restoring with the other stores, and Redis keys on the same instance untouched by them.
-- [ ] The `--aihelp` completeness tests and `RunAsync_EveryAiHelpExample_WritesWhatTheExampleShows` pass with the memcached topic.
-- [ ] Each production library changed was measured and keeps 100% line and branch coverage.
+- [x] Composition tests show both schemes on port 0, their default port, login required by default, and every refusal with its exit code and message.
+- [x] A `Surl.Api` test and a `Surl.Mcp` test each start the server, store an item over TCP and over TLS, and read it back.
+- [x] A test shows the items resetting and restoring with the other stores, and Redis keys on the same instance untouched by them.
+- [x] The `--aihelp` completeness tests and `RunAsync_EveryAiHelpExample_WritesWhatTheExampleShows` pass with the memcached topic.
+- [x] Each production library changed was measured and keeps 100% line and branch coverage.
 
 ## Notes
 
@@ -40,6 +40,12 @@ completed:
 - 2026-12-27, from BL-3045: pass `MemcachedServer` its options (`AllowsAnonymous`, `AllowsPlaintextAuth`), the login policy, a second policy over the same accounts (anonymous use off, plain-text logins allowed, no fault plan), the shared `MemcachedItems` and the `TimeProvider`. Both schemes need rows in `Application/Surl.Cli.UnitLibrary/FaultReplyShapes.cs` (ADR-0234 decision 9).
 - 2026-12-27, from BL-3045: add a `PeerDisclosureTests` class to the memcached test project together with its row in the composition table that `EveryDisclosureTestClassInTheRepository_IsNamedInChecked` checks. It could not land earlier, because a row needs a registered scheme.
 
+- 2026-12-27 (BL-3047): wired. One `MemcachedServer` for both schemes (`ExtendedProtocolServers.ComposeMemcachedServer`), one `MemcachedItems` per instance (`ComposedProtocolServices.RegisterMemcachedItems()`), store `memcached` after the keyspace (`MemcachedItemsStoreRegistration`).
+- 2026-12-27 (BL-3047), ADR observation: ADR-0006 section 5 gives a limit refusal one second to be written; ADR-0234 and the library had no deadline for the refusal of a login data block past 16384 bytes (the connection-limit refusal already had its write bounded). `MemcachedServer.LimitRefusalWriteDeadline` (1 s) now bounds it, so the library and its CLAUDE.md changed, outside `touches`, with `Surl.Composition.Stores`' and the other documents named below.
+- 2026-12-27 (BL-3047): also outside `touches`: `README.md`, `Documentation/Product/Product-Overview.md`, `Documentation/Product/Requirements.md` (FR-105), `Documentation/Conformance/Extended/Memcached.md` (D1-1), `Application/Surl.Api/README.md`.
+- 2026-12-27 (BL-3047), for BL-3048: give `MemcachedItemsStoreRegistration.For` its `Operations` (`set_item`, `read_item`, `list_items`); reach the items with `ComposedProtocolServices.RegisterMemcachedItems()`; add `SurlServer.MemcachedItems` and the start-time seeds; then update `MemcachedOptionsSection` in the manual, `AiHelpProse.Memcached.cs`, the `Surl.Api` README paragraph on the store and, if wanted, the `e.g.` store lists in `Surl.Mcp.UnitLibrary` (`StoreArguments`, `EventToolFilter`).
+
+- 2026-12-27 (BL-3047), measured line / branch: Cli.Help, Cli, Composition.Stores, Composition, Extended.Protocol.Memcached and Protocol.Abstractions each 100 / 100, 0 failing members. The `Surl.Api` test pins the self-signed certificate; the `Surl.Mcp` test takes any.
 ## Log
 
 - 2026-12-27: Created.

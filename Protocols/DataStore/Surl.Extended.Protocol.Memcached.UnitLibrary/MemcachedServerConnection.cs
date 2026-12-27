@@ -1,3 +1,4 @@
+using System.Text;
 using Surl.Protocol.Abstractions;
 
 namespace Surl.Extended.Protocol.Memcached;
@@ -104,8 +105,7 @@ internal sealed class MemcachedServerConnection
 
         if (byteCount > MaxLoginByteCount)
         {
-            await answers.WriteLineAsync(MemcachedReplyLines.BadAuthenticationTokenFormat);
-            await connection.CompleteWritesAsync(context.CancellationToken);
+            await CloseWithLimitRefusalAsync(MemcachedReplyLines.BadAuthenticationTokenFormat);
             return false;
         }
 
@@ -118,6 +118,24 @@ internal sealed class MemcachedServerConnection
 
         await answers.WriteLineAsync(await LoginReplyAsync(block));
         return true;
+    }
+
+    // A refusal for a limit gets MemcachedServer.LimitRefusalWriteDeadline to be written and the connection
+    // half-closed; a peer that does not read it in time is closed all the same, never aborted (ADR-0006 section 5).
+    private async ValueTask CloseWithLimitRefusalAsync(string line)
+    {
+        using var deadline = new CancellationTokenSource(MemcachedServer.LimitRefusalWriteDeadline, context.TimeProvider);
+        using var deadlineOrShutdown = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, context.ShutdownToken);
+
+        try
+        {
+            await connection.WriteAsync(Encoding.ASCII.GetBytes(line + "\r\n"), deadlineOrShutdown.Token);
+            await connection.CompleteWritesAsync(deadlineOrShutdown.Token);
+        }
+        catch (OperationCanceledException) when (!context.ShutdownToken.IsCancellationRequested)
+        {
+            context.Log.Note("A login's data block passed 16384 bytes, and the refusal was not written within the one-second write deadline; closed.");
+        }
     }
 
     private static bool TryReadLoginLine(ReadOnlySpan<byte> line, out ulong byteCount)

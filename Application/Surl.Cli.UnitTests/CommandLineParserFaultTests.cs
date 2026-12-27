@@ -238,6 +238,8 @@ public sealed partial class CommandLineParserFaultTests
     [DataRow("masque", "403 not for you")]
     [DataRow("xmpp", "service-unavailable")]
     [DataRow("xmpps", "recipient-unavailable")]
+    [DataRow("memcached", "out of memory")]
+    [DataRow("memcacheds", "object too large for cache")]
     [DataRow("redis", "ERR boom")]
     [DataRow("rediss", "LOADING Redis is loading")]
     public void Parse_ErrorReplyFittingItsScheme_IsServed(string scheme, string reply) =>
@@ -321,6 +323,7 @@ public sealed partial class CommandLineParserFaultTests
     [DataRow("error;scheme=dns;reply=0", "option --fault: key reply does not fit the dns error shape", DisplayName = "DNS NOERROR")]
     [DataRow("error;scheme=dns;reply=6", "option --fault: key reply does not fit the dns error shape", DisplayName = "DNS past 5")]
     [DataRow("error;scheme=dns;reply=12", "option --fault: key reply does not fit the dns error shape", DisplayName = "DNS two digits")]
+    [DataRow("error;scheme=memcached;reply=a%0D%0Ab", "option --fault: a control character", DisplayName = "Memcached CR LF")]
     [DataRow("error;scheme=redis;reply=ERR%0D%0Aboom", "option --fault: a control character", DisplayName = "Redis CR LF")]
     [DataRow("error;scheme=rediss;reply=ERR%0Aboom", "option --fault: a control character", DisplayName = "Rediss LF")]
     [DataRow("error;scheme=http;reply=200 OK", "option --fault: key reply does not fit the http error shape", DisplayName = "HTTP success")]

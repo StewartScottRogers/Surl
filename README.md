@@ -74,7 +74,7 @@ been proven and what is not.
    them; on `win-x64` that run is local. See the product overview, "Built for Phase 6".
 2. **Extended protocols.** These are servers for the schemes the Curl port adds and upstream
    curl does not have: S3, Azure Storage, Google Cloud Storage, OCI registries, gRPC,
-   SignalR, Socket.IO, WebTransport, MCP, CoAP, DNS, Redis, MQTT 5, AMQP 0-9-1 and 1.0,
+   SignalR, Socket.IO, WebTransport, MCP, CoAP, DNS, Redis, memcached, MQTT 5, AMQP 0-9-1 and 1.0,
    Kafka, NATS, STOMP and XMPP. Each is judged by its protocol's specification
    ([ADR-0083](Documentation/Planning/Decisions/ADR-0083-how-surl-serves-the-curl-ports-extended-protocols-and-how-they-are-tested.md)).
    The setting `SURL_EXTENSIONS=0` turns them all off. All 19 libraries exist and are composed
@@ -619,7 +619,7 @@ upstream curl does not have. Each is a `Surl.Extended.Protocol.<Name>` server, c
 | Lookup | `dns` |
 | Messaging | `mqtt5`, `mqtt5s`, `mqtt5+ws`, `amqp`, `amqps`, `amqp1`, `amqp1s`, `kafka`, `kafkas`, `nats`, `natss`, `stomp`, `stomps`, `xmpp`, `xmpps` |
 | Log collection | `syslog`, `syslogs` |
-| Data store | `redis`, `rediss` |
+| Data store | `redis`, `rediss`, `memcached`, `memcacheds` |
 
 `SURL_EXTENSIONS=0` turns every one of them off; such a scheme is then refused like an unknown
 one (exit code 1). The Curl port's Plugin protocol is skipped: it has no wire protocol to serve.
@@ -734,7 +734,7 @@ Each `.UnitTests` project sits beside the library it tests.
 | `Application/` | the three hosts - `surl` (`Surl.Console`), `Surl.Api` and `surl-mcp` (`Surl.Mcp`) - the command line (`Surl.Cli`), the composition they share (`Surl.Composition`), `Surl.Mcp.UnitLibrary` and the control endpoint (`Surl.Control`) |
 | `Foundation/` | the protocol contracts, the serving engine (`Surl.Core`), networking, content store, accounts, cookies, output and the compression codecs (`Surl.Compression`) |
 | `Cryptography/` | the hand-built primitives (ChaCha20, Curve25519, Ed25519, Poly1305 and others), TLS 1.3 (the handshake for QUIC, and a server stream for where `SslStream` cannot serve the client), DTLS 1.2, TLS-SRP, and Kerberos with its loopback test KDC |
-| `Protocols/DataStore/` | the extended Redis server |
+| `Protocols/DataStore/` | the extended Redis and memcached servers |
 | `Protocols/FileTransfer/` | FTP, SSH (SCP and SFTP), TFTP and SMB |
 | `Protocols/Http/` | HTTP, the HTTP and HTTPS proxy, WebSocket and RTSP, with HTTP/2, HTTP/3, QUIC, HPACK and QPACK, and the HTTP message, HTTP serving, WebSocket and MCP serving libraries |
 | `Protocols/Mail/` | SMTP, IMAP and POP3, the mail store they share, and the line machinery (`Surl.LineProtocol`) they share with the HTTP and SOCKS proxies |
