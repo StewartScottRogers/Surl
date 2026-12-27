@@ -8,7 +8,7 @@ depends-on: [BL-3043]
 touches: [Protocols/DataStore/Surl.Extended.Protocol.Memcached.UnitLibrary, Protocols/DataStore/Surl.Extended.Protocol.Memcached.UnitTests, Surl.slnx]
 requirement: FR-105
 created: 2026-12-27
-completed:
+completed: 2026-12-27
 ---
 # BL-3044 — Create the memcached library with its command reader and item store
 
@@ -44,3 +44,4 @@ A new library reads memcached text commands from a byte stream and keeps items i
 
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Doing.
+- 2026-12-27: Doing -> Done. The memcached library reads lines, data blocks and command words and keeps items as memcached 1.6.39 does; no server yet.
