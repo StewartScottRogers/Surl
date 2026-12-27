@@ -30,3 +30,4 @@ Found by BL-3028, which did this for `osx-x64`: these two platforms run the same
 ## Log
 
 - 2026-12-26: Created.
+- 2026-12-26: Backlog -> Doing.
