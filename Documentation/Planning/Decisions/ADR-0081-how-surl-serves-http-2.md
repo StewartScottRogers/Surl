@@ -268,7 +268,7 @@ codes for the Linux and macOS reference builds. Surl behaves as decision 5 says;
 | Upload past `--max-filesize`, length declared | `-T file` | 0 (22 with `-f`) | status `413`; curl stops sending; no file and no partial upload |
 | Upload past `--max-filesize`, length undeclared | `-T file -H "Content-Length:"` | 0 (22 with `-f`) | the same, refused once `DATA` passes the limit |
 | Upload stalled past `--idle-timeout` | `--http2-prior-knowledge -T file`, through a relay that passes on 65536 bytes and no more | 16 | `GOAWAY` `NO_ERROR` last-stream 1, no status (`000`); no partial upload |
-| Connection idle past `--idle-timeout` between two transfers | two URLs with `--rate 12/m` | 0 | curl reads the `GOAWAY` when it returns to the connection, opens a new one and gets `200` |
+| Connection idle past `--idle-timeout` between two transfers | two URLs with `--rate 12/m` | 0 | curl reads the `GOAWAY` when it returns to the connection, opens a new one and gets `200`; on macOS it finds the connection closed (`Connection 0 seems to be dead`) without reading the `GOAWAY`, and does the same |
 
 The stall is made by a relay because `--limit-rate` cannot make one reliably: at `1k`, curl goes on
 sending a small piece about every second, so whether an `--idle-timeout` of a second or two fires

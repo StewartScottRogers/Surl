@@ -93,19 +93,15 @@ public sealed class UpstreamCurlMeetsSurlHttp2LimitsTests
     // Between two transfers --rate keeps the connection idle past the timeout. curl finds the
     // GOAWAY when it comes back to it, opens a new connection and exits 0.
     [TestMethod]
-    public async Task Get_ConnectionIdlePastIdleTimeoutBetweenTransfers_OpensANewConnectionAndExitsZero()
-    {
-        await using var surl = await StartSurlAsync("https", "--self-signed", "--idle-timeout", "2");
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.OSX)]
+    public async Task Get_ConnectionIdlePastIdleTimeoutBetweenTransfers_ReadsTheGoAwayOpensANewConnectionAndExitsZero() =>
+        StringAssert.Contains(await FetchTwiceAcrossTheIdleTimeoutAsync(), "* received GOAWAY, error=0, last_stream=1");
 
-        var result = await RunUpstreamCurlAsync(
-            "-sS", "-v", "-k", "--rate", "12/m", "-w", "[%{response_code} %{http_version} %{num_connects}]",
-            surl.UrlOf("hello.txt"), surl.UrlOf("hello.txt"));
-
-        Assert.AreEqual(0, result.ExitCode, result.StandardError);
-        Assert.AreEqual(
-            "hello from surl\n[200 2 1]hello from surl\n[200 2 1]", Encoding.ASCII.GetString(result.StandardOutput), result.StandardError);
-        StringAssert.Contains(result.StandardError, "* received GOAWAY, error=0, last_stream=1");
-    }
+    // On macOS curl finds the connection closed before it reads the GOAWAY, and does the same (CI run 52053307155).
+    [TestMethod]
+    [OSCondition(OperatingSystems.OSX)]
+    public async Task Get_ConnectionIdlePastIdleTimeoutBetweenTransfersOnMacOs_FindsItDeadOpensANewConnectionAndExitsZero() =>
+        StringAssert.Contains(await FetchTwiceAcrossTheIdleTimeoutAsync(), "* Connection 0 seems to be dead");
 
     // curl has no switch for a longer frame: a field block past the frame size goes out as
     // HEADERS and CONTINUATION frames, so surl's FRAME_SIZE_ERROR is out of its reach.
@@ -148,6 +144,26 @@ public sealed class UpstreamCurlMeetsSurlHttp2LimitsTests
         var data = (await ClientFramesAsync(relay)).Where(frame => frame.Type == DataFrameType).ToList();
         Assert.AreEqual(Upload.Length, data.Sum(frame => frame.Length));
         Assert.AreEqual(MaxFrameSize, data.Max(frame => frame.Length));
+    }
+
+    /// <summary>
+    /// Fetches the file twice in one curl run with more than the idle timeout between, asserts that both arrive, each over
+    /// a connection of its own, and that surl ended the idle one, and returns what curl's <c>-v</c> wrote.
+    /// </summary>
+    private async Task<string> FetchTwiceAcrossTheIdleTimeoutAsync()
+    {
+        await using var surl = await StartSurlAsync("https", "--self-signed", "--idle-timeout", "2");
+
+        var result = await RunUpstreamCurlAsync(
+            "-sS", "-v", "-k", "--rate", "12/m", "-w", "[%{response_code} %{http_version} %{num_connects}]",
+            surl.UrlOf("hello.txt"), surl.UrlOf("hello.txt"));
+
+        Assert.AreEqual(0, result.ExitCode, result.StandardError);
+        Assert.AreEqual(
+            "hello from surl\n[200 2 1]hello from surl\n[200 2 1]", Encoding.ASCII.GetString(result.StandardOutput), result.StandardError);
+        StringAssert.Contains(surl.Log, "no byte moved for the idle timeout of 2 s");
+
+        return result.StandardError;
     }
 
     // The type and payload length of each frame curl sent after the preface on its one connection.

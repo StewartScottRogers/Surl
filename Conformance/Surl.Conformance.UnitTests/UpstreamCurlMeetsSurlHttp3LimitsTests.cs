@@ -146,6 +146,8 @@ public sealed class UpstreamCurlMeetsSurlHttp3LimitsTests
     [TestMethod]
     public async Task Download_SurlStoppedPartWay_IsCutOffAfterTheShutdownGrace()
     {
+        // Without a pinned build here the test is inconclusive now, not failed after waiting for a request that never comes.
+        _ = await LocateRunnerAsync();
         var surl = await StartSurlAsync();
         var downloading = RunUpstreamCurlAsync(
             [], "-sS", "-k", "--http3-only", "--limit-rate", "200k", "--max-time", "25", "-o", NullDevice,
