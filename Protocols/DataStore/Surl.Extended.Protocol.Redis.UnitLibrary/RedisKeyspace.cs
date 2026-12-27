@@ -1,3 +1,4 @@
+using System.Text;
 using Surl.Protocol.Abstractions;
 
 namespace Surl.Extended.Protocol.Redis;
@@ -169,10 +170,12 @@ public sealed class RedisKeyspace
 
     /// <summary>
     /// Lists live keys matching a <c>KEYS</c> glob in ordinal order of their bytes, one page at a time
-    /// (ADR-0164 decision 9): publishes nothing, asks no fault rule and reads no value.
+    /// (ADR-0164 decision 9): publishes nothing, asks no fault rule and reads no value. The pattern is matched
+    /// against each key's bytes as its own UTF-8 bytes, as <c>KEYS</c> matches the pattern a client sends, so
+    /// <c>?</c> and each member of a <c>[…]</c> class is one byte: <c>é</c>, two bytes, takes <c>??</c>.
     /// </summary>
     /// <param name="database">The database, 0 to 15.</param>
-    /// <param name="pattern">The glob, one character per byte (Latin-1); <c>*</c> lists every key.</param>
+    /// <param name="pattern">The glob; <c>*</c> lists every key.</param>
     /// <param name="after">The last key seen; keys ordered after it are listed. Empty starts at the first.</param>
     /// <param name="limit">The most keys to return, at least 1.</param>
     /// <returns>The page.</returns>
@@ -185,11 +188,12 @@ public sealed class RedisKeyspace
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(database, RedisSession.DatabaseCount);
         ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
         var nowMilliseconds = timeProvider.GetUtcNow().ToUnixTimeMilliseconds();
+        var bytePattern = RedisKeys.Name(Encoding.UTF8.GetBytes(pattern));
         var afterName = RedisKeys.Name(after.ToArray());
         lock (SyncRoot)
         {
             var matching = databases[database].PeekLive(nowMilliseconds)
-                .Where(entry => string.CompareOrdinal(entry.Key, afterName) > 0 && RedisGlobPattern.IsMatch(pattern, entry.Key))
+                .Where(entry => string.CompareOrdinal(entry.Key, afterName) > 0 && RedisGlobPattern.IsMatch(bytePattern, entry.Key))
                 .OrderBy(entry => entry.Key, StringComparer.Ordinal)
                 .Take(limit + 1)
                 .ToList();

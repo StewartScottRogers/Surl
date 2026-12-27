@@ -84,7 +84,10 @@ which are in `Surl.Composition.Stores.UnitTests`; BL-2569 moves the ones that st
 - The memcached items (ADR-0234 decision 11, BL-3047): the instance's one `MemcachedItems` (made by
   `ComposedProtocolServices.RegisterMemcachedItems()`), which the `MemcachedServer` is built over; when a `memcached` or
   `memcacheds` listen URL is served, `MemcachedItemsStoreRegistration` registers the `memcached` store (reset, snapshot,
-  restore; no operations yet, BL-3048), memory only with `--directory` too. Tests: `MemcachedItemsStoreRegistrationTests`.
+  restore), memory only with `--directory` too. Its `Operations` are `set_item`, `read_item` and `list_items`
+  (BL-3048), answering as `ComposedStores.SeedMemcachedItem`, `ReadMemcachedItem` and `ListMemcachedItems` do; a
+  `list_items` pattern is matched as its UTF-8 bytes. Tests: `MemcachedItemsStoreRegistrationTests`,
+  `MemcachedItemsStoreOperationsTests`.
 - The DNS zones (ADR-0158, BL-1165): when a `dns` server is composed and a `dns` listen URL is served (never with `SURL_EXTENSIONS=0`; BL-1410) `DnsZoneStoreRegistration` registers the `zones` store (`StoreName.Zones`; `BuiltInStoreOrder` puts it after the sessions and before the uploads), over the `DnsZoneSet` in `ServiceState.Stores`, which `LoadDnsZonesAsync` builds over the instance's events; `ComposedStores.SeedZoneAsync` seeds a zone. Zones loaded from `--directory` are an in-memory copy of files read once (decision 6): a reset returns to them plus every zone seeded with `keepOnReset: true` (BL-2030), drops every other, and writes no file. The LDAP directory likewise is held and registered only when an `ldap` or `ldaps` listen URL is served, and `ComposedStores.SeedEntriesAsync` seeds it: a reset returns to the entries loaded at start plus every seed made with `keepOnReset: true`, writing no file. A seed of an unserved store is an `InvalidOperationException` (BL-1410). The control endpoint seeds through the signatures without the flag, so a reset drops what it seeds. Tests: `DnsZoneStoreTests`, `LdapDirectoryStoreTests`, `ServedStoresTests`, `ComposedStoresTests`.
 
 - Adding a store (ADR-0200, BL-2469 to BL-2484; the wiki's "Adding a store" walks a test through it). Every store

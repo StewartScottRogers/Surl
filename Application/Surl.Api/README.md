@@ -550,6 +550,44 @@ An absent owner, mailbox, UID, file, folder, queue, log or key throws `SurlNotFo
 event or consults a fault rule, and it works with `DataDirectory`. The `.surl` state folder is not served.
 Flags are IMAP system flags with their backslash, as RFC 9051 writes them (`\Seen`). `SurlEventQuery.Name`, above, finds the change that put it there.
 
+## Memcached items
+
+A test that points a program at Surl as its cache seeds and reads the items without speaking memcached
+(ADR-0234 decision 11). They are the store `memcached`, held when a `memcached` or `memcacheds` listen URL is
+served, apart from the Redis keys, which `server.Keys` reaches. `memcached` is an extended server, so
+`SURL_EXTENSIONS=0` turns it off.
+
+```csharp
+var options = new SurlServerOptions
+{
+    ListenUrls = { "memcached://127.0.0.1:0" },
+    AllowAnonymous = true,
+    MemcachedItems = [new SurlMemcachedSeed("greeting", "hello", TimeSpan.FromMinutes(5), flags: 1)],
+};
+await using var server = await SurlServer.StartAsync(options);
+// ... the program under test reads "greeting" and stores "answer" ...
+await server.MemcachedItems.SetAsync("price", "42");                 // a seed made while serving
+var answer = await server.MemcachedItems.GetAsync("answer");         // answer.Text, answer.Info.Flags
+var page = await server.MemcachedItems.ListAsync("price*");          // no values
+```
+
+| Member | Returns |
+| --- | --- |
+| `MemcachedItems.SetAsync(key, value, expiry = null, flags = 0)` | nothing; `string` or `ReadOnlyMemory<byte>` key and value |
+| `MemcachedItems.GetAsync(key)` | `SurlMemcachedItem` (`Info` of `Key`, `KeyBytes`, `Flags`, `Cas`, `ByteCount`, `ExpiresAt`; `Value`, `Text`) |
+| `MemcachedItems.ListAsync(pattern, afterKey = null, limit = 100)` | `SurlMemcachedItemPage` (`Items` as `SurlMemcachedItemInfo`, never a value; `HasMore`), a `KEYS` glob, ordinal order of the key bytes |
+
+- A key is 1 to 250 bytes with no space, carriage return or line feed, a value at most 1048576 bytes, and an
+  expiry 1 millisecond to 365 days, else `ArgumentException` (`ArgumentOutOfRangeException` for the expiry).
+- A seed replaces an item, asks no fault rule and publishes `Seeded`. One past the cache's bounds, or with no
+  memcached listen URL, is a `SurlStoreOperationRefusedException` (`Store` `memcached`, `Operation`
+  `set_item`), from `SetAsync` or, for `SurlServerOptions.MemcachedItems`, from `StartAsync`.
+- `GetAsync` of an absent or expired key, or with no memcached listen URL, throws `SurlNotFoundException`;
+  `ListAsync` then answers an empty page, and a `limit` outside 1 to 1000 is a `SurlReadRefusedException`.
+- `ResetAsync` writes back the items `SurlServerOptions.MemcachedItems` gave (and any `Seeds` or
+  `memcached:set_item` seed with `keep_on_reset`), each expiry measured again, and drops the rest.
+- The same store is reached by name with `RunStoreOperationAsync` (`set_item`, `read_item`, `list_items`).
+
 ## Your own protocol server
 
 A test that needs a protocol Surl does not serve, or a deliberately odd one, registers its own

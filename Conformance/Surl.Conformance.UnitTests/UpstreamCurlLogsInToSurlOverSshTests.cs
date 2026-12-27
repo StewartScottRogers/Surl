@@ -38,7 +38,7 @@ public sealed class UpstreamCurlLogsInToSurlOverSshTests
 
         Assert.AreEqual(0, result.ExitCode, result.StandardError);
         CollectionAssert.AreEqual(HelloWorld, result.StandardOutput);
-        StringAssert.Contains(surl.Log, $"SSH login request: password for {AccountsFile.User}");
+        await surl.WaitForLogAsync($"SSH login request: password for {AccountsFile.User}", TestContext.CancellationToken);
         await WriteNegotiatedAlgorithmsAsync(surl);
     }
 
@@ -68,7 +68,7 @@ public sealed class UpstreamCurlLogsInToSurlOverSshTests
 
         Assert.AreEqual(0, result.ExitCode, result.StandardError);
         CollectionAssert.AreEqual(HelloWorld, result.StandardOutput);
-        StringAssert.Contains(surl.Log, $"SSH login request: publickey for {AccountsFile.User}, key ssh-rsa");
+        await surl.WaitForLogAsync($"SSH login request: publickey for {AccountsFile.User}, key ssh-rsa", TestContext.CancellationToken);
         await WriteNegotiatedAlgorithmsAsync(surl);
     }
 
@@ -240,17 +240,7 @@ public sealed class UpstreamCurlLogsInToSurlOverSshTests
         Assert.AreEqual(2, result.ExitCode, result.StandardError);
         Assert.AreEqual(
             "curl: (2) Failure establishing ssh session: -5, Unable to exchange encryption keys", result.StandardError.Trim());
-        await WaitForLogAsync(surl, "SSH no common host key algorithm; client offered rsa-sha2-512,");
-    }
-
-    private async Task WaitForLogAsync(SurlOnLoopback surl, string text)
-    {
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
-        deadline.CancelAfter(TimeSpan.FromSeconds(10));
-        while (!surl.Log.Contains(text, StringComparison.Ordinal))
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(50), deadline.Token);
-        }
+        await surl.WaitForLogAsync("SSH no common host key algorithm; client offered rsa-sha2-512,", TestContext.CancellationToken);
     }
 
     private async Task<SurlOnLoopback> StartWithOnlyHostKeyAsync(string keyType)

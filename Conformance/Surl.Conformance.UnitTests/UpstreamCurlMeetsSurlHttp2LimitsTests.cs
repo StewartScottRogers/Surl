@@ -63,7 +63,7 @@ public sealed class UpstreamCurlMeetsSurlHttp2LimitsTests
 
         Assert.AreEqual(expectedExitCode, result.ExitCode, result.StandardError + surl.Log);
         Assert.AreEqual("413 2", Encoding.ASCII.GetString(result.StandardOutput), result.StandardError);
-        StringAssert.Contains(surl.Log, declaresLength ? "-byte body is past the upload limit" : "the chunked body went past the upload limit");
+        await surl.WaitForLogAsync(declaresLength ? "-byte body is past the upload limit" : "the chunked body went past the upload limit", TestContext.CancellationToken);
         AssertOnlyTheServedFileIsLeft(surl);
     }
 
@@ -86,7 +86,7 @@ public sealed class UpstreamCurlMeetsSurlHttp2LimitsTests
         Assert.AreEqual(16, result.ExitCode, result.StandardError);
         Assert.AreEqual("000", Encoding.ASCII.GetString(result.StandardOutput), result.StandardError);
         StringAssert.Contains(result.StandardError, "* received GOAWAY, error=0, last_stream=1");
-        StringAssert.Contains(surl.Log, "no byte moved for the idle timeout of 2 s");
+        await surl.WaitForLogAsync("no byte moved for the idle timeout of 2 s", TestContext.CancellationToken);
         AssertOnlyTheServedFileIsLeft(surl);
     }
 
@@ -161,7 +161,7 @@ public sealed class UpstreamCurlMeetsSurlHttp2LimitsTests
         Assert.AreEqual(0, result.ExitCode, result.StandardError);
         Assert.AreEqual(
             "hello from surl\n[200 2 1]hello from surl\n[200 2 1]", Encoding.ASCII.GetString(result.StandardOutput), result.StandardError);
-        StringAssert.Contains(surl.Log, "no byte moved for the idle timeout of 2 s");
+        await surl.WaitForLogAsync("no byte moved for the idle timeout of 2 s", TestContext.CancellationToken);
 
         return result.StandardError;
     }

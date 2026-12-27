@@ -1,12 +1,12 @@
 # Memcached requirement matrix
 
-The server-side requirements `Surl.Extended.Protocol.Memcached` is to answer, for the `memcached`
+The server-side requirements `Surl.Extended.Protocol.Memcached` answers, for the `memcached`
 and `memcacheds` schemes. Written from the shared specification
-[Memcached.md version 2](https://github.com/StewartScottRogers/Surly/blob/52b370182/Documentation/Planning/Protocols-In-Work/Memcached.md)
+[Memcached.md version 4](https://github.com/StewartScottRogers/Surly/blob/305f699db/Documentation/Planning/Protocols-In-Work/Memcached.md)
 and memcached 1.6.39's `doc/protocol.txt`, as
 [ADR-0234](../../Planning/Decisions/ADR-0234-how-the-memcached-server-answers-memcached-and-memcacheds.md)
-decides, never from the Curl port. The server is built (BL-3045) but not yet registered: "covered by" names the test, or the task that is
-to build the row and replace its ID with the named test. `n/a: reason` says why a row needs no test.
+decides, never from the Curl port. "Covered by" names the test that proves the row. `n/a: reason` says why a
+row needs no test.
 
 ## The specification's cases, in order on one empty cache
 
@@ -52,6 +52,9 @@ to build the row and replace its ID with the named test. `n/a: reason` says why 
 | R17 | before login, `set auth 0 0 18` `alice s3cret extra` | `STORED` | `MemcachedServerSpecCaseTests.R17_LoginWithMoreThanTwoWords_UsesTheFirstTwo` |
 | R18 | before login, a login block not ended by CR LF | `CLIENT_ERROR bad command line termination` | `MemcachedServerSpecCaseTests.R18_LoginBlockNotEndedByCrLf_IsABadCommandLineTermination` |
 | R19 | `POST / HTTP/1.1` where no login is needed | no reply, the connection closes | `MemcachedServerSpecCaseTests.R19_HttpRequestLineWhereNoLoginIsNeeded_ClosesWithNoReply` |
+| R20 | `touch greeting 4294967296`, then `touch greeting 2147483648`, with a `get` after each | `TOUCHED` each time; the key is there, then gone | `MemcachedServerSpecCaseTests.R20_ExptimePast32Bits_CountsItsLow32BitsAsASignedNumber` |
+| R21 | `touch greeting 9223372036854775808` | `CLIENT_ERROR invalid exptime argument` | `MemcachedServerSpecCaseTests.R21_ExptimePast64Bits_IsAnInvalidExptimeArgument` |
+| R22 | `set greeting 0 0 5` `helloXX` and its line ending | `CLIENT_ERROR bad data chunk`, `ERROR` | `MemcachedServerSpecCaseTests.R22_LineEndingLeftAfterABadDataChunk_IsAnEmptyLineAndAnError` |
 
 ## The server
 
@@ -60,6 +63,7 @@ to build the row and replace its ID with the named test. `n/a: reason` says why 
 | ID | Requirement | Covered by |
 | --- | --- | --- |
 | Memcached:D2-1 | Lines, words, word counts, numbers and `ERROR`; an `HTTP/` line closes. | `MemcachedCommandLineTests`, `MemcachedServerTests.Command_IsAnswered` |
+| Memcached:A2-1 | An `exptime` or a delay of up to 64 bits counts by its low 32, and `flags` likewise, a negative one as `safe_strtoul` reads it; past 64 bits the line is refused. | `MemcachedServerTests.SetWithAnExptimeOfUpTo64Bits_ExpiresByItsLow32Bits`, `MemcachedServerTests.GatWithAnExptimeOfUpTo64Bits_AnswersTheValueAndExpiresItByItsLow32Bits`, `MemcachedServerTests.FlushAllWithADelayWhoseLow32BitsAreNotPositive_FlushesAtOnce`, `MemcachedServerTests.FlushAllWithADelayPast32Bits_FlushesAfterTheSecondsOfItsLow32Bits`, `MemcachedServerTests.ExptimePast64Bits_IsRefusedAndARefusedSetLeavesItsDataAsACommand`, `MemcachedServerTests.FlagsOfUpTo64Bits_AreReadBackAsTheirLow32Bits`, `MemcachedServerTests.FlagsMemcachedRefuses_AreABadCommandLineAndTheDataIsReadAsACommand` |
 | Memcached:D2-2 | `noreply` silences every reply of a command that takes it, refusals included, and nothing before login. | `MemcachedServerTests.NoReply_SilencesEveryReplyOfItsCommand`, `MemcachedServerTests.LoginWithNoReply_IsAnsweredAllTheSame` |
 | Memcached:D2-3 | A line past its bound closes with no bytes. | `MemcachedCommandReaderTests.ReadLineAsync_LineWithNoEndPastMaxLine_IsTooLong`, `MemcachedServerTests.LineWithNoEndPastMaxLine_ClosesWithNoBytes` |
 | Memcached:D3-1 | Every command of the spec, `cas` numbers, `append`, `prepend`, `incr`, `decr` and expiry. | `MemcachedItemsTests` |
@@ -68,15 +72,15 @@ to build the row and replace its ID with the named test. `n/a: reason` says why 
 | Memcached:D3-4 | `flush_all` with and without a delay. | `MemcachedItemsTests.FlushAll_WithNoPositiveDelay_RemovesEveryItemNow`, `MemcachedItemsTests.FlushAll_WithADelay_RemovesAtThatInstantWhatWasStoredBeforeIt` |
 | Memcached:D4-1 | A retrieval refuses a long key before writing, and streams its blocks. | `MemcachedServerSpecCaseTests.R5_KeyOf251Bytes_IsAnsweredAloneByABadCommandLine`; one block is written at a time by `MemcachedCommandAnswers` (no test sees the writes apart) |
 | Memcached:D5-1 | Login before use; the plain-text rule; a right login under `auth` is stored nowhere. | `MemcachedServerTests.RightPasswordInClearTextWhereALoginIsNeeded_IsRefused`, `MemcachedServerTests.SetThatIsNoRightLoginUnderAuth_IsAnOrdinaryOne`, `MemcachedServerSpecCaseTests.R15_RightPasswordInClearTextWhereNoneIsNeeded_IsRefusedAndStoredNowhere` |
-| Memcached:D6-1 | No password reaches the log or the event stream, however the bytes are split. | `MemcachedPasswordRedactionTests` |
+| Memcached:D6-1 | No password reaches the log, however the bytes are split; the event stream keeps the bytes as they crossed the connection (ADR-0182 decision 4). | `MemcachedPasswordRedactionTests`, `MemcachedClientsMeetSurlTests.Libmemcached_LogsInAndUsesTheCache` |
 | Memcached:D7-1 | `version`, `verbosity`, `quit`, and `stats` and its arguments. | `MemcachedServerTests.Command_IsAnswered`, `MemcachedServerTests.Stats_GivesEveryLineInOrder`, `MemcachedServerTests.StatsReset_ZeroesTheRunningTotals`, `MemcachedServerTests.StatsWithAnArgument_AnswersAnEmptyReportOrAnError` |
 | Memcached:D8-1 | One `memcached` store change for each item changed, naming its exchange, and none when nothing changes. | `MemcachedServerEventTests`, `MemcachedItemsEventTests` |
 | Memcached:D9-1 | `delay`, `drop`, `error`, `out-of-space` and `refuse-login`. | `MemcachedServerFaultTests`; `refuse-login` acts in the policy, whose refusal is `MemcachedServerSpecCaseTests.L2_WrongPassword_IsAnAuthenticationFailureAndTheConnectionMayTryAgain` |
 | Memcached:D10-1 | Head and idle timeouts, and `ERROR Too many open connections`. | `MemcachedServerTests.NoCompleteFirstCommandWithinTheHeadTimeout_ClosesWithNoBytes`, `MemcachedServerTests.LaterCommand_HasTheHeadTimeoutFromItsFirstByte`, `MemcachedServerTests.IdleTimeout_EndsTheWaitForTheNextCommandWithNoMoreBytes`, `MemcachedServerTests.RefusedConnection_IsToldThereAreTooManyAndClosed` |
 | Memcached:D11-1 | Seeds, reads, listings, reset to the kept seeds, snapshot and restore in the library. | `MemcachedItemsStandInTests`, `MemcachedGlobPatternTests` |
 | Memcached:D1-1 | `memcached` and `memcacheds` from `surl`, `Surl.Api` and `surl-mcp`: port 11211, exit 58 without a certificate, off under `SURL_EXTENSIONS=0`, reset and snapshot with the other stores. | `MemcachedCompositionTests`, `SurlServerTests.StartAsync_MemcachedAndMemcacheds_AnItemStoredOverEachIsReadBackOverTheOther`, `SurlServerTests.ResetAndRestoreAsync_MemcachedItemsBesideRedisKeys_EachStoreKeepsItsOwn`, `MemcachedMcpTests` |
-| Memcached:D11-2 | `set_item`, `read_item`, `list_items`, `SurlServer.MemcachedItems` and the start-time seeds, reached from `Surl.Api`, `surl-mcp` and the control endpoint. | BL-3048 |
-| Memcached:D13-1 | libmemcached and `Cache::Memcached::Fast` work against Surl, with a login, over TCP and through TLS. | BL-3049 |
+| Memcached:D11-2 | `set_item`, `read_item`, `list_items`, `SurlServer.MemcachedItems` and the start-time seeds, reached from `Surl.Api`, `surl-mcp` and the control endpoint. | `SurlServerTests.MemcachedItems_SeededChangedOverMemcachedAndReadBack_ShowsFlagsAndExpiry`, `SurlServerTests.MemcachedItems_ListAsync_PagesMatchingKeysInByteOrder`, `SurlServerTests.StartAsync_MemcachedItems_AreHeldFromTheStartAndReturnedByAResetWithExpiryMeasuredAgain`, `MemcachedMcpTests.StartServer_MemcachedItems_AreReadOverMemcachedAndChangesAreReadBackByTheStoreOperations`, `SurlServerTests.ControlEndpoint_MemcachedItems_AreSeededChangedOverMemcachedAndReadBack` |
+| Memcached:D13-1 | libmemcached and `Cache::Memcached::Fast` work against Surl, with a login, over TCP and through TLS. | `MemcachedClientsMeetSurlTests.Libmemcached_LogsInAndUsesTheCache`, `MemcachedClientsMeetSurlTests.CacheMemcachedFast_LogsInAndUsesTheCache`, `MemcachedClientsMeetSurlTests.Libmemcached_WithAWrongPassword_IsRefused`, `MemcachedClientsMeetSurlTests.CacheMemcachedFast_WithAWrongPassword_IsRefused`, each over TCP and through `stunnel4` over TLS; `Integration`, Linux |
 | Memcached:meta | The meta commands. | n/a: not in the spec's version 1; answered `ERROR` (`MemcachedServerTests.Command_IsAnswered`) |
 | Memcached:binary | The binary protocol and SASL. | n/a: not in the spec's version 1 |
 | Memcached:udp | UDP. | n/a: not in the spec's version 1 |

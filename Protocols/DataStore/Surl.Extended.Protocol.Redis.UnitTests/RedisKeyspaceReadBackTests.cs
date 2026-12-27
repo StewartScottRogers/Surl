@@ -114,6 +114,21 @@ public sealed class RedisKeyspaceReadBackTests
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => keyspace.ListKeys(0, "*", default, 0));
     }
 
+    [TestMethod]
+    [DataRow("café:*", "café:1,café:2")]
+    [DataRow("*é:1", "café:1")]
+    [DataRow("caf??:1", "café:1")]
+    [DataRow("caf?:1", "cafe:1")]
+    public void ListKeys_PatternWithNonAsciiCharacters_IsMatchedAsItsUtf8Bytes(string pattern, string expected)
+    {
+        var (keyspace, _, _) = Seeded();
+        keyspace.SeedKey(0, "café:1"u8.ToArray(), "x"u8.ToArray());
+        keyspace.SeedKey(0, "café:2"u8.ToArray(), "x"u8.ToArray());
+        keyspace.SeedKey(0, "cafe:1"u8.ToArray(), "x"u8.ToArray());
+
+        Assert.AreEqual(expected, Names(keyspace.ListKeys(0, pattern, default, 100)));
+    }
+
     private static string Names(RedisKeyInfoPage page) =>
         string.Join(',', page.Keys.Select(key => System.Text.Encoding.UTF8.GetString(key.Key.Span)));
 }

@@ -75,9 +75,9 @@ been proven and what is not.
 2. **Extended protocols.** These are servers for the schemes the Curl port adds and upstream
    curl does not have: S3, Azure Storage, Google Cloud Storage, OCI registries, gRPC,
    SignalR, Socket.IO, WebTransport, MCP, CoAP, DNS, Redis, memcached, MQTT 5, AMQP 0-9-1 and 1.0,
-   Kafka, NATS, STOMP and XMPP. Each is judged by its protocol's specification
+   Kafka, NATS, STOMP, XMPP, syslog, MASQUE and WireGuard. Each is judged by its protocol's specification
    ([ADR-0083](Documentation/Planning/Decisions/ADR-0083-how-surl-serves-the-curl-ports-extended-protocols-and-how-they-are-tested.md)).
-   The setting `SURL_EXTENSIONS=0` turns them all off. All 19 libraries exist and are composed
+   The setting `SURL_EXTENSIONS=0` turns them all off. All 23 libraries exist and are composed
    in `surl` (see "Extended protocols" below).
 3. **Shared stores.** Servers that do the same job share one store in a single `surl`. Mail
    sent over SMTP is read over IMAP or POP3, a file uploaded over FTP is fetched over HTTP or
@@ -620,6 +620,7 @@ upstream curl does not have. Each is a `Surl.Extended.Protocol.<Name>` server, c
 | Messaging | `mqtt5`, `mqtt5s`, `mqtt5+ws`, `amqp`, `amqps`, `amqp1`, `amqp1s`, `kafka`, `kafkas`, `nats`, `natss`, `stomp`, `stomps`, `xmpp`, `xmpps` |
 | Log collection | `syslog`, `syslogs` |
 | Data store | `redis`, `rediss`, `memcached`, `memcacheds` |
+| Tunnels and proxies | `masque`, `wireguard` |
 
 `SURL_EXTENSIONS=0` turns every one of them off; such a scheme is then refused like an unknown
 one (exit code 1). The Curl port's Plugin protocol is skipped: it has no wire protocol to serve.

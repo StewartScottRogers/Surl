@@ -110,7 +110,7 @@ is decided in
 
 ### 29 schemes, 17 protocol servers and a content store
 
-These are the original protocols. The 19 extended servers answer further schemes; they are listed
+These are the original protocols. The 23 extended servers answer further schemes; they are listed
 under "Extended protocols" below and are not counted here. Of the 17, 15 answer the 29 schemes
 (`file` needs no server); the other two, `Surl.Protocol.HttpProxy` and `Surl.Protocol.Socks`,
 are proxies curl goes through, and the SOCKS proxy schemes are not among the 29.
@@ -858,7 +858,7 @@ what each does, how listen URLs are read, and the exact text surl prints - is de
 Beside the 29 schemes upstream curl speaks, Surl answers the schemes the Curl port adds and upstream
 curl does not have: 20 servers, each `Surl.Extended.Protocol.<Name>.UnitLibrary` with its `.UnitTests`
 twin ([ADR-0083](../Planning/Decisions/ADR-0083-how-surl-serves-the-curl-ports-extended-protocols-and-how-they-are-tested.md),
-Stewart's approval of 2026-11-04). All 20 are composed by `ExtendedProtocolServers` in
+Stewart's approval of 2026-11-04). All 23 are composed by `ExtendedProtocolServers` in
 `Surl.Composition`; `coaps` is composed as `DeferredCoapsProtocolServer`, which builds the server
 when its first datagram flow arrives.
 
@@ -904,13 +904,21 @@ when its first datagram flow arrives.
 | `Redis` | `redis`, `rediss` | RESP2 and RESP3, the command reference, Pub/Sub | [Redis](../Conformance/Extended/Redis.md) |
 | `Memcached` | `memcached`, `memcacheds` | memcached 1.6.39's `doc/protocol.txt` and the shared memcached specification | [Memcached](../Conformance/Extended/Memcached.md) |
 | `Syslog` | `syslog`, `syslogs` | RFC 3164, 5424, 5425, 5426, 6587 and the shared syslog specification | [Syslog](../Conformance/Extended/Syslog.md) |
+| `Masque` | `masque` | RFC 9298, 9484, 9297, 9220, 9209 | none: its requirement is FR-091, decided by [ADR-0216](../Planning/Decisions/ADR-0216-the-masque-proxy.md) |
+| `WireGuard` | `wireguard` | the WireGuard whitepaper, Noise IKpsk2, RFC 7693, 8439 | none: its requirement is FR-090, decided by [ADR-0219](../Planning/Decisions/ADR-0219-the-wireguard-peer.md) |
+
+The memcached server is a stand-in cache, also asked for before the Curl port has the scheme (ADR-0234): it
+answers memcached's text protocol, with a login, and a test seeds, reads, lists, resets and snapshots its
+items from outside ([Surl as a stand-in for a cache](../Wiki/Memcached-As-A-Stand-In.md)). The Curl port's
+client does not run against it yet; libmemcached and Perl's `Cache::Memcached::Fast`, which are not Surl's,
+do on Linux (`MemcachedClientsMeetSurlTests`, ADR-0234 decision 13).
 
 The syslog collector receives only, and was asked for before the Curl port has the scheme (ADR-0232
 decision 1). The Curl port's client does not run against it yet; util-linux `logger` and rsyslog, which are not
 Surl's, send to it on Linux (`SyslogClientsSendToSurlTests`, ADR-0232 decision 11).
 
 Each server's ADR is listed in [Requirements](Requirements.md) FR-066 to FR-084, with its
-integration test class (the syslog collector is FR-104). The messaging servers and the syslog collector share one `Surl.MessageBus` and the file-store servers
+integration test class (the syslog collector is FR-104, the memcached server FR-105). The messaging servers and the syslog collector share one `Surl.MessageBus` and the file-store servers
 one content store with the original servers (ADR-0100). Phase 7 measures the port's extended clients
 against these servers beside its original ones (ADR-0089 decision 9).
 
@@ -982,13 +990,13 @@ in its own `Surl.<Area>.UnitLibrary` (`CLAUDE.md`, "Decisions").
 | Layer | Projects | Depends on |
 | --- | --- | --- |
 | Hosts | `Surl.Console` (the `surl` executable), `Surl.Api` (the in-process .NET programming interface, ADR-0099) and `Surl.Mcp` (the `surl-mcp` executable, ADR-0103), over `Surl.Composition`; the hosts are composition roots, and no protocol server or horizontal library may reference one | `Surl.Console`: `Surl.Composition`, `Surl.Cli`, `Surl.Core`, `Surl.Networking`, `Surl.Output`, `Surl.Content`, `Surl.Cookies`, `Surl.Authentication`, `Surl.Kerberos` and Abstractions; `Surl.Api`: `Surl.Composition`, `Surl.Cli`, `Surl.Core`, `Surl.Networking`, `Surl.Output`, `Surl.Content` and Abstractions; `Surl.Mcp`: `Surl.Mcp.UnitLibrary` only |
-| Composition | `Surl.Composition` (turns a parsed command line into running protocol servers, the stores they share and the event stream; the one start `surl`, `Surl.Api` and `Surl.Mcp` all run, ADR-0099) | `Surl.Cli`, `Surl.Core`, `Surl.Control`, `Surl.MessageBus`, `Surl.Kerberos`, `Surl.Dtls`, the 17 protocol servers, the 19 extended servers, `Surl.Networking`, `Surl.Authentication`, `Surl.Cookies`, `Surl.Output`, `Surl.Content` and Abstractions |
+| Composition | `Surl.Composition` (turns a parsed command line into running protocol servers, the stores they share and the event stream; the one start `surl`, `Surl.Api` and `Surl.Mcp` all run, ADR-0099) | `Surl.Cli`, `Surl.Core`, `Surl.Control`, `Surl.MessageBus`, `Surl.Kerberos`, `Surl.Dtls`, the 17 protocol servers, the 23 extended servers, `Surl.Networking`, `Surl.Authentication`, `Surl.Cookies`, `Surl.Output`, `Surl.Content` and Abstractions |
 | MCP serving | `Surl.McpServing` (JSON-RPC over a line stream, the MCP session, tool and resource registries; referenced by `Surl.Mcp.UnitLibrary` and by the extended MCP server, `Surl.Extended.Protocol.McpServer`, ADR-0103), in `Protocols/Http/`; `Surl.Mcp.UnitLibrary` (the tools and the running-server book, referenced by `Surl.Mcp`) | `Surl.McpServing`: nothing; `Surl.Mcp.UnitLibrary`: `Surl.Api`, `Surl.Cli`, `Surl.McpServing` |
 | Control endpoint | `Surl.Control` (the loopback HTTP and JSON endpoint of `--control`, ADR-0124 decision 7; served by `surl --control` and by `Surl.Api` through `SurlServerOptions.ControlListenUrl`, both over `Surl.Composition`, the one production project that references it) | Abstractions, `Surl.HttpServing` |
 | Command line | `Surl.Cli` | `Surl.Core`, `Surl.Output`, `Surl.Cookies`, Abstractions |
 | Serving engine | `Surl.Core` | Abstractions |
 | Protocol servers | `Surl.Protocol.<Name>` (17) | Abstractions, and where needed the horizontal libraries of ADR-0002's table as later ADRs amend it: `Surl.Content` for FTP, SSH, TFTP, SMB, HTTP, WebSocket, RTSP, DICT, Gopher and LDAP; the nine hand-built SSH primitive libraries for SSH; `Surl.MailStore` for SMTP, IMAP and POP3; `Surl.LineProtocol` for those three and both proxies; `Surl.HttpMessage` (ADR-0070) for HTTP, the HTTP proxy, WebSocket and RTSP; `Surl.Http2` for HTTP and both proxies; `Surl.Hpack` for HTTP and the HTTP proxy; `Surl.Cookies`, `Surl.HttpServing`, `Surl.Http3`, `Surl.Qpack` and `Surl.Quic` for HTTP; `Surl.WebSocket` for WebSocket; `Surl.MessageBus` for MQTT; and `Surl.Kerberos` for SOCKS |
-| Extended servers | `Surl.Extended.Protocol.<Name>` (19, see "Extended protocols") | Abstractions, and where needed: `Surl.Content` for S3, AzureStorage, GoogleCloudStorage, OciRegistry, McpServer, Coap, DnsQuery and Amqp0; `Surl.HttpServing` for S3, AzureStorage, GoogleCloudStorage, OciRegistry, McpServer, SignalR, SocketIo and DnsQuery; `Surl.HttpMessage` and `Surl.WebSocket` for SignalR, SocketIo and Mqtt5; `Surl.MessageBus` for Mqtt5, Amqp0, Amqp1, Kafka, Nats, Stomp and Redis; `Surl.Http2` for Grpc and DnsQuery; `Surl.Http3` for WebTransport; `Surl.Quic` for WebTransport and DnsQuery; `Surl.McpServing` for McpServer; `Surl.Dtls` for Coap; and `Surl.Compression` for Kafka |
+| Extended servers | `Surl.Extended.Protocol.<Name>` (23, see "Extended protocols") | Abstractions, and where needed: `Surl.Content` for S3, AzureStorage, GoogleCloudStorage, OciRegistry, McpServer, Coap, DnsQuery and Amqp0; `Surl.HttpServing` for S3, AzureStorage, GoogleCloudStorage, OciRegistry, McpServer, SignalR, SocketIo and DnsQuery; `Surl.HttpMessage` and `Surl.WebSocket` for SignalR, SocketIo and Mqtt5; `Surl.MessageBus` for Mqtt5, Amqp0, Amqp1, Kafka, Nats, Stomp, Redis and Syslog; `Surl.Http2` for Grpc and DnsQuery; `Surl.Http3` for WebTransport; `Surl.Quic` for WebTransport and DnsQuery; `Surl.McpServing` for McpServer; `Surl.Dtls` for Coap; `Surl.Compression` for Kafka; `Surl.Http3`, `Surl.Quic`, `Surl.HttpMessage` and `Surl.TunnelIp` for Masque; and `Surl.TunnelIp`, `Surl.Cryptography.Blake2s`, `Surl.Cryptography.ChaCha20`, `Surl.Cryptography.Poly1305` and `Surl.Cryptography.Noise` for WireGuard |
 | Services | `Surl.Networking`, `Surl.Authentication`, `Surl.Cookies`, `Surl.Output`, `Surl.Content` | Abstractions; `Surl.Networking` also `Surl.TlsSrp` (ADR-0122 decision 5) and `Surl.Tls13Stream` (ADR-0157); `Surl.Authentication` also `Surl.Cryptography`, for MD4 and SHA-512/256 (ADR-0032 decision 7) and for the DES of SMB's NTLMv1 (ADR-0073 decision 10), `Surl.Cryptography.Rc4`, for NTLM's key exchange and the LDAP security layers (ADR-0072 decision 4), and `Surl.Kerberos` (ADR-0057 decision 6) |
 | Compression codecs | `Surl.Compression` (hand-built Snappy, LZ4 and zstd), in `Foundation/`, used by the extended Kafka server, decided by [ADR-0105](../Planning/Decisions/ADR-0105-how-the-kafka-broker-answers-kafka-and-kafkas.md) decision 4 | nothing |
 | Mail servers' shared libraries | `Surl.MailStore` (the mail store: mailboxes per account, messages with UIDs, bounds, persistence under `<path>/.surl/mail`), used by `Surl.Protocol.Smtp`, `Surl.Protocol.Imap` and `Surl.Protocol.Pop3`, and `Surl.LineProtocol` (bounded CRLF command lines, dot-stuffing, the `STARTTLS` discard, SASL continuation lines), used by those three and by `Surl.Protocol.HttpProxy` and `Surl.Protocol.Socks`; both decided by [ADR-0050](../Planning/Decisions/ADR-0050-the-mail-store-and-the-line-machinery-the-mail-servers-share.md) | Abstractions; `Surl.MailStore` also `Surl.Content`, for `IContentFileSystem` |

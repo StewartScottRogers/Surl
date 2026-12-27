@@ -37,7 +37,7 @@ internal sealed record EventToolFilter(SurlEventQuery Query, IReadOnlySet<string
             "account": { "type": "string", "minLength": 1,
               "description": "Only events that name this account, or belong to an exchange that judged a login for it; case-sensitive" },
             "store": { "type": "string", "minLength": 1,
-              "description": "Only changes to this store: a lower-case name of letters, digits and single underscores that the server holds, e.g. content, mail, bus, accounts, keyspace, directory, zones, exchanges, sessions, producers, uploads, proxy_accounts, tls_srp_accounts, or a store of the test's own such as calendar; no other kind of event matches" },
+              "description": "Only changes to this store: a lower-case name of letters, digits and single underscores that the server holds, e.g. content, mail, bus, accounts, keyspace, directory, zones, exchanges, sessions, producers, uploads, proxy_accounts, tls_srp_accounts, memcached, or a store of the test's own such as calendar; no other kind of event matches" },
             "name": { "type": "string", "minLength": 1,
               "description": "Only changes to this name (a path, mailbox, topic, queue, key or account), exactly or as a segment prefix: /uploads matches /uploads and /uploads/a.txt but not /uploads2; case-sensitive; no other kind of event matches" },
             "change": { "type": "string",

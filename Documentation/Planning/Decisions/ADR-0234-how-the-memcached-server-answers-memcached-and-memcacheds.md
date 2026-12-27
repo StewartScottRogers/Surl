@@ -1,6 +1,6 @@
 # ADR-0234 - How the memcached server answers `memcached` and `memcacheds`
 
-- **Status:** Accepted; amended 2026-12-27 (Amendment 1: spec version 2)
+- **Status:** Accepted; amended 2026-12-27 (Amendment 1: spec version 2; Amendment 2: spec versions 3 and 4; Amendment 3: decision 6 covers the logs, not the event stream's bytes)
 - **Date:** 2026-12-27
 - **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), in BL-3043
 - **Oracle:** the shared specification below, memcached 1.6.39's
@@ -461,3 +461,47 @@ characters in a key are accepted; an unknown command whose line ends in `HTTP/x`
 - Decision 6, two more maskings: after a `set` that may carry a password and was refused, or whose block did not end
   where it said, the next line is written `****` unless its first word is a command name; a line longer than
   1048576 bytes is written `****` and nothing after it on that connection is logged.
+
+## Amendment 2 - 2026-12-27: the specification's versions 3 and 4 (BL-3051)
+
+Decided by Claude under Stewart's delegation. The spec's
+[version 3](https://github.com/StewartScottRogers/Surly/blob/19a82578c/Documentation/Planning/Protocols-In-Work/Memcached.md)
+and
+[version 4](https://github.com/StewartScottRogers/Surly/blob/305f699db/Documentation/Planning/Protocols-In-Work/Memcached.md)
+say what becomes of numbers outside 32 bits. Where this amendment and the decisions differ, this amendment holds.
+The rules were read from memcached 1.6.39's `util.c` and `proto_text.c`, built as it is by default where a C `long`
+has 64 bits. The source was read, not run.
+
+### Two number rules change (decision 2)
+
+- **`exptime`, and the delay of `flush_all`** (`safe_strtol`): -9223372036854775808 to 9223372036854775807. The low
+  32 bits count, as a signed number, so 4294967296 is 0 and never expires, and 2147483648 is below 0 and expired
+  already (R20). Past 64 bits the line is refused as before (R21).
+- **`flags`** (`safe_strtoul`): a number of up to 64 unsigned bits, of which the low 32 are kept, so 4294967303 is
+  read back as 7. Past 18446744073709551615 the line is refused.
+- **A negative `flags`** is read as `strtoul` reads it: negated modulo 2^64. `safe_strtoul` then refuses it when the
+  result has its top bit set and the word holds a `-`. So `-1` to `-9223372036854775808` are refused, `-0` is 0, and
+  `-9223372036854775809` to `-18446744073709551615` wrap to a small positive number and are accepted (the last is 1).
+  Version 4's note to Surl expected a negative within the signed 64-bit range to wrap; the source refuses it, and
+  the source is followed.
+
+`bytes`, `unique`, `delta`, the `verbosity` level and a login's `bytes` keep their ranges. memcached wraps a data
+length too; Surl goes on refusing one outside 0 to 2147483645, because a wrapped length would take another number of
+bytes than the client declared. The redactor reads a storage line as the server does, so both take the same block.
+
+### R22
+
+After `CLIENT_ERROR bad data chunk`, reading goes on after the two bytes that follow the block (decision 2), so the
+line ending left by `helloXX\r\n` is an empty line and is answered `ERROR`. Nothing changed for it.
+
+## Amendment 3 - 2026-12-27: what decision 6 covers (BL-3049)
+
+Decided by Claude under Stewart's delegation. Decision 6's heading names the event stream; it should not. The server's
+redactor masks a password in what is logged (`-v`, the trace dumps, `--log-file`, `Surl.Api`'s `Log`), and the
+event stream's byte events keep the bytes exactly as they crossed the connection, as ADR-0182 decision 4 decides for
+every server: a test that reads `Surl.Api`'s `Exchanges` after a login sees the password it gave. No event of
+decision 8 holds a value or a password. Nothing in the server changes.
+
+Decision 13 as run (CI run 52143062843): `ubuntu-latest` is by then a newer Ubuntu than the 24.04 the decision
+checked. Its packages gave PHP's memcached 3.4.0 over libmemcached 1.1.4, `Cache::Memcached::Fast` 0.28 with Perl
+5.40.1 and stunnel 5.77, and all eight tests passed. They run in a step of their own, so that the log shows them.

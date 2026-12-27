@@ -117,7 +117,7 @@ public sealed class UpstreamCurlMeetsSurlHttp3LimitsTests
         await using var surl = await StartSurlAsync(limit, "1");
         using var held = new TcpClient();
         await held.ConnectAsync("127.0.0.1", surl.BaseUrl.Port, TestContext.CancellationToken);
-        await WaitForLogAsync(surl, "Exchange 1 opened");
+        await surl.WaitForLogAsync("Exchange 1 opened", TestContext.CancellationToken);
 
         var result = await RunUpstreamCurlAsync(
             [], "-sS", "-v", "-k", "--http3-only", "--connect-timeout", "3", "-w", StatusAndVersion, surl.UrlOf("hello.txt"));
@@ -125,7 +125,7 @@ public sealed class UpstreamCurlMeetsSurlHttp3LimitsTests
         Assert.AreEqual(28, result.ExitCode, result.StandardError);
         Assert.AreEqual("000 0", Output(result), result.StandardError);
         StringAssert.Contains(result.StandardError, "failed: Weird server reply");
-        StringAssert.Contains(surl.Log, $"past {limit} 1.");
+        await surl.WaitForLogAsync($"past {limit} 1.", TestContext.CancellationToken);
     }
 
     // --max-time ends the connection with GOAWAY and CONNECTION_CLOSE H3_NO_ERROR.
@@ -155,7 +155,7 @@ public sealed class UpstreamCurlMeetsSurlHttp3LimitsTests
         try
         {
             // The request has reached surl once it has decrypted bytes of the request stream.
-            await WaitForLogAsync(surl, "Decrypted bytes received, stream 0");
+            await surl.WaitForLogAsync("Decrypted bytes received, stream 0", TestContext.CancellationToken);
         }
         finally
         {
@@ -248,16 +248,6 @@ public sealed class UpstreamCurlMeetsSurlHttp3LimitsTests
         CollectionAssert.AreEquivalent(
             new[] { "hello.txt", "large.bin" },
             Directory.GetFiles(surl.ServedDirectory!).Select(Path.GetFileName).ToArray());
-
-    private async Task WaitForLogAsync(SurlOnLoopback surl, string text)
-    {
-        for (var attempt = 0; attempt < 500 && !surl.Log.Contains(text, StringComparison.Ordinal); attempt++)
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(20), TestContext.CancellationToken);
-        }
-
-        StringAssert.Contains(surl.Log, text);
-    }
 
     private Task<SurlOnLoopback> StartSurlAsync(params string[] options) =>
         SurlOnLoopback.StartAsync(
