@@ -49,3 +49,4 @@ one that only reads a chain may be able to share it (`TestCertificates`, BL-3021
 - 2026-12-26: Backlog -> Doing.
 - 2026-12-26: Built and green on Windows; measuring on macos-15-intel, run 52047091083.
 - 2026-12-26: Doing -> Blocked. Waiting for run:52047091083 (ci.yml)
+- 2026-12-26: Blocked -> Doing.
