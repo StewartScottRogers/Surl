@@ -4,6 +4,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using Surl.Api;
+using Surl.Output;
 
 namespace Surl.Conformance;
 
@@ -183,7 +184,8 @@ public sealed class MemcachedClientsMeetSurlTests
 
     private async Task LogInAndUseTheCacheAsync(bool overTls, Func<string, string[]> commandFor)
     {
-        await using var server = await StartAsync(overTls);
+        using var log = new StringWriter();
+        await using var server = await StartAsync(overTls, log);
         var before = DateTimeOffset.UtcNow;
 
         var printed = await RunClientAsync(server, overTls, commandFor);
@@ -196,12 +198,13 @@ public sealed class MemcachedClientsMeetSurlTests
         Assert.IsLessThan(before.AddMinutes(90), greeting.Info.ExpiresAt.Value);
         // decr stores a shorter number padded with spaces to the old length (the specification's R10).
         Assert.AreEqual("0 ", (await server.MemcachedItems.GetAsync("visits", TestContext.CancellationToken)).Text);
-        await AssertTheLoginIsStoredNowhereAsync(server);
+        await AssertTheLoginIsStoredNowhereAsync(server, log);
     }
 
     private async Task AssertRefusedAsync(bool overTls, Func<string, string[]> commandFor)
     {
-        await using var server = await StartAsync(overTls);
+        using var log = new StringWriter();
+        await using var server = await StartAsync(overTls, log);
 
         var printed = await RunClientAsync(server, overTls, commandFor);
 
@@ -209,21 +212,25 @@ public sealed class MemcachedClientsMeetSurlTests
         Assert.Contains(
             "CLIENT_ERROR authentication failure\r\n",
             string.Concat(server.Exchanges.Select(exchange => Encoding.ASCII.GetString(exchange.Sent))));
-        await AssertTheLoginIsStoredNowhereAsync(server);
+        await AssertTheLoginIsStoredNowhereAsync(server, log);
     }
 
-    // The login is no item, and the password is in no exchange the server recorded.
-    private async Task AssertTheLoginIsStoredNowhereAsync(SurlServer server)
+    // The login is no item, and the server's verbose log masks it. The exchange record keeps the bytes as they crossed
+    // the connection (ADR-0182 decision 4), so it is not asked.
+    private async Task AssertTheLoginIsStoredNowhereAsync(SurlServer server, StringWriter log)
     {
         var items = await server.MemcachedItems.ListAsync("auth", cancellationToken: TestContext.CancellationToken);
         Assert.IsEmpty(items.Items);
-        var received = string.Concat(server.Exchanges.Select(exchange => Encoding.ASCII.GetString(exchange.Received)));
-        Assert.Contains("set auth ", received);
-        Assert.DoesNotContain(Password, received);
+
+        // Stopping the server first leaves nothing still writing to the log.
+        await server.DisposeAsync();
+        var written = log.ToString();
+        Assert.Contains("set auth 0 0 ****", written);
+        Assert.DoesNotContain(Password, written);
     }
 
     // Over TLS no --allow-plaintext-auth is given: the login is accepted because the connection is TLS.
-    private async Task<SurlServer> StartAsync(bool overTls)
+    private async Task<SurlServer> StartAsync(bool overTls, TextWriter log)
     {
         var options = new SurlServerOptions
         {
@@ -232,6 +239,8 @@ public sealed class MemcachedClientsMeetSurlTests
             RecordExchanges = true,
             AllowPlaintextAuthentication = !overTls,
             SelfSigned = overTls,
+            Log = TextWriter.Synchronized(log),
+            LogLevel = LogLevel.Verbose,
             MemcachedItems = [new SurlMemcachedSeed("seeded", "from the test")],
         };
         options.ListenUrls.Add($"{(overTls ? "memcacheds" : "memcached")}://127.0.0.1:0");
