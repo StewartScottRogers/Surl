@@ -22,10 +22,14 @@ The HTTP/3 server's log says it sent `GOAWAY` and closed the connection only whe
 
 ## Acceptance criteria
 
-- [ ] A unit test shows that an exchange cancelled after its QUIC connection was discarded logs no claim that `GOAWAY` was sent.
-- [ ] A unit test shows that an exchange cancelled on a live connection still logs the note after the frame is written.
+- [x] A unit test shows that an exchange cancelled after its QUIC connection was discarded logs no claim that `GOAWAY` was sent.
+- [x] A unit test shows that an exchange cancelled on a live connection still logs the note after the frame is written.
 
 ## Notes
+
+- `EndAsync` now writes the `GOAWAY` before it notes it, so a write refused by an ended connection logs nothing.
+- After a shutdown grace, a connection that ended during the drain is noted as `sent GOAWAY <id>, and the connection ended before the server could close it`, not as closed by surl.
+- HTTP/2 has the same too-early note on its connection-error path only (`Http2ConnectionServer.CloseAsync`); left unchanged.
 
 ## Log
 
