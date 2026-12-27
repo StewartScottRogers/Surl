@@ -8,7 +8,7 @@ depends-on: [BL-3044]
 touches: [Protocols/DataStore/Surl.Extended.Protocol.Memcached.UnitLibrary, Protocols/DataStore/Surl.Extended.Protocol.Memcached.UnitTests]
 requirement: FR-105
 created: 2026-12-27
-completed:
+completed: 2026-12-27
 ---
 # BL-3045 — Answer memcached commands and logins over a connection
 
@@ -42,3 +42,4 @@ A connection server answers every command and login in the spec, byte for byte, 
 
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Doing.
+- 2026-12-27: Doing -> Done. MemcachedServer answers every command and login of the spec (version 2) over a connection; nothing registers it yet.
