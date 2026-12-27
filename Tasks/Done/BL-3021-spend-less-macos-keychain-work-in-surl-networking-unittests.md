@@ -8,7 +8,7 @@ depends-on: [BL-3015]
 touches: [Foundation/Surl.Networking.UnitTests]
 requirement: none
 created: 2026-12-26
-completed:
+completed: 2026-12-26
 ---
 # BL-3021 — Spend less macOS keychain work in Surl.Networking.UnitTests
 
@@ -41,3 +41,4 @@ BL-3015 measured 12 minutes alone there (run 51906559773, job `Measure alone`): 
 
 - 2026-12-26: Created.
 - 2026-12-26: Backlog -> Doing.
+- 2026-12-26: Doing -> Done. 281 s alone on macos-15-intel (run 52038959462), 838 tests as before
