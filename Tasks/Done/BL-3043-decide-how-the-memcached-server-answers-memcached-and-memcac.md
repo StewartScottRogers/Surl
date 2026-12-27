@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions/ADR-0234-how-the-memcached-server-answers-memcached-and-memcacheds.md, Documentation/Planning/Decisions/README.md, Documentation/Conformance/Extended/Memcached.md, Documentation/Product/Requirements.md]
 requirement: FR-105
 created: 2026-12-27
-completed:
+completed: 2026-12-27
 ---
 # BL-3043 — Decide how the memcached server answers memcached and memcacheds
 
@@ -53,3 +53,4 @@ Questions for the coordinator to send to Surly, about the spec (version 1). Surl
 
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Doing.
+- 2026-12-27: Doing -> Done. ADR-0234, the memcached requirement matrix and FR-105 written; fast tests 40957 passed, 0 failed
