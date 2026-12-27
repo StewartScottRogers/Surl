@@ -8,7 +8,7 @@ depends-on: []
 touches: [Foundation/Surl.Networking.UnitTests]
 requirement: none
 created: 2026-12-26
-completed:
+completed: 2026-12-26
 ---
 # BL-3039 — Spend less keychain work in the certificate chain tests of Surl.Networking.UnitTests
 
@@ -53,3 +53,4 @@ one that only reads a chain may be able to share it (`TestCertificates`, BL-3021
 - 2026-12-26: Doing -> Blocked. Waiting for run:52047091083 (ci.yml)
 - 2026-12-26: Blocked -> Doing.
 - 2026-12-26: Run 52047091083 passed: 154 s alone on macos-15-intel.
+- 2026-12-26: Doing -> Done. Surl.Networking.UnitTests takes 154 s alone on macos-15-intel, 838 tests as before
