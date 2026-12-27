@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Http3.UnitLibrary/Http3ConnectionServer.cs, Protocols/Http/Surl.Http3.UnitTests/Http3ConnectionServerTests.cs]
 requirement: FR-055
 created: 2026-12-27
-completed:
+completed: 2026-12-27
 ---
 # BL-3057 — Log an HTTP/3 GOAWAY only when one was sent
 
@@ -35,3 +35,4 @@ The HTTP/3 server's log says it sent `GOAWAY` and closed the connection only whe
 
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Doing.
+- 2026-12-27: Doing -> Done. The HTTP/3 log notes GOAWAY only once it was sent, and no close of its own when the connection ended during the shutdown grace.
