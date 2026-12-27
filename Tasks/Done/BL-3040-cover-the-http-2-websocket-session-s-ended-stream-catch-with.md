@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Protocol.Ws.UnitTests]
 requirement: NFR-002
 created: 2026-12-26
-completed:
+completed: 2026-12-26
 ---
 # BL-3040 — Cover the HTTP/2 WebSocket session's ended-stream catch without a race
 
@@ -36,3 +36,4 @@ Coverage gate run 52044065468 (BL-3035, `windows-latest`) and `Measure-CodeQuali
 - 2026-12-26: Created.
 - 2026-12-26: Backlog -> Doing.
 - 2026-12-26: Test added; 50 repeats and 3 coverage runs clean.
+- 2026-12-26: Doing -> Done. The HTTP/2 session's ended-stream catch is covered without a race
