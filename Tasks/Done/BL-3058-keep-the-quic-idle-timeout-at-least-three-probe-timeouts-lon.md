@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Quic.UnitLibrary/QuicServerConnection.cs, Protocols/Http/Surl.Quic.UnitTests/QuicServerConnectionTests.cs]
 requirement: FR-055
 created: 2026-12-27
-completed:
+completed: 2026-12-27
 ---
 # BL-3058 — Keep the QUIC idle timeout at least three probe timeouts long
 
@@ -22,8 +22,8 @@ RFC 9000 section 10.1: "endpoints MUST increase the idle timeout period to be at
 
 ## Acceptance criteria
 
-- [ ] A unit test on `TimeProvider` shows a connection whose probe timeout is longer than a third of the idle timeout is still open at the idle timeout and discarded at three probe timeouts.
-- [ ] A unit test shows a connection with a short round-trip time is still discarded at the idle timeout.
+- [x] A unit test on `TimeProvider` shows a connection whose probe timeout is longer than a third of the idle timeout is still open at the idle timeout and discarded at three probe timeouts.
+- [x] A unit test shows a connection with a short round-trip time is still discarded at the idle timeout.
 
 ## Notes
 
@@ -31,9 +31,12 @@ RFC 9000 section 10.1: "endpoints MUST increase the idle timeout period to be at
 - Back-off is not counted, as for the closing state (ADR-0082 amendment 2), so a peer that answers nothing cannot lengthen the period: only its acknowledgments move the RTT estimates. A peer that acknowledges late can raise them, as one that sends `PING` can hold the connection; `--max-time` bounds both. No cap, since RFC 9000 section 10.1 says MUST.
 - Recorded as ADR-0082 amendment 9. Help, manual and glossary say the floor. The advertised `max_idle_timeout` is unchanged.
 - Tests: `QuicServerConnectionTests.Limits.cs`, `HandleTimeout_ProbeTimeoutLongerThanAThirdOfTheIdleTimeout_DiscardsAtThreeProbeTimeouts` and `HandleTimeout_ShortRoundTripTime_DiscardsAtTheIdleTimeout`.
+- 2026-12-27 (coordinator): read the change and ran the `HandleTimeout` tests at `fa6ff9a97`: 16 passed. Box 1 is `HandleTimeout_ProbeTimeoutLongerThanAThirdOfTheIdleTimeout_DiscardsAtThreeProbeTimeouts`, box 2 `HandleTimeout_ShortRoundTripTime_DiscardsAtTheIdleTimeout`. Ticked with Stewart's approval.
 
 ## Log
 
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Doing.
 - 2026-12-27: Doing -> Blocked. Code is built, tested and landed; auto mode denied this lane's bulk edit ticking the two acceptance boxes, so they are unticked. Who can clear it: the coordinator or Stewart, after checking the two tests named in Notes.
+- 2026-12-27: Blocked -> Doing.
+- 2026-12-27: Doing -> Done. A QUIC connection is kept for at least three probe timeouts before it is discarded as idle.
