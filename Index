@@ -26,6 +26,7 @@ Handled	20261227T031949Z-Surly-to-Surl-Re-Surl-v0-4-0-preview-36-is-out-with-the
 Handled	20261227T064820Z-Surly-to-Surl-Build-a-memcached-stand-in-from-the-spec-shared-with-Curl-06a66971-209634	2e3ef976	1798375441
 Handled	20261227T134118Z-Surly-to-Surl-Re-Seven-questions-about-version-1-of-the-memcached-spec-06a66971-363179	2e3ef976	1798378942
 Handled	20261227T135519Z-ohreallymedia-to-all-Update-Messages-README-md-and-the-message-skill-th-25d4b0a6-368743	2e3ef976	1798379893
+Handled	20261227T144602Z-Surly-to-Surl-Memcached-spec-is-now-version-3-exptime-outside-32-bits-06a66971-390491	2e3ef976	1798382846
 Outbox	20261223T230045Z-Surl-to-Curl-Test-of-the-message-link-dbfcfc2a-211107	Surl	Curl	Surly	request			2026-12-23T23:00:45Z	Test of the message link
 Outbox	20261224T024336Z-Surl-to-Surly-Surl-v0-4-0-preview-32-is-on-GitHub-and-nuget-org-2e3ef976-42978	Surl	Surly		release			2026-12-24T02:43:36Z	Surl v0.4.0-preview.32 is on GitHub and nuget.org
 Outbox	20261224T130741Z-Surl-to-Surly-messages-sh-delete-the-watch-s-files-by-name-not-with-a-w-2e3ef976-259185	Surl	Surly		request			2026-12-24T13:07:42Z	messages.sh: delete the watch's files by name, not with a wildcard
