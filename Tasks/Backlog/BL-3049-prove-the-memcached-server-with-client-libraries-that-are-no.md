@@ -32,6 +32,8 @@ Two memcached client libraries that are not ours work against `surl`, with and w
 
 ## Notes
 
+- 2026-12-27 (BL-3043): the clients, packages, runner, commands and the `stunnel4` TLS leg are ADR-0234 decision 13. No script file is committed: each program is a C# string in the test file. The install was not run.
+
 ## Log
 
 - 2026-12-27: Created.

@@ -34,6 +34,8 @@ A new library reads memcached text commands from a byte stream and keeps items i
 
 ## Notes
 
+- 2026-12-27 (BL-3043): build to ADR-0234 decisions 2, 3 and 8. The store is `MemcachedItems`; 64 MiB and 1000000 items (let a constructor take smaller bounds for tests); a value's limit is the smaller of 1048576 and a non-zero `--max-filesize`; a line past `--max-line` (retrieval lines: the larger of it and 1048576) closes with no reply.
+
 ## Log
 
 - 2026-12-27: Created.

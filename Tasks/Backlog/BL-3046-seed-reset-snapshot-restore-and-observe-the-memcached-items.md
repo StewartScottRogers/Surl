@@ -31,6 +31,8 @@ The memcached library lets its items be seeded, read, listed, reset, snapshotted
 
 ## Notes
 
+- 2026-12-27 (BL-3043): build to ADR-0234 decisions 8 and 11. The events carry the store name `memcached` (a `StoreName`, no `StoreKind`). A delayed flush publishes its one `Deleted` when the items go. The `cas` counter never goes back; reset and restore drop a pending flush; statistics are not reset.
+
 ## Log
 
 - 2026-12-27: Created.

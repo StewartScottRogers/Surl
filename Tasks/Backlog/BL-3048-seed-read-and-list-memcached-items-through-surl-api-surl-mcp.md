@@ -33,6 +33,8 @@ A test seeds memcached items before a client connects and reads and lists them a
 
 ## Notes
 
+- 2026-12-27 (BL-3043): the names and shapes are ADR-0234 decision 11: store operations `set_item`, `read_item`, `list_items`; `SurlServer.MemcachedItems`; `SurlServerOptions.MemcachedItems`; `start_server`'s `memcached_items`. No new `surl-mcp` tool and no new control route: both reach the items through the store operations, so `Surl.Control` may need only tests.
+
 ## Log
 
 - 2026-12-27: Created.

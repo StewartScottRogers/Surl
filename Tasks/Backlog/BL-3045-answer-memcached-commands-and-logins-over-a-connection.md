@@ -35,6 +35,8 @@ A connection server answers every command and login in the spec, byte for byte, 
 
 ## Notes
 
+- 2026-12-27 (BL-3043): build to ADR-0234 decisions 4 to 7, 9 and 10. The server takes `MemcachedServerOptions.AllowsAnonymous` and a second `IAuthenticationPolicy` (anonymous off, plain text allowed, no fault plan) that judges the optional login under key `auth`; it implements `IExchangeBytesRedactingServer` (decision 6) and `IConnectionRefusalWriter`. `stats` answers `pid` 1. R14 is tested with `--allow-plaintext-auth` (plaintext allowed).
+
 ## Log
 
 - 2026-12-27: Created.

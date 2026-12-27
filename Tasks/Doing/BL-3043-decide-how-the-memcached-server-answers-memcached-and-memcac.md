@@ -28,12 +28,26 @@ An ADR decides how `surl memcached://` and `memcacheds://` serve a stand-in cach
 
 ## Acceptance criteria
 
-- [ ] `ADR-0234` exists, marked "Decided by Claude under Stewart's delegation", answers every point in the Context, and is listed in the folder's `README.md`.
-- [ ] `Documentation/Conformance/Extended/Memcached.md` lists the server-side requirements and cases M1 to M17, L1 to L4 and R1 to R14, each "covered by" a named task or "n/a: <reason>".
-- [ ] `Documentation/Product/Requirements.md` has FR-105 for the memcached server, written as intent until it is built.
-- [ ] Any question about the spec is written in the Notes for the coordinator to send to Surly.
+- [x] `ADR-0234` exists, marked "Decided by Claude under Stewart's delegation", answers every point in the Context, and is listed in the folder's `README.md`.
+- [x] `Documentation/Conformance/Extended/Memcached.md` lists the server-side requirements and cases M1 to M17, L1 to L4 and R1 to R14, each "covered by" a named task or "n/a: <reason>".
+- [x] `Documentation/Product/Requirements.md` has FR-105 for the memcached server, written as intent until it is built.
+- [x] Any question about the spec is written in the Notes for the coordinator to send to Surly.
 
 ## Notes
+
+Decided in [ADR-0234](../../Documentation/Planning/Decisions/ADR-0234-how-the-memcached-server-answers-memcached-and-memcacheds.md); matrix in `Documentation/Conformance/Extended/Memcached.md`; dated notes added to BL-3044 to BL-3049.
+
+Checked: the spec at `485535349`; memcached 1.6.39's `doc/protocol.txt` and, read and not run, `proto_text.c`, `memcached.c`, `items.c`, `util.c`, `authfile.c`; the Redis server, its store registration and its hosts' surface; the three client and tunnel packages' pages for Ubuntu 24.04 and the runner image's readme. Inferred, not run: how memcached answers at a limit with `-M`, that the packages install and work on the runner, and that `stunnel4` is the tunnel's command name there.
+
+Questions for the coordinator to send to Surly, about the spec (version 1). Surl follows the answer given until told otherwise:
+
+1. memcached 1.6.39's 1 MiB item limit counts the key and the item header too, so it refuses a value of exactly 1048576 bytes; the spec refuses only a value over 1048576. Which is meant? Surl stores 1048576 bytes.
+2. When `append` or `prepend` would make a value pass 1 MiB, memcached answers `NOT_STORED` and keeps the old value, not `SERVER_ERROR object too large for cache`. May the spec say so? Surl does as memcached.
+3. memcached logs in with the first two words of a login's data and ignores any more; the spec says data that is not two words gets `CLIENT_ERROR bad authentication token format`. Which is meant? Surl follows the spec.
+4. memcached answers `CLIENT_ERROR bad command line termination` to a login whose data is not ended by `\r\n`; the spec does not mention it. May it be added? Surl answers it.
+5. "Over `memcached://` even a right password is refused unless `--allow-plaintext-auth` is given": does that hold under `--allow-anonymous` too, so that R14 assumes that option or TLS? Surl takes it to hold, answers `CLIENT_ERROR authentication failure` and stores nothing, and tests R14 with the option.
+6. `protocol.txt` says a key holds no control characters; memcached accepts them. Surl accepts them.
+7. The spec says any other command gets `ERROR` and the connection stays open; memcached closes, with no reply, a line with an unknown command that ends in `HTTP/x`. Surl does as memcached.
 
 ## Log
 
