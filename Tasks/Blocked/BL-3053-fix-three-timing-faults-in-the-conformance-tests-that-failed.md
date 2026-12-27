@@ -62,6 +62,7 @@ Only tests changed.
   `Upload_SilentPastIdleTimeout_IsDiscardedLeavingNoPartialUpload` got exit 55 (`ERR_IDLE_CLOSE`) for 28, and in 1
   `HostKey_NotInKnownHosts_Exits60` got exit 2 (`Unable to exchange encryption keys`) for 60. Neither test's code
   changed; neither cause was investigated.
+- 2026-12-27 (coordinator): the six classes three times in a row at `78ebf0390`: runs 1 and 3 had 66 passed, 4 skipped, 0 failed; run 2 failed `Login_CompressedSsh_NegotiatesZlibAndDownloadsTheFile("sftp")` with libssh2's key exchange defect (BL-3054, ADR-0062), not one of the three faults here. To be repeated once BL-3055 has landed.
 
 ## Log
 

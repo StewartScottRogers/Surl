@@ -29,3 +29,4 @@ ADR-0062 and its Amendment 1 (BL-3054): about 1 key exchange in 256 fails on the
 ## Log
 
 - 2026-12-27: Created.
+- 2026-12-27: Backlog -> Doing.
