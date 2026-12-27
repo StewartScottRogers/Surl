@@ -18,7 +18,7 @@ The catch in `WebSocketHttp2Connection.RunSessionAsync` is covered by a fast tes
 
 ## Context
 
-Coverage gate run 52044065468 (BL-3035, `windows-latest`) and `Measure-CodeQuality.ps1 -Library Surl.Protocol.Ws.UnitLibrary` on Windows both left lines 161 to 163 of `Protocols/Http/Surl.Protocol.Ws.UnitLibrary/WebSocketHttp2Connection.cs` uncovered (line 81.25%): the `catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)` of `RunSessionAsync` and its note. The published report of 2026-12-27T01:59Z had them covered, so whether they run depends on timing. BL-2968 did the same for the HTTP/3 session (commit 740a290cc).
+Coverage gate run 52044065468 (BL-3035, `windows-latest`) and `Measure-CodeQuality.ps1 -Library Surl.Protocol.Ws.UnitLibrary` on Windows both left lines 161 to 163 of `Protocols/Http/Surl.Protocol.Ws.UnitLibrary/WebSocketHttp2Connection.cs` uncovered (line 81.25%): the `catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)` of `RunSessionAsync` and its note. The published report of 2026-12-27T01:59Z and run 52046799888 had them covered, so whether they run depends on timing. BL-2968 did the same for the HTTP/3 session (commit 740a290cc).
 
 ## Acceptance criteria
 

@@ -25,7 +25,7 @@ NFR-002, NFR-003 and NFR-005 are `Draft`: `Measure-CodeQuality.ps1` exits 1 on a
 - [x] `coverage-gate.yml` runs `Measure-CodeQuality.ps1` on Windows for a pull request to `master` and by hand, fails when the script does, and lists the gaps in its summary.
 - [x] It splits the libraries over parallel jobs, every library measured exactly once (checked by the workflow itself), and the slowest job stays under 30 minutes.
 - [x] One run on a branch is green or names real gaps; each real gap is filed as a task. The run is named in the Notes.
-- [ ] One run with a deliberate gap on a temporary branch that is never merged is red. The run is named in the Notes.
+- [x] One run with a deliberate gap on a temporary branch that is never merged is red. The run is named in the Notes.
 - [x] ADR-0233 records the decision, including that the job is not a required check.
 
 ## Notes
@@ -38,6 +38,9 @@ NFR-002, NFR-003 and NFR-005 are `Draft`: `Measure-CodeQuality.ps1` exits 1 on a
 - Run 52044065468: shards 1 and 4 passed, 2 and 3 and the gate failed. 14.8, 10.6, 14.7 and 10.5 minutes for shards 2, 1, 3 and 4: the slowest is under half the 30 minute limit. No test failed; the skips were tests for other operating systems.
 - Real gap, uncovered here too: `WebSocketHttp2Connection.RunSessionAsync` lines 161 to 163 (BL-3040).
 - Runner-only gap, `Surl.Networking` measures 100% here: `CurrentUserIntermediateStore.Remove` line 46, the runner denies the store removal (BL-3041). ADR-0233 decision 7.
+
+- Red run 52046799888 (branch commit e6f863b87, deliberate gap): the gate failed and named `Surl.Cookies` `TemporaryCoverageGap.PlantedUncoveredMember(int)`, lines 10 to 12, 0% line, with 107 of 107 libraries measured. It also named the Networking gap; the Ws one was covered in this run, so it depends on timing. Slowest shard: 16.2 minutes.
+- Branch `factory/bl-3035-work` is left on GitHub with its two temporary commits; deleting it needs Stewart.
 
 ## Log
 

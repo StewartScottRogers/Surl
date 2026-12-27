@@ -24,7 +24,7 @@ the exit code. A gap could reach `master` unnoticed.
 4. Four shards: unsharded, `gource.yml`'s coverage job took 14.7 to 17 minutes on a
    `windows-latest` runner. Each shard must build and run every test project that references one
    of its libraries, so shards repeat each other's tests and more of them would add runner
-   minutes for little time saved. A shard's limit is 30 minutes; in run 52044065468 the slowest took 14.8.
+   minutes for little time saved. A shard's limit is 30 minutes; the slowest of two runs took 16.2.
 5. **The job is not a required check of `master`.** A red run is a warning to whoever merges.
    Making it required is Stewart's decision, because it changes what may land on `master`.
 6. `gource.yml`'s coverage job and `ci.yml` are unchanged.
