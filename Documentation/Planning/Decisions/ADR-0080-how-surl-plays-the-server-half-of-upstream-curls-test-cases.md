@@ -735,3 +735,10 @@ Decided by Claude under Stewart's delegation. Decision 5 now covers `osx-x64` to
 list comes from the release workflow's `Conformance against the published osx-x64` job (CI run 52016721896, commit
 `af88bd80`), so that job now fails when a listed case stops passing. `linux-arm64` and `win-arm64` run the same job
 and have no list yet.
+
+## Amendment (2026-12-26, BL-3031): `linux-arm64` and `win-arm64` have passing lists
+
+Decided by Claude under Stewart's delegation. Decision 5 now covers `linux-arm64` and `win-arm64` too, ending the BL-3028
+amendment's "no list yet": each has a passing list and a row in the current table, from the release workflow's
+conformance jobs (CI run 52032447083, commit `e8c3fc95`, same results as CI run 52025704593), so those jobs now fail
+when a listed case stops passing.

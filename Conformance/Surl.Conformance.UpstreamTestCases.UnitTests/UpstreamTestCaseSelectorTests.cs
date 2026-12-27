@@ -551,7 +551,7 @@ public sealed class UpstreamTestCaseSelectorTests
     [DataRow(1583)]
     public void FindSkipReason_ImportedSftpCaseWithFileActionChecks_IsRunnableOnEveryReferencePin(int number)
     {
-        foreach (var platform in new[] { "win-x64", "linux-x64", "osx-arm64", "osx-x64" })
+        foreach (var platform in new[] { "win-x64", "linux-x64", "osx-arm64", "osx-x64", "linux-arm64", "win-arm64" })
         {
             var (selector, testCase) = UnitTestImportedCases.For(platform, number);
 
@@ -572,7 +572,7 @@ public sealed class UpstreamTestCaseSelectorTests
     [DataRow(1683)]
     public void FindSkipReason_ImportedCaseWithPerlOneLinerChecks_DoesNotSkipPrecheckOrPostcheck(int number)
     {
-        foreach (var platform in new[] { "win-x64", "linux-x64", "osx-arm64", "osx-x64" })
+        foreach (var platform in new[] { "win-x64", "linux-x64", "osx-arm64", "osx-x64", "linux-arm64", "win-arm64" })
         {
             var (selector, testCase) = UnitTestImportedCases.For(platform, number);
 

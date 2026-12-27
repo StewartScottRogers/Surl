@@ -69,6 +69,8 @@ public sealed class UpstreamTestCaseCorpusTests
     [DataRow("linux-x64")]
     [DataRow("osx-arm64")]
     [DataRow("osx-x64")]
+    [DataRow("linux-arm64")]
+    [DataRow("win-arm64")]
     public void FindSkipReason_EveryImportedCaseForAReferencePin_WritesTheCountPerSkipReason(string platform)
     {
         var pin = PinnedUpstreamCurl.ReferencePins().Single(candidate => candidate.Platform == platform);
