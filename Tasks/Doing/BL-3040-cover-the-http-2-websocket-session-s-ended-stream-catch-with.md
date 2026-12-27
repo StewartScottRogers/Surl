@@ -30,3 +30,4 @@ Coverage gate run 52044065468 (BL-3035, `windows-latest`) and `Measure-CodeQuali
 ## Log
 
 - 2026-12-26: Created.
+- 2026-12-26: Backlog -> Doing.

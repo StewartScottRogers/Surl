@@ -33,3 +33,4 @@ four tasks this one waits on prove more; their Notes name the tests.
 ## Log
 
 - 2026-12-26: Created.
+- 2026-12-26: Backlog -> Doing.
