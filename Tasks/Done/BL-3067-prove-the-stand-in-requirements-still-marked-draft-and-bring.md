@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UnitTests, Documentation/Product/Requirements.md, README.md]
 requirement: FR-060
 created: 2026-12-28
-completed:
+completed: 2026-12-28
 ---
 # BL-3067 — Prove the stand-in requirements still marked draft and bring the quality rows up to date
 
@@ -46,3 +46,4 @@ Found by the audit of 2026-12-28 in `Documentation/Product/Requirements.md`:
 - 2026-12-28: Created.
 - 2026-12-28: Dependency on BL-3064 removed: it was there only because both edit `Requirements.md`, and BL-3064's edits have landed (its CI run is still going).
 - 2026-12-28: Backlog -> Doing.
+- 2026-12-28: Doing -> Done. FR-060, FR-061, FR-063 and FR-064 proven (ADR-0236); NFR rows and README figures measured again
