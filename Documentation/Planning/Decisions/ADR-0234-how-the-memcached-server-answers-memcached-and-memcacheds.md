@@ -13,7 +13,7 @@
   [ADR-0083](ADR-0083-how-surl-serves-the-curl-ports-extended-protocols-and-how-they-are-tested.md),
   [ADR-0106](ADR-0106-how-the-redis-server-answers-redis-and-rediss.md),
   [ADR-0158](ADR-0158-how-the-redis-keyspace-the-ldap-directory-and-the-dns-zones-are-seeded-reset-snapshotted-restored-and-observed.md),
-  [ADR-0182](ADR-0182-the-v-and-trace-logs-show-every-server-s-bytes-teed-by-the-engine.md),
+  [ADR-0182](ADR-0182-surl-withholds-client-passwords-and-tokens-from-its-exchange-log-and-trace-dumps.md),
   [ADR-0200](ADR-0200-the-shared-stores-are-an-open-extension-point-keyed-by-store-name.md) and
   [ADR-0232](ADR-0232-how-the-syslog-collector-receives-syslog-and-syslogs.md) (a scheme asked for
   before the port has it).

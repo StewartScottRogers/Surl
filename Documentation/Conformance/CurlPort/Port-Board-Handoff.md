@@ -279,7 +279,7 @@ records that it keeps one connection.
 ### Context
 
 - **Finding:** Surl `Documentation/Conformance/CurlPort/Ldap.md`, F1.
-- **Cases (12):** every `CurlPortBesideUpstreamCurlOverLdapTests.WinLdap_` case with a simple or
+- **Cases (12):** every `CurlPortBesideUpstreamCurlOverLdapTests.WinLdap_*` case with a simple or
   anonymous bind, e.g. `WinLdap_Search_BaseWithSimpleBind_Exits0WithTheBaseEntry` (all listed in
   `Ldap.md`). Surl commit `00351846bd295957d066acd7ac6a9faa68c78e84`.
 - **Command line, e.g.:** `curl -sS -m 20 -u alice:secret ldap://127.0.0.1:<port>/dc=example,dc=com`.

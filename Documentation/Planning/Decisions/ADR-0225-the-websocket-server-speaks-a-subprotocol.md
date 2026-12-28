@@ -8,7 +8,7 @@
   [ADR-0084](ADR-0084-the-libraries-the-extended-servers-share-for-http-1-1-websocket-and-dtls.md) (`Surl.WebSocket`),
   [ADR-0003](ADR-0003-upstream-curl-is-surls-only-oracle.md), [ADR-0002](ADR-0002-mirror-the-curl-ports-project-map.md)
   decision 3, [ADR-0124](ADR-0124-surl-is-a-stand-in-for-tests.md) (the stand-in rules and faults),
-  [ADR-0134](ADR-0134-how-a-fault-rule-reaches-every-protocol-server.md) decision 3 (a fault's chosen close),
+  [ADR-0134](ADR-0134-how-the-http-rtsp-and-websocket-servers-answer-a-chosen-error.md) decision 3 (a fault's chosen close),
   [ADR-0171](ADR-0171-how-a-new-surlevent-kind-reaches-surl-api-surl-mcp-and-the-control-endpoint.md) (a new event kind),
   [ADR-0182](ADR-0182-surl-withholds-client-passwords-and-tokens-from-its-exchange-log-and-trace-dumps.md) (secrets in logs) and
   [ADR-0200](ADR-0200-the-shared-stores-are-an-open-extension-point-keyed-by-store-name.md) (shared stores).

@@ -3,7 +3,7 @@
 Run [45412760425](https://github.com/StewartScottRogers/Surl/actions/runs/45412760425) of `curl-port-phase-7` (2026-11-24, `factory/phase-1` at Surl commit `70828fe7e0becfaef1aeec787cdb7c42023732f7`, which contains BL-1622 and BL-1623; Curl port commit `74f3f45c47e86300b2b262dc1dacd43b508b09aa`) is the current outcome on linux-x64 and osx-arm64 and supersedes every earlier run named below. Both test jobs ran. This family: linux-x64 35 passed, 1 failed, 21 not executed; osx-arm64 35 passed, 1 failed, 21 not executed. A failing case is a real difference not yet listed in a family findings table; each is follow-up work (BL-1625 classifies osx-arm64, BL-1626 linux-x64), not a CI finding.
 
 The Curl port measured beside pinned upstream curl against a live `surl` (ADR-0089), by
-`Conformance/Surl.Conformance.UnitTests/CurlPortBesideUpstreamCurlOverHttpTests.cs` (BL-580). It mirrors
+`Conformance/Surl.Conformance.CurlPort.UnitTests/CurlPortBesideUpstreamCurlOverHttpTests.cs` (BL-580). It mirrors
 every test of `UpstreamCurlFetchesFromSurlOverHttp11Tests`, `UpstreamCurlFetchesFromSurlOverHttpsTests`,
 `UpstreamCurlLogsInToSurlOverHttpTests`, `UpstreamCurlTrustsSurlsHostCertificateTests` and
 `UpstreamCurlLogsInToSurlWithKerberosTests`. Upstream curl is right (ADR-0003 decision 6): each finding

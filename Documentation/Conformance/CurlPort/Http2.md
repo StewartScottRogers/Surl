@@ -3,7 +3,7 @@
 Run [45412760425](https://github.com/StewartScottRogers/Surl/actions/runs/45412760425) of `curl-port-phase-7` (2026-11-24, `factory/phase-1` at Surl commit `70828fe7e0becfaef1aeec787cdb7c42023732f7`, which contains BL-1622 and BL-1623; Curl port commit `74f3f45c47e86300b2b262dc1dacd43b508b09aa`) is the current outcome on linux-x64 and osx-arm64 and supersedes every earlier run named below. Both test jobs ran. This family: linux-x64 5 passed, 10 failed, 0 not executed; osx-arm64 5 passed, 10 failed, 0 not executed. A failing case is a real difference not yet listed in a family findings table; each is follow-up work (BL-1625 classifies osx-arm64, BL-1626 linux-x64), not a CI finding.
 
 The Curl port measured beside pinned upstream curl against a live `surl` (ADR-0089), by
-`Conformance/Surl.Conformance.UnitTests/CurlPortBesideUpstreamCurlOverHttp2Tests.cs` (BL-589). It mirrors
+`Conformance/Surl.Conformance.CurlPort.UnitTests/CurlPortBesideUpstreamCurlOverHttp2Tests.cs` (BL-589). It mirrors
 every test of `UpstreamCurlFetchesFromSurlOverHttp2Tests` (BL-371): prior knowledge and the `h2c` Upgrade
 on `http`, and ALPN `h2` on `https`. Upstream curl is right (ADR-0003 decision 6): each finding below is
 the port's defect, for the port's own board (BL-592's handoff), and Surl does not change for it.

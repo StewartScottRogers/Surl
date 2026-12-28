@@ -6,7 +6,7 @@
   book's request list, item 3 (Structured Fields, `RateLimit` and `Content-Digest` recipes and their C# and agent twins).
 - **Builds on:** [ADR-0003](ADR-0003-upstream-curl-is-surls-only-oracle.md),
   [ADR-0124](ADR-0124-surl-is-a-stand-in-for-tests.md) (stand-in principles),
-  [ADR-0189](ADR-0189-the-http-server-sets-cookies-from-set-cookie-and-publishes-the-cookies-curl-sends-back.md) (the model),
+  [ADR-0189](ADR-0189-the-http-server-sets-cookies-from-set-cookie-options-and-publishes-the-cookies-curl-sends-back.md) (the model),
   [ADR-0201](ADR-0201-a-test-scripts-http-answers-through-the-routes-store.md) and its 2026-12-11 amendment (routes, `Seeds`).
 - **Acted on by:** BL-2617 (HTTP and HTTP/3 servers), BL-2618 (option), BL-2619 (`Surl.Api` and `surl-mcp`), BL-2620
   (`--aihelp`), BL-2621 (pinned upstream curl proof).
