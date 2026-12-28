@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Quic.UnitLibrary, Protocols/Http/Surl.Quic.UnitTests, Protocols/Http/Surl.Http2.UnitLibrary, Protocols/Http/Surl.Http2.UnitTests, Protocols/Http/Surl.Http3.UnitLibrary, Protocols/Http/Surl.Http3.UnitTests]
 requirement: NFR-002
 created: 2026-12-28
-completed:
+completed: 2026-12-28
 ---
 # BL-3065 — Say in the HTTP/2 and HTTP/3 logs how every connection really ended
 
@@ -43,3 +43,4 @@ BL-3057 and BL-3060 made the notes true for most endings and left these, which t
 
 - 2026-12-28: Created.
 - 2026-12-28: Backlog -> Doing.
+- 2026-12-28: Doing -> Done. The HTTP/2 and HTTP/3 logs say why each connection ended and whether surl's close was sent.
