@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions, Documentation/Conformance, Documentation/Product/Requirements.md, Foundation/Surl.Protocol.Abstractions.UnitTests]
 requirement: NFR-002
 created: 2026-12-28
-completed:
+completed: 2026-12-28
 ---
 # BL-3064 — Fail a test when a document links to a missing file, misses an ADR in the index or names a missing test
 
@@ -29,7 +29,7 @@ Found by the audit of 2026-12-28, by script:
 
 - [x] Each of the links, index entries and names above is right, and the XMPP row says what the server does.
 - [x] A fast test fails for a relative link in a tracked document to a file that is not there, for an ADR missing from the index, and for a test named in `Documentation/Conformance` or `Documentation/Product` that does not exist. Each part was shown to fail on a planted fault. Task files and the upstream test data are left out.
-- [ ] The test passes on Windows, Linux and macOS: file names are compared with their case.
+- [x] The test passes on Windows, Linux and macOS: file names are compared with their case.
 
 ## Notes
 
@@ -42,3 +42,5 @@ Found by the audit of 2026-12-28, by script:
 - 2026-12-28: Created.
 - 2026-12-28: Backlog -> Doing.
 - 2026-12-28: Doing -> Blocked. Waiting for run:52303743353 (ci)
+- 2026-12-28: Blocked -> Doing.
+- 2026-12-28: Doing -> Done. Build and test passed on Windows, Linux and macOS in run 52303743353; its macOS upstream test cases job got no Mac and tests nothing this task changed
