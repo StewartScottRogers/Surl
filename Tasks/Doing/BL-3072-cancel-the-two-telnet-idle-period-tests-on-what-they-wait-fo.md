@@ -31,3 +31,4 @@ written or received. A machine stalled for more than 100 ms cancels before those
 ## Log
 
 - 2026-12-28: Created.
+- 2026-12-28: Backlog -> Doing.
