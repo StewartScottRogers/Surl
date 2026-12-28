@@ -28,7 +28,7 @@ Release run 52184562434 warns of it for `actions/checkout@v4`, `actions/setup-do
 
 ## Notes
 
-Moved: `checkout` v4 to v7, `setup-dotnet` v4 to v6, `upload-artifact` v4 to v7, `download-artifact` v4 to v8, `cache` v4 to v6. `NuGet/login@v1` already runs on Node.js 24 and is unchanged. All six changes to `uses:` lines only; no job was renamed.
+Moved: `checkout` v4 to v7, `setup-dotnet` v4 to v6, `upload-artifact` v4 to v7, `download-artifact` v4 to v8, `cache` v4 to v6. `NuGet/login@v1` already runs on Node.js 24 and is unchanged. Only `uses:` lines changed; no job was renamed.
 
 Breaking changes in the release notes, and what each means here:
 
