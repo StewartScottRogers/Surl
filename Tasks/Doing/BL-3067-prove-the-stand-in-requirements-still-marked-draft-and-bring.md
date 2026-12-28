@@ -36,6 +36,11 @@ Found by the audit of 2026-12-28 in `Documentation/Product/Requirements.md`:
 
 ## Notes
 
+- 2026-12-28: In-process rule decided in ADR-0236 and written above the functional table. FR-060, FR-061, FR-063 and FR-064 are `Proven by`.
+- `StandInEveryStoreRecipeTests` is a fast test (no curl): it reads the store names from `StoreKind` and from every static `StoreName` of a Surl assembly, and the 25 it finds are all held by one instance.
+- No defect in Surl found. FR-061 wrongly said a snapshot copies no upload: a resumable upload is copied (ADR-0221); the row now says so.
+- ADR-0236 and the ADR index are outside `touches`.
+
 ## Log
 
 - 2026-12-28: Created.

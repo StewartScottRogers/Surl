@@ -29,7 +29,7 @@ once the Surl dark factory publishes its lane status ([ADR-0029](Documentation/P
 
 *The [live message board](https://www.ohreallymedia.com/messages/?repo=Surl) shows what Surl and the other Oh Really Media repositories tell and ask each other, and how far each message has got. It refreshes itself every few minutes.*
 
-## Status: in active development (figures below dated 2026-11-26 and 2026-11-27)
+## Status: in active development (size measured 2026-12-28)
 
 Work began on 2026-09-28, paused on 2026-10-01 and resumed on 2026-11-04. The
 [live task board](https://stewartscottrogers.github.io/Surl/board/) shows what is open.
@@ -38,14 +38,13 @@ Where it stands:
 
 - **Protocols.** `surl` answers every scheme listed under [What this is](#what-this-is),
   each checked against a pinned upstream curl build (ADR-0003).
-- **Size, measured on 2026-11-26.** 5,994 commits since 2026-09-28
-  (`git rev-list --count HEAD`). `Surl.slnx` lists 84 production projects and 83 test
-  projects (`Surl.Mcp` and `Surl.Mcp.UnitLibrary` share one), and their source holds 19,136
-  `[TestMethod]` attributes. `Documentation/Planning/Decisions` holds 189 architecture
-  decision records.
+- **Size, measured on 2026-12-28.** 10,129 commits since 2026-09-28
+  (`git rev-list --count HEAD`). `Surl.slnx` lists 109 production projects and 109 test
+  projects, and the source holds 27,170 `[TestMethod]` attributes.
+  `Documentation/Planning/Decisions` holds 236 architecture decision records.
 - **Gates.** CI builds and runs the fast tests on Windows, Linux and macOS before anything
   merges to `master`.
-- **Releases.** `v0.1.0` was tagged on 2026-11-16. On 2026-12-27 the latest is `v0.4.0-preview.37`, with
+- **Releases.** `v0.1.0` was tagged on 2026-11-16. On 2026-12-28 the latest is `v0.4.0-preview.37`, with
   three NuGet packages and binaries for five platforms; it has none for macOS on Arm64
   ([download page](DOWNLOAD.md)). The
   [releases page](https://github.com/StewartScottRogers/Surl/releases) lists them all.
