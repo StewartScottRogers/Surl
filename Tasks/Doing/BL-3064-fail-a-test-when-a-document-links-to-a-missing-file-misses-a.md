@@ -27,11 +27,15 @@ Found by the audit of 2026-12-28, by script:
 
 ## Acceptance criteria
 
-- [ ] Each of the links, index entries and names above is right, and the XMPP row says what the server does.
-- [ ] A fast test fails for a relative link in a tracked document to a file that is not there, for an ADR missing from the index, and for a test named in `Documentation/Conformance` or `Documentation/Product` that does not exist. Each part was shown to fail on a planted fault. Task files and the upstream test data are left out.
+- [x] Each of the links, index entries and names above is right, and the XMPP row says what the server does.
+- [x] A fast test fails for a relative link in a tracked document to a file that is not there, for an ADR missing from the index, and for a test named in `Documentation/Conformance` or `Documentation/Product` that does not exist. Each part was shown to fail on a planted fault. Task files and the upstream test data are left out.
 - [ ] The test passes on Windows, Linux and macOS: file names are compared with their case.
 
 ## Notes
+
+- The checks are `RepositoryDocumentsTests` in `Foundation/Surl.Protocol.Abstractions.UnitTests`. Every Markdown file of the checkout is read, tracked or not. A link that climbs above the repository root (the README badge) is not checked.
+- Also corrected: the four `CurlPort` family files named the old folder of their test classes, `McpServer.md`, `Memcached.md` and `DnsQuery.md` named tests wrongly, and `Grpc.md` said `grpcs` offers ALPN `h2` only.
+- The third box waits for a CI run: only Windows was run here. Once CI passes on the three systems, tick it and move the task to Done.
 
 ## Log
 
