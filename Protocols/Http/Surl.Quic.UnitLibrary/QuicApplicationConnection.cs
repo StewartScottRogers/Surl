@@ -68,6 +68,12 @@ public sealed class QuicApplicationConnection
     /// <summary>Cancelled once the connection has ended or the server stops.</summary>
     public CancellationToken Ended { get; }
 
+    /// <summary>The client's <c>CONNECTION_CLOSE</c> when that ended the connection, as <see cref="QuicServerConnection.ClientClose"/>; set by the time a read, a receive or an accept says the connection has ended.</summary>
+    public QuicConnectionCloseFrame? ClientClose => connection.ClientClose;
+
+    /// <summary>Whether the idle timeout ended the connection, as <see cref="QuicServerConnection.IsDiscardedForIdleTimeout"/>.</summary>
+    public bool IsDiscardedForIdleTimeout => connection.IsDiscardedForIdleTimeout;
+
     private bool IsOver => ended || connection.IsClosed;
 
     /// <summary>Waits for the next stream the client opens, in the order the client's frames reached them.</summary>

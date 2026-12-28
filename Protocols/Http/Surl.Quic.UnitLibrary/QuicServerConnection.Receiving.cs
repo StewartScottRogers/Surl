@@ -180,7 +180,9 @@ public sealed partial class QuicServerConnection
             case QuicCryptoFrame crypto:
                 ReceiveCrypto(space, crypto);
                 break;
-            case QuicConnectionCloseFrame:
+            case QuicConnectionCloseFrame close:
+                // Copied, so the reason phrase outlives the datagram it was read from.
+                ClientClose = close with { ReasonPhrase = close.ReasonPhrase.ToArray() };
                 EnterDrainingState();
                 break;
             case QuicDatagramFrame datagram:

@@ -23,6 +23,60 @@ public sealed partial class QuicServerConnectionTests
     }
 
     [TestMethod]
+    public void ReceiveDatagram_ClientConnectionClose_KeepsItsFrameAndIsNotAnIdleDiscard()
+    {
+        using var key = RSA.Create(2048);
+        using var exchange = UnitTestExchange.Completed(key);
+
+        exchange.Send(exchange.Client.SealOneRtt(new QuicConnectionCloseFrame(true, 0x102, 0, "bye"u8.ToArray())));
+
+        var close = exchange.Server.ClientClose!;
+        Assert.IsTrue(close.IsApplicationError);
+        Assert.AreEqual(0x102UL, close.ErrorCode);
+        CollectionAssert.AreEqual("bye"u8.ToArray(), close.ReasonPhrase.ToArray());
+        Assert.IsFalse(exchange.Server.IsDiscardedForIdleTimeout);
+    }
+
+    [TestMethod]
+    public void HandleTimeout_IdleTimeoutPassed_SaysTheIdleTimeoutEndedItAndNotTheClient()
+    {
+        using var key = RSA.Create(2048);
+        using var exchange = UnitTestExchange.Completed(key);
+        exchange.AcknowledgeOneRtt();
+
+        exchange.Time.Advance(TimeSpan.FromSeconds(30));
+        exchange.Server.HandleTimeout();
+
+        Assert.IsTrue(exchange.Server.IsDiscardedForIdleTimeout);
+        Assert.IsNull(exchange.Server.ClientClose);
+    }
+
+    [TestMethod]
+    [DataRow(true, DisplayName = "the application's close")]
+    [DataRow(false, DisplayName = "surl's close with a transport error")]
+    public void ReceiveDatagram_ConnectionTheServerClosed_SaysNeitherTheClientNorTheIdleTimeoutEndedIt(bool closedByTheApplication)
+    {
+        using var key = RSA.Create(2048);
+        using var exchange = UnitTestExchange.Completed(key);
+
+        if (closedByTheApplication)
+        {
+            exchange.Take(exchange.Server.Close(0x100));
+        }
+        else
+        {
+            exchange.Send(exchange.Client.SealOneRtt(new QuicHandshakeDoneFrame()));
+        }
+
+        exchange.Send(exchange.Client.SealOneRtt(new QuicConnectionCloseFrame(true, 0, 0, ReadOnlyMemory<byte>.Empty)));
+        exchange.AdvanceToNextDeadline();
+
+        Assert.IsTrue(exchange.Server.IsClosed);
+        Assert.IsNull(exchange.Server.ClientClose);
+        Assert.IsFalse(exchange.Server.IsDiscardedForIdleTimeout);
+    }
+
+    [TestMethod]
     public void ReceiveDatagram_InTheClosingState_AnswersWithTheSameConnectionClose()
     {
         using var key = RSA.Create(2048);

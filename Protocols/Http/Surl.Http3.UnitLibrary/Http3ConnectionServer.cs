@@ -39,6 +39,10 @@ namespace Surl.Http3;
 /// more was sent.
 /// </para>
 /// <para>
+/// When the client's <c>CONNECTION_CLOSE</c> or the QUIC idle timeout ended the connection, the log
+/// says which, the client's close with its code and reason phrase (<see cref="Http3ClientCloseNote"/>).
+/// </para>
+/// <para>
 /// With <see cref="Http3ServerOptions.ShutdownGrace"/> set (ADR-0117 decision 6), the cancellation
 /// instead marks every extended <c>CONNECT</c> session shutting down and awaits the writes each added
 /// with <see cref="Http3ExtendedConnectSession.AddShutdownWrite"/>, then sends <c>GOAWAY</c>, keeps
@@ -440,6 +444,7 @@ public sealed class Http3ConnectionServer(IHttp3RequestStreamHandler handler, Ht
 
     private async Task EndAsync(QuicApplicationConnection connection, QuicStream? control, CancellationToken cancellationToken)
     {
+        NoteTheClientCloseOrIdleDiscard(connection);
         if (error is not null)
         {
             await CloseForErrorAsync(connection, error, cancellationToken);
@@ -462,6 +467,19 @@ public sealed class Http3ConnectionServer(IHttp3RequestStreamHandler handler, Ht
         if (context.CancellationToken.IsCancellationRequested)
         {
             await GoAwayAndCloseAsync(connection, control!, cancellationToken);
+        }
+    }
+
+    // The two ends that are not surl's doing; any other end is left to the notes of what surl did.
+    private void NoteTheClientCloseOrIdleDiscard(QuicApplicationConnection connection)
+    {
+        if (connection.ClientClose is { } close)
+        {
+            context.Log.Note(Http3ClientCloseNote.Describe(close));
+        }
+        else if (connection.IsDiscardedForIdleTimeout)
+        {
+            context.Log.Note("The connection was idle past the QUIC idle timeout and was discarded without a close.");
         }
     }
 

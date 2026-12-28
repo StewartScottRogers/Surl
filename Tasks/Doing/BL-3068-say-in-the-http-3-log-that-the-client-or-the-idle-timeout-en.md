@@ -28,6 +28,10 @@ Found by BL-3065. `Http3ConnectionServer.EndAsync` (`Surl.Http3`) notes nothing 
 
 ## Notes
 
+- `QuicServerConnection.ClientClose` (the client's `CONNECTION_CLOSE`, its reason copied) and `IsDiscardedForIdleTimeout` say how a connection ended; `QuicApplicationConnection` passes both on. Both stay unset when surl closed it, the server stopped, or the handshake timeout ran out. surl reads no stateless reset.
+- Notes: `The client closed the HTTP/3 connection with H3_NO_ERROR.`; `... with the error <name or 0x..>.`; `The client closed the QUIC connection with NO_ERROR.` or `... with transport error 0x...`; each with `, giving the reason "<escaped>"` when there is one, cut at 256 bytes; `The connection was idle past the QUIC idle timeout and was discarded without a close.`
+- The reason is the peer's bytes, escaped as the SSH and Gopher log text escapes them (ADR-0006 section 3).
+- The HTTP/3 server writes the note first whatever else ended the exchange, so it stands before a shutdown's or an error's note too. WebTransport and MASQUE serve with it and so log it; DNS over QUIC has its own server and is unchanged.
 ## Log
 
 - 2026-12-28: Created.

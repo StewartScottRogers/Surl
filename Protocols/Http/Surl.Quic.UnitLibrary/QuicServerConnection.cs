@@ -92,6 +92,15 @@ public sealed partial class QuicServerConnection : IDisposable
     /// <summary>Whether the connection has ended: it takes nothing more from the client and sends nothing more of its own, and answers only as <see cref="IsClosing"/> says.</summary>
     public bool IsClosed { get; private set; }
 
+    /// <summary>
+    /// The client's <c>CONNECTION_CLOSE</c>, when that is what ended the connection; null while it
+    /// is open and when anything else ended it.
+    /// </summary>
+    public QuicConnectionCloseFrame? ClientClose { get; private set; }
+
+    /// <summary>Whether the idle timeout ended the connection, discarding it without a close (RFC 9000 section 10.1).</summary>
+    public bool IsDiscardedForIdleTimeout { get; private set; }
+
     /// <summary>The ALPN protocol agreed, or null before it is.</summary>
     public string? ApplicationProtocol => tls?.ApplicationProtocol;
 
@@ -183,6 +192,7 @@ public sealed partial class QuicServerConnection : IDisposable
 
         if (IdleDeadline <= now)
         {
+            IsDiscardedForIdleTimeout = true;
             Discard();
             return QuicConnectionOutput.Empty;
         }

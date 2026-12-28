@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Security.Cryptography;
+using System.Text;
 using Surl.Protocol.Abstractions;
 using Surl.Quic;
 
@@ -19,6 +20,60 @@ public sealed class Http3CloseNoteTests
     public TestContext TestContext { get; set; } = null!;
 
     private CancellationToken Token => TestContext.CancellationToken;
+
+    [TestMethod]
+    [DataRow(true, 0x100UL, "", "The client closed the HTTP/3 connection with H3_NO_ERROR.", DisplayName = "H3_NO_ERROR")]
+    [DataRow(true, 0x102UL, "", "The client closed the HTTP/3 connection with the error InternalError.", DisplayName = "an HTTP/3 error")]
+    [DataRow(true, 0x21UL, "gone\r\n\\\u00e9\u007f\u0001", "The client closed the HTTP/3 connection with the error 0x21, giving the reason \"gone\\r\\n\\x5C\\xC3\\xA9\\x7F\\x01\".", DisplayName = "an unnamed error with a reason")]
+    [DataRow(false, 0x00UL, "", "The client closed the QUIC connection with NO_ERROR.", DisplayName = "QUIC NO_ERROR")]
+    [DataRow(false, 0x0aUL, "bad", "The client closed the QUIC connection with transport error 0xa, giving the reason \"bad\".", DisplayName = "a QUIC error")]
+    public async Task ServeAsync_ClientClosingTheConnection_NotesTheClientsClose(bool isApplicationError, ulong code, string reason, string note)
+    {
+        using var run = new Run(Token, shutdownGrace: null);
+        await run.OpenWithAWaitingRequestAsync();
+
+        run.SendConnectionClose(isApplicationError, code, Encoding.UTF8.GetBytes(reason));
+
+        await run.UntilNotedAsync(note);
+        await run.UntilServedAsync();
+        Assert.IsFalse(run.Notes.Any(noted => noted.Contains("idle", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ClientGivingALongReason_NotesItsFirstBytesAndItsLength()
+    {
+        using var run = new Run(Token, shutdownGrace: null);
+        await run.OpenWithAWaitingRequestAsync();
+
+        run.SendConnectionClose(true, 0x100, Encoding.ASCII.GetBytes(new string('a', 256) + new string('b', 44)));
+
+        await run.UntilNotedAsync($"The client closed the HTTP/3 connection with H3_NO_ERROR, giving the reason \"{new string('a', 256)}\" (the first 256 of its 300 bytes).");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ConnectionIdlePastTheQuicIdleTimeout_NotesTheDiscardAndNoClientClose()
+    {
+        using var run = new Run(Token, shutdownGrace: null);
+        await run.OpenWithAWaitingRequestAsync();
+
+        await run.UntilServedAsync();
+
+        CollectionAssert.Contains(run.Notes, "The connection was idle past the QUIC idle timeout and was discarded without a close.");
+        Assert.IsFalse(run.Notes.Any(noted => noted.Contains("client closed", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ConnectionTheServerClosedForAnError_NotesNeitherAClientCloseNorAnIdleDiscard()
+    {
+        using var run = new Run(Token, shutdownGrace: null);
+        await run.OpenWithAWaitingRequestAsync();
+
+        run.FailTheRequest.SetResult();
+        await run.UntilNotedAsync($"{Reason}; closed the HTTP/3 connection with InternalError.");
+        await run.UntilServedAsync();
+
+        Assert.IsFalse(run.Notes.Any(noted => noted.Contains("idle", StringComparison.Ordinal) || noted.Contains("client closed", StringComparison.Ordinal)), string.Join('\n', run.Notes));
+    }
 
     [TestMethod]
     public async Task ServeAsync_ConnectionEndingBeforeTheErrorClose_NotesNoCloseOfItsOwn()
@@ -146,6 +201,11 @@ public sealed class Http3CloseNoteTests
             Assert.IsTrue(await connection!.CloseAsync(0x1234, token));
             Assert.IsFalse(connection.Ended.IsCancellationRequested);
         }
+
+        public string[] Notes => log.Notes;
+
+        public void SendConnectionClose(bool isApplicationError, ulong code, byte[] reason) =>
+            Client.Flow.DeliverFromClient(Client.Quic.SealOneRtt(new QuicConnectionCloseFrame(isApplicationError, code, 0, reason)));
 
         public async Task UntilNotedAsync(string note)
         {

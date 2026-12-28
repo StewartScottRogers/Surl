@@ -174,6 +174,8 @@ public sealed partial class QuicDatagramFlowServerTests
 
         Assert.IsTrue(protocol.Connection!.Ended.IsCancellationRequested);
         Assert.IsFalse(await protocol.Connection.CloseAsync(0x100, TestContext.CancellationToken), "A connection the client closed takes no close.");
+        Assert.AreEqual(0UL, protocol.Connection.ClientClose?.ErrorCode);
+        Assert.IsFalse(protocol.Connection.IsDiscardedForIdleTimeout);
         Assert.IsFalse(client.OneRttFrames<QuicConnectionCloseFrame>().Any());
     }
 
