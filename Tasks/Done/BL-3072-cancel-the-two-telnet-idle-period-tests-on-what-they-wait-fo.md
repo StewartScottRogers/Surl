@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Terminal/Surl.Protocol.Telnet.UnitTests/TelnetUpstreamTestCaseRepliesTests.cs]
 requirement: none
 created: 2026-12-28
-completed:
+completed: 2026-12-28
 ---
 # BL-3072 — Cancel the two Telnet idle-period tests on what they wait for, not after 100 ms
 
@@ -39,3 +39,4 @@ or the expected `OperationCanceledException`. The second asserts that one idle t
 
 - 2026-12-28: Created.
 - 2026-12-28: Backlog -> Doing.
+- 2026-12-28: Doing -> Done. The two Telnet idle-period tests cancel at the server's pending read and use no real time.

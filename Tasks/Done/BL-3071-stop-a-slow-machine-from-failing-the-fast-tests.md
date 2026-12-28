@@ -55,6 +55,7 @@ and filtered afterwards, once for each project it looked up. It now never enters
   for the three patterns, the same lists; each old search took 12.5 to 16.4 s, each new one 0.1 s. The same lists in a worktree.
 - The new test build was not run in the main checkout, which this lane may not write to. In a temporary copy of the
   repository holding five nested checkouts of source, the project took 32 s before and 11 s after.
+- Main checkout, after, at commit `8ae7378f5`, measured by the coordinator: 11 s (1203 passed).
 
 **Other fast tests that fail by real time alone** (from a search of the test sources, not a proof that there are no others):
 
