@@ -1,0 +1,41 @@
+---
+id: BL-3067
+title: Prove the stand-in requirements still marked draft and bring the quality rows up to date
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: [BL-3064]
+touches: [Conformance/Surl.Conformance.UnitTests, Documentation/Product/Requirements.md, README.md]
+requirement: FR-060
+created: 2026-12-28
+completed:
+---
+# BL-3067 — Prove the stand-in requirements still marked draft and bring the quality rows up to date
+
+## Goal
+
+The requirements that make Surl a stand-in say `Proven by` tests that prove them, and no row or count in `Requirements.md` or `README.md` is out of date.
+
+## Context
+
+Found by the audit of 2026-12-28 in `Documentation/Product/Requirements.md`:
+
+- FR-060 is `Draft`: no test with pinned upstream curl asserts a judged login on the event stream, nor that a full stream never blocks a server.
+- FR-061 is `Draft`: no test proves reset, snapshot and restore for every store. Its text does not name the memcached items, which `Surl.Api` seeds since BL-3048.
+- FR-063 and FR-064 are `Draft` because upstream curl has no part in them, though the table's rule allows only a test that runs it. Decide what proves an in-process requirement, write the rule down, and apply it. FR-064 needs the same answers from two runs with one seed over more than one protocol.
+- NFR-002, NFR-003 and NFR-005 say the coverage gate has one green run or none. It has passed on every pull request to `master` since 272. It is still not a required check; making it one is Stewart's decision.
+- `README.md` states its size as of 2026-11-26: 84 production projects, 83 test projects, 189 decision records.
+
+## Acceptance criteria
+
+- [ ] A test with pinned upstream curl reads an accepted and a refused login from the event stream, without the secret, for at least three protocols.
+- [ ] A test with pinned upstream curl completes its transfers while a subscriber reads nothing and the stream is full.
+- [ ] A test seeds or fills, snapshots, changes, restores and resets every store kind the instance can hold, and fails when a store kind is added without it.
+- [ ] FR-060, FR-061, FR-063 and FR-064 say `Proven by`, or say exactly what is still missing.
+- [ ] The NFR rows and the README's figures are measured again and dated.
+
+## Notes
+
+## Log
+
+- 2026-12-28: Created.
