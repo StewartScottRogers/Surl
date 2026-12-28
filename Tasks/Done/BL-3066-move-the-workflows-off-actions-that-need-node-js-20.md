@@ -8,7 +8,7 @@ depends-on: []
 touches: [.github]
 requirement: NFR-006
 created: 2026-12-28
-completed:
+completed: 2026-12-28
 ---
 # BL-3066 — Move the workflows off actions that need Node.js 20
 
@@ -24,7 +24,7 @@ Release run 52184562434 warns of it for `actions/checkout@v4`, `actions/setup-do
 
 - [x] Each action's release notes between the old and the new major version were read; the Notes list each breaking change and what it means here.
 - [x] Every workflow and composite action uses a version that runs on Node.js 24, and the .NET installed is still the newest 10.0 release.
-- [ ] A `ci.yml` run and a `release.yml` dry run passed with the change, with no Node.js 20 warning, and the dry run's artifacts have the same names and files as those of run 52174401393.
+- [x] A `ci.yml` run and a `release.yml` dry run passed with the change, with no Node.js 20 warning, and the dry run's artifacts have the same names and files as those of run 52174401393.
 
 ## Notes
 
@@ -48,3 +48,4 @@ Breaking changes in the release notes, and what each means here:
 - 2026-12-28: Created.
 - 2026-12-28: Backlog -> Doing.
 - 2026-12-28: Workflows changed on factory/bl-3066-work (6cc7e236b); dry run 52300492501 and CI run 52300482138 dispatched; everything but the Mac jobs, and the conformance jobs that wait on them, passed so far (win-arm64 passed on the second attempt after pwsh crashed inside setup-dotnet). Left in Doing, not landed, waiting for GitHub Macs.
+- 2026-12-28: Doing -> Done. CI run 52300482138 and release dry run 52300492501 passed on every system, no Node.js 20 warning in either, artifacts the same as run 52174401393
