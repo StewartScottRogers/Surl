@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Quic.UnitLibrary, Protocols/Http/Surl.Quic.UnitTests, Protocols/Http/Surl.Http3.UnitLibrary, Protocols/Http/Surl.Http3.UnitTests]
 requirement: NFR-002
 created: 2026-12-28
-completed:
+completed: 2026-12-28
 ---
 # BL-3069 — Log why surl closed a QUIC connection the client broke a rule on
 
@@ -43,3 +43,4 @@ Found by BL-3068. `QuicServerConnection` closes the connection itself on a `Quic
 
 - 2026-12-28: Created.
 - 2026-12-28: Backlog -> Doing.
+- 2026-12-28: Doing -> Done. surl's close for a broken QUIC or TLS rule is noted in the HTTP/3 log; a failed handshake still is not (see Notes)
