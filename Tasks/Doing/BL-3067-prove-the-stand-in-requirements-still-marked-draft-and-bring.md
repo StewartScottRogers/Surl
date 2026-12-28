@@ -4,7 +4,7 @@ title: Prove the stand-in requirements still marked draft and bring the quality 
 priority: Normal
 assignee: Claude
 pipeline: feature
-depends-on: [BL-3064]
+depends-on: []
 touches: [Conformance/Surl.Conformance.UnitTests, Documentation/Product/Requirements.md, README.md]
 requirement: FR-060
 created: 2026-12-28
@@ -39,3 +39,5 @@ Found by the audit of 2026-12-28 in `Documentation/Product/Requirements.md`:
 ## Log
 
 - 2026-12-28: Created.
+- 2026-12-28: Dependency on BL-3064 removed: it was there only because both edit `Requirements.md`, and BL-3064's edits have landed (its CI run is still going).
+- 2026-12-28: Backlog -> Doing.
