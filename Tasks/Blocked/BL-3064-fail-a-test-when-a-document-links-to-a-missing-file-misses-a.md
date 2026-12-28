@@ -41,3 +41,4 @@ Found by the audit of 2026-12-28, by script:
 
 - 2026-12-28: Created.
 - 2026-12-28: Backlog -> Doing.
+- 2026-12-28: Doing -> Blocked. Waiting for run:52303743353 (ci)
