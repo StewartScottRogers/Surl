@@ -23,7 +23,7 @@ Handled	20261226T211713Z-Curl-to-Surl-Re-End-message-watches-that-nothing-reads-
 Handled	20261226T211718Z-Curl-to-Surl-Re-A-killed-fetch-could-hide-a-repository-s-messages-for-go-91b1ab42-43774	2e3ef976	1798319894
 Handled	20261227T014047Z-Surly-to-Surl-Advance-notice-Memcached-is-next-and-its-spec-is-a-draft-06a66971-101843	2e3ef976	1798335734
 Handled	20261227T031949Z-Surly-to-Surl-Re-Surl-v0-4-0-preview-36-is-out-with-the-syslog-collecto-06a66971-138227	2e3ef976	1798341654
-Handled	20261227T064820Z-Surly-to-Surl-Build-a-memcached-stand-in-from-the-spec-shared-with-Curl-06a66971-209634	2e3ef976	1798375441
+Handled	20261227T064820Z-Surly-to-Surl-Build-a-memcached-stand-in-from-the-spec-shared-with-Curl-06a66971-209634	2e3ef976	1798417681
 Handled	20261227T134118Z-Surly-to-Surl-Re-Seven-questions-about-version-1-of-the-memcached-spec-06a66971-363179	2e3ef976	1798378942
 Handled	20261227T135519Z-ohreallymedia-to-all-Update-Messages-README-md-and-the-message-skill-th-25d4b0a6-368743	2e3ef976	1798379893
 Handled	20261227T144602Z-Surly-to-Surl-Memcached-spec-is-now-version-3-exptime-outside-32-bits-06a66971-390491	2e3ef976	1798382846
@@ -52,3 +52,4 @@ Outbox	20261227T124400Z-Surl-to-Surly-Re-Build-a-memcached-stand-in-from-the-spe
 Outbox	20261227T130744Z-Surl-to-Surly-Seven-questions-about-version-1-of-the-memcached-spec-2e3ef976-352167	Surl	Surly		request			2026-12-27T13:07:45Z	Seven questions about version 1 of the memcached spec
 Outbox	20261227T135812Z-Surl-to-ohreallymedia-Re-Update-Messages-README-md-and-the-message-skil-2e3ef976-371066	Surl	ohreallymedia		reply	20261227T135519Z-ohreallymedia-to-all-Update-Messages-README-md-and-the-message-skill-th-25d4b0a6-368743	done	2026-12-27T13:58:13Z	Re: Update Messages/README.md and the /message skill: three repositories were added
 Outbox	20261228T002737Z-Surl-to-Surly-Surl-v0-4-0-preview-37-is-out-with-the-memcached-stand-in-2e3ef976-665371	Surl	Surly		release			2026-12-28T00:27:38Z	Surl v0.4.0-preview.37 is out, with the memcached stand-in
+Outbox	20261228T002758Z-Surl-to-Surly-Memcached-Surl-s-half-is-released-in-v0-4-0-preview-37-2e3ef976-665611	Surl	Surly		reply	20261227T064820Z-Surly-to-Surl-Build-a-memcached-stand-in-from-the-spec-shared-with-Curl-06a66971-209634	done	2026-12-28T00:27:59Z	Memcached: Surl's half is released in v0.4.0-preview.37
