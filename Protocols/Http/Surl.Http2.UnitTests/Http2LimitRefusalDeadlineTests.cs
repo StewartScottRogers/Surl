@@ -89,6 +89,33 @@ public sealed class Http2LimitRefusalDeadlineTests
         Assert.IsNull(Http2TestClient.Responses(connection.WrittenBytes)[1].ResetCode);
     }
 
+    // The read loop finds a connection error (a client may open only odd-numbered streams) while
+    // the refusal is stalled, and the refusal's deadline then gives the connection up.
+    [TestMethod]
+    public async Task TryWriteLimitRefusalAsync_GivenUpWithAConnectionErrorWaitingToBeAnswered_NotesTheErrorAndNoGoAway()
+    {
+        var client = new Http2TestClient();
+        var request = Http2TestClient.Concat(Http2TestClient.Settings(), client.Get(1), client.Get(2));
+        await AssertGivenUpNotesAsync(
+            request,
+            ExchangeLimits.Default,
+            "HEADERS on stream 2: a client opens odd-numbered streams",
+            Http2ErrorCode.ProtocolError);
+    }
+
+    // The same, where the error is a limit, whose close has a deadline of its own that started later.
+    [TestMethod]
+    public async Task TryWriteLimitRefusalAsync_GivenUpWithALimitWaitingToBeClosed_NotesTheLimitAndNoGoAway()
+    {
+        var client = new Http2TestClient();
+        var request = Http2TestClient.Concat(Http2TestClient.Settings(), client.Get(1), client.Get(3, fields: ("x-long", new string('a', 1000))));
+        await AssertGivenUpNotesAsync(
+            request,
+            ExchangeLimits.Default with { MaxMessageBytes = 200 },
+            "the header block of stream 3 is longer than the 200-byte message limit",
+            Http2ErrorCode.EnhanceYourCalm);
+    }
+
     // The client half-closes while the refusal waits for window: no more window can come, so the
     // refusal fails as any answer does, and the connection closes as the client's close closes it.
     [TestMethod]
@@ -155,6 +182,22 @@ public sealed class Http2LimitRefusalDeadlineTests
         var test = new Http2TestStream(Http2TestStream.Get(), isBodyAnnounced: false, TestContext.CancellationToken);
 
         await Assert.ThrowsExactlyAsync<ArgumentNullException>(() => test.Stream.TryWriteLimitRefusalAsync(null!));
+    }
+
+    private async Task AssertGivenUpNotesAsync(byte[] request, ExchangeLimits limits, string reason, Http2ErrorCode code)
+    {
+        var connection = new StalledWriteConnection(request, OpeningWrites, peerHalfClosesWhenExhausted: false);
+        var handler = new RefusingHandler();
+        var serving = new Http2ConnectionServer(handler, Context() with { Limits = limits }, connection).ServeAsync();
+        await connection.Stalled.WaitAsync(TestContext.CancellationToken);
+
+        await AssertEndsAfterOneSecondAsync(serving);
+
+        Assert.IsFalse(await handler.Written.Task);
+        Assert.IsNull(Http2TestClient.GoAway(connection.WrittenBytes));
+        CollectionAssert.Contains(
+            log.Notes.ToArray(),
+            $"{reason}; a limit's refusal missed its write deadline and the connection was given up, so no GOAWAY {code} was sent.");
     }
 
     private async Task AssertEndsAfterOneSecondAsync(Task serving)

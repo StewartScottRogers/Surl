@@ -120,7 +120,8 @@ and the closing and draining states (BL-608), which the flow loop holds a served
   the application work at once, so every call goes through one lock. It accepts the client's
   streams (`AcceptStreamAsync`), reads waiting for bytes (`ReadAsync`), receives `DATAGRAM` data
   (`ReceiveDatagramAsync`), and writes, resets, stops sending, sends `DATAGRAM` frames, opens
-  unidirectional streams and closes, each sent at once. `WriteAsync` never lets a stream's
+  unidirectional streams and closes, each sent at once; `CloseAsync` answers true only when that call
+  sent `CONNECTION_CLOSE`, false on a connection that had ended (BL-3065). `WriteAsync` never lets a stream's
   bytes not yet in a sent packet (`UnsentLength` plus its waiting `STREAM` frames,
   `QuicServerConnection.NotYetInAPacketLength`) pass `MaxUnsentLength` (64 KiB; BL-710, ADR-0082
   amendment 3, BL-932): it queues what fits and waits for the client's `MAX_STREAM_DATA`, `MAX_DATA`

@@ -28,7 +28,9 @@ Public, what a server uses:
   decision 5 has one second from the violation, on `ExchangeContext.TimeProvider`, to end its
   streams' answers, write its `GOAWAY` and complete its writes; past that it notes so in the
   exchange log, cuts the streams' writes off and returns without aborting the connection
-  (ADR-0006 section 5; BL-2191).
+  (ADR-0006 section 5; BL-2191). The exchange log gives the reason of every connection error, a limit's
+  included, with what became of its `GOAWAY`, also when the exchange's cancellation cuts the close off or
+  a refusal gives the connection up first (BL-3065).
 - `IHttp2StreamHandler` and `Http2RequestStream` - a stream as its handler sees it: `Head` (an
   `Http2RequestHead`, mapped and validated by `Http2RequestHeadMapping`), `ReadBodyAsync` (the
   `DATA`, each piece's window given back when the next is asked for, with

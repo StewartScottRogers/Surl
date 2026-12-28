@@ -117,11 +117,12 @@ public sealed partial class QuicDatagramFlowServerTests
         Exception? writeAfterClose = null;
         var readsAfterClose = new List<int>();
         QuicStream? acceptAfterClose = null;
+        var closesSent = new List<bool>();
         var protocol = new UnitTestApplicationProtocol(async (connection, token) =>
         {
             var stream = (await connection.AcceptStreamAsync(token))!;
-            await connection.CloseAsync(0x100, token);
-            await connection.CloseAsync(0x101, token);
+            closesSent.Add(await connection.CloseAsync(0x100, token));
+            closesSent.Add(await connection.CloseAsync(0x101, token));
             writeAfterClose = await CatchAsync(() => connection.WriteAsync(stream, "x"u8.ToArray(), fin: false, CancellationToken.None).AsTask());
             readsAfterClose.Add(await connection.ReadAsync(stream, new byte[4], CancellationToken.None));
             readsAfterClose.Add(await connection.ReadAsync(stream, new byte[4], CancellationToken.None));
@@ -137,6 +138,7 @@ public sealed partial class QuicDatagramFlowServerTests
         Assert.IsTrue(close.IsApplicationError);
         Assert.AreEqual(0x100UL, close.ErrorCode);
         Assert.IsInstanceOfType<OperationCanceledException>(writeAfterClose);
+        CollectionAssert.AreEqual(new[] { true, false }, closesSent, "Only the close that sends CONNECTION_CLOSE says so.");
         CollectionAssert.AreEqual(new[] { 2, 0 }, readsAfterClose);
         Assert.IsNull(acceptAfterClose);
     }
@@ -171,6 +173,7 @@ public sealed partial class QuicDatagramFlowServerTests
         await client.FinishAsync(serving, TestContext.CancellationToken);
 
         Assert.IsTrue(protocol.Connection!.Ended.IsCancellationRequested);
+        Assert.IsFalse(await protocol.Connection.CloseAsync(0x100, TestContext.CancellationToken), "A connection the client closed takes no close.");
         Assert.IsFalse(client.OneRttFrames<QuicConnectionCloseFrame>().Any());
     }
 

@@ -76,7 +76,14 @@ namespace Surl.Http2;
 /// A handler's limit refusal given up on at its own write deadline
 /// (<see cref="Http2RequestStream.TryWriteLimitRefusalAsync"/>) abandons the connection: every
 /// stream is cut off, nothing more is written, no <c>GOAWAY</c> either, and the server returns
-/// without completing writes or aborting the connection (ADR-0006, amendment 7).
+/// without completing writes or aborting the connection (ADR-0006, amendment 7). A connection
+/// error already found, whose <c>GOAWAY</c> was still to be written, is noted as not sent.
+/// </para>
+/// <para>
+/// The exchange log gives the reason of every connection error, a limit's included, with what
+/// became of its <c>GOAWAY</c>: answered, cut off by the exchange's cancellation (the farewell's
+/// own note follows), failed with the connection, past a limit's deadline, or not sent on a
+/// connection given up.
 /// </para>
 /// </remarks>
 public sealed class Http2ConnectionServer
@@ -761,6 +768,10 @@ public sealed class Http2ConnectionServer
 
     private static string FailedNote(Http2ConnectionError error) => $"{error.Reason}; the connection failed before it was closed with GOAWAY {error.Code}.";
 
+    private static string CancelledNote(Http2ConnectionError error) => $"{error.Reason}; the exchange was cancelled before it was closed with GOAWAY {error.Code}.";
+
+    private static string AbandonedNote(Http2ConnectionError error) => $"{error.Reason}; a limit's refusal missed its write deadline and the connection was given up, so no GOAWAY {error.Code} was sent.";
+
     // The client closed: the open streams finish what their windows let them send. A
     // connection error: they are cut off, and GOAWAY names the highest stream received.
     private async Task EndAsync(Http2ConnectionError? error)
@@ -790,6 +801,7 @@ public sealed class Http2ConnectionServer
         // An abandoned connection is not completed either: its completion of writes may take no token.
         if (isAbandoned)
         {
+            NoteNoGoAwayOnTheAbandonedConnection(error);
             return;
         }
 
@@ -800,6 +812,16 @@ public sealed class Http2ConnectionServer
         }
 
         await connection.CompleteWritesAsync(ConnectionToken);
+    }
+
+    // A connection error found on a connection a refusal then gave up is still noted: it is why
+    // the client gets no more, and no GOAWAY names it.
+    private void NoteNoGoAwayOnTheAbandonedConnection(Http2ConnectionError? error)
+    {
+        if (error is not null)
+        {
+            context.Log.Note(AbandonedNote(error));
+        }
     }
 
     // The log gives the reason whether or not the GOAWAY gets out, and says it was answered only once it has.
@@ -813,7 +835,7 @@ public sealed class Http2ConnectionServer
         }
         catch (OperationCanceledException)
         {
-            context.Log.Note($"{error.Reason}; the exchange was cancelled before it was closed with GOAWAY {error.Code}.");
+            context.Log.Note(CancelledNote(error));
             throw;
         }
         catch (IOException)
@@ -825,7 +847,8 @@ public sealed class Http2ConnectionServer
 
     // The whole close within one deadline from the violation (ADR-0006, section 5 and
     // amendment 3). The wait is cut off too: a TLS close_notify takes no token. A cancelled
-    // exchange escapes to the farewell instead.
+    // exchange escapes to the farewell instead, and an abandoned connection to nothing, each
+    // after the log has the limit and that its close was cut off.
     private async Task CloseForLimitAsync(Http2ConnectionError limit)
     {
         using var deadline = new CancellationTokenSource(FarewellWriteDeadline, context.TimeProvider);
@@ -839,6 +862,11 @@ public sealed class Http2ConnectionServer
         {
             context.Log.Note($"{limit.Reason}; GOAWAY {limit.Code} and the completion of writes did not finish within their {FarewellWriteDeadline.TotalSeconds}-second write deadline; the connection is closed without waiting for them.");
             await streamWrites.CancelAsync();
+        }
+        catch (OperationCanceledException)
+        {
+            context.Log.Note(isAbandoned ? AbandonedNote(limit) : CancelledNote(limit));
+            throw;
         }
         catch (IOException)
         {

@@ -13,7 +13,7 @@ namespace Surl.Quic;
 /// <remarks>
 /// Once the connection has ended - closed by either side, idle, or the server stopped - a read
 /// returns the bytes already received and then 0, a datagram receive the <c>DATAGRAM</c> data already
-/// received and then null, an accept returns null, <see cref="CloseAsync"/> does nothing, and every other call
+/// received and then null, an accept returns null, <see cref="CloseAsync"/> does nothing and returns false, and every other call
 /// throws <see cref="OperationCanceledException"/> with <see cref="Ended"/>.
 /// </remarks>
 public sealed class QuicApplicationConnection
@@ -225,16 +225,19 @@ public sealed class QuicApplicationConnection
     /// <summary>Ends the connection with an application error, as <see cref="QuicServerConnection.Close"/> does; nothing once it has ended.</summary>
     /// <param name="applicationErrorCode">The application's error code.</param>
     /// <param name="cancellationToken">Cuts the send off.</param>
-    /// <returns>A task that completes once <c>CONNECTION_CLOSE</c> is sent.</returns>
-    public async ValueTask CloseAsync(ulong applicationErrorCode, CancellationToken cancellationToken)
+    /// <returns>True once this call has sent <c>CONNECTION_CLOSE</c>; false when the connection had ended already, so nothing was sent. Asked under the same lock as the send, so it is never stale, as <see cref="Ended"/> may be.</returns>
+    public async ValueTask<bool> CloseAsync(ulong applicationErrorCode, CancellationToken cancellationToken)
     {
         await gate.WaitAsync(cancellationToken);
         try
         {
-            if (!IsOver)
+            if (IsOver)
             {
-                await SendAsync(connection.Close(applicationErrorCode), cancellationToken);
+                return false;
             }
+
+            await SendAsync(connection.Close(applicationErrorCode), cancellationToken);
+            return true;
         }
         finally
         {
