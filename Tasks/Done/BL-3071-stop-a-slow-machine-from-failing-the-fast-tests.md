@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Api.UnitTests/SurlServerTests.PlaintextAuthDispose.cs, Foundation/Surl.Protocol.Abstractions.UnitTests, Measure-CodeQuality.ps1, .github/workflows/ci.yml, .github/workflows/coverage-gate.yml, .github/workflows/release.yml]
 requirement: NFR-005
 created: 2026-12-28
-completed:
+completed: 2026-12-28
 ---
 # BL-3071 — Stop a slow machine from failing the fast tests
 
@@ -68,3 +68,4 @@ and filtered afterwards, once for each project it looked up. It now never enters
 
 - 2026-12-28: Created.
 - 2026-12-28: Backlog -> Doing.
+- 2026-12-28: Doing -> Done. A slow machine no longer fails the dispose test or waits out nested checkouts, and test hosts get 300 s to start.
