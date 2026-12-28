@@ -104,6 +104,9 @@ public sealed partial class QuicServerConnection : IDisposable
     /// </summary>
     public QuicViolationClose? ViolationClose { get; private set; }
 
+    /// <summary>Whether <see cref="QuicServerConnectionOptions.HandshakeTimeout"/> passed with the handshake unfinished, which closed the connection.</summary>
+    public bool IsHandshakeTimedOut { get; private set; }
+
     /// <summary>Whether the idle timeout ended the connection, discarding it without a close (RFC 9000 section 10.1).</summary>
     public bool IsDiscardedForIdleTimeout { get; private set; }
 
@@ -205,6 +208,7 @@ public sealed partial class QuicServerConnection : IDisposable
 
         if (handshakeDeadline <= now)
         {
+            IsHandshakeTimedOut = true;
             CloseWithTransportError((ulong)QuicTransportErrorCode.NoError, 0);
         }
         else

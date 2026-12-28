@@ -43,7 +43,7 @@ namespace Surl.Http3;
 /// says which, the client's close with its code and reason phrase (<see cref="Http3ClientCloseNote"/>).
 /// When the QUIC connection closed itself because the client broke a rule of QUIC or TLS, the log says
 /// that surl closed it, with the error code, any TLS alert and the rule
-/// (<see cref="Http3ViolationCloseNote"/>). A handshake that fails never reaches this class.
+/// (<see cref="QuicCloseNote"/>). A handshake that fails never reaches this class.
 /// </para>
 /// <para>
 /// With <see cref="Http3ServerOptions.ShutdownGrace"/> set (ADR-0117 decision 6), the cancellation
@@ -478,7 +478,7 @@ public sealed class Http3ConnectionServer(IHttp3RequestStreamHandler handler, Ht
     {
         if (connection.ViolationClose is { } violation)
         {
-            context.Log.Note(Http3ViolationCloseNote.Describe(violation.ErrorCode, violation.Alert, violation.Violation.Message));
+            context.Log.Note(QuicCloseNote.DescribeViolation(violation));
         }
         else if (connection.ClientClose is { } close)
         {

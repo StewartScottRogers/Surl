@@ -76,7 +76,7 @@ public sealed partial class QuicDatagramFlowServerTests
         var protocol = new UnitTestApplicationProtocol((_, _) => Task.CompletedTask);
 
         var serving = client.Server(DoqOptions(key), protocol).ServeAsync(client.Flow, TestContext.CancellationToken);
-        await client.FinishAsync(serving, TestContext.CancellationToken);
+        await Assert.ThrowsExactlyAsync<TlsHandshakeException>(() => client.FinishAsync(serving, TestContext.CancellationToken));
 
         // The client's later Initials may reach the closing state, which answers with the same close again.
         var closes = client.Client.FramesReceived[QuicPacketType.Initial].OfType<QuicConnectionCloseFrame>().ToList();
@@ -101,12 +101,14 @@ public sealed partial class QuicDatagramFlowServerTests
         var serving = client.Server(options, protocol).ServeAsync(client.Flow, TestContext.CancellationToken);
         await client.UntilAsync(() => client.Client.ClientFinished is not null && client.Time.PendingTimerCount > 0, TestContext.CancellationToken);
         client.Time.Advance(TimeSpan.FromSeconds(5));
-        await client.FinishAsync(serving, TestContext.CancellationToken);
+        await Assert.ThrowsExactlyAsync<TlsHandshakeException>(() => client.FinishAsync(serving, TestContext.CancellationToken));
 
         var close = client.Client.FramesReceived[QuicPacketType.Handshake].OfType<QuicConnectionCloseFrame>().Single();
         Assert.IsFalse(close.IsApplicationError);
         Assert.AreEqual(0UL, close.ErrorCode);
         Assert.AreEqual(0, protocol.Calls);
+        var failure = await Assert.ThrowsExactlyAsync<TlsHandshakeException>(() => serving);
+        Assert.AreEqual("no handshake within the head timeout of 5 s", failure.OperatorReason);
     }
 
     [TestMethod]

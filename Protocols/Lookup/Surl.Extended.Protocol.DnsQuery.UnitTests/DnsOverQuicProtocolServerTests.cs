@@ -20,6 +20,41 @@ public sealed class DnsOverQuicProtocolServerTests
     private CancellationToken Token => TestContext.CancellationToken;
 
     [TestMethod]
+    public async Task ServeAsync_ClientSilentPastTheHeadTimeoutBeforeTheHandshakeEnds_ThrowsSayingSo()
+    {
+        using var client = new DnsOverQuicTestClient();
+        var time = new ManualTimeProvider();
+        var context = Context() with { TimeProvider = time };
+        var serving = Server(client).ServeAsync(client.Flow, context);
+        await client.UntilAsync(
+            () =>
+            {
+                time.Advance(TimeSpan.FromSeconds(10));
+                return serving.IsCompleted;
+            },
+            Token);
+
+        var failure = await Assert.ThrowsExactlyAsync<TlsHandshakeException>(() => serving);
+        Assert.AreEqual($"no handshake within the head timeout of {context.Limits.HeadTimeout.TotalSeconds} s", failure.OperatorReason);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ClientBreakingAQuicRuleAfterTheHandshake_NotesThatSurlClosedForItAndWhy()
+    {
+        using var client = new DnsOverQuicTestClient();
+        var log = new RecordingExchangeLog();
+        client.Watch(Server(client).ServeAsync(client.Flow, DnsOverQuicConnectionServerTests.Context(log, Token)));
+        await client.CompleteHandshakeAsync(Token);
+        client.SendQuery(0, Query("web.example.test", TypeA, id: 0));
+        await client.UntilAsync(() => client.HasEnded(0), Token);
+
+        client.Flow.DeliverFromClient(client.Quic.SealOneRtt(new QuicHandshakeDoneFrame()));
+        await client.UntilAsync(() => log.Notes.ToArray().Any(note => note.StartsWith("surl closed", StringComparison.Ordinal)), Token);
+
+        CollectionAssert.Contains(log.Notes.ToArray(), "surl closed the QUIC connection with transport error 0xa (ProtocolViolation): A client sends no NEW_TOKEN or HANDSHAKE_DONE, and the server's only connection ID is in use (RFC 9000 sections 19.7, 19.16 and 19.20).");
+    }
+
+    [TestMethod]
     public void Constructor_NullArguments_Throw()
     {
         using var key = System.Security.Cryptography.RSA.Create(2048);

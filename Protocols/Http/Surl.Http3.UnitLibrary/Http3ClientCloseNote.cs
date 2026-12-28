@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using Surl.Quic;
 
 namespace Surl.Http3;
@@ -11,14 +10,11 @@ namespace Surl.Http3;
 /// </summary>
 internal static class Http3ClientCloseNote
 {
-    /// <summary>The most bytes of a reason phrase the note renders.</summary>
-    public const int MaxReasonBytes = 256;
-
     /// <summary>The note of <paramref name="close"/>.</summary>
     /// <param name="close">The client's frame.</param>
     /// <returns>The note.</returns>
     public static string Describe(QuicConnectionCloseFrame close) =>
-        $"The client closed {(close.IsApplicationError ? DescribeHttp3Code(close.ErrorCode) : DescribeQuicCode(close.ErrorCode))}{DescribeReason(close.ReasonPhrase.Span)}.";
+        $"The client closed {(close.IsApplicationError ? DescribeHttp3Code(close.ErrorCode) : DescribeQuicCode(close.ErrorCode))}{QuicCloseNote.DescribeReason(close.ReasonPhrase.Span)}.";
 
     private static string DescribeHttp3Code(ulong code)
     {
@@ -36,38 +32,4 @@ internal static class Http3ClientCloseNote
         : $"the QUIC connection with transport error {Hexadecimal(code)}";
 
     private static string Hexadecimal(ulong code) => "0x" + code.ToString("x", CultureInfo.InvariantCulture);
-
-    // The client chose these bytes (ADR-0006 section 3): printable ASCII but backslash as itself,
-    // CR and LF as \r and \n, every other byte as \xHH, and no more than MaxReasonBytes of them.
-    private static string DescribeReason(ReadOnlySpan<byte> reason)
-    {
-        if (reason.IsEmpty)
-        {
-            return string.Empty;
-        }
-
-        var shown = Math.Min(reason.Length, MaxReasonBytes);
-        var text = new StringBuilder(", giving the reason \"");
-        foreach (var value in reason[..shown])
-        {
-            text.Append(RenderByte(value));
-        }
-
-        text.Append('"');
-        if (shown < reason.Length)
-        {
-            text.Append(CultureInfo.InvariantCulture, $" (the first {shown} of its {reason.Length} bytes)");
-        }
-
-        return text.ToString();
-    }
-
-    internal static string RenderByte(byte value) => value switch
-    {
-        (byte)'\r' => @"\r",
-        (byte)'\n' => @"\n",
-        (byte)'\\' => @"\x5C",
-        >= 0x20 and < 0x7F => ((char)value).ToString(),
-        _ => @"\x" + value.ToString("X2", CultureInfo.InvariantCulture),
-    };
 }
