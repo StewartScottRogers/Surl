@@ -93,16 +93,24 @@ public sealed class TelnetUpstreamTestCaseRepliesTests
         CollectionAssert.AreEqual("one two"u8.ToArray(), replies.ReceivedBytes);
     }
 
+    // The fakes complete every read and write at once, so the task ServeAsync returns is already at the server's
+    // pending read: what it has written and received is there to assert before cancelling, on any machine.
     [TestMethod]
     public async Task ServeAsync_ClientSendsNothing_WaitsWithoutClosingForTheIdlePeriod()
     {
         var replies = new TelnetUpstreamTestCaseReplies(TimeSpan.FromMilliseconds(1));
         var connection = new InMemoryConnection([], peerHalfClosesWhenExhausted: false);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
-        cancellation.CancelAfter(TimeSpan.FromMilliseconds(100));
+        var clock = new ManualTimeProvider();
 
-        await Assert.ThrowsExactlyAsync<OperationCanceledException>(
-            () => ServeAsync(connection, replies, cancellation.Token));
+        var serving = ServeAsync(connection, replies, cancellation.Token, clock);
+
+        CollectionAssert.AreEqual(OpeningWithoutBanner, connection.WrittenBytes);
+        Assert.AreEqual(0, clock.PendingTimerCount, "No idle period runs before the client has sent something.");
+        clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.IsFalse(serving.IsCompleted);
+        await cancellation.CancelAsync();
+        await Assert.ThrowsExactlyAsync<OperationCanceledException>(() => serving);
         CollectionAssert.AreEqual(OpeningWithoutBanner, connection.WrittenBytes);
     }
 
@@ -112,10 +120,14 @@ public sealed class TelnetUpstreamTestCaseRepliesTests
         var replies = new TelnetUpstreamTestCaseReplies(TimeSpan.FromHours(1));
         var connection = new InMemoryConnection([Bytes("x")], peerHalfClosesWhenExhausted: false);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
-        cancellation.CancelAfter(TimeSpan.FromMilliseconds(100));
+        var clock = new ManualTimeProvider();
 
-        await Assert.ThrowsExactlyAsync<OperationCanceledException>(
-            () => ServeAsync(connection, replies, cancellation.Token));
+        var serving = ServeAsync(connection, replies, cancellation.Token, clock);
+
+        CollectionAssert.AreEqual("x"u8.ToArray(), replies.ReceivedBytes);
+        Assert.AreEqual(1, clock.PendingTimerCount, "The server is waiting out the idle period.");
+        await cancellation.CancelAsync();
+        await Assert.ThrowsExactlyAsync<OperationCanceledException>(() => serving);
         CollectionAssert.AreEqual("x"u8.ToArray(), replies.ReceivedBytes);
     }
 
@@ -135,15 +147,16 @@ public sealed class TelnetUpstreamTestCaseRepliesTests
 
     private static ReadOnlyMemory<byte> Bytes(string text) => Encoding.ASCII.GetBytes(text);
 
-    private static Task ServeAsync(InMemoryConnection connection, TelnetUpstreamTestCaseReplies replies, CancellationToken cancellationToken) =>
-        new TelnetProtocolServer(replies).ServeAsync(connection, Context(cancellationToken));
+    private static Task ServeAsync(
+        InMemoryConnection connection, TelnetUpstreamTestCaseReplies replies, CancellationToken cancellationToken, TimeProvider? clock = null) =>
+        new TelnetProtocolServer(replies).ServeAsync(connection, Context(cancellationToken, clock));
 
-    private static ExchangeContext Context(CancellationToken cancellationToken) => new(
+    private static ExchangeContext Context(CancellationToken cancellationToken, TimeProvider? clock = null) => new(
         1,
         new ListenUrl("telnet", "127.0.0.1", 18623).WithBoundPort(18623),
         new IPEndPoint(IPAddress.Loopback, 18623),
         new IPEndPoint(IPAddress.Loopback, 50000),
         new RecordingExchangeLog(),
-        TimeProvider.System,
+        clock ?? TimeProvider.System,
         cancellationToken);
 }

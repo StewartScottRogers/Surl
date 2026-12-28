@@ -24,9 +24,16 @@ written or received. A machine stalled for more than 100 ms cancels before those
 
 ## Acceptance criteria
 
-- [ ] Both tests cancel only once the bytes they assert have been written or received, and assert the same bytes and exception as before.
+- [x] Both tests cancel only once the bytes they assert have been written or received, and assert the same bytes and exception as before.
 
 ## Notes
+
+No timer of real time is left. The fakes complete every read and write at once, so the task `ServeAsync` returns is already at
+the server's pending read; each test asserts its bytes there, then cancels. Both run on the test project's
+`ManualTimeProvider`. The first asserts that no idle timer is pending and that serving has not ended after the clock moves past
+the idle period; with the server changed to start the idle period before the client has sent anything, it failed on "No idle
+period runs before the client has sent something." A server that had ended serving would fail `Assert.IsFalse(serving.IsCompleted)`
+or the expected `OperationCanceledException`. The second asserts that one idle timer is pending when it cancels.
 
 ## Log
 
