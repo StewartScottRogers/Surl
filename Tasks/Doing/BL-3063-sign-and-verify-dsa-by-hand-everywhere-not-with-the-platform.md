@@ -24,13 +24,18 @@ No DSA signature Surl makes or checks, and none its tests make or check, depends
 
 ## Acceptance criteria
 
-- [ ] `VerifiesDsa` checks by hand (FIPS 186-4, section 4.7), including the range of r and s, and refuses values that form no DSA key without throwing.
-- [ ] `TlsSrpServerCertificate` signs with a DSA key by hand, for every length of q it accepts today, and writes the DER `Dss-Sig-Value` right when r or s has a leading zero byte or its top bit set.
-- [ ] No test makes or checks a DSA signature with the platform's DSA, except where the platform is the independent check of the hand-made code, and then not on macOS.
-- [ ] Signing and verifying exist once, shared as ADR-0002 allows; an ADR (a new one or an amendment) records where and why.
-- [ ] Coverage of each library changed is 100% line and branch.
+- [x] `VerifiesDsa` checks by hand (FIPS 186-4, section 4.7), including the range of r and s, and refuses values that form no DSA key without throwing.
+- [x] `TlsSrpServerCertificate` signs with a DSA key by hand, for every length of q it accepts today, and writes the DER `Dss-Sig-Value` right when r or s has a leading zero byte or its top bit set.
+- [x] No test makes or checks a DSA signature with the platform's DSA, except where the platform is the independent check of the hand-made code, and then not on macOS.
+- [x] Signing and verifying exist once, shared as ADR-0002 allows; an ADR (a new one or an amendment) records where and why.
+- [x] Coverage of each library changed is 100% line and branch.
 
 ## Notes
+
+- The code is `Surl.Cryptography.Dsa.UnitLibrary` (`FipsDsa`); ADR-0235 records where, why, and what a caller can see differ.
+- Changed outside `touches`: the new library and its tests, `Surl.slnx`, ADR-0002, ADR-0235, the decisions index, `Product-Overview.md`, `ProtocolIsolationTests.cs`.
+- Root `CLAUDE.md`'s layout list names `Surl.Cryptography.*` as a group, so it needs no change.
+- Not verified on macOS from the lane; CI and the release run there.
 
 ## Log
 

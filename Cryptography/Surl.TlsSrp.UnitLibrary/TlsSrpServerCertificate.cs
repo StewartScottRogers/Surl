@@ -1,4 +1,7 @@
+using System.Formats.Asn1;
+using System.Numerics;
 using System.Security.Cryptography;
+using Surl.Cryptography.Dsa;
 
 namespace Surl.TlsSrp;
 
@@ -28,7 +31,7 @@ public sealed class TlsSrpServerCertificate
 
     /// <summary>Pairs a certificate chain with its leaf's private key.</summary>
     /// <param name="chain">The DER certificates, the server's own first, sent in this order.</param>
-    /// <param name="key">The leaf's private key: RSA or DSA.</param>
+    /// <param name="key">The leaf's private key: RSA, or DSA with an exportable private value.</param>
     /// <exception cref="ArgumentException">The chain is empty, or the key is neither RSA nor DSA.</exception>
     public TlsSrpServerCertificate(IReadOnlyList<byte[]> chain, AsymmetricAlgorithm key)
     {
@@ -83,6 +86,7 @@ public sealed class TlsSrpServerCertificate
     /// <param name="scheme">A scheme <see cref="ChooseScheme"/> chose.</param>
     /// <param name="content">The bytes to sign.</param>
     /// <returns>The signature; for DSA, the DER <c>Dss-Sig-Value</c> RFC 5246 section 4.7 names.</returns>
+    /// <exception cref="CryptographicException">A DSA key holds no private value, or will not export it.</exception>
     public byte[] Sign(TlsSignatureScheme scheme, byte[] content)
     {
         ArgumentNullException.ThrowIfNull(content);
@@ -95,11 +99,23 @@ public sealed class TlsSrpServerCertificate
             return rsa.SignData(content, hash, padding);
         }
 
-        // DSA signs a digest of the length of q, so the scheme's hash is cut here for every platform.
-        var dsa = (DSA)key;
-        var digest = CryptographicOperations.HashData(hash, content);
-        var qLength = dsa.ExportParameters(false).Q!.Length;
-        return dsa.CreateSignature(digest.AsSpan(0, Math.Min(digest.Length, qLength)).ToArray(), DSASignatureFormat.Rfc3279DerSequence);
+        // Signed by hand (ADR-0235), not by the platform's DSA, which on macOS now and then fails.
+        var privateKey = DsaPrivateKey.FromParameters(((DSA)key).ExportParameters(includePrivateParameters: true));
+        var (r, s) = FipsDsa.Sign(privateKey, CryptographicOperations.HashData(hash, content));
+        return EncodeDssSigValue(r, s);
+    }
+
+    // RFC 3279 section 2.2.2: SEQUENCE { r INTEGER, s INTEGER }.
+    internal static byte[] EncodeDssSigValue(BigInteger r, BigInteger s)
+    {
+        var writer = new AsnWriter(AsnEncodingRules.DER);
+        using (writer.PushSequence())
+        {
+            writer.WriteInteger(r);
+            writer.WriteInteger(s);
+        }
+
+        return writer.Encode();
     }
 
     private static HashAlgorithmName HashOf(TlsSignatureScheme scheme) => scheme switch

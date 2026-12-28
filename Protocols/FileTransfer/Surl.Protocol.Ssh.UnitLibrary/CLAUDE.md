@@ -78,6 +78,7 @@ primitive libraries, each in ADR-0002 decision 3's table as a later ADR amended 
 | --- | --- | --- |
 | `Surl.Cryptography.Curve25519.UnitLibrary` | X25519, for `curve25519-sha256` | ADR-0048 |
 | `Surl.Cryptography.Ed25519.UnitLibrary` | `ssh-ed25519` host and user keys | ADR-0048 |
+| `Surl.Cryptography.Dsa.UnitLibrary` | `ssh-dss` host and user keys (weak) | ADR-0235 |
 | `Surl.Cryptography.ChaCha20.UnitLibrary`, `Surl.Cryptography.Poly1305.UnitLibrary` | `chacha20-poly1305@openssh.com` | ADR-0048 |
 | `Surl.Cryptography.Rc4.UnitLibrary` | `arcfour`, `arcfour128` (weak) | ADR-0051 decision 3 |
 | `Surl.Cryptography.BcryptPbkdf.UnitLibrary` | encrypted `openssh-key-v1` host keys | ADR-0051 decision 3 |
@@ -85,7 +86,8 @@ primitive libraries, each in ADR-0002 decision 3's table as a later ADR amended 
 | `Surl.Cryptography.Ripemd160.UnitLibrary` | `hmac-ripemd160`, `hmac-ripemd160@openssh.com` (weak) | ADR-0061 |
 
 Everything else it needs (SHA-2, HMAC, AES, AES-GCM, ECDH, ECDSA, RSA, `BigInteger`, zlib, and
-for the weak algorithms SHA-1, MD5, triple DES and DSA) comes from the base class library. How
+for the weak algorithms SHA-1, MD5 and triple DES) comes from the base class library; the base
+class library's DSA types only read and hold a `--hostkey` DSA key, never sign or verify. How
 a primitive composes into SSH - CBC chaining, key derivation, the packet format - stays here
 (ADR-0048 decision 3).
 

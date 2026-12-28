@@ -100,24 +100,83 @@ public sealed class SshUserKeySignatureTests
         Assert.IsFalse(SshUserKeySignature.Verifies("ssh-dss", DsaBlob(), SignatureField("ssh-dss", raw), Data));
     }
 
+    // RFC 6979, appendix A.2.1: the 1024-bit key's signature of "sample" with SHA-1.
     [TestMethod]
-    [DataRow("signature", DisplayName = "A 41-byte signature")]
-    [DataRow("p", DisplayName = "A zero p")]
-    [DataRow("q", DisplayName = "A q longer than 160 bits")]
-    [DataRow("g", DisplayName = "A g longer than p")]
-    [DataRow("y", DisplayName = "A negative y")]
+    public void Verifies_Rfc6979sDsaSignature_IsTrue()
+    {
+        var blob = Concat(
+            String("ssh-dss"),
+            Mpint(Hex(
+                "86F5CA03DCFEB225063FF830A0C769B9DD9D6153AD91D7CE27F787C43278B447E6533B86B18BED6E8A48B784A14C252C"
+                + "5BE0DBF60B86D6385BD2F12FB763ED8873ABFD3F5BA2E0A8C0A59082EAC056935E529DAF7C610467899C77ADEDFC846C"
+                + "881870B7B19B2B58F9BE0521A17002E3BDD6B86685EE90B3D9A1B02B782B1779")),
+            Mpint(Hex("996F967F6C8E388D9E28D01E205FBA957A5698B1")),
+            Mpint(Hex(
+                "07B0F92546150B62514BB771E2A0C0CE387F03BDA6C56B505209FF25FD3C133D89BBCD97E904E09114D9A7DEFDEADFC9"
+                + "078EA544D2E401AEECC40BB9FBBF78FD87995A10A1C27CB7789B594BA7EFB5C4326A9FE59A070E136DB77175464ADCA4"
+                + "17BE5DCE2F40D10A46A3A3943F26AB7FD9C0398FF8C76EE0A56826A8A88F1DBD")),
+            Mpint(Hex(
+                "5DF5E01DED31D0297E274E1691C192FE5868FEF9E19A84776454B100CF16F65392195A38B90523E2542EE61871C0440C"
+                + "B87C322FC4B4D2EC5E1E7EC766E1BE8D4CE935437DC11C3C8FD426338933EBFE739CB3465F4D3668C5E473508253B1E6"
+                + "82F65CBDC4FAE93C2EA212390E54905A86E2223170B44EAA7DA5DD9FFCFB7F3B")));
+        var raw = Convert.FromHexString("2E1A0C2562B2912CAAF89186FB0F42001585DA5529EFB6B0AFF2D7A68EB70CA313022253B9A88DF5");
+
+        Assert.IsTrue(SshUserKeySignature.Verifies("ssh-dss", blob, SignatureField("ssh-dss", raw), Ascii("sample")));
+        Assert.IsFalse(SshUserKeySignature.Verifies("ssh-dss", blob, SignatureField("ssh-dss", raw), Ascii("test")));
+    }
+
+    // The platform's DSA as the independent signer; not on macOS, where it fails now and then.
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.OSX)]
+    public void Verifies_SshDssSignatureThePlatformsDsaMade_IsTrue()
+    {
+        var raw = SshTestKeys.Dsa1024.SignData(Data, HashAlgorithmName.SHA1, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+
+        Assert.IsTrue(SshUserKeySignature.Verifies("ssh-dss", DsaBlob(), SignatureField("ssh-dss", raw), Data));
+    }
+
+    [TestMethod]
+    [DataRow("signature too long", DisplayName = "A 41-byte signature")]
+    [DataRow("signature too short", DisplayName = "A 39-byte signature")]
+    [DataRow("r zero", DisplayName = "A zero r")]
+    [DataRow("s too large", DisplayName = "An s over q")]
+    [DataRow("p zero", DisplayName = "A zero p")]
+    [DataRow("p even", DisplayName = "An even p")]
+    [DataRow("p short", DisplayName = "A p under 512 bits")]
+    [DataRow("p huge", DisplayName = "A p over 10,000 bits")]
+    [DataRow("q zero", DisplayName = "A zero q")]
+    [DataRow("q even", DisplayName = "An even q")]
+    [DataRow("q long", DisplayName = "A q longer than 160 bits")]
+    [DataRow("q short", DisplayName = "A q shorter than 160 bits")]
+    [DataRow("g one", DisplayName = "A g of 1")]
+    [DataRow("g long", DisplayName = "A g longer than p")]
+    [DataRow("y one", DisplayName = "A y of 1")]
+    [DataRow("y negative", DisplayName = "A negative y")]
     public void Verifies_SshDssFieldOutOfRange_IsFalse(string field)
     {
         var parameters = SshTestKeys.Dsa1024.ExportParameters(false);
-        var p = field == "p" ? BigInteger.Zero : Unsigned(parameters.P!);
-        var q = field == "q" ? BigInteger.One << 160 : Unsigned(parameters.Q!);
-        var g = field == "g" ? p + (BigInteger.One << 1100) : Unsigned(parameters.G!);
-        var y = field == "y" ? BigInteger.MinusOne : Unsigned(parameters.Y!);
+        var (p, q, g, y) = (Unsigned(parameters.P!), Unsigned(parameters.Q!), Unsigned(parameters.G!), Unsigned(parameters.Y!));
+        p = field switch { "p zero" => 0, "p even" => p - 1, "p short" => (BigInteger.One << 510) + 1, "p huge" => (BigInteger.One << 10_000) + 1, _ => p };
+        q = field switch { "q zero" => 0, "q even" => q - 1, "q long" => (BigInteger.One << 160) + 1, "q short" => (BigInteger.One << 158) + 1, _ => q };
+        g = field switch { "g one" => 1, "g long" => p + (BigInteger.One << 1100), _ => g };
+        y = field switch { "y one" => 1, "y negative" => -1, _ => y };
         var blob = Concat(String("ssh-dss"), Mpint(p), Mpint(q), Mpint(g), Mpint(y));
-        byte[] raw = [.. DsaSignature(Data), .. field == "signature" ? new byte[] { 0 } : []];
+        var raw = DsaSignature(Data);
+        raw = field switch
+        {
+            "signature too long" => [.. raw, 0],
+            "signature too short" => raw[..39],
+            "r zero" => [.. new byte[20], .. raw[20..]],
+            "s too large" => [.. raw[..20], .. Enumerable.Repeat((byte)0xff, 20)],
+            _ => raw,
+        };
 
         Assert.IsFalse(SshUserKeySignature.Verifies("ssh-dss", blob, SignatureField("ssh-dss", raw), Data));
     }
+
+    [TestMethod]
+    public void Verifies_SshDssBlobCutShort_IsFalse() =>
+        Assert.IsFalse(SshUserKeySignature.Verifies("ssh-dss", Concat(String("ssh-dss"), Mpint(3)), SignatureField("ssh-dss", new byte[40]), Data));
 
     [TestMethod]
     public void Verifies_RsaSignatureOfTheData_IsTrue()
@@ -266,10 +325,11 @@ public sealed class SshUserKeySignatureTests
 
     private static byte[] DsaBlob() => SshHostKey.FromDsa(SshTestKeys.Dsa1024).PublicKeyBlob.ToArray();
 
-    private static byte[] DsaSignature(byte[] data) =>
-        SshTestKeys.Dsa1024.SignData(data, HashAlgorithmName.SHA1, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+    private static byte[] DsaSignature(byte[] data) => SshDssTestSignatures.Sign(data);
 
     private static BigInteger Unsigned(byte[] bigEndian) => new(bigEndian, isUnsigned: true, isBigEndian: true);
+
+    private static BigInteger Hex(string hex) => Unsigned(Convert.FromHexString(hex));
 
     private static byte[] Ed25519Blob(byte[] publicKey) => Concat(String("ssh-ed25519"), Str(publicKey));
 

@@ -1,4 +1,6 @@
+using System.Formats.Asn1;
 using System.Security.Cryptography;
+using Surl.Cryptography.Dsa;
 
 namespace Surl.TlsSrp;
 
@@ -108,6 +110,28 @@ public sealed class TlsSrpServerCertificateTests
         };
         Assert.IsTrue(UnitTestCertificates.Dsa.VerifySignature(digest[..digestLength], signature, DSASignatureFormat.Rfc3279DerSequence));
     }
+
+    // Runs on macOS too: the key is imported, and the signature is checked by hand (ADR-0235).
+    [TestMethod]
+    public void Sign_ImportedDsaKey_IsADerDssSigValueThatVerifies()
+    {
+        using var key = DSA.Create(UnitTestCertificates.Rfc6979Dsa1024);
+
+        var signature = new TlsSrpServerCertificate(UnitTestCertificates.Chain, key).Sign(TlsSignatureScheme.DsaSha256, Content);
+
+        var sequence = new AsnReader(signature, AsnEncodingRules.DER).ReadSequence();
+        var (r, s) = (sequence.ReadInteger(), sequence.ReadInteger());
+        sequence.ThrowIfNotEmpty();
+        Assert.IsTrue(FipsDsa.Verify(DsaPublicKey.FromParameters(UnitTestCertificates.Rfc6979Dsa1024), SHA256.HashData(Content), r, s));
+    }
+
+    // X.690 section 8.3: an INTEGER is two's complement in the fewest bytes.
+    [TestMethod]
+    [DataRow(0x7F, 0x80, "300702017F02020080", DisplayName = "s has its top bit set")]
+    [DataRow(0x80, 0x01, "300702020080020101", DisplayName = "r has its top bit set")]
+    [DataRow(0x0100, 0x007F, "30070202010002017F", DisplayName = "Leading zero bytes are left off")]
+    public void EncodeDssSigValue_RAndS_AreMinimalDerIntegers(int r, int s, string expected) =>
+        Assert.AreEqual(expected, Convert.ToHexString(TlsSrpServerCertificate.EncodeDssSigValue(r, s)));
 
     [TestMethod]
     public void Sign_NullContent_Throws()

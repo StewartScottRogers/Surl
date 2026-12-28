@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Security.Cryptography;
 using System.Text;
+using Surl.Cryptography.Dsa;
 using Surl.Cryptography.Ed25519;
 
 namespace Surl.Protocol.Ssh;
@@ -12,12 +13,16 @@ namespace Surl.Protocol.Ssh;
 /// <c>-nistp521</c> (RFC 5656, section 3.1.2) and <c>rsa-sha2-512</c> and <c>rsa-sha2-256</c>
 /// (RFC 8332, section 3) with the base class library (ADR-0051, decision 6). With
 /// <c>--allow-weak-ssh-algorithms</c> it also verifies <c>ssh-rsa</c> (PKCS #1 v1.5 over SHA-1)
-/// and <c>ssh-dss</c> (DSA over SHA-1, r and s in 40 bytes; RFC 4253, section 6.6), and accepts
-/// RSA keys shorter than <see cref="SshHostKeyFile.MinRsaBits"/> bits, which it otherwise refuses.
+/// and <c>ssh-dss</c> (DSA over SHA-1, r and s in 40 bytes; RFC 4253, section 6.6) with the
+/// hand-built <see cref="FipsDsa"/> (ADR-0235), and accepts RSA keys shorter than
+/// <see cref="SshHostKeyFile.MinRsaBits"/> bits, which it otherwise refuses.
 /// </summary>
 internal static class SshUserKeySignature
 {
     private const string RsaSha512 = "rsa-sha2-512";
+
+    // The shortest DSA prime a user key is verified under; FipsDsa bounds the longest.
+    private const int MinDsaPrimeBits = 512;
 
     /// <summary>
     /// The user-key signature algorithms verified without <c>--allow-weak-ssh-algorithms</c>, in
@@ -166,31 +171,20 @@ internal static class SshUserKeySignature
     }
 
     // The blob after its type: mpint p, mpint q, mpint g, mpint y. The signature is r and s as
-    // 160-bit unsigned integers, 40 bytes (RFC 4253, section 6.6); q must be 160 bits to hold
-    // them, and g and y no longer than p.
+    // 160-bit unsigned integers, 40 bytes (RFC 4253, section 6.6); q must be 160 bits to fill
+    // them, and p at least 512 bits. Checked by hand (ADR-0235), not by the platform's DSA.
     private static bool VerifiesDsa(SshWireReader key, ReadOnlyMemory<byte> rawSignature, byte[] signedData)
     {
-        var prime = key.ReadMpint();
-        var primeLength = (int)((prime.GetBitLength() + 7) / 8);
-        var parameters = new DSAParameters
-        {
-            P = new byte[primeLength],
-            Q = new byte[SshDsaHostKey.SubgroupLength],
-            G = new byte[primeLength],
-            Y = new byte[primeLength],
-        };
-        if (rawSignature.Length != 2 * SshDsaHostKey.SubgroupLength
-            || !TryWriteField(prime, parameters.P)
-            || !TryWriteField(key.ReadMpint(), parameters.Q)
-            || !TryWriteField(key.ReadMpint(), parameters.G)
-            || !TryWriteField(key.ReadMpint(), parameters.Y))
-        {
-            return false;
-        }
+        var publicKey = new DsaPublicKey(key.ReadMpint(), key.ReadMpint(), key.ReadMpint(), key.ReadMpint());
 
-        using var dsa = DSA.Create(parameters);
-
-        return dsa.VerifyData(signedData, rawSignature.Span, HashAlgorithmName.SHA1, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+        return rawSignature.Length == 2 * SshDsaHostKey.SubgroupLength
+            && publicKey.P.GetBitLength() >= MinDsaPrimeBits
+            && publicKey.Q.GetBitLength() == 8 * SshDsaHostKey.SubgroupLength
+            && FipsDsa.Verify(
+                publicKey,
+                SHA1.HashData(signedData),
+                new BigInteger(rawSignature.Span[..SshDsaHostKey.SubgroupLength], isUnsigned: true, isBigEndian: true),
+                new BigInteger(rawSignature.Span[SshDsaHostKey.SubgroupLength..], isUnsigned: true, isBigEndian: true));
     }
 
     // The blob after its type: string the curve's name, string Q. The signature holds mpint r,

@@ -26,6 +26,7 @@ public sealed class ProtocolIsolationTests
     private const string ChaCha20 = "Surl.Cryptography.ChaCha20.UnitLibrary";
     private const string Curve25519 = "Surl.Cryptography.Curve25519.UnitLibrary";
     private const string Curve448 = "Surl.Cryptography.Curve448.UnitLibrary";
+    private const string Dsa = "Surl.Cryptography.Dsa.UnitLibrary";
     private const string Ed25519 = "Surl.Cryptography.Ed25519.UnitLibrary";
     private const string Hpke = "Surl.Cryptography.Hpke.UnitLibrary";
     private const string Noise = "Surl.Cryptography.Noise.UnitLibrary";
@@ -80,7 +81,7 @@ public sealed class ProtocolIsolationTests
     /// <summary>
     /// ADR-0002's table, with the rows and row references ADR-0048, ADR-0050, ADR-0051,
     /// ADR-0057, ADR-0061, ADR-0070, ADR-0081, ADR-0082, ADR-0084, ADR-0086, ADR-0087,
-    /// ADR-0100, ADR-0103, ADR-0105, ADR-0122, ADR-0147, ADR-0157 and ADR-0189 add: each
+    /// ADR-0100, ADR-0103, ADR-0105, ADR-0122, ADR-0147, ADR-0157, ADR-0189 and ADR-0235 add: each
     /// horizontal library a protocol server may reference, with the projects that library may
     /// itself reference.
     /// </summary>
@@ -98,6 +99,7 @@ public sealed class ProtocolIsolationTests
         [ChaCha20] = [],
         [Curve25519] = [],
         [Curve448] = [],
+        [Dsa] = [],
         [Ed25519] = [Curve25519],
         [Hpke] = [ChaCha20, Curve25519, Poly1305],
         [MlKem] = [],
@@ -128,7 +130,7 @@ public sealed class ProtocolIsolationTests
         [Qpack] = [Hpack],
         [Quic] = [Abstractions, Tls13, ChaCha20, Poly1305],
         [Tls13] = [ChaCha20, Curve25519, Curve448, MlKem, Poly1305, Sm2],
-        [TlsSrp] = [Srp],
+        [TlsSrp] = [Dsa, Srp],
         [TunnelIp] = [Abstractions],
         [WebDav] = [Abstractions, Content],
         [WebSocket] = [Abstractions, HttpMessage],
@@ -356,6 +358,7 @@ public sealed class ProtocolIsolationTests
     [DataRow(ChaCha20)]
     [DataRow(Curve25519)]
     [DataRow(Curve448)]
+    [DataRow(Dsa)]
     [DataRow(Ed25519)]
     [DataRow(Hpke)]
     [DataRow(MlKem)]
@@ -471,6 +474,7 @@ public sealed class ProtocolIsolationTests
     [DataRow(Tls13, MlKem)]
     [DataRow(Tls13, Poly1305)]
     [DataRow(Tls13, Sm2)]
+    [DataRow(TlsSrp, Dsa)]
     [DataRow(TlsSrp, Srp)]
     public void ForbiddenHorizontalReferences_ReferenceInItsRow_IsNotForbidden(
         string library, string referenced)

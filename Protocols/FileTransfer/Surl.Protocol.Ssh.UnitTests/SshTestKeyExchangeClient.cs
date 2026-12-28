@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Security.Cryptography;
 using System.Text;
 using Surl.Cryptography.Curve25519;
+using Surl.Cryptography.Dsa;
 using static Surl.Protocol.Ssh.SshTestExchange;
 
 namespace Surl.Protocol.Ssh;
@@ -246,17 +247,15 @@ internal sealed class SshTestKeyExchangeClient : IDisposable
     {
         Assert.AreEqual("ssh-dss", algorithm);
         Assert.HasCount(40, signature);
-        var p = key.ReadMpint();
-        var length = p.ToByteArray(isUnsigned: true, isBigEndian: true).Length;
-        using var dsa = DSA.Create(new DSAParameters
-        {
-            P = Fixed(p, length),
-            Q = Fixed(key.ReadMpint(), 20),
-            G = Fixed(key.ReadMpint(), length),
-            Y = Fixed(key.ReadMpint(), length),
-        });
+        var publicKey = new DsaPublicKey(key.ReadMpint(), key.ReadMpint(), key.ReadMpint(), key.ReadMpint());
 
-        return dsa.VerifyData(exchangeHash, signature, HashAlgorithmName.SHA1, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+        // The hand-built verifier, checked against RFC 6979's vectors in its own tests: the
+        // platform's DSA on macOS now and then fails (ADR-0235).
+        return FipsDsa.Verify(
+            publicKey,
+            SHA1.HashData(exchangeHash),
+            new BigInteger(signature.AsSpan(0, 20), isUnsigned: true, isBigEndian: true),
+            new BigInteger(signature.AsSpan(20), isUnsigned: true, isBigEndian: true));
     }
 
     // RFC 8709: string the 32-byte public key; the signature is RFC 8032's 64 bytes.
