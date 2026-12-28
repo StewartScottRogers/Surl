@@ -12,16 +12,18 @@ The signed suites (BL-911, ADR-0122 decisions 2 and 3):
   `ChooseScheme` is the first `TlsSignatureScheme` in the client's `signature_algorithms` the key
   can make (RSA: PKCS#1 with SHA-1, -256 or -384, and RSA-PSS-RSAE with SHA-256 or -384; DSA with
   SHA-1, -256 or -384); with no extension, SHA-1 with the key's algorithm (`02 01` or `02 02`).
-  `Sign` signs RSA through the BCL; for DSA it hashes and cuts the digest to the length of `q`
-  itself, so a scheme's hash works on every platform.
+  `Sign` signs RSA through the BCL; for DSA it signs by hand with
+  `Surl.Cryptography.Dsa`'s `FipsDsa` (ADR-0235), which cuts the digest to the length of `q`, and
+  writes the DER `Dss-Sig-Value` itself. A DSA key must export its private value.
 - `TlsSrpNegotiation.Negotiate(hello, certificate)` serves the signed suites of the certificate's
   key only when a scheme was chosen; the suite is still the client's first servable one. Its
   `SignatureScheme` is null for an unsigned suite. No servable suite is `handshake_failure`; an
   empty or overlong `signature_algorithms` is `decode_error`.
 - A signed suite's flight is ServerHello, `Certificate`, a ServerKeyExchange whose
   `ServerSRPParams` are followed by the scheme and the signature over
-  `client_random + server_random + ServerSRPParams`, then ServerHelloDone. DSA tests are skipped on
-  macOS, where the BCL has no DSA.
+  `client_random + server_random + ServerSRPParams`, then ServerHelloDone. Tests that generate a
+  2048-bit DSA key or check with the platform's DSA are skipped on macOS; signing with a fixed
+  1024-bit key is tested there too.
 
 The handshake:
 - `TlsSrpServer.AuthenticateAsync` runs the server side on the `Stream` it is handed and returns a
@@ -84,8 +86,8 @@ The record layer:
   protected one over 2^14 + 2048 with `record_overflow`, and an unknown content type with
   `unexpected_message`. It returns `null` when the stream ends between records.
 
-It references `Surl.Cryptography.Srp.UnitLibrary` and nothing else (ADR-0002 decision 3's table,
-as ADR-0122 amends it). It works on the `Stream` it is handed and never constructs a `Socket`,
+It references `Surl.Cryptography.Srp.UnitLibrary` and `Surl.Cryptography.Dsa.UnitLibrary` and
+nothing else (ADR-0002 decision 3's table, as ADR-0122 and ADR-0235 amend it). It works on the `Stream` it is handed and never constructs a `Socket`,
 `TcpListener`, `UdpClient`, `SslStream` or `HttpListener`. It never reads a clock.
 
 Expected values come from the RFCs, the published TLS 1.2 PRF test vectors, formulas written out

@@ -114,6 +114,8 @@
     <Project Path="Cryptography/Surl.Cryptography.Curve25519.UnitTests/Surl.Cryptography.Curve25519.UnitTests.csproj" />
     <Project Path="Cryptography/Surl.Cryptography.Curve448.UnitLibrary/Surl.Cryptography.Curve448.UnitLibrary.csproj" />
     <Project Path="Cryptography/Surl.Cryptography.Curve448.UnitTests/Surl.Cryptography.Curve448.UnitTests.csproj" />
+    <Project Path="Cryptography/Surl.Cryptography.Dsa.UnitLibrary/Surl.Cryptography.Dsa.UnitLibrary.csproj" />
+    <Project Path="Cryptography/Surl.Cryptography.Dsa.UnitTests/Surl.Cryptography.Dsa.UnitTests.csproj" />
     <Project Path="Cryptography/Surl.Cryptography.Ed25519.UnitLibrary/Surl.Cryptography.Ed25519.UnitLibrary.csproj" />
     <Project Path="Cryptography/Surl.Cryptography.Ed25519.UnitTests/Surl.Cryptography.Ed25519.UnitTests.csproj" />
     <Project Path="Cryptography/Surl.Cryptography.Hpke.UnitLibrary/Surl.Cryptography.Hpke.UnitLibrary.csproj" />
@@ -170,6 +172,7 @@
     <Project Path="Foundation/Surl.Protocol.Abstractions.UnitLibrary/Surl.Protocol.Abstractions.UnitLibrary.csproj" />
     <Project Path="Foundation/Surl.Protocol.Abstractions.UnitTests/Surl.Protocol.Abstractions.UnitTests.csproj" />
   </Folder>
+  <Folder Name="/Protocols/" />
 
   <Folder Name="/Protocols/DataStore/">
     <Project Path="Protocols/DataStore/Surl.Extended.Protocol.Memcached.UnitLibrary/Surl.Extended.Protocol.Memcached.UnitLibrary.csproj" />

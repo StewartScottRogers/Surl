@@ -589,7 +589,7 @@ public sealed class SshUserAuthenticationTests
             case "ssh-rsa":
                 return rsa.SignData(data, HashAlgorithmName.SHA1, RSASignaturePadding.Pkcs1);
             case "ssh-dss":
-                return SshTestKeys.Dsa1024.SignData(data, HashAlgorithmName.SHA1, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+                return SshDssTestSignatures.Sign(data);
             case "ssh-ed25519":
                 return Surl.Cryptography.Ed25519.Ed25519.Sign(SshTestKeys.Ed25519Seed, data);
         }
