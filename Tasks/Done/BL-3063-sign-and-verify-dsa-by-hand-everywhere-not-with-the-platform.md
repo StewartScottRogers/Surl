@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitTests, Cryptography/Surl.TlsSrp.UnitLibrary, Cryptography/Surl.TlsSrp.UnitTests]
 requirement: NFR-002
 created: 2026-12-27
-completed:
+completed: 2026-12-27
 ---
 # BL-3063 — Sign and verify DSA by hand everywhere, not with the platform DSA macOS gets wrong
 
@@ -41,3 +41,4 @@ No DSA signature Surl makes or checks, and none its tests make or check, depends
 
 - 2026-12-27: Created.
 - 2026-12-27: Backlog -> Doing.
+- 2026-12-27: Doing -> Done. DSA is signed and verified by hand in Surl.Cryptography.Dsa (ADR-0235); no product or test signature relies on the platform's DSA on macOS
