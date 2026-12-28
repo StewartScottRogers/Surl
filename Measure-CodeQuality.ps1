@@ -223,6 +223,10 @@ if (-not $SkipTestRun) {
     Write-Host "Running tests with coverage into $ResultsDirectory ..." -ForegroundColor Cyan
     # One report per test project, merged below rather than by the collector (see the
     # header): the collector's merge loses conditions on different lines each run.
+    # A slow or busy machine can take more than the default 90 seconds to start a test host,
+    # which fails the run (BL-3071). A value the caller has set is kept.
+    $previousConnectionTimeout = $env:VSTEST_CONNECTION_TIMEOUT
+    if (-not $previousConnectionTimeout) { $env:VSTEST_CONNECTION_TIMEOUT = '300' }
     $previousPostProcessing = $env:VSTEST_DISABLE_ARTIFACTS_POSTPROCESSING
     $env:VSTEST_DISABLE_ARTIFACTS_POSTPROCESSING = '1'
     try {
@@ -252,6 +256,7 @@ if (-not $SkipTestRun) {
     }
     finally {
         $env:VSTEST_DISABLE_ARTIFACTS_POSTPROCESSING = $previousPostProcessing
+        $env:VSTEST_CONNECTION_TIMEOUT = $previousConnectionTimeout
     }
     if ($LASTEXITCODE -ne 0) {
         throw "dotnet test failed with exit code $LASTEXITCODE. Fix the tests before measuring quality."

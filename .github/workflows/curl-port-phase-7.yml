@@ -21,6 +21,11 @@ concurrency:
   group: curl-port-phase-7-${{ github.ref }}
   cancel-in-progress: true
 
+# A slow runner can take more than the default 90 seconds to start a test host, which loses that
+# project's result (BL-3071). Seconds; the blame-hang timeouts and the job timeouts are unchanged.
+env:
+  VSTEST_CONNECTION_TIMEOUT: 300
+
 jobs:
   build-curl-port:
     name: Build the Curl port (${{ matrix.platform }})

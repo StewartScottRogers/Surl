@@ -41,6 +41,11 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# A slow runner can take more than the default 90 seconds to start a test host, which loses that
+# project's result (BL-3071). Seconds; the blame-hang timeouts and the job timeouts are unchanged.
+env:
+  VSTEST_CONNECTION_TIMEOUT: 300
+
 jobs:
   # Builds the "Build and test" matrix. A push, a pull request or a dispatch with attempts of 1
   # gets one row per OS with no attempt field, so job names and behaviour are as before. A

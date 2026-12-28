@@ -27,6 +27,8 @@ concurrency:
 
 env:
   SHARD_COUNT: 4
+  # Seconds a test host has to start; a slow runner can take more than the default 90 (BL-3071).
+  VSTEST_CONNECTION_TIMEOUT: 300
 
 jobs:
   plan:

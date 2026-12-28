@@ -99,6 +99,11 @@ concurrency:
   group: release-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# A slow runner can take more than the default 90 seconds to start a test host, which loses that
+# project's result (BL-3071). Seconds; the blame-hang timeouts and the job timeouts are unchanged.
+env:
+  VSTEST_CONNECTION_TIMEOUT: 300
+
 jobs:
   publish:
     name: Publish ${{ matrix.rid }}
