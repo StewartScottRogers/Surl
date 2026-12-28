@@ -22,13 +22,29 @@ Release run 52184562434 warns of it for `actions/checkout@v4`, `actions/setup-do
 
 ## Acceptance criteria
 
-- [ ] Each action's release notes between the old and the new major version were read; the Notes list each breaking change and what it means here.
-- [ ] Every workflow and composite action uses a version that runs on Node.js 24, and the .NET installed is still the newest 10.0 release.
+- [x] Each action's release notes between the old and the new major version were read; the Notes list each breaking change and what it means here.
+- [x] Every workflow and composite action uses a version that runs on Node.js 24, and the .NET installed is still the newest 10.0 release.
 - [ ] A `ci.yml` run and a `release.yml` dry run passed with the change, with no Node.js 20 warning, and the dry run's artifacts have the same names and files as those of run 52174401393.
 
 ## Notes
+
+Moved: `checkout` v4 to v7, `setup-dotnet` v4 to v6, `upload-artifact` v4 to v7, `download-artifact` v4 to v8, `cache` v4 to v6. `NuGet/login@v1` already runs on Node.js 24 and is unchanged. All six changes to `uses:` lines only; no job was renamed.
+
+Breaking changes in the release notes, and what each means here:
+
+- All of them: Node.js 24 needs Actions Runner 2.327.1 or newer. Every job runs on a GitHub-hosted runner, so nothing to do.
+- `checkout` v6 keeps the persisted credential in a separate file. No workflow reads it from `.git/config`; `gource.yml` was already on v7.
+- `checkout` v7 refuses fork pull request code under `pull_request_target` and `workflow_run`. No workflow uses either trigger.
+- `setup-dotnet` v5 drops installer support for old .NET versions; only .NET 10 is installed here.
+- `setup-dotnet` v5.4 and later require a full SDK version in `global.json` when `rollForward` is set. `10.0.401` with `latestFeature` is full, and still resolves to the `10.0` channel.
+- `setup-dotnet` v6 and `cache` v6 are moved to ES modules; no input changed.
+- `upload-artifact` v7 adds `archive: false` (default stays zipped). Artifact names, hidden-file exclusion and `if-no-files-found` are unchanged.
+- `download-artifact` v5 changes the path of one artifact downloaded by ID. Every download here is by `name` or `pattern`.
+- `download-artifact` v8 fails on a digest mismatch instead of warning, and no longer unzips a file that was not zipped on upload. Everything here is uploaded zipped.
+- `download-artifact` v8 logs a `[DEP0005] Buffer()` deprecation line. It is not the Node.js 20 warning and nothing here can change it.
 
 ## Log
 
 - 2026-12-28: Created.
 - 2026-12-28: Backlog -> Doing.
+- 2026-12-28: Workflows changed on factory/bl-3066-work (6cc7e236b); dry run 52300492501 and CI run 52300482138 dispatched; everything but the Mac jobs, and the conformance jobs that wait on them, passed so far (win-arm64 passed on the second attempt after pwsh crashed inside setup-dotnet). Left in Doing, not landed, waiting for GitHub Macs.
