@@ -28,11 +28,11 @@ Found by the audit of 2026-12-28 in `Documentation/Product/Requirements.md`:
 
 ## Acceptance criteria
 
-- [ ] A test with pinned upstream curl reads an accepted and a refused login from the event stream, without the secret, for at least three protocols.
-- [ ] A test with pinned upstream curl completes its transfers while a subscriber reads nothing and the stream is full.
-- [ ] A test seeds or fills, snapshots, changes, restores and resets every store kind the instance can hold, and fails when a store kind is added without it.
-- [ ] FR-060, FR-061, FR-063 and FR-064 say `Proven by`, or say exactly what is still missing.
-- [ ] The NFR rows and the README's figures are measured again and dated.
+- [x] A test with pinned upstream curl reads an accepted and a refused login from the event stream, without the secret, for at least three protocols.
+- [x] A test with pinned upstream curl completes its transfers while a subscriber reads nothing and the stream is full.
+- [x] A test seeds or fills, snapshots, changes, restores and resets every store kind the instance can hold, and fails when a store kind is added without it.
+- [x] FR-060, FR-061, FR-063 and FR-064 say `Proven by`, or say exactly what is still missing.
+- [x] The NFR rows and the README's figures are measured again and dated.
 
 ## Notes
 
