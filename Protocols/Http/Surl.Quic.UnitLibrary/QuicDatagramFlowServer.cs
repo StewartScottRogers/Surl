@@ -53,6 +53,10 @@ public sealed class QuicDatagramFlowServer
     /// <param name="cancellationToken">Stops serving at once, in the closing or draining state too; the application's token is cancelled with it.</param>
     /// <param name="closingEndToken">Once cancelled, ends a flow whose connection has closed (closing or draining state) at once; does nothing to a connection still open, which is closed first as ever (ADR-0196).</param>
     /// <returns>A task that completes when the connection has ended and the application has returned; an exception the application threw is thrown from it.</returns>
+    /// <exception cref="TlsHandshakeException">
+    /// The connection ended with its handshake unfinished: a rule of QUIC or TLS was broken, the client
+    /// closed it, or nothing finished it in time. <see cref="TlsHandshakeException.OperatorReason"/> says which.
+    /// </exception>
     public Task ServeAsync(IDatagramFlow flow, CancellationToken cancellationToken, CancellationToken closingEndToken = default)
     {
         ArgumentNullException.ThrowIfNull(flow);
@@ -80,7 +84,21 @@ public sealed class QuicDatagramFlowServer
 
         await loop.EndAsync();
         ending.Dispose();
+        var handshakeFailure = QuicHandshakeFailureReason.Of(connection, options.HandshakeTimeout);
         connection.Dispose();
+        ThrowHowServingFailed(handshakeFailure, loopFailure);
+    }
+
+    // A failed handshake is the client's failing, noted by the engine as one over TCP is; a flow or
+    // server fault under it stays the fault. Cancelling a connection already failed changes nothing.
+    private static void ThrowHowServingFailed(string? handshakeFailure, ExceptionDispatchInfo? loopFailure)
+    {
+        var cause = loopFailure?.SourceException;
+        if (handshakeFailure is not null && cause is null or OperationCanceledException)
+        {
+            throw new TlsHandshakeException("The TLS handshake failed.", cause, handshakeFailure);
+        }
+
         loopFailure?.Throw();
     }
 }

@@ -11,7 +11,7 @@
   (the oracle is the specification, the Curl port is never proof),
   [ADR-0100](ADR-0100-the-stores-synergetic-protocols-share-files-mail-the-message-bus-and-accounts.md)
   (the object metadata index, shared accounts), [ADR-0102](ADR-0102-what-the-mail-file-message-and-group-options-mean-to-the-shared-stores.md)
-  (share access), [ADR-0124](ADR-0124-how-surl-api-observes-and-controls-the-servers-it-starts.md) and
+  (share access), [ADR-0124](ADR-0124-surl-is-a-stand-in-for-tests.md) and
   [ADR-0144](ADR-0144-how-the-coap-mcp-and-signalr-servers-answer-a-chosen-error.md) (chosen errors),
   [ADR-0006](ADR-0006-hardening-for-internet-facing-use.md) (limits, fixed error text) and
   [ADR-0032](ADR-0032-secure-by-default-authentication-accounts-and-self-signed.md) (secure by default).

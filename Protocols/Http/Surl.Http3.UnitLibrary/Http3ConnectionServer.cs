@@ -33,6 +33,19 @@ namespace Surl.Http3;
 /// just stops.
 /// </para>
 /// <para>
+/// The exchange log says the server closed the connection only when <see cref="QuicApplicationConnection.CloseAsync"/>
+/// answers that it sent <c>CONNECTION_CLOSE</c>; otherwise it says the connection had ended first, or
+/// failed under the close. A cancellation that finds the connection ended already notes that nothing
+/// more was sent.
+/// </para>
+/// <para>
+/// When the client's <c>CONNECTION_CLOSE</c> or the QUIC idle timeout ended the connection, the log
+/// says which, the client's close with its code and reason phrase (<see cref="Http3ClientCloseNote"/>).
+/// When the QUIC connection closed itself because the client broke a rule of QUIC or TLS, the log says
+/// that surl closed it, with the error code, any TLS alert and the rule
+/// (<see cref="QuicCloseNote"/>). A handshake that fails never reaches this class.
+/// </para>
+/// <para>
 /// With <see cref="Http3ServerOptions.ShutdownGrace"/> set (ADR-0117 decision 6), the cancellation
 /// instead marks every extended <c>CONNECT</c> session shutting down and awaits the writes each added
 /// with <see cref="Http3ExtendedConnectSession.AddShutdownWrite"/>, then sends <c>GOAWAY</c>, keeps
@@ -434,6 +447,7 @@ public sealed class Http3ConnectionServer(IHttp3RequestStreamHandler handler, Ht
 
     private async Task EndAsync(QuicApplicationConnection connection, QuicStream? control, CancellationToken cancellationToken)
     {
+        NoteWhyTheConnectionEnded(connection);
         if (error is not null)
         {
             await CloseForErrorAsync(connection, error, cancellationToken);
@@ -443,41 +457,92 @@ public sealed class Http3ConnectionServer(IHttp3RequestStreamHandler handler, Ht
         if (drainedGoAwayStreamId is { } goAwayStreamId)
         {
             // DrainAtShutdownAsync wrote the GOAWAY; the connection may have ended while the streams drained.
-            var ending = connection.Ended.IsCancellationRequested
-                ? ", and the connection ended before the server could close it"
-                : ", served the open streams for up to the shutdown grace and closed the HTTP/3 connection with H3_NO_ERROR";
-            context.Log.Note($"The exchange was cancelled; sent GOAWAY {goAwayStreamId}{ending}.");
-            await connection.CloseAsync((ulong)Http3ErrorCode.NoError, cancellationToken);
+            await CloseAndNoteAsync(
+                connection,
+                Http3ErrorCode.NoError,
+                unsent => context.Log.Note(unsent is null
+                    ? $"The exchange was cancelled; sent GOAWAY {goAwayStreamId}, served the open streams for up to the shutdown grace and closed the HTTP/3 connection with H3_NO_ERROR."
+                    : $"The exchange was cancelled; sent GOAWAY {goAwayStreamId}, and the connection {unsent} before the server could close it."),
+                cancellationToken);
             return;
         }
 
         if (context.CancellationToken.IsCancellationRequested)
         {
-            // Once the connection has ended the write throws, which tells the flow loop the same, and
-            // nothing was sent: the note comes only after the write.
-            await connection.WriteAsync(control!, Http3FrameWriter.GoAway(nextRequestStreamId), false, cancellationToken);
-            context.Log.Note($"The exchange was cancelled; sent GOAWAY {nextRequestStreamId} and closed the HTTP/3 connection with H3_NO_ERROR.");
-            await connection.CloseAsync((ulong)Http3ErrorCode.NoError, cancellationToken);
+            await GoAwayAndCloseAsync(connection, control!, cancellationToken);
         }
     }
 
-    // The log gives the reason whether or not the close gets out, and says it was closed only once it
-    // has. An ended connection is asked before the close: the close itself may end it, and it does
-    // nothing, or throws, once the connection has ended.
-    private async Task CloseForErrorAsync(QuicApplicationConnection connection, Http3ConnectionException connectionError, CancellationToken cancellationToken)
+    // The ends the QUIC connection decided; an end this server decides is noted where it closes.
+    private void NoteWhyTheConnectionEnded(QuicApplicationConnection connection)
     {
-        var wasLive = !connection.Ended.IsCancellationRequested;
-        var isClosed = false;
+        if (connection.ViolationClose is { } violation)
+        {
+            context.Log.Note(QuicCloseNote.DescribeViolation(violation));
+        }
+        else if (connection.ClientClose is { } close)
+        {
+            context.Log.Note(Http3ClientCloseNote.Describe(close));
+        }
+        else if (connection.IsDiscardedForIdleTimeout)
+        {
+            context.Log.Note("The connection was idle past the QUIC idle timeout and was discarded without a close.");
+        }
+    }
+
+    // Once the connection has ended the write throws, which tells the flow loop the same, and no
+    // GOAWAY is sent: the note of one comes only after the write.
+    private async Task GoAwayAndCloseAsync(QuicApplicationConnection connection, QuicStream control, CancellationToken cancellationToken)
+    {
         try
         {
-            await connection.CloseAsync((ulong)connectionError.Code, cancellationToken);
-            isClosed = wasLive;
+            await connection.WriteAsync(control, Http3FrameWriter.GoAway(nextRequestStreamId), false, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            context.Log.Note("The exchange was cancelled after the connection had ended; the server sent nothing more.");
+            throw;
+        }
+
+        await CloseAndNoteAsync(
+            connection,
+            Http3ErrorCode.NoError,
+            unsent => context.Log.Note(unsent is null
+                ? $"The exchange was cancelled; sent GOAWAY {nextRequestStreamId} and closed the HTTP/3 connection with H3_NO_ERROR."
+                : $"The exchange was cancelled; sent GOAWAY {nextRequestStreamId}, and the connection {unsent} before the server could close it."),
+            cancellationToken);
+    }
+
+    private Task CloseForErrorAsync(QuicApplicationConnection connection, Http3ConnectionException connectionError, CancellationToken cancellationToken) =>
+        CloseAndNoteAsync(
+            connection,
+            connectionError.Code,
+            unsent => context.Log.Note(unsent is null
+                ? $"{connectionError.Message}; closed the HTTP/3 connection with {connectionError.Code}."
+                : $"{connectionError.Message}; the connection {unsent} before the server could close it with {connectionError.Code}."),
+            cancellationToken);
+
+    // Closes the connection, and notes what the close did whether or not it returns. note is given
+    // null when CONNECTION_CLOSE was sent, else why it was not: the connection had "ended" already,
+    // or it "failed" under the send.
+    private static async Task CloseAndNoteAsync(QuicApplicationConnection connection, Http3ErrorCode code, Action<string?> note, CancellationToken cancellationToken)
+    {
+        string? unsent = "ended";
+        try
+        {
+            if (await connection.CloseAsync((ulong)code, cancellationToken))
+            {
+                unsent = null;
+            }
+        }
+        catch (Exception) when (!connection.Ended.IsCancellationRequested)
+        {
+            unsent = "failed";
+            throw;
         }
         finally
         {
-            context.Log.Note(isClosed
-                ? $"{connectionError.Message}; closed the HTTP/3 connection with {connectionError.Code}."
-                : $"{connectionError.Message}; the connection ended before the server could close it with {connectionError.Code}.");
+            note(unsent);
         }
     }
 }

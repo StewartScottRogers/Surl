@@ -16,7 +16,7 @@ Surl is never changed to make the port pass.
 | Upstream curl | SHA-256 `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778`, `curl 8.21.0 (x86_64-w64-mingw32) libcurl/8.21.0 Schannel zlib/1.3.2 brotli/1.2.0 zstd/1.5.7 libidn2/2.3.8 libpsl/0.21.5 libssh2/1.11.1 WinLDAP` (the Windows reference build, paired for every mail scheme) |
 | Surl | commit `8f7deb30dcc08acfdf922c9d5404e3456d223cc7` |
 | Platform | Windows (`win-x64`), 2026-11-05; re-run 2026-11-16 at port commit 74f3f45: every listed finding still holds, none fixed, none added |
-| Tests | `Conformance/Surl.Conformance.UnitTests/CurlPortBesideUpstreamCurlOverMailTests.cs`: 83 tests, 121 runs with their data rows, one per test of `UpstreamCurlSendsMailToSurlOverSmtpTests` (24), `UpstreamCurlReadsMailFromSurlOverImapTests` (31) and `UpstreamCurlReadsMailFromSurlOverPop3Tests` (28) |
+| Tests | `Conformance/Surl.Conformance.CurlPort.UnitTests/CurlPortBesideUpstreamCurlOverMailTests.cs`: 83 tests, 121 runs with their data rows, one per test of `UpstreamCurlSendsMailToSurlOverSmtpTests` (24), `UpstreamCurlReadsMailFromSurlOverImapTests` (31) and `UpstreamCurlReadsMailFromSurlOverPop3Tests` (28) |
 
 Every run ended in **agreement**: exit code, standard output, the standard error lines each
 mirrored test asserts on, `surl`'s notes, the request bytes of every plaintext connection and the

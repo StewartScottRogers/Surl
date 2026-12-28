@@ -134,9 +134,10 @@ public sealed class Http2LimitCloseDeadlineTests
     }
 
     // Shutdown while the limit's GOAWAY is stalled: the cancellation takes over, with the
-    // farewell GOAWAY's own deadline, and escapes (ADR-0059).
+    // farewell GOAWAY's own deadline, and escapes (ADR-0059). The log gives the limit and what
+    // became of its close, then what became of the farewell.
     [TestMethod]
-    public async Task ServeAsync_ShutdownWhileTheLimitGoAwayIsStalled_ThrowsAfterTheFarewellDeadline()
+    public async Task ServeAsync_ShutdownWhileTheLimitGoAwayIsStalled_NotesTheLimitAndTheFarewellThenThrows()
     {
         var connection = new StalledWriteConnection(OversizedHeaderBlock(streamId: 1), OpeningWrites);
         using var shutdown = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
@@ -153,7 +154,13 @@ public sealed class Http2LimitCloseDeadlineTests
         });
 
         await Assert.ThrowsAsync<OperationCanceledException>(() => serving.WaitAsync(TestContext.CancellationToken));
-        Assert.IsFalse(log.Notes.Any(note => note.Contains("the header block of stream 1", StringComparison.Ordinal)));
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                "the header block of stream 1 is longer than the 64-byte message limit; the exchange was cancelled before it was closed with GOAWAY EnhanceYourCalm.",
+                "The farewell GOAWAY was not written within its 1-second write deadline; the connection is closed without it.",
+            },
+            log.Notes.ToArray());
     }
 
     [TestMethod]

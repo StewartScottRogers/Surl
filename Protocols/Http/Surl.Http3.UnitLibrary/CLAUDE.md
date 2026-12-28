@@ -34,7 +34,13 @@ Public, what a server uses:
   throws `InvalidOperationException`, a stream already ended, is logged), then `GOAWAY`, then streams are
   still accepted and served until the request streams open at `GOAWAY` are done or the grace
   (from the cancellation, on the exchange's clock) has passed, then the rest are cut off and it
-  closes `H3_NO_ERROR`.
+  closes `H3_NO_ERROR`. The exchange log says surl closed the connection only when
+  `QuicApplicationConnection.CloseAsync` answers that it sent the close (BL-3065). When the client's `CONNECTION_CLOSE` or the QUIC idle timeout
+  ended the connection it says which, the client's close with its code (`H3_NO_ERROR` told apart from an
+  error) and its reason phrase escaped and cut at 256 bytes (`Http3ClientCloseNote`; BL-3068). When the
+  QUIC connection closed itself for a broken QUIC or TLS rule, it says surl closed it, with the error
+  code, any TLS alert and the rule (`Surl.Quic`'s `QuicCloseNote`; BL-3069). The HTTP/3 server starts only
+  once the handshake completes; a failed one is noted by the serving engine (BL-3070).
 - `Http3ServerOptions` - `ServerFieldValue`, the `server` field of the `431` and `501` the
   connection writes itself (the HTTP server sets `surl`; null leaves it out);
   `ExtendedConnectHandlers` (BL-411, ADR-0086 decision 3), empty by default; and

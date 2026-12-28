@@ -75,6 +75,11 @@ public sealed class DnsOverQuicConnectionServer : IQuicApplicationProtocol
 
         await streams.CancelAsync();
         await Task.WhenAll(serving);
+        if (connection.ViolationClose is { } violation)
+        {
+            context.Log.Note(QuicCloseNote.DescribeViolation(violation));
+        }
+
         if (failures.TryPeek(out var first))
         {
             context.Log.Note($"DNS over QUIC connection closed with {first.Code}: {first.Reason}");

@@ -7,7 +7,7 @@
   18, 21 and 23 to 25).
 - **Builds on:** [ADR-0003](ADR-0003-upstream-curl-is-surls-only-oracle.md) (the oracle),
   [ADR-0083](ADR-0083-how-surl-serves-the-curl-ports-extended-protocols-and-how-they-are-tested.md) (the extended servers and
-  `SURL_EXTENSIONS`), [ADR-0002](ADR-0002-solution-structure-and-isolation.md) decision 3 (horizontal libraries),
+  `SURL_EXTENSIONS`), [ADR-0002](ADR-0002-mirror-the-curl-ports-project-map.md) decision 3 (horizontal libraries),
   [ADR-0124](ADR-0124-surl-is-a-stand-in-for-tests.md) (stand-in principles).
 - **Amends:** nothing. ADR-0083 decision 1 is read, not changed: its fence is by project name and scheme, and this ADR says
   where a feature on the far side of the fence goes.

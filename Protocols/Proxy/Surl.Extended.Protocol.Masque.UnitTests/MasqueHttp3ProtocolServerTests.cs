@@ -16,6 +16,25 @@ public sealed class MasqueHttp3ProtocolServerTests
     private CancellationToken Token => TestContext.CancellationToken;
 
     [TestMethod]
+    public async Task ServeAsync_ClientSilentPastTheHeadTimeoutBeforeTheHandshakeEnds_ThrowsSayingSo()
+    {
+        using var client = new Http3TestQuicClient(UnitTestMasque.ClientOfferingDatagramFrames);
+        var time = new ManualTimeProvider(Now);
+        var context = NewContext(time, Token);
+        var serving = StartServing(client, context, TimeSpan.Zero);
+        await client.UntilAsync(
+            () =>
+            {
+                time.Advance(TimeSpan.FromSeconds(10));
+                return serving.IsCompleted;
+            },
+            Token);
+
+        var failure = await Assert.ThrowsExactlyAsync<TlsHandshakeException>(() => serving);
+        Assert.AreEqual($"no handshake within the head timeout of {context.Limits.HeadTimeout.TotalSeconds} s", failure.OperatorReason);
+    }
+
+    [TestMethod]
     public void Schemes_IsMasqueOnly()
     {
         CollectionAssert.AreEqual(new[] { "masque" }, NewServer(() => null).Schemes.ToArray());

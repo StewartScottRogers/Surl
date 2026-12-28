@@ -9,7 +9,7 @@
   [ADR-0210](ADR-0210-how-surl-serves-what-only-the-curl-ports-client-options-ask-for.md) (decision 3: a transport option of
   `Surl.Networking`, not an extended server), [ADR-0004](ADR-0004-the-listener-seam-and-the-exchange-context.md),
   [ADR-0006](ADR-0006-hardening-for-internet-facing-use.md), [ADR-0124](ADR-0124-surl-is-a-stand-in-for-tests.md),
-  [ADR-0099](ADR-0099-surl-api-the-in-process-programming-interface.md) and [ADR-0103](ADR-0103-surl-mcp-the-mcp-server-host.md).
+  [ADR-0099](ADR-0099-one-server-composition-for-surl-and-surl-api-and-surl-apis-programming-interface.md) and [ADR-0103](ADR-0103-surl-mcp-its-tools-and-the-mcp-core-it-shares-with-the-extended-mcp-server.md).
 - **Amends:** ADR-0006 section 1 as ADR-0094 and ADR-0217 did: `--max-connections-per-address` counts IP peers only, so it does
   not apply to a virtual machine socket listener (decision 8).
 - **Acted on by:** the tasks filed in decision 11.

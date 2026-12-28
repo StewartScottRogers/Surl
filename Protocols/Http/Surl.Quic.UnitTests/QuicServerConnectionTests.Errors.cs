@@ -1,5 +1,7 @@
 using System.Security.Cryptography;
 
+using Surl.Tls13;
+
 namespace Surl.Quic;
 
 /// <summary>Errors: each ends the connection with CONNECTION_CLOSE and the code RFC 9000 or RFC 9001 names.</summary>
@@ -69,6 +71,10 @@ public sealed partial class QuicServerConnectionTests
         var close = exchange.Client.FramesReceived[QuicPacketType.Initial].OfType<QuicConnectionCloseFrame>().Single();
         Assert.AreEqual((ulong)QuicTransportErrorCode.ProtocolViolation, close.ErrorCode);
         Assert.AreEqual(0UL, close.FrameType);
+        var violation = exchange.Server.ViolationClose!;
+        Assert.AreEqual((ulong)QuicTransportErrorCode.ProtocolViolation, violation.ErrorCode);
+        Assert.IsNull(violation.Alert);
+        Assert.AreEqual("A packet's reserved bits are not 0 (RFC 9000 section 17.2).", violation.Violation.Message);
     }
 
     [TestMethod]
@@ -84,6 +90,8 @@ public sealed partial class QuicServerConnectionTests
         Assert.AreEqual(0x06UL, close.FrameType);
         Assert.IsFalse(exchange.Client.FramesReceived[QuicPacketType.Initial].OfType<QuicCryptoFrame>().Any());
         Assert.IsTrue(exchange.Server.IsClosed);
+        Assert.AreEqual(0x0178UL, exchange.Server.ViolationClose!.ErrorCode);
+        Assert.AreEqual(TlsAlert.NoApplicationProtocol, exchange.Server.ViolationClose.Alert);
     }
 
     [TestMethod]

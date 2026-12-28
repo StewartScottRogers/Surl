@@ -35,6 +35,44 @@ public sealed class UpstreamCurlFetchesFromSurlMcpServerTests
         }
     }
 
+    [TestMethod]
+    public async Task SeedSnapshotRestoreAndReset_OverSurlMcp_AreWhatCurlFetches()
+    {
+        var cancellationToken = TestContext.CancellationToken;
+        var root = Directory.CreateTempSubdirectory("surl-conformance-mcp-").FullName;
+        try
+        {
+            using var mcp = McpStdioProcess.Start(root);
+            await mcp.CallAsync("initialize", """{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"1"}}""", cancellationToken);
+            await mcp.NotifyAsync("notifications/initialized", cancellationToken);
+            var started = await mcp.CallToolAsync("start_server", """{"listen_urls":["http://127.0.0.1:0"]}""", cancellationToken);
+            var serverId = started.GetProperty("server_id").GetString()!;
+            var file = new Uri(new Uri(started.GetProperty("bound_urls")[0].GetString()!), "/seeded.txt").ToString();
+            var server = $$"""{"server_id":"{{serverId}}"}""";
+            Task SeedAsync(string text) => mcp.CallToolAsync(
+                "put_file", $$"""{"server_id":"{{serverId}}","path":"/seeded.txt","text":"{{text}}"}""", cancellationToken);
+            Task<UpstreamCurlRunResult> FetchAsync() => PinnedUpstreamCurl.RunAsync(TestContext, "-s", "--fail", file);
+
+            await SeedAsync("seeded");
+            var snapshot = await mcp.CallToolAsync("snapshot_server", server, cancellationToken);
+            await SeedAsync("changed");
+            var changed = await FetchAsync();
+            var snapshotId = snapshot.GetProperty("snapshot_id").GetString()!;
+            await mcp.CallToolAsync("restore_server", $$"""{"server_id":"{{serverId}}","snapshot_id":"{{snapshotId}}"}""", cancellationToken);
+            var restored = await FetchAsync();
+            await mcp.CallToolAsync("reset_server", server, cancellationToken);
+            var reset = await FetchAsync();
+            await mcp.CloseAsync(cancellationToken);
+
+            Assert.AreEqual("changed", Encoding.UTF8.GetString(changed.StandardOutput));
+            Assert.AreEqual("seeded", Encoding.UTF8.GetString(restored.StandardOutput));
+            Assert.AreEqual(22, reset.ExitCode, "the reset store no longer holds the file");
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
     private async Task RunSessionAsync(string root, string dataDirectory)
     {
         using var mcp = McpStdioProcess.Start(root);

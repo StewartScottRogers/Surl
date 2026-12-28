@@ -106,6 +106,27 @@ public sealed class StandInControlEndpointRecipeTests
     }
 
     [TestMethod]
+    public async Task SnapshotResetAndRestore_ThenReadOverImap_ReturnsTheSnapshottedMessage()
+    {
+        await using var surl = await StartAsync();
+        await SeedMailAsync(surl);
+
+        var snapshot = await ControlAsync(surl, "POST", "/v1/snapshots");
+        var snapshotId = Encoding.UTF8.GetString(snapshot.StandardOutput).Split('"')[3];
+        var reset = await ControlAsync(surl, "POST", "/v1/reset");
+        var emptied = await ReadInboxAsync(surl);
+        var restore = await ControlAsync(surl, "POST", $"/v1/snapshots/{snapshotId}/restore");
+        var read = await ReadInboxAsync(surl);
+
+        Assert.AreEqual(0, snapshot.ExitCode, snapshot.StandardError);
+        Assert.AreEqual(0, reset.ExitCode, reset.StandardError);
+        Assert.AreNotEqual(0, emptied.ExitCode, "the reset mailbox must not serve UID 1");
+        Assert.AreEqual(0, restore.ExitCode, restore.StandardError);
+        Assert.AreEqual(0, read.ExitCode, read.StandardError);
+        StringAssert.Contains(Encoding.UTF8.GetString(read.StandardOutput), "hello from the seed");
+    }
+
+    [TestMethod]
     public async Task ControlRequestWithoutTheToken_IsRefusedWith401()
     {
         await using var surl = await StartAsync();

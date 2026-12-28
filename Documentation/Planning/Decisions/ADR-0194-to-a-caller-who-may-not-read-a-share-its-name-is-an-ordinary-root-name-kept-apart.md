@@ -4,7 +4,7 @@
 - **Date:** 2026-11-28
 - **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-11-28, in BL-2137.
 - **Amends:** [ADR-0102](ADR-0102-what-the-mail-file-message-and-group-options-mean-to-the-shared-stores.md)
-  decision 2.3 and [ADR-0031](ADR-0031-where-surl-keeps-uploads-state-and-generated-files.md) decision 5.
+  decision 2.3 and [ADR-0031](ADR-0031-the-data-directory-and-in-memory-mode.md) decision 5.
 
 ## Context
 

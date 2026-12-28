@@ -135,6 +135,31 @@ public sealed class UpstreamCurlMeetsSurlHttp3LimitsTests
         await surl.WaitForLogAsync($"past {limit} 1.", TestContext.CancellationToken);
     }
 
+    // Without -k curl refuses surl's self-signed certificate during the QUIC handshake and exits 60.
+    // It names no TLS alert: it closes with INTERNAL_ERROR (measured on Windows), and surl's log says
+    // that the handshake failed and what curl said.
+    [TestMethod]
+    public async Task Get_CertificateCurlRefuses_IsLoggedAsAFailedHandshake()
+    {
+        await using var surl = await StartSurlAsync();
+
+        var result = await RunUpstreamCurlAsync(
+            [], "-sS", "--http3-only", "-o", NullDevice, "-w", StatusAndVersion, surl.UrlOf("hello.txt"));
+
+        await surl.WaitForLogAsync("Exchange 1 ended", TestContext.CancellationToken);
+        var note = surl.Log.Split('\n').Single(line => line.Contains("TLS handshake failed", StringComparison.Ordinal)).Trim();
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.AreEqual(60, result.ExitCode, result.StandardError);
+            StringAssert.EndsWith(note, "* TLS handshake failed: the client closed the QUIC connection with transport error 0x1 (InternalError)");
+        }
+        else
+        {
+            Assert.AreNotEqual(0, result.ExitCode, result.StandardError);
+            StringAssert.Contains(note, "TLS handshake failed: the client closed the QUIC connection");
+        }
+    }
+
     // --max-time ends the connection with GOAWAY and CONNECTION_CLOSE H3_NO_ERROR.
     [TestMethod]
     public async Task Download_PastMaxTime_IsCutOffPartWay()

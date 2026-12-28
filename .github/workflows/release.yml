@@ -121,9 +121,9 @@ jobs:
       MCP_SYMBOLS_PACKAGE: surl-mcp-symbols-${{ matrix.rid }}.${{ matrix.archive }}
       RID: ${{ matrix.rid }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
@@ -267,20 +267,20 @@ jobs:
           Save-NativeSymbols 'publish' 'surl' $env:SYMBOLS_PACKAGE
           Save-NativeSymbols 'publish-mcp' 'surl-mcp' $env:MCP_SYMBOLS_PACKAGE
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ env.SYMBOLS_PACKAGE }}
           path: ${{ env.SYMBOLS_PACKAGE }}
           if-no-files-found: error
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ env.MCP_SYMBOLS_PACKAGE }}
           path: ${{ env.MCP_SYMBOLS_PACKAGE }}
           if-no-files-found: error
       - name: Keep the published binary for the conformance job
         if: matrix.conformance
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: published-surl-${{ matrix.rid }}
           path: publish/surl${{ runner.os == 'Windows' && '.exe' || '' }}
@@ -300,7 +300,7 @@ jobs:
             tar -czf "$PACKAGE" -C package surl LICENSE.txt README.md
           fi
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ env.PACKAGE }}
           path: ${{ env.PACKAGE }}
@@ -320,7 +320,7 @@ jobs:
             tar -czf "$MCP_PACKAGE" -C package-mcp surl-mcp LICENSE.txt README.md
           fi
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ env.MCP_PACKAGE }}
           path: ${{ env.MCP_PACKAGE }}
@@ -352,9 +352,9 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
@@ -428,14 +428,14 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
       - name: Fetch the published binary
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: published-surl-${{ matrix.rid }}
           path: published
@@ -470,7 +470,7 @@ jobs:
       # on no case (BL-3020). The name must not start "surl-": the release job attaches those.
       # It fails when it finds no file, so a wrong path cannot pass unseen. It is skipped when the
       # tests never ran, which the earlier failed step already reports.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && steps.upstream-test-cases.outcome != 'skipped' }}
         with:
           name: upstream-test-case-results-${{ matrix.rid }}
@@ -494,9 +494,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
@@ -593,7 +593,7 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: nuget-packages
           path: |
@@ -622,9 +622,9 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
@@ -668,7 +668,7 @@ jobs:
           fi
 
       - name: Fetch the packed NuGet packages
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: nuget-packages
           path: nupkg
@@ -687,7 +687,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Read the pass rate
         shell: pwsh
@@ -728,7 +728,7 @@ jobs:
           $notes | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
           $notes | Write-Output
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: pass-rate-notes
           path: pass-rate-notes.md
@@ -743,20 +743,20 @@ jobs:
       contents: write
       id-token: write   # nuget.org trusted publishing exchanges this token for a short-lived key
     steps:
-      - uses: actions/checkout@v4   # for Test-SourceLinkInPackages.ps1
+      - uses: actions/checkout@v7   # for Test-SourceLinkInPackages.ps1
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           pattern: surl-*
           merge-multiple: true
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: nuget-packages
           path: dist
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: pass-rate-notes
           path: notes

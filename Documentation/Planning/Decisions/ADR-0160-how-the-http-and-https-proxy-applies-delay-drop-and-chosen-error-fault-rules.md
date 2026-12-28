@@ -139,7 +139,7 @@ policy's: the fault only asks for them.
 - **D3.** Over HTTP/2, NTLM and Negotiate challenges, even when they are the only ones offered, are sent like any
   other: no stream is filtered or reset. The proxy's own login `407` over HTTP/2 sends every value of its verdict,
   so a chosen `407` matches it. This differs from the HTTP server, which resets such a `401` with
-  `HTTP_1_1_REQUIRED` ([ADR-0081](ADR-0081-what-upstream-curl-expects-for-ntlm-and-negotiate-over-http-2-and-http-3.md)
+  `HTTP_1_1_REQUIRED` ([ADR-0081](ADR-0081-how-surl-serves-http-2.md)
   decision 7, [ADR-0134](ADR-0134-how-the-http-rtsp-and-websocket-servers-answer-a-chosen-error.md) Amendment 1).
   The proxy's login answers are not changed. What upstream curl does with them over HTTP/2 to a proxy has not been
   measured, and nothing is claimed about it.

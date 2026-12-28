@@ -5,7 +5,7 @@
 - **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-11-15, in BL-1214.
 - **Builds on:** [ADR-0124](ADR-0124-surl-is-a-stand-in-for-tests.md) decisions 1 (`LoginJudgedEvent`) and 4
   (`refuse-login`, and "no fault alters the handshake itself"), [ADR-0128](ADR-0128-how-surl-authentication-publishes-judged-logins-and-applies-refuse-login.md)
-  (the policy's publishing and refusal), [ADR-0122](ADR-0122-surl-serves-tls-srp-with-a-hand-built-tls-1-2-server.md) (TLS-SRP) and ADR-0121
+  (the policy's publishing and refusal), [ADR-0122](ADR-0122-how-surl-serves-https-over-tls-srp.md) (TLS-SRP) and ADR-0121
   amendment 2 (SOCKS5 GSS-API, BL-765).
 - **Amends:** ADR-0124 decisions 1 and 4.
 - **Amended by:** [Amendment 1](#amendment-1---a-socks5-gss-api-login-needs-a-proxy-account-when-the-proxy-has-proxy-accounts-bl-1816-2026-11-26)

@@ -8,8 +8,8 @@
   stream endpoint), [ADR-0210](ADR-0210-how-surl-serves-what-only-the-curl-ports-client-options-ask-for.md) (decision 3: a
   named pipe is a `Surl.Networking` transport option, not an extended server), [ADR-0004](ADR-0004-the-listener-seam-and-the-exchange-context.md)
   (the listener seam), [ADR-0006](ADR-0006-hardening-for-internet-facing-use.md) (the connection limits),
-  [ADR-0124](ADR-0124-surl-is-a-stand-in-for-tests.md) (the stand-in), [ADR-0099](ADR-0099-surl-api-the-in-process-programming-interface.md)
-  and [ADR-0103](ADR-0103-surl-mcp-the-mcp-server-host.md) (the hosts).
+  [ADR-0124](ADR-0124-surl-is-a-stand-in-for-tests.md) (the stand-in), [ADR-0099](ADR-0099-one-server-composition-for-surl-and-surl-api-and-surl-apis-programming-interface.md)
+  and [ADR-0103](ADR-0103-surl-mcp-its-tools-and-the-mcp-core-it-shares-with-the-extended-mcp-server.md) (the hosts).
 - **Amends:** ADR-0006 section 1 in the same way ADR-0094 did: `--max-connections-per-address` counts IP peers only, so it
   does not apply to a named pipe listener (decision 6).
 - **Acted on by:** BL-2836 (contract types), BL-2837 (`Surl.Networking`), BL-2838 (`Surl.Cli`), BL-2839 (composition and `Surl.Api`),

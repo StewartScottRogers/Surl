@@ -21,6 +21,25 @@ public sealed class Http3ProtocolServerTests
     private CancellationToken Token => TestContext.CancellationToken;
 
     [TestMethod]
+    public async Task ServeAsync_ClientSilentPastTheHeadTimeoutBeforeTheHandshakeEnds_ThrowsSayingSo()
+    {
+        using var client = new Http3TestClient { ProtocolServerPolicy = new AnonymousAuthenticationPolicy(), IdleTimeout = TimeSpan.Zero };
+        var time = client.Time;
+        var serving = client.Serve(Token);
+        var context = ExchangeLimits.Default;
+        await client.UntilAsync(
+            () =>
+            {
+                time.Advance(TimeSpan.FromSeconds(10));
+                return serving.IsCompleted;
+            },
+            Token);
+
+        var failure = await Assert.ThrowsExactlyAsync<TlsHandshakeException>(() => serving);
+        Assert.AreEqual($"no handshake within the head timeout of {context.HeadTimeout.TotalSeconds} s", failure.OperatorReason);
+    }
+
+    [TestMethod]
     public void CreateRedactor_ReturnsTheHttp3RedactorThatWithholdsAuthorization()
     {
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
