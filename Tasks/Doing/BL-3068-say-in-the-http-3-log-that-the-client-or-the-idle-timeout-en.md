@@ -31,3 +31,4 @@ Found by BL-3065. `Http3ConnectionServer.EndAsync` (`Surl.Http3`) notes nothing 
 ## Log
 
 - 2026-12-28: Created.
+- 2026-12-28: Backlog -> Doing.
