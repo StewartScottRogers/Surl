@@ -123,7 +123,8 @@ and the closing and draining states (BL-608), which the flow loop holds a served
   unidirectional streams and closes, each sent at once; `CloseAsync` answers true only when that call
   sent `CONNECTION_CLOSE`, false on a connection that had ended (BL-3065); `ClientClose` is the client's
   `CONNECTION_CLOSE` when that ended the connection, and `IsDiscardedForIdleTimeout` says the idle
-  timeout did (BL-3068). `WriteAsync` never lets a stream's
+  timeout did (BL-3068); `ViolationClose` is the server's close for a broken QUIC or TLS rule, with the
+  exception naming the rule, whose text is for the operator's log and never sent (BL-3069). `WriteAsync` never lets a stream's
   bytes not yet in a sent packet (`UnsentLength` plus its waiting `STREAM` frames,
   `QuicServerConnection.NotYetInAPacketLength`) pass `MaxUnsentLength` (64 KiB; BL-710, ADR-0082
   amendment 3, BL-932): it queues what fits and waits for the client's `MAX_STREAM_DATA`, `MAX_DATA`

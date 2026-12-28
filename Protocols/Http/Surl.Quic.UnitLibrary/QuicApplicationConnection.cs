@@ -71,6 +71,9 @@ public sealed class QuicApplicationConnection
     /// <summary>The client's <c>CONNECTION_CLOSE</c> when that ended the connection, as <see cref="QuicServerConnection.ClientClose"/>; set by the time a read, a receive or an accept says the connection has ended.</summary>
     public QuicConnectionCloseFrame? ClientClose => connection.ClientClose;
 
+    /// <summary>The server's close for a broken QUIC or TLS rule, as <see cref="QuicServerConnection.ViolationClose"/>; set by the time a read, a receive or an accept says the connection has ended.</summary>
+    public QuicViolationClose? ViolationClose => connection.ViolationClose;
+
     /// <summary>Whether the idle timeout ended the connection, as <see cref="QuicServerConnection.IsDiscardedForIdleTimeout"/>.</summary>
     public bool IsDiscardedForIdleTimeout => connection.IsDiscardedForIdleTimeout;
 

@@ -62,7 +62,7 @@ internal static class Http3ClientCloseNote
         return text.ToString();
     }
 
-    private static string RenderByte(byte value) => value switch
+    internal static string RenderByte(byte value) => value switch
     {
         (byte)'\r' => @"\r",
         (byte)'\n' => @"\n",

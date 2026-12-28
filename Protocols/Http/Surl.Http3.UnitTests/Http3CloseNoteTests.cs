@@ -40,6 +40,31 @@ public sealed class Http3CloseNoteTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_ClientBreakingAQuicRule_NotesThatSurlClosedForItAndWhy()
+    {
+        using var run = new Run(Token, shutdownGrace: null);
+        await run.OpenWithAWaitingRequestAsync();
+
+        run.Client.Flow.DeliverFromClient(run.Client.Quic.SealOneRtt(new QuicHandshakeDoneFrame()));
+
+        await run.UntilNotedAsync("surl closed the QUIC connection with transport error 0xa (ProtocolViolation): A client sends no NEW_TOKEN or HANDSHAKE_DONE, and the server's only connection ID is in use (RFC 9000 sections 19.7, 19.16 and 19.20).");
+        await run.UntilServedAsync();
+        Assert.IsFalse(run.Notes.Any(noted => noted.Contains("client closed", StringComparison.Ordinal) || noted.Contains("idle", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ClientBreakingATlsRule_NotesTheTlsAlertAndWhy()
+    {
+        using var run = new Run(Token, shutdownGrace: null);
+        await run.OpenWithAWaitingRequestAsync();
+
+        run.Client.Flow.DeliverFromClient(run.Client.Quic.SealOneRtt(new QuicCryptoFrame(0, new byte[] { 4, 0, 0, 0 })));
+
+        await run.UntilNotedAsync("surl closed the QUIC connection on the TLS alert UnexpectedMessage (10), transport error 0x10a: A QUIC client sends no handshake message at the 1-RTT level (RFC 9001 section 4.1.3).");
+        await run.UntilServedAsync();
+    }
+
+    [TestMethod]
     public async Task ServeAsync_ClientGivingALongReason_NotesItsFirstBytesAndItsLength()
     {
         using var run = new Run(Token, shutdownGrace: null);

@@ -98,6 +98,12 @@ public sealed partial class QuicServerConnection : IDisposable
     /// </summary>
     public QuicConnectionCloseFrame? ClientClose { get; private set; }
 
+    /// <summary>
+    /// The server's <c>CONNECTION_CLOSE</c> for a client that broke a rule of QUIC or TLS, when
+    /// that is what closed the connection; null otherwise.
+    /// </summary>
+    public QuicViolationClose? ViolationClose { get; private set; }
+
     /// <summary>Whether the idle timeout ended the connection, discarding it without a close (RFC 9000 section 10.1).</summary>
     public bool IsDiscardedForIdleTimeout { get; private set; }
 
@@ -320,11 +326,12 @@ public sealed partial class QuicServerConnection : IDisposable
         }
         catch (QuicTransportException exception)
         {
-            CloseWithTransportError((ulong)exception.ErrorCode, exception.FrameType ?? 0);
+            CloseForViolation(new QuicViolationClose((ulong)exception.ErrorCode, null, exception), exception.FrameType ?? 0);
         }
         catch (TlsAlertException exception)
         {
-            CloseWithTransportError((ulong)QuicTransportErrorCode.CryptoErrorBase + (ulong)exception.Alert, QuicFrameTypes.Crypto);
+            var errorCode = (ulong)QuicTransportErrorCode.CryptoErrorBase + (ulong)exception.Alert;
+            CloseForViolation(new QuicViolationClose(errorCode, exception.Alert, exception), QuicFrameTypes.Crypto);
         }
     }
 
@@ -441,6 +448,13 @@ public sealed partial class QuicServerConnection : IDisposable
         ResetStreamAt = options.ResetStreamAt,
         MaxDatagramFrameSize = options.MaxDatagramFrameSize,
     };
+
+    /// <summary>Records which rule the client broke, then closes with its transport error.</summary>
+    private void CloseForViolation(QuicViolationClose close, ulong frameType)
+    {
+        ViolationClose = close;
+        CloseWithTransportError(close.ErrorCode, frameType);
+    }
 
     /// <summary>Ends the connection with a transport error, sent as RFC 9000 section 10.2.3 says.</summary>
     private void CloseWithTransportError(ulong errorCode, ulong frameType) =>

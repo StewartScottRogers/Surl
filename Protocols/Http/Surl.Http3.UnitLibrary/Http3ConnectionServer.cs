@@ -41,6 +41,9 @@ namespace Surl.Http3;
 /// <para>
 /// When the client's <c>CONNECTION_CLOSE</c> or the QUIC idle timeout ended the connection, the log
 /// says which, the client's close with its code and reason phrase (<see cref="Http3ClientCloseNote"/>).
+/// When the QUIC connection closed itself because the client broke a rule of QUIC or TLS, the log says
+/// that surl closed it, with the error code, any TLS alert and the rule
+/// (<see cref="Http3ViolationCloseNote"/>). A handshake that fails never reaches this class.
 /// </para>
 /// <para>
 /// With <see cref="Http3ServerOptions.ShutdownGrace"/> set (ADR-0117 decision 6), the cancellation
@@ -444,7 +447,7 @@ public sealed class Http3ConnectionServer(IHttp3RequestStreamHandler handler, Ht
 
     private async Task EndAsync(QuicApplicationConnection connection, QuicStream? control, CancellationToken cancellationToken)
     {
-        NoteTheClientCloseOrIdleDiscard(connection);
+        NoteWhyTheConnectionEnded(connection);
         if (error is not null)
         {
             await CloseForErrorAsync(connection, error, cancellationToken);
@@ -470,10 +473,14 @@ public sealed class Http3ConnectionServer(IHttp3RequestStreamHandler handler, Ht
         }
     }
 
-    // The two ends that are not surl's doing; any other end is left to the notes of what surl did.
-    private void NoteTheClientCloseOrIdleDiscard(QuicApplicationConnection connection)
+    // The ends the QUIC connection decided; an end this server decides is noted where it closes.
+    private void NoteWhyTheConnectionEnded(QuicApplicationConnection connection)
     {
-        if (connection.ClientClose is { } close)
+        if (connection.ViolationClose is { } violation)
+        {
+            context.Log.Note(Http3ViolationCloseNote.Describe(violation.ErrorCode, violation.Alert, violation.Violation.Message));
+        }
+        else if (connection.ClientClose is { } close)
         {
             context.Log.Note(Http3ClientCloseNote.Describe(close));
         }
