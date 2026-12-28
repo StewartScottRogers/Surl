@@ -33,7 +33,7 @@ jobs:
           - { os: macos-latest, platform: osx-arm64 }
           - { os: windows-latest, platform: win-x64 }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The one commit every platform builds is the one the win-x64 curl entry pins. A platform's
       # own entry, once pinned, supplies the publish command and the expected SHA-256.
@@ -68,13 +68,13 @@ jobs:
           Write-Output "Building the Curl port at $commit for $env:PLATFORM: $command"
 
       - name: Check out the Curl port at the pinned commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: StewartScottRogers/Curl
           ref: ${{ steps.pin.outputs.commit }}
           path: curl-port
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: curl-port/global.json
 
@@ -131,9 +131,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
@@ -147,7 +147,7 @@ jobs:
           "commit=$($pin[0].commit)" >> $env:GITHUB_OUTPUT
           "command=$($pin[0].publishCommand -replace '%HOME%', $env:HOME)" >> $env:GITHUB_OUTPUT
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: StewartScottRogers/Curl
           ref: ${{ steps.port.outputs.commit }}
@@ -196,7 +196,7 @@ jobs:
 
       - name: Publish the results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: phase-7-linux-x64-results
           path: ${{ runner.temp }}/phase-7-results
@@ -209,9 +209,9 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
@@ -231,7 +231,7 @@ jobs:
           "commit=$($pin[0].commit)" >> $env:GITHUB_OUTPUT
           "command=$($pin[0].publishCommand -replace '%HOME%', $env:HOME)" >> $env:GITHUB_OUTPUT
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: StewartScottRogers/Curl
           ref: ${{ steps.port.outputs.commit }}
@@ -272,7 +272,7 @@ jobs:
 
       - name: Publish the results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: phase-7-osx-arm64-results
           path: ${{ runner.temp }}/phase-7-results

@@ -62,7 +62,7 @@ runs:
 
     - name: Restore the upstream curl build
       id: cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: ${{ steps.pin.outputs.directory }}
         key: upstream-curl-${{ inputs.platform }}-${{ steps.pin.outputs.sha256 }}
@@ -162,7 +162,7 @@ runs:
     - name: Restore the OpenLDAP upstream curl build
       id: openldap-cache
       if: inputs.openldap == 'true'
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: ${{ steps.openldap-pin.outputs.directory }}
         key: openldap-upstream-curl-${{ inputs.platform }}-${{ steps.openldap-pin.outputs.sha256 }}
@@ -223,7 +223,7 @@ runs:
     - name: Restore the Debug upstream curl build
       id: debug-cache
       if: inputs.debug == 'true'
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: ${{ steps.debug-pin.outputs.directory }}
         key: debug-upstream-curl-${{ inputs.platform }}-${{ steps.debug-pin.outputs.sha256 }}-${{ hashFiles('Build-DebugUpstreamCurl.ps1') }}
