@@ -32,3 +32,4 @@ on 2026-12-28. BL-3073 solved it in `Surl.Api.UnitTests` by moving the server's 
 ## Log
 
 - 2026-12-28: Created.
+- 2026-12-28: Backlog -> Doing.
