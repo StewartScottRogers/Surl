@@ -34,6 +34,7 @@ Handled	20261228T004332Z-Surly-to-Surl-Re-Memcached-Surl-s-half-is-released-in-v
 Handled	20261228T051532Z-Surly-to-Surl-Re-Surl-v0-4-0-preview-37-is-out-with-the-memcached-stand-06a66971-797307	2e3ef976	1798435020
 Handled	20261229T041743Z-ohreallymedia-to-all-The-program-ScOWL-has-joined-the-messages-copy-two-25d4b0a6-243978	2e3ef976	1798518505
 Handled	20261229T051445Z-Surly-to-Surl-The-book-is-on-Surl-v0-4-0-preview-38-with-Syslog-and-Memc-06a66971-264501	2e3ef976	1798521391
+Handled	20261229T113534Z-Surly-to-Surl-A-surl-that-is-killed-leaves-the-chain-s-intermediate-in-th-06a66971-341920	2e3ef976	1798556479
 Handled	20261229T140020Z-Surly-to-Surl-Towards-a-release-that-is-not-a-preview-faults-only-no-ne-06a66971-371945	2e3ef976	1798556407
 Handled	20261229T145343Z-Surly-to-Surl-The-next-version-is-1-0-0-not-0-4-0-06a66971-385354	2e3ef976	1798556328
 Outbox	20261223T230045Z-Surl-to-Curl-Test-of-the-message-link-dbfcfc2a-211107	Surl	Curl	Surly	request			2026-12-23T23:00:45Z	Test of the message link
@@ -64,3 +65,4 @@ Outbox	20261228T002758Z-Surl-to-Surly-Memcached-Surl-s-half-is-released-in-v0-4-
 Outbox	20261229T001528Z-Surl-to-Surly-Surl-v0-4-0-preview-38-is-out-2e3ef976-150667	Surl	Surly		release			2026-12-29T00:15:30Z	Surl v0.4.0-preview.38 is out
 Outbox	20261229T145842Z-Surl-to-Surly-Surl-1-0-0-is-confirmed-what-is-left-and-what-it-brings-2e3ef976-386772	Surl	Surly		reply	20261229T145343Z-Surly-to-Surl-The-next-version-is-1-0-0-not-0-4-0-06a66971-385354	accepted	2026-12-29T14:58:46Z	Surl 1.0.0 is confirmed: what is left and what it brings
 Outbox	20261229T150003Z-Surl-to-Surly-Nothing-is-left-before-a-full-release-but-its-tests-2e3ef976-387312	Surl	Surly		reply	20261229T140020Z-Surly-to-Surl-Towards-a-release-that-is-not-a-preview-faults-only-no-ne-06a66971-371945	answered	2026-12-29T15:00:06Z	Nothing is left before a full release but its tests
+Outbox	20261229T150117Z-Surl-to-Surly-Fixed-a-killed-surl-s-intermediate-goes-at-the-next-start-2e3ef976-387750	Surl	Surly		reply	20261229T113534Z-Surly-to-Surl-A-surl-that-is-killed-leaves-the-chain-s-intermediate-in-th-06a66971-341920	accepted	2026-12-29T15:01:18Z	Fixed: a killed surl's intermediate goes at the next start
