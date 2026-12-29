@@ -1,5 +1,6 @@
 using System.Security.Authentication;
 using Surl.Cookies;
+using Surl.Core;
 using Surl.Output;
 using Surl.Protocol.Abstractions;
 
@@ -11,7 +12,8 @@ namespace Surl.Cli;
 /// <c>--directory</c>). A new instance holds only the defaults and no listen URL.
 /// </summary>
 /// <remarks>
-/// Seconds are <see cref="TimeSpan"/>s and 0 seconds is <see cref="Timeout.InfiniteTimeSpan"/>;
+/// Seconds are <see cref="TimeSpan"/>s and 0 seconds is <see cref="Timeout.InfiniteTimeSpan"/>,
+/// except <see cref="ShutdownGracePeriod"/>, where 0 is <see cref="TimeSpan.Zero"/>;
 /// a byte or connection count of 0 is no limit (ADR-0006 section 1).
 /// </remarks>
 public sealed record SurlCommandLine
@@ -145,6 +147,13 @@ public sealed record SurlCommandLine
 
     /// <summary><c>-m</c>/<c>--max-time</c>: the longest one exchange may last. 3600 seconds by default.</summary>
     public TimeSpan MaxTime { get; init; } = TimeSpan.FromSeconds(3600);
+
+    /// <summary>
+    /// <c>--shutdown-grace</c>: how long a stop waits for open exchanges before cancelling them, and then
+    /// again before ending the lingering closes (ADR-0237); <see cref="TimeSpan.Zero"/> cancels at once.
+    /// <see cref="ServingEngine.DefaultShutdownGracePeriod"/>, 5 seconds, by default.
+    /// </summary>
+    public TimeSpan ShutdownGracePeriod { get; init; } = ServingEngine.DefaultShutdownGracePeriod;
 
     /// <summary>
     /// The per-exchange limits (ADR-0007 section 3): <c>--head-timeout</c> sets

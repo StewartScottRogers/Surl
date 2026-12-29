@@ -32,6 +32,7 @@
     <Compile Include="..\Surl.Api.UnitTests\FakeListenerFactory.cs" Link="ApiSeams\FakeListenerFactory.cs" />
     <Compile Include="..\Surl.Api.UnitTests\LiveFakeConnection.cs" Link="ApiSeams\LiveFakeConnection.cs" />
     <Compile Include="..\Surl.Api.UnitTests\ManualTimeProvider.cs" Link="ApiSeams\ManualTimeProvider.cs" />
+    <Compile Include="..\Surl.Api.UnitTests\StopsServerByMovingItsClock.cs" Link="ApiSeams\StopsServerByMovingItsClock.cs" />
   </ItemGroup>
 
   <!-- Surl.McpServing's in-memory standard input and output, shared rather than copied, for Program's tests. -->

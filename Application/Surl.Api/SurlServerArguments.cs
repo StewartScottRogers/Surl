@@ -66,6 +66,11 @@ internal static class SurlServerArguments
 
         ThrowIfNegativeDuration(options.IdleTimeout, nameof(options.IdleTimeout));
         ThrowIfNegativeDuration(options.MaxTime, nameof(options.MaxTime));
+        if (options.ShutdownGracePeriod is { Ticks: < 0 })
+        {
+            throw new ArgumentException("ShutdownGracePeriod may not be negative; TimeSpan.Zero cancels at once.", nameof(options));
+        }
+
         ThrowIfRecordBoundNotPositive(options);
         if (options.HookTimeLimit < SurlServerOptions.MinHookTimeLimit || options.HookTimeLimit > SurlServerOptions.MaxHookTimeLimit)
         {
@@ -461,6 +466,7 @@ internal static class SurlServerArguments
         AddValue(arguments, FormatInvariant(options.MaxConnectionsPerAddress), "--max-connections-per-address");
         AddValue(arguments, FormatSeconds(options.IdleTimeout), "--idle-timeout");
         AddValue(arguments, FormatSeconds(options.MaxTime), "--max-time");
+        AddValue(arguments, FormatSeconds(options.ShutdownGracePeriod), "--shutdown-grace");
         AddValue(arguments, FormatInvariant(options.MaxFileSize), "--max-filesize");
         AddValue(arguments, FormatInvariant(options.MaxRequestHeadBytes), "--max-request-head");
         AddValue(arguments, FormatInvariant(options.RandomSeed), "--random-seed");

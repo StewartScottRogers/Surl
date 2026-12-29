@@ -130,6 +130,7 @@ internal static class CommandLinePathMembers
         nameof(SurlCommandLine.MaxConnectionsPerAddress),
         nameof(SurlCommandLine.IdleTimeout),
         nameof(SurlCommandLine.MaxTime),
+        nameof(SurlCommandLine.ShutdownGracePeriod),
         nameof(SurlCommandLine.Limits),
         nameof(SurlCommandLine.LowestTlsVersion),
         nameof(SurlCommandLine.HighestTlsVersion),

@@ -619,7 +619,8 @@ public sealed partial class ServingEngine
             listener,
             state =>
             {
-                var route = new AcceptedConnectionRoute(listener.ListenUrl, server, state.Admission, state.ShutdownToken, state.StopAccepting.Token);
+                var route = new AcceptedConnectionRoute(
+                    listener.ListenUrl, server, state.Admission, state.ShutdownToken, state.StopAccepting.Token, state.LingeringCloseEnd);
 
                 return AcceptUntilStoppedAsync(listener.ListenUrl, token => AcceptConnectionAsync(listener, route, token), state);
             });
@@ -639,20 +640,23 @@ public sealed partial class ServingEngine
         var stopAccepting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var giveUpOnExchanges = new CancellationTokenSource();
         var inFlight = new InFlightExchanges();
+        var endLingering = new CancellationTokenSource();
         var state = new ServingState(
             new ConnectionAdmission(connectionLimits.MaxConnections, connectionLimits.MaxConnectionsPerAddress),
             inFlight,
             stopAccepting,
-            giveUpOnExchanges.Token);
+            giveUpOnExchanges.Token,
+            endLingering.Token);
         var acceptLoops = listeners.Select(listener => listener.AcceptUntilStoppedAsync(state)).ToArray();
 
         var acceptFailure = await CaptureFailureAsync(() => Task.WhenAll(acceptLoops));
 
         var stopFailure = await StopListenersAsync(listeners);
 
-        await inFlight.WaitForAllAsync(shutdownGracePeriod, timeProvider, giveUpOnExchanges);
+        await inFlight.WaitForAllAsync(shutdownGracePeriod, timeProvider, giveUpOnExchanges, endLingering);
         stopAccepting.Dispose();
         giveUpOnExchanges.Dispose();
+        endLingering.Dispose();
         (acceptFailure ?? stopFailure)?.Throw();
     }
 
@@ -707,6 +711,7 @@ public sealed partial class ServingEngine
     // effort, within a refusal deadline of its own (ADR-0004, section 2).
     private async Task RefuseAsync(IConnection connection, AcceptedConnectionRoute route, ConnectionRefusal refusal)
     {
+        connection.EndLingeringCloseWhenCancelled(route.LingeringCloseEnd);
         NoteRefusal("a connection", connection.RemoteEndPoint, refusal);
 
         if (route.Server is IConnectionRefusalWriter writer && !route.ListenUrl.IsImplicitTls)
@@ -782,6 +787,7 @@ public sealed partial class ServingEngine
     {
         try
         {
+            connection.EndLingeringCloseWhenCancelled(route.LingeringCloseEnd);
             using var deadlines = new ExchangeDeadlines(connectionLimits, timeProvider, route.ShutdownToken);
             var logFailure = await CaptureFailureAsync(
                 () => ServeAndLogExchangeAsync(connection, route, deadlines));
@@ -812,7 +818,10 @@ public sealed partial class ServingEngine
         try
         {
             var recordingConnection = new RecordingConnection(connection, bytesLog);
-            var dataConnections = new ExchangeDataConnections(dataConnectionOpener, bytesLog.PayloadLog, deadlines);
+            var dataConnections = new ExchangeDataConnections(dataConnectionOpener, bytesLog.PayloadLog, deadlines)
+            {
+                LingeringCloseEnd = route.LingeringCloseEnd,
+            };
             var failure = await CaptureFailureAsync(() => FaultThenSecureThenServeAsync(
                 recordingConnection, route, deadlines, context with { DataConnections = dataConnections }, dataConnections));
 
@@ -1100,13 +1109,15 @@ public sealed partial class ServingEngine
     private sealed record StartedListener(IAsyncDisposable Listener, Func<ServingState, Task> AcceptUntilStoppedAsync);
 
     // What every listener's exchanges share while the engine serves: the counts they are
-    // admitted against, the exchanges in flight, the source cancelled to stop accepting, and
-    // the token cancelled when the engine gives up on the exchanges at shutdown.
+    // admitted against, the exchanges in flight, the source cancelled to stop accepting, the
+    // token cancelled when the engine gives up on the exchanges at shutdown, and the one that
+    // ends lingering closes a grace period after that (ADR-0237).
     private sealed record ServingState(
         ConnectionAdmission Admission,
         InFlightExchanges InFlight,
         CancellationTokenSource StopAccepting,
-        CancellationToken ShutdownToken);
+        CancellationToken ShutdownToken,
+        CancellationToken LingeringCloseEnd);
 
     // Where one listener's accepted connections go: the listen URL and server they are served
     // under, the counts they are admitted against, and the token cancelled at shutdown.
@@ -1115,5 +1126,6 @@ public sealed partial class ServingEngine
         IConnectionProtocolServer Server,
         ConnectionAdmission Admission,
         CancellationToken ShutdownToken,
-        CancellationToken StopAcceptingToken);
+        CancellationToken StopAcceptingToken,
+        CancellationToken LingeringCloseEnd);
 }

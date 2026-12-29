@@ -228,7 +228,10 @@ public static class ExtendedProtocolServers
         new([WebTransportProtocolServer.Scheme], services => new WebTransportProtocolServer(
             services.AuthenticationPolicyFor(WebTransportProtocolServer.Scheme),
             () => services.QuicCertificate.Certificate is { } certificate ? new WebTransportServerCertificate(certificate.Chain, certificate.Key) : null,
-            services.IdleTimeout)),
+            services.IdleTimeout)
+        {
+            ShutdownGrace = ComposeWebTransportShutdownGrace(services.ShutdownGracePeriod),
+        }),
         // The WireGuard peer (ADR-0219, BL-2713) over UDP: the instance's one tunnel when it serves a wireguard listen URL, else (only the
         // schemes are wanted, nothing is served) a peer with a key of its own and no client.
         new([WireGuardProtocolServer.Scheme], services => services.WireGuard?.Tunnel.Server
@@ -313,6 +316,11 @@ public static class ExtendedProtocolServers
     // so a seeded instance announces the same cluster_id every run.
     internal static KafkaMetadataAnswerer ComposeKafkaMetadataAnswerer(ComposedProtocolServices services) =>
         new(services.GetStore<MessageBus.MessageBus>(), services.IdentifiersForServer("kafka"));
+
+    // The WebTransport server's drain once the engine has given up on the exchange (ADR-0117 decision 6): its own
+    // five seconds, or --shutdown-grace when that is shorter, so a stop asked to be at once is (ADR-0237).
+    internal static TimeSpan ComposeWebTransportShutdownGrace(TimeSpan shutdownGracePeriod) =>
+        shutdownGracePeriod < WebTransportApplicationProtocol.ShutdownGrace ? shutdownGracePeriod : WebTransportApplicationProtocol.ShutdownGrace;
 
     // DNS over QUIC (ADR-0092 decision 5) over the served certificate; built on its first flow, once server
     // TLS has filled the source. --dns-transport quic without a certificate is refused (58) before any listener binds.

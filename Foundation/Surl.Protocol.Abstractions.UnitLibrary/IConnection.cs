@@ -144,4 +144,15 @@ public interface IConnection : IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(judge);
     }
+
+    /// <summary>
+    /// Makes <see cref="IAsyncDisposable.DisposeAsync"/> stop waiting for the client's half-close once
+    /// <paramref name="cancellationToken"/> is cancelled, and release the transport at once. FIN is still sent
+    /// first. The serving engine cancels it when a stop has waited out its shutdown grace period twice
+    /// (ADR-0237). The default does nothing, so a connection whose close waits for nothing ignores it.
+    /// </summary>
+    /// <param name="cancellationToken">Cancelled when the close must wait for the client no longer.</param>
+    void EndLingeringCloseWhenCancelled(CancellationToken cancellationToken)
+    {
+    }
 }

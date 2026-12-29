@@ -37,5 +37,11 @@ public static partial class ManualText
         "    reached ends only the connection or exchange that reached it, answered in",
         "    its protocol's own words where it has them; it never ends surl.",
         "",
+        "    --shutdown-grace <seconds> is not a limit on a running server: it is how",
+        "    long a stop waits for exchanges still open, such as a connection a client",
+        "    keeps alive, before cancelling them; default 5. 0 cancels them at once,",
+        "    which a test that is done with its server wants. A connection whose client",
+        "    has not closed its side is waited for that long again, at most 2 seconds.",
+        "",
     ];
 }

@@ -111,6 +111,24 @@ public sealed class StartServerToolTests
         StringAssert.Contains(sent, "WWW-Authenticate: PrivateToken challenge=\"");
     }
 
+    // BL-3075 (ADR-0237): --shutdown-grace travels in start_server's arguments; a value surl refuses is the tool's error.
+    [TestMethod]
+    [DataRow("0", false)]
+    [DataRow("-1", true)]
+    public async Task StartServer_ShutdownGraceInArguments_IsReadAsSurlReadsIt(string value, bool isError)
+    {
+        await using var host = new McpTestHost(listenerFactory: new FakeListenerFactory());
+        var arguments = JsonSerializer.Serialize(new
+        {
+            listen_urls = new[] { "http://127.0.0.1:0" },
+            arguments = new[] { "--shutdown-grace", value },
+        });
+
+        var started = await McpTestHost.CallAsync(host.StartServer, arguments, TestContext.CancellationToken);
+
+        Assert.AreEqual(isError, started.IsError == true, started.TextContent.FirstOrDefault());
+    }
+
     // BL-2742 (ADR-0223 decision 8): --dpop-required travels in start_server's arguments, and get_exchanges shows the 401 and its DPoP challenge.
     [TestMethod]
     public async Task StartServer_DpopRequiredInArguments_GetExchangesShowsTheChallenge()

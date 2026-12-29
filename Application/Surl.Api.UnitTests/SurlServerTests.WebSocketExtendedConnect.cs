@@ -81,9 +81,12 @@ public sealed partial class SurlServerTests
         options.RecordExchanges = true;
         options.AdditionalArguments.Add("--http3");
         using var patience = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
-        patience.CancelAfter(ExchangeTimeLimit);
+        patience.CancelAfter(Http3HangLimit);
+        var clock = new ManualTimeProvider();
+        options.TimeProvider = clock;
 
         await using var server = await SurlServer.StartAsync(options, seams.Host, TestContext.CancellationToken);
+        await using var stopping = new StopsServerByMovingItsClock(server, clock);
         await client.OpenAsync(patience.Token);
         client.Send(
             0,

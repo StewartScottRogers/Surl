@@ -28,7 +28,8 @@ public class Http3TestQuicClient : IDisposable
     /// <summary>The server's control stream: its first unidirectional stream.</summary>
     public const ulong ServerControlStreamId = 3;
 
-    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
+    /// <summary>Ends a wait that is hung; long enough that a starved machine never reaches it (BL-3073).</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromMinutes(2);
 
     /// <summary>Longer than any closing or draining state the tests reach: three probe timeouts from the initial 333 ms RTT are about 3 s.</summary>
     private static readonly TimeSpan ClosingStateBound = TimeSpan.FromMinutes(1);

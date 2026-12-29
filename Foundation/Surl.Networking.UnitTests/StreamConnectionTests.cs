@@ -405,6 +405,39 @@ public sealed class StreamConnectionTests
     }
 
     [TestMethod]
+    public async Task DisposeAsync_LingeringCloseEndedWhileThePeerIsSilent_ReleasesTheStreamWithoutTheClockMoving()
+    {
+        var time = new ManualTimeProvider();
+        var (server, _) = InMemoryDuplexStream.CreatePair();
+        var control = new FakeTransportControl();
+        var connection = new StreamConnection(server, Local, Remote, control, timeProvider: time);
+        using var endLingering = new CancellationTokenSource();
+        connection.EndLingeringCloseWhenCancelled(endLingering.Token);
+
+        var disposing = connection.DisposeAsync().AsTask();
+        await time.TimersCreated(2);
+        await endLingering.CancelAsync();
+        await disposing;
+
+        Assert.AreEqual(1, server.DisposeCount);
+    }
+
+    [TestMethod]
+    public async Task DisposeAsync_LingeringCloseAlreadyEnded_SendsFinAndReleasesTheStreamWithoutReading()
+    {
+        var stream = new FakeStream { Inbound = new byte[10] };
+        var control = new FakeTransportControl();
+        var connection = new StreamConnection(stream, Local, Remote, control);
+        connection.EndLingeringCloseWhenCancelled(new CancellationToken(true));
+
+        await connection.DisposeAsync();
+
+        Assert.AreEqual(1, control.ShutdownSendCount);
+        Assert.AreEqual(0, stream.InboundRead);
+        Assert.IsTrue(stream.IsDisposed);
+    }
+
+    [TestMethod]
     public async Task DisposeAsync_PeerResetsWhileLingering_StillDisposesTheStream()
     {
         var stream = new FakeStream { ReadWaits = true };
