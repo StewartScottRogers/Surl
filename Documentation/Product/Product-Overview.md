@@ -1116,7 +1116,7 @@ ADR-0147):
   ([ADR-0191](../Planning/Decisions/ADR-0191-the-surl-command-line-is-published-to-nuget-org-as-the-net-tool-surly-surl-console.md)):
   it is on nuget.org from 0.1.13 (0.4.0-preview.38 is the newest, checked 2026-12-28), for
   `dotnet tool install -g Surly.Surl.Console` (or
-  `dotnet dnx Surly.Surl.Console -- <options> <url>`). From 0.4.0 on the versions are full releases, which
+  `dotnet dnx Surly.Surl.Console -- <options> <url>`). From 1.0.0 on the versions are full releases, which
   each command takes without an option. The tool needs the .NET 10 SDK; the native binary comes from the GitHub release
   or a source build (see [Download](../../DOWNLOAD.md)).
 - **Platforms:** Windows, Linux and macOS, on x64 and Arm64.

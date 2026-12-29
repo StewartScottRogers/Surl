@@ -67,7 +67,7 @@ Each of the three packages has a symbol package beside it, `<id>.<version>.snupk
 ## NuGet packages on nuget.org
 
 `Surly.Surl.Api` and `Surly.Surl.Mcp` are on nuget.org from 0.1.12: the release job pushes
-them there after it creates the GitHub release. Both need .NET 10. From 0.4.0 on, Surl's versions
+them there after it creates the GitHub release. Both need .NET 10. From 1.0.0 on, Surl's versions
 are full releases, so these commands take the newest one:
 
 ```

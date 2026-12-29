@@ -33,6 +33,8 @@ Stewart, 2026-12-29: "Change publishing from preview to released." `release.yml`
 - `DOWNLOAD.md`'s, `README.md`'s and the product overview's 'newest version' lines change after the release, as step 7 of the release steps says.
 - Whole solution on Windows: 0 warnings; 109 projects, 41,702 passed, 0 failed, 13 skipped.
 
+- Later on 2026-12-29 Stewart chose 1.0.0 as the first full release instead of 0.4.0; the rows, the documents and the version rule now say 1.0.0.
+
 ## Log
 
 - 2026-12-29: Created.

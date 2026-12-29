@@ -687,7 +687,7 @@ irm https://raw.githubusercontent.com/StewartScottRogers/Surl/master/install.ps1
 A release also holds `surl-mcp-<runtime identifier>` archives, the native `surl-mcp` MCP
 server, and `SHA256SUMS`. From `v0.1.10` it holds the NuGet packages `Surly.Surl.Api` and
 `Surly.Surl.Mcp` as `.nupkg` files too. Both packages are on nuget.org from 0.1.12,
-and from 0.4.0 on their versions are full releases:
+and from 1.0.0 on their versions are full releases:
 
 ```
 dotnet add package Surly.Surl.Api
