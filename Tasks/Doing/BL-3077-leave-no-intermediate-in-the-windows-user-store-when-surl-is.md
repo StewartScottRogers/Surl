@@ -5,7 +5,7 @@ priority: High
 assignee: Claude
 pipeline: direct
 depends-on: []
-touches: [Foundation/Surl.Networking.UnitLibrary, Foundation/Surl.Networking.UnitTests, Documentation/Planning/Decisions]
+touches: [Foundation/Surl.Networking.UnitLibrary, Foundation/Surl.Networking.UnitTests, Documentation/Planning/Decisions/ADR-0238-surl-marks-the-intermediates-it-adds-to-the-user-store-and-takes-out-what-a-forced-end-left.md, Documentation/Planning/Decisions/ADR-0208-a-served-certificate-chain-leaves-no-intermediate-in-the-user-store.md, Documentation/Planning/Decisions/README.md]
 requirement: none
 created: 2026-12-29
 completed:

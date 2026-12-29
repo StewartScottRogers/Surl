@@ -57,8 +57,8 @@ public sealed class ServerTlsSettings : IDisposable
     /// <see langword="null"/> makes it with <see cref="SslStreamCertificateContext.Create(X509Certificate2, X509Certificate2Collection?, bool, SslCertificateTrust?)"/>, offline.
     /// </param>
     /// <param name="intermediateStoreLeases">
-    /// Counts the intermediates this and every other settings object sharing it put into the user's intermediate store, so the
-    /// last one disposed removes them (ADR-0208); <see langword="null"/> counts for these settings alone.
+    /// Puts the intermediates into the user's intermediate store and counts the settings sharing it that serve them, so the
+    /// last one disposed removes them (ADR-0208, ADR-0238); <see langword="null"/> counts for these settings alone.
     /// </param>
     /// <exception cref="CryptographicException">The certificate context cannot be built, as when Windows' chain engine fails on a crowded certificate store (ADR-0208).</exception>
     public ServerTlsSettings(
@@ -170,9 +170,10 @@ public sealed class ServerTlsSettings : IDisposable
     } = TlsVersionRange.Default;
 
     /// <summary>
-    /// Disposes the re-imported serving certificate, if any, and removes from the user's intermediate
-    /// store the intermediates that building the certificate context added there (ADR-0208); ones the
-    /// store held before stay. A store that refuses the removal never makes this throw. Calling it twice is harmless.
+    /// Disposes the re-imported serving certificate, if any, and hands back the leases on its intermediates, so the
+    /// entries Surl added to the user's intermediate store are removed once no running server serves them
+    /// (ADR-0208, ADR-0238); ones the user had stay. A store that refuses the removal never makes this throw.
+    /// Calling it twice is harmless.
     /// </summary>
     public void Dispose()
     {

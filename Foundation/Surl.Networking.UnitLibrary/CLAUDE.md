@@ -225,6 +225,12 @@ protocol server.
   cancelled at `ExchangeLimits.HeadTimeout` and writes the log note.
   `Foundation/Surl.Networking.UnitTests/Fixtures` holds the upstream curl recordings showing its
   defaults complete with renegotiation off.
+- The user's intermediate store on Windows (ADR-0208, ADR-0238). `SslStreamCertificateContext.Create` keeps a served
+  chain's intermediates in `Cert:\CurrentUser\CA`, and Schannel sends them only from a store. `IntermediateStoreLeases`
+  (public) adds the missing ones itself, before that call, with a friendly name (`ServedIntermediateMark`) naming who
+  serves them (`ServedIntermediateOwner`: process id, start time, leases id); the last owner to stop removes the entry,
+  and after a forced end the next start of a server with a chain does. An entry without that name is the user's.
+  `CurrentUserIntermediateStore` is the real store, under a named mutex; `IUserIntermediateStore` is the seam.
 - Reading the TLS option files (ADR-0010, sections 3 and 5), at startup before any listener
   binds. `ServerCertificateFileLoader.Load` reads `--cert` as `ServerCertificateFormat`
   `Pem`, `Der` or `P12` and `--key` as `ServerKeyFormat` `Pem` or `Der`, with `--pass`, into a
