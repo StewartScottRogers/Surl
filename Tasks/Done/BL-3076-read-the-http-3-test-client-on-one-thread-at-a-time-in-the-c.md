@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Http3.UnitTests/Http3ConnectionServerTests.cs]
 requirement: NFR-005
 created: 2026-12-28
-completed:
+completed: 2026-12-28
 ---
 # BL-3076 — Read the HTTP/3 test client on one thread at a time in the close note test
 
@@ -34,3 +34,4 @@ It failed once in a BL-3075 run with "Collection was modified". Its log callback
 
 - 2026-12-28: Created.
 - 2026-12-28: Backlog -> Doing.
+- 2026-12-28: Doing -> Done. The test waits for the note before it reads the client; whole fast suite green.
