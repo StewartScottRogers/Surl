@@ -60,8 +60,10 @@ is not a failure: `gh run rerun <run> --failed` asks again.
 
 ## Releasing
 
-1. **Choose the version.** Surl's packages follow the Curl port's version on nuget.org (`0.4.0-preview.N`); Surl may go one
-   preview ahead when the port has not moved. Never go back to `0.1.x`, which sorts lower. Stewart confirms the number.
+1. **Choose the version.** From `0.4.0` on, Surl publishes full releases, not previews (Stewart, 2026-12-29): a version has no
+   hyphen, because `release.yml` marks one with a hyphen as a pre-release. Raise the last number for fixes and the middle one
+   for new features. Look at the Curl port's version on nuget.org first: the two are kept the same where they can be. Never
+   go lower than the newest version. Stewart confirms the number.
 2. **Add the rows.** Copy the *Current* table's rows, with the new version, into the Releases table of
    `Documentation/Conformance/Upstream-Test-Case-Pass-Rate.md`, and merge that to `master`. Without them the workflow fails.
 3. **Look at the macOS job first.** `Build and test (macos-latest)` is optional for a merge, but `release.yml` runs the same tests on a Mac

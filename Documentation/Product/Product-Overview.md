@@ -1110,14 +1110,14 @@ ADR-0147):
   `release.yml` attaches the binary archives and `SHA256SUMS` to a tag's GitHub release, and
   from `v0.1.10` (the first release after BL-1789) their two `.nupkg` files. The release job also
   pushes its packages to nuget.org (BL-1795), where those two are from 0.1.12 (2026-11-27):
-  `dotnet add package Surly.Surl.Api --prerelease`, and `dotnet tool install -g Surly.Surl.Mcp --prerelease` (or
-  `dnx Surly.Surl.Mcp --prerelease`). `Surl.Console` is also packed, as the framework-dependent .NET tool
+  `dotnet add package Surly.Surl.Api`, and `dotnet tool install -g Surly.Surl.Mcp` (or
+  `dnx Surly.Surl.Mcp`). `Surl.Console` is also packed, as the framework-dependent .NET tool
   `Surly.Surl.Console` with the command `surl`
   ([ADR-0191](../Planning/Decisions/ADR-0191-the-surl-command-line-is-published-to-nuget-org-as-the-net-tool-surly-surl-console.md)):
   it is on nuget.org from 0.1.13 (0.4.0-preview.38 is the newest, checked 2026-12-28), for
-  `dotnet tool install -g Surly.Surl.Console --prerelease` (or
-  `dotnet dnx Surly.Surl.Console --prerelease -- <options> <url>`). Without `--prerelease` each command takes
-  0.1.18, the newest version that is not a preview. The tool needs the .NET 10 SDK; the native binary comes from the GitHub release
+  `dotnet tool install -g Surly.Surl.Console` (or
+  `dotnet dnx Surly.Surl.Console -- <options> <url>`). From 0.4.0 on the versions are full releases, which
+  each command takes without an option. The tool needs the .NET 10 SDK; the native binary comes from the GitHub release
   or a source build (see [Download](../../DOWNLOAD.md)).
 - **Platforms:** Windows, Linux and macOS, on x64 and Arm64.
 - **Licensing:** MIT (`LICENSE.txt`). Upstream test data copied in for `Surl.Conformance`
