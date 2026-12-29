@@ -26,13 +26,18 @@ Two ways, the first preferred if it works: serve the chain without the user's st
 
 ## Acceptance criteria
 
-- [ ] The way is chosen by measurement on Windows, with pinned upstream curl or .NET's `SslStream` as the client, and recorded in an ADR that amends ADR-0208.
-- [ ] A test on Windows starts a server with a chain, ends its process by force, and finds the store as it was: at once, or after the next start of a server with a chain. The handshake still sends leaf and intermediate, over TLS 1.2 and TLS 1.3.
-- [ ] Surl never removes a certificate it did not add: one the user already had, one the user added later, and one another running Surl serves all stay. Each has a test. When there is doubt, the certificate stays.
-- [ ] Nothing is needed of the user, no file is left that grows without end, and a store or record that cannot be read or written does not stop a server from starting.
-- [ ] Linux and macOS are unchanged. Coverage of each library changed is 100% line and branch.
+- [x] The way is chosen by measurement on Windows, with pinned upstream curl or .NET's `SslStream` as the client, and recorded in an ADR that amends ADR-0208.
+- [x] A test on Windows starts a server with a chain, ends its process by force, and finds the store as it was: at once, or after the next start of a server with a chain. The handshake still sends leaf and intermediate, over TLS 1.2 and TLS 1.3.
+- [x] Surl never removes a certificate it did not add: one the user already had, one the user added later, and one another running Surl serves all stay. Each has a test. When there is doubt, the certificate stays.
+- [x] Nothing is needed of the user, no file is left that grows without end, and a store or record that cannot be read or written does not stop a server from starting.
+- [x] Linux and macOS are unchanged. Coverage of each library changed is 100% line and branch.
 
 ## Notes
+
+- ADR-0238. The store cannot be avoided with `SslStream`, so Surl adds the intermediates itself with a friendly name naming its owners (process id, start time, leases id), removes only its own when none runs, and sweeps at the next start with a chain; a named mutex guards the store; no record file.
+- "Added later" limit, measured: a user re-adding the very certificate Surl's entry holds writes nothing to the store, so nothing can see it. Any add that writes a friendly name, or after removal, is kept.
+- Coverage here: Surl.Networking.UnitLibrary 100% line and branch, 0 failing members. No other library changed.
+- Measured end to end with `surl` and pinned upstream curl 8.21.0: leaf and intermediate over TLS 1.2 and 1.3; after a forced end the next start with a chain removed the entry.
 
 ## Log
 
