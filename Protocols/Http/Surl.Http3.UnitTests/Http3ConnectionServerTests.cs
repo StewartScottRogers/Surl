@@ -615,27 +615,27 @@ public sealed class Http3ConnectionServerTests
     public async Task ServeAsync_ConnectionErrorOnALiveConnection_NotesTheCloseOnceItIsSent()
     {
         using var client = new Http3TestQuicClient();
-        ulong? closeCodeAtTheNote = null;
+        var closeCodeAtTheNote = new TaskCompletionSource<ulong?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var log = new UnitTestCallbackExchangeLog(note =>
         {
             if (note.StartsWith("the test broke a rule", StringComparison.Ordinal))
             {
                 // A condition that already holds only takes what the server has sent, and completes at once.
                 Assert.IsTrue(client.UntilAsync(() => true, Token).IsCompletedSuccessfully);
-                closeCodeAtTheNote = client.CloseCode;
+                closeCodeAtTheNote.SetResult(client.CloseCode);
             }
         });
         var time = UnitTestExtendedConnect.NewClock();
         var handler = new UnitTestRequestStreamHandler((_, _) => throw new Http3ConnectionException(Http3ErrorCode.InternalError, "the test broke a rule"));
-        var serving = client.Serve(new Http3ConnectionServer(handler, new Http3ServerOptions(), Context(log, time, ExchangeLimits.Default)), time, Token);
+        _ = client.Serve(new Http3ConnectionServer(handler, new Http3ServerOptions(), Context(log, time, ExchangeLimits.Default)), time, Token);
         await client.OpenAsync(Token);
 
         client.Send(0, client.Request("GET", "/"), fin: true);
-        await client.UntilAsync(() => client.CloseCode is not null, Token);
-        time.Advance(TimeSpan.FromMinutes(1));
-        await serving.WaitAsync(TimeSpan.FromSeconds(30), Token);
+        // The note reads the client on the server's thread, so this thread leaves the client alone until then (BL-3076).
+        var sentAtTheNote = await closeCodeAtTheNote.Task.WaitAsync(TimeSpan.FromMinutes(2), Token);
+        await client.FinishAsync(Token);
 
-        Assert.AreEqual(H3InternalError, closeCodeAtTheNote, "CONNECTION_CLOSE is sent when the note says the connection was closed.");
+        Assert.AreEqual(H3InternalError, sentAtTheNote, "CONNECTION_CLOSE is sent when the note says the connection was closed.");
         CollectionAssert.Contains(log.Notes.ToArray(), "the test broke a rule; closed the HTTP/3 connection with InternalError.");
     }
 
