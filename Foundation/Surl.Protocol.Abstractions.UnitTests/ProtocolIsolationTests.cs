@@ -140,12 +140,13 @@ public sealed class ProtocolIsolationTests
     };
 
     [TestMethod]
-    public void ScannedFiles_FolderHoldingItsOwnGitFile_IsSkipped()
+    public void ScannedFiles_BuildOutputAndAFolderHoldingItsOwnGitFile_AreSkipped()
     {
         var temporaryRoot = Path.Combine(Path.GetTempPath(), "surl-isolation-" + Guid.NewGuid().ToString("N"));
         var outside = Path.Combine(temporaryRoot, "Protocols", "Surl.Outside.csproj");
         var nested = Path.Combine(temporaryRoot, ".claude", "worktrees", "agent-1");
         var inside = Path.Combine(nested, "Protocols", "Surl.Inside.csproj");
+        var built = Path.Combine(temporaryRoot, "Protocols", "obj", "Surl.Built.csproj");
 
         try
         {
@@ -153,6 +154,8 @@ public sealed class ProtocolIsolationTests
             Directory.CreateDirectory(Path.GetDirectoryName(inside)!);
             File.WriteAllText(outside, "<Project />");
             File.WriteAllText(inside, "<Project />");
+            Directory.CreateDirectory(Path.GetDirectoryName(built)!);
+            File.WriteAllText(built, "<Project />");
             File.WriteAllText(Path.Combine(nested, ".git"), "gitdir: elsewhere");
 
             var found = ScannedFiles(temporaryRoot, temporaryRoot, "*.csproj").ToList();
@@ -733,11 +736,30 @@ public sealed class ProtocolIsolationTests
 
     /// <summary>
     /// Returns the files matching the pattern below the folder that the one skip rule keeps:
-    /// none under build output and none inside a nested git worktree or checkout.
+    /// none under build output and none inside a nested git worktree or checkout. A folder the
+    /// rule skips is never entered, so the worktrees under <c>.claude</c> cost nothing (BL-3071).
+    /// The folder is the root or one below it that the rule does not skip.
     /// </summary>
-    internal static IEnumerable<string> ScannedFiles(string root, string folder, string pattern) =>
-        Directory.EnumerateFiles(folder, pattern, SearchOption.AllDirectories)
-            .Where(path => !IsUnderBuildOutput(root, path));
+    internal static IEnumerable<string> ScannedFiles(string root, string folder, string pattern)
+    {
+        var folders = new Stack<string>([folder]);
+
+        while (folders.TryPop(out var current))
+        {
+            foreach (var file in Directory.EnumerateFiles(current, pattern))
+            {
+                yield return file;
+            }
+
+            foreach (var child in Directory.EnumerateDirectories(current))
+            {
+                if (!IsUnderBuildOutput(root, Path.Combine(child, "any-file")))
+                {
+                    folders.Push(child);
+                }
+            }
+        }
+    }
 
     /// <summary>
     /// The one skip rule: a path is skipped when, below the root, a segment is build output
