@@ -25,6 +25,7 @@ folder() { (CDPATH= cd -- "$1" && { pwd -W 2>/dev/null || pwd; }); }
 here=${MESSAGES_HOME:-$(folder "$(dirname -- "$0")")} || exit 1
 interval=${MESSAGES_INTERVAL:-30}
 claim_life=86400 # seconds after which another computer may take a claimed message over
+keep_days=${MESSAGES_KEEP_DAYS:-14} # a finished message stays in the Index this long, then moves to Archive/YYYY-MM
 newline='
 '
 
@@ -239,6 +240,49 @@ list() {
         }'
 }
 
+# split_list <tree>: divides that list, so that the Index, which the message board reads again and again, stays small.
+# What is old and finished goes to $work/month-YYYY-MM, the rest to $work/list, which also names those months.
+# An old message is finished when everyone it went to has handled it. A mark on a received message moves only once
+# its sender has archived the message, so the board never sees a listed message without its marks.
+# Nothing is removed: the files under Outbox, Claims and Handled stay where they are.
+split_list() {
+    rm -f "$work"/month-*
+    : > "$work/list"
+    list "$1" > "$work/all" || return 1
+    cut_at=$(($(date +%s) - keep_days * 86400))
+    cutoff=$(date -u -d "@$cut_at" +%Y%m%d 2>/dev/null || date -u -r "$cut_at" +%Y%m%d) || return 1
+    {
+        while IFS='|' read -r relation name branch address copies; do
+            [ "$relation" != self ] || continue
+            git -C "$store" ls-tree -r "refs/repos/$name" Handled/ 2>/dev/null |
+                awk -v name="$name" '{ sub(/^Handled\//, "", $4); print "done\t" name "\t" $4 }'
+            git -C "$store" ls-tree -r "refs/repos/$name" Archive/ 2>/dev/null | awk '{ print $3 }' |
+                git -C "$store" cat-file --batch | awk -F'\t' '$1 == "Outbox" { print "gone\t" $2 }'
+        done <<END
+$rows
+END
+        awk '{ print "line\t" $0 }' "$work/all"
+    } | awk -F'\t' -v cutoff="$cutoff" -v below="$below" -v work="$work" '
+        $1 == "done" { done[$2 "/" $3] = 1; next }
+        $1 == "gone" { gone[$2] = 1; next }
+        {
+            id = $3; day = substr(id, 1, 8); finished = 0
+            if (day ~ /^[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]$/ && day + 0 < cutoff + 0) {
+                if ($2 != "Outbox") finished = (id in gone)
+                else {
+                    receivers = split($5 == "all" ? below : $5, receiver, /, /)
+                    finished = receivers > 0
+                    for (i = 1; i <= receivers; i++) if (!((receiver[i] "/" id) in done)) finished = 0
+                }
+            }
+            line = substr($0, 6)
+            if (!finished) { print line > (work "/list"); next }
+            month = substr(day, 1, 4) "-" substr(day, 5, 2)
+            print line > (work "/month-" month); count[month]++
+        }
+        END { for (month in count) print "Month\t" month "\t" count[month] > (work "/list") }'
+}
+
 # publish <what> [<message id>]: puts the files listed in $work/files, as "<path> <file>" lines, on this
 # repository's messages branch. A push that lost a race is made again on top of the winner, so of two
 # computers claiming one message exactly one succeeds. Returns 3 when another computer holds the message.
@@ -266,8 +310,13 @@ END
             export GIT_INDEX_FILE="$work/index"
             [ -z "$parent" ] || git -C "$store" read-tree "$parent"
             git -C "$store" update-index --add --index-info < "$work/entries" && tree=$(git -C "$store" write-tree) &&
-                list "$tree" > "$work/list" && blob=$(git -C "$store" hash-object -w --no-filters "$work/list") &&
-                git -C "$store" update-index --add --cacheinfo "100644,$blob,Index" && git -C "$store" write-tree
+                split_list "$tree" && blob=$(git -C "$store" hash-object -w --no-filters "$work/list") &&
+                git -C "$store" update-index --add --cacheinfo "100644,$blob,Index" &&
+                for month in "$work"/month-*; do
+                    [ -f "$month" ] || continue
+                    blob=$(git -C "$store" hash-object -w --no-filters "$month") &&
+                        git -C "$store" update-index --add --cacheinfo "100644,$blob,Archive/${month##*/month-}" || exit 1
+                done && git -C "$store" write-tree
         ) || return 1
         commit=$(git -C "$store" commit-tree "$tree" ${parent:+-p "$parent"} -m "$1") || return 1
         if limited git -C "$store" push -q "$self_address" "$commit:refs/heads/messages" 2>"$work/push.err" </dev/null; then
@@ -464,6 +513,7 @@ check)
     ;;
 watch) watch ;;
 index)
+    fetch_all # what may be archived depends on the other repositories
     : > "$work/files"
     publish "Message list"; published $?
     echo "Wrote the list."
@@ -496,6 +546,7 @@ send)
     [ "$1" != all ] || die "to reach every repository below this one, use: broadcast <type> <subject>"
     one_of "$2" release bug request info || die "type must be release, bug, request or info"
     write_message "$1" "$2" "$3" "" ""
+    fetch_all
     publish "Message to $1: $3"; published $?
     echo "Sent $new_id"
     ;;
@@ -504,6 +555,7 @@ broadcast)
     one_of "$1" release request info || die "the type of a broadcast must be release, request or info"
     [ -n "$below" ] || die "no repository is below $self, so there is nobody to broadcast to"
     write_message all "$1" "$2" "" ""
+    fetch_all
     publish "Broadcast: $2"; published $?
     echo "Sent $new_id to $below"
     ;;
