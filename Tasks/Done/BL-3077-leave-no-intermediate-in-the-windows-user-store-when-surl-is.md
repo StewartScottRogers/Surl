@@ -8,7 +8,7 @@ depends-on: []
 touches: [Foundation/Surl.Networking.UnitLibrary, Foundation/Surl.Networking.UnitTests, Documentation/Planning/Decisions/ADR-0238-surl-marks-the-intermediates-it-adds-to-the-user-store-and-takes-out-what-a-forced-end-left.md, Documentation/Planning/Decisions/ADR-0208-a-served-certificate-chain-leaves-no-intermediate-in-the-user-store.md, Documentation/Planning/Decisions/README.md]
 requirement: none
 created: 2026-12-29
-completed:
+completed: 2026-12-29
 ---
 # BL-3077 — Leave no intermediate in the Windows user store when surl is killed
 
@@ -43,3 +43,4 @@ Two ways, the first preferred if it works: serve the chain without the user's st
 
 - 2026-12-29: Created.
 - 2026-12-29: Backlog -> Doing.
+- 2026-12-29: Doing -> Done. A forced end's intermediate is taken out of the Windows user store by the next start with a chain; only Surl's own marked entries are ever removed (ADR-0238)
