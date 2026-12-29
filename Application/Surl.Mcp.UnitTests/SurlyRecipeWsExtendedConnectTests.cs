@@ -20,6 +20,9 @@ public sealed class SurlyRecipeWsExtendedConnectTests
     private const string HelloFile = "hello from surl\n";
     private const string EchoedMessage = "hello, surl";
 
+    // Ends a hang only: a starved machine must never reach it (BL-3074).
+    private static readonly TimeSpan Http3HangLimit = TimeSpan.FromMinutes(2);
+
     public TestContext TestContext { get; set; } = null!;
 
     // RFC 9113 section 4.1: one frame, on stream 1 (stream 0 for the connection's own SETTINGS).
@@ -126,9 +129,11 @@ public sealed class SurlyRecipeWsExtendedConnectTests
         using var client = new Http3TestQuicClient();
         var flows = Channel.CreateUnbounded<IDatagramFlow>();
         flows.Writer.TryWrite(client.Flow);
-        await using var host = new McpTestHost(listenerFactory: new FakeListenerFactory { DatagramFlows = flows });
+        var clock = new ManualTimeProvider();
+        await using var host = new McpTestHost(listenerFactory: new FakeListenerFactory { DatagramFlows = flows }, timeProvider: clock);
+        await using var stopping = new StopsServerByMovingItsClock(host, clock);
         using var patience = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
-        patience.CancelAfter(TimeSpan.FromSeconds(30));
+        patience.CancelAfter(Http3HangLimit);
 
         var started = await McpTestHost.CallAsync(host.StartServer, StartArguments("h3", isEcho: true), TestContext.CancellationToken);
         await client.OpenAsync(patience.Token);
@@ -139,7 +144,7 @@ public sealed class SurlyRecipeWsExtendedConnectTests
                 .. Http3TestQuicClient.Frame(0, MaskedTextMessage(EchoedMessage)),
             ]);
         var opened = await McpTestHost.CallAsync(
-            host.WaitForEvent, """{"server_id": "s1", "kinds": ["web_socket_opened"], "timeout_ms": 30000}""", TestContext.CancellationToken);
+            host.WaitForEvent, """{"server_id": "s1", "kinds": ["web_socket_opened"], "timeout_ms": 30000}""", patience.Token);
         await client.UntilAsync(() => Encoding.UTF8.GetString([.. client.Response(0).Body]).Contains(EchoedMessage, StringComparison.Ordinal), patience.Token);
 
         Assert.IsFalse(started.IsError, started.TextContent.FirstOrDefault());
@@ -153,9 +158,11 @@ public sealed class SurlyRecipeWsExtendedConnectTests
         using var client = new Http3TestQuicClient();
         var flows = Channel.CreateUnbounded<IDatagramFlow>();
         flows.Writer.TryWrite(client.Flow);
-        await using var host = new McpTestHost(listenerFactory: new FakeListenerFactory { DatagramFlows = flows });
+        var clock = new ManualTimeProvider();
+        await using var host = new McpTestHost(listenerFactory: new FakeListenerFactory { DatagramFlows = flows }, timeProvider: clock);
+        await using var stopping = new StopsServerByMovingItsClock(host, clock);
         using var patience = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
-        patience.CancelAfter(TimeSpan.FromSeconds(30));
+        patience.CancelAfter(Http3HangLimit);
 
         var started = await McpTestHost.CallAsync(host.StartServer, StartArguments("h3", isEcho: false), TestContext.CancellationToken);
         await client.OpenAsync(patience.Token);

@@ -5,7 +5,7 @@ priority: Low
 assignee: Claude
 pipeline: direct
 depends-on: []
-touches: [Application/Surl.Mcp.UnitTests/SurlyRecipeWsExtendedConnectTests.cs]
+touches: [Application/Surl.Mcp.UnitTests/SurlyRecipeWsExtendedConnectTests.cs, Application/Surl.Mcp.UnitTests/Surl.Mcp.UnitTests.csproj, Application/Surl.Api.UnitTests/StopsServerByMovingItsClock.cs]
 requirement: none
 created: 2026-12-28
 completed:
@@ -25,9 +25,17 @@ on 2026-12-28. BL-3073 solved it in `Surl.Api.UnitTests` by moving the server's 
 
 ## Acceptance criteria
 
-- [ ] Both tests assert what they did before, take no more than about a second each, and their time limits only end a hang.
+- [x] Both tests assert what they did before, take no more than about a second each, and their time limits only end a hang.
 
 ## Notes
+
+`McpTestHost` already takes a `TimeProvider`, so no production code changed. The two tests give it a `ManualTimeProvider` and
+dispose it through `Surl.Api.UnitTests`' `StopsServerByMovingItsClock`, linked into the project like the other seams; it now
+takes any `IAsyncDisposable`. The patience is 2 minutes (was 30 s) and now also cancels the `wait_for_event` call, whose own
+`timeout_ms` runs on the manual clock and so no longer fires.
+
+Times on 2026-12-28, both tests together, three runs each: before, 5 to 6 s on two processors and 5 s on all; after, 0.1 to
+0.9 s on two processors and 0.7 to 0.9 s on all.
 
 ## Log
 
