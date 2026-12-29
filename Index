@@ -34,6 +34,7 @@ Handled	20261228T004332Z-Surly-to-Surl-Re-Memcached-Surl-s-half-is-released-in-v
 Handled	20261228T051532Z-Surly-to-Surl-Re-Surl-v0-4-0-preview-37-is-out-with-the-memcached-stand-06a66971-797307	2e3ef976	1798435020
 Handled	20261229T041743Z-ohreallymedia-to-all-The-program-ScOWL-has-joined-the-messages-copy-two-25d4b0a6-243978	2e3ef976	1798518505
 Handled	20261229T051445Z-Surly-to-Surl-The-book-is-on-Surl-v0-4-0-preview-38-with-Syslog-and-Memc-06a66971-264501	2e3ef976	1798521391
+Handled	20261229T145343Z-Surly-to-Surl-The-next-version-is-1-0-0-not-0-4-0-06a66971-385354	2e3ef976	1798556328
 Outbox	20261223T230045Z-Surl-to-Curl-Test-of-the-message-link-dbfcfc2a-211107	Surl	Curl	Surly	request			2026-12-23T23:00:45Z	Test of the message link
 Outbox	20261224T024336Z-Surl-to-Surly-Surl-v0-4-0-preview-32-is-on-GitHub-and-nuget-org-2e3ef976-42978	Surl	Surly		release			2026-12-24T02:43:36Z	Surl v0.4.0-preview.32 is on GitHub and nuget.org
 Outbox	20261224T130741Z-Surl-to-Surly-messages-sh-delete-the-watch-s-files-by-name-not-with-a-w-2e3ef976-259185	Surl	Surly		request			2026-12-24T13:07:42Z	messages.sh: delete the watch's files by name, not with a wildcard
@@ -60,3 +61,4 @@ Outbox	20261227T135812Z-Surl-to-ohreallymedia-Re-Update-Messages-README-md-and-t
 Outbox	20261228T002737Z-Surl-to-Surly-Surl-v0-4-0-preview-37-is-out-with-the-memcached-stand-in-2e3ef976-665371	Surl	Surly		release			2026-12-28T00:27:38Z	Surl v0.4.0-preview.37 is out, with the memcached stand-in
 Outbox	20261228T002758Z-Surl-to-Surly-Memcached-Surl-s-half-is-released-in-v0-4-0-preview-37-2e3ef976-665611	Surl	Surly		reply	20261227T064820Z-Surly-to-Surl-Build-a-memcached-stand-in-from-the-spec-shared-with-Curl-06a66971-209634	done	2026-12-28T00:27:59Z	Memcached: Surl's half is released in v0.4.0-preview.37
 Outbox	20261229T001528Z-Surl-to-Surly-Surl-v0-4-0-preview-38-is-out-2e3ef976-150667	Surl	Surly		release			2026-12-29T00:15:30Z	Surl v0.4.0-preview.38 is out
+Outbox	20261229T145842Z-Surl-to-Surly-Surl-1-0-0-is-confirmed-what-is-left-and-what-it-brings-2e3ef976-386772	Surl	Surly		reply	20261229T145343Z-Surly-to-Surl-The-next-version-is-1-0-0-not-0-4-0-06a66971-385354	accepted	2026-12-29T14:58:46Z	Surl 1.0.0 is confirmed: what is left and what it brings
