@@ -13,7 +13,8 @@ namespace Surl.Api;
 [TestClass]
 public sealed class MasqueProxyApiTests
 {
-    private static readonly TimeSpan EventTimeLimit = TimeSpan.FromSeconds(30);
+    // Ends a hang only: a starved machine must never reach it (BL-3073).
+    private static readonly TimeSpan EventTimeLimit = TimeSpan.FromMinutes(2);
 
     public TestContext TestContext { get; set; } = null!;
 
@@ -22,9 +23,12 @@ public sealed class MasqueProxyApiTests
     {
         using var patience = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
         patience.CancelAfter(EventTimeLimit);
-        await using var origin = await StartHttp3ServerAsync(patience.Token);
+        var clock = new ManualTimeProvider();
+        await using var origin = await StartHttp3ServerAsync(clock, patience.Token);
+        await using var stoppingOrigin = new StopsServerByMovingItsClock(origin, clock);
         using var client = new Http3MasqueTunnelClient();
-        await using var proxy = await StartProxyAsync(client, patience.Token);
+        await using var proxy = await StartProxyAsync(client, clock, patience.Token);
+        await using var stoppingProxy = new StopsServerByMovingItsClock(proxy, clock);
         var target = $"127.0.0.1:{origin.BoundUrl.Port}";
 
         await client.OpenOuterAsync(patience.Token);
@@ -59,8 +63,10 @@ public sealed class MasqueProxyApiTests
     {
         using var patience = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
         patience.CancelAfter(EventTimeLimit);
+        var clock = new ManualTimeProvider();
         using var client = new Http3MasqueTunnelClient();
-        await using var proxy = await StartProxyAsync(client, patience.Token);
+        await using var proxy = await StartProxyAsync(client, clock, patience.Token);
+        await using var stoppingProxy = new StopsServerByMovingItsClock(proxy, clock);
 
         await client.OpenOuterAsync(patience.Token);
         var refusal = await client.ConnectUdpAsync("192.0.2.1", 53, patience.Token);
@@ -73,9 +79,10 @@ public sealed class MasqueProxyApiTests
         Assert.AreEqual("192.0.2.1:53", refused.Target);
     }
 
-    private static async Task<SurlServer> StartHttp3ServerAsync(CancellationToken cancellationToken)
+    private static async Task<SurlServer> StartHttp3ServerAsync(TimeProvider clock, CancellationToken cancellationToken)
     {
         var options = ApiTestSeams.Options("https://127.0.0.1:0");
+        options.TimeProvider = clock;
         options.SelfSigned = true;
         options.RecordExchanges = true;
         options.AdditionalArguments.Add("--http3");
@@ -84,12 +91,13 @@ public sealed class MasqueProxyApiTests
         return await SurlServer.StartAsync(options, seams, cancellationToken);
     }
 
-    private static async Task<SurlServer> StartProxyAsync(Http3MasqueTunnelClient client, CancellationToken cancellationToken)
+    private static async Task<SurlServer> StartProxyAsync(Http3MasqueTunnelClient client, TimeProvider clock, CancellationToken cancellationToken)
     {
         var flows = Channel.CreateUnbounded<IDatagramFlow>();
         flows.Writer.TryWrite(client.Outer.Flow);
         var seams = new ApiTestSeams(new FakeListenerFactory { DatagramFlows = flows });
         var options = ApiTestSeams.Options("masque://127.0.0.1:0/");
+        options.TimeProvider = clock;
         options.AreExtensionsTurnedOn = true;
         options.SelfSigned = true;
         options.RecordExchanges = true;
