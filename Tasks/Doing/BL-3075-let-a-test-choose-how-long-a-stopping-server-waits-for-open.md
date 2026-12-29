@@ -33,3 +33,4 @@ Found by BL-3073. A stopping server waits up to `ServingEngine.DefaultShutdownGr
 ## Log
 
 - 2026-12-28: Created.
+- 2026-12-28: Backlog -> Doing.
