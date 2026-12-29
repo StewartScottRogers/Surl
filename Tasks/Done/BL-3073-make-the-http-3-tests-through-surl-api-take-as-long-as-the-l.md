@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Api.UnitTests/MasqueProxyApiTests.cs, Application/Surl.Api.UnitTests/SurlServerTests.Http3.cs, Application/Surl.Api.UnitTests/SurlServerTests.WebSocketExtendedConnect.cs, Application/Surl.Api.UnitTests/StopsServerByMovingItsClock.cs, Protocols/Http/Surl.Http3.TestClient.UnitTests]
 requirement: NFR-005
 created: 2026-12-28
-completed:
+completed: 2026-12-28
 ---
 # BL-3073 — Make the HTTP/3 tests through Surl.Api take as long as the library own HTTP/3 tests
 
@@ -68,3 +68,4 @@ The HTTP/3 tests of `Surl.Mcp.UnitTests` pay the same wait: filed as BL-3074.
 
 - 2026-12-28: Created.
 - 2026-12-28: Backlog -> Doing.
+- 2026-12-28: Doing -> Done. The HTTP/3 tests through Surl.Api take about a second: the servers run on a manual clock, so disposing them waits out no real grace period.
