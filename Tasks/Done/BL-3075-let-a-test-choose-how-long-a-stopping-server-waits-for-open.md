@@ -8,7 +8,7 @@ depends-on: []
 touches: [Foundation/Surl.Core.UnitLibrary, Foundation/Surl.Core.UnitTests, Application/Surl.Cli.UnitLibrary, Application/Surl.Cli.UnitTests, Application/Surl.Cli.Help.UnitLibrary, Application/Surl.Cli.Help.UnitTests, Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Application/Surl.Api, Application/Surl.Api.UnitTests, Application/Surl.Console, Application/Surl.Console.UnitTests, Application/Surl.Mcp.UnitLibrary, Application/Surl.Mcp.UnitTests]
 requirement: FR-060
 created: 2026-12-28
-completed:
+completed: 2026-12-28
 ---
 # BL-3075 — Let a test choose how long a stopping server waits for open connections
 
@@ -49,3 +49,4 @@ default; none is changed here.
 
 - 2026-12-28: Created.
 - 2026-12-28: Backlog -> Doing.
+- 2026-12-28: Doing -> Done. --shutdown-grace and SurlServerOptions.ShutdownGracePeriod choose the shutdown grace period (ADR-0237)
