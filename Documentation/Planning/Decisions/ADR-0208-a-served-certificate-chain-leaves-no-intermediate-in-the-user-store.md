@@ -1,6 +1,6 @@
 # ADR-0208 — A served certificate chain leaves no intermediate in the user's store
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by [ADR-0238](ADR-0238-surl-marks-the-intermediates-it-adds-to-the-user-store-and-takes-out-what-a-forced-end-left.md)
 - **Date:** 2026-12-11
 - **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-11, in BL-2608. Decided by
   Claude under Stewart's delegation.

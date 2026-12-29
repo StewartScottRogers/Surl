@@ -138,7 +138,9 @@ public sealed partial class QuicDatagramFlowServerTests
         };
 
         var serving = client.Server(options, IdleApplication()).ServeAsync(flow, TestContext.CancellationToken);
-        await client.UntilAsync(() => client.Client.ClientFinished is not null && client.Time.PendingTimerCount > 0, TestContext.CancellationToken);
+        await client.UntilAsync(
+            () => client.Client.ClientFinished is not null && flow.IsWaitingForTheClient && client.Time.PendingTimerCount > 0,
+            TestContext.CancellationToken);
         flow.SendFailure = sendFailure;
         client.Time.Advance(TimeSpan.FromSeconds(5));
 

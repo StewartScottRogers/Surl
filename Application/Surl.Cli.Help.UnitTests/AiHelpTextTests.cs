@@ -196,9 +196,8 @@ public sealed partial class AiHelpTextTests
 
     private const string OverviewNuGetToolParagraph =
         "Each surl release after 0.1.12 is published to nuget.org as the .NET tool `Surly.Surl.Console`, which needs the .NET 10 SDK: "
-        + "`dotnet tool install -g Surly.Surl.Console --prerelease` installs the `surl` command, and "
-        + "`dotnet dnx Surly.Surl.Console --prerelease -- <options> <url>` runs surl without that install, with surl's arguments after `--`. "
-        + "`--prerelease` lets each command take a preview version.";
+        + "`dotnet tool install -g Surly.Surl.Console` installs the `surl` command, and "
+        + "`dotnet dnx Surly.Surl.Console -- <options> <url>` runs surl without that install, with surl's arguments after `--`.";
 
     private const string OverviewHostsParagraph =
         "The same servers start in-process from .NET through the `Surly.Surl.Api` package (namespace `Surl.Api`): `SurlServer.StartAsync` takes a "
@@ -1173,10 +1172,7 @@ public sealed partial class AiHelpTextTests
         // the key (ADR-0051, decisions 8 and 11); the SOCKS and --keytab facts name curl's SOCKS options.
         string[] curlOptionsSurlNames = ["hostpubsha256", "hostpubmd5", "socks4", "socks4a", "socks5", "socks5-gssapi", "socks5-hostname"];
 
-        // The overview's commands that get surl from nuget.org give dotnet its own option (ADR-0191 decision 5).
-        string[] dotnetOptionsSurlNames = ["prerelease"];
-
-        foreach (var name in NamedLongOptions().Except(curlOptionsSurlNames).Except(dotnetOptionsSurlNames))
+        foreach (var name in NamedLongOptions().Except(curlOptionsSurlNames))
         {
             var exists = CommandLineOptions.TryFindLong(name, out _)
                 || (name.StartsWith("no-", StringComparison.Ordinal) && CommandLineOptions.TryFindLong(name[3..], out var negated) && negated.Negatable);

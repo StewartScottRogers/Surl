@@ -67,25 +67,24 @@ Each of the three packages has a symbol package beside it, `<id>.<version>.snupk
 ## NuGet packages on nuget.org
 
 `Surly.Surl.Api` and `Surly.Surl.Mcp` are on nuget.org from 0.1.12: the release job pushes
-them there after it creates the GitHub release. Both need .NET 10. Give `--prerelease`: without it
-these commands take 0.1.18, the newest version that is not a preview:
+them there after it creates the GitHub release. Both need .NET 10. From 1.0.0 on, Surl's versions
+are full releases, so these commands take the newest one:
 
 ```
-dotnet add package Surly.Surl.Api --prerelease         # adds Surl.Api to a test project
-dotnet tool install -g Surly.Surl.Mcp --prerelease     # installs the surl-mcp command
-dnx Surly.Surl.Mcp --prerelease                        # or runs surl-mcp without that install
+dotnet add package Surly.Surl.Api         # adds Surl.Api to a test project
+dotnet tool install -g Surly.Surl.Mcp     # installs the surl-mcp command
+dnx Surly.Surl.Mcp                        # or runs surl-mcp without that install
 ```
 
 For `v0.1.10` and `v0.1.11`, download the `.nupkg` files from the GitHub release.
 
 ### The surl command line
 
-`Surly.Surl.Console` is on nuget.org from 0.1.13. It needs the .NET 10 SDK, and `--prerelease` for the
-same reason:
+`Surly.Surl.Console` is on nuget.org from 0.1.13. It needs the .NET 10 SDK:
 
 ```
-dotnet tool install -g Surly.Surl.Console --prerelease            # installs the surl command
-dotnet dnx Surly.Surl.Console --prerelease -- <options> <url>     # or runs surl without that install
+dotnet tool install -g Surly.Surl.Console            # installs the surl command
+dotnet dnx Surly.Surl.Console -- <options> <url>     # or runs surl without that install
 ```
 
 `surl`'s arguments go after `--`: `dnx` takes options such as `--version` and `--help` for itself.
