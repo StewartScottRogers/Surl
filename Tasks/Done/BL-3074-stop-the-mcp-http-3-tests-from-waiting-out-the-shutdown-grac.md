@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Mcp.UnitTests/SurlyRecipeWsExtendedConnectTests.cs, Application/Surl.Mcp.UnitTests/Surl.Mcp.UnitTests.csproj, Application/Surl.Api.UnitTests/StopsServerByMovingItsClock.cs]
 requirement: none
 created: 2026-12-28
-completed:
+completed: 2026-12-28
 ---
 # BL-3074 — Stop the MCP HTTP/3 tests from waiting out the shutdown grace period
 
@@ -41,3 +41,4 @@ Times on 2026-12-28, both tests together, three runs each: before, 5 to 6 s on t
 
 - 2026-12-28: Created.
 - 2026-12-28: Backlog -> Doing.
+- 2026-12-28: Doing -> Done. The two MCP HTTP/3 tests dispose their host on a manual clock and take under a second.
