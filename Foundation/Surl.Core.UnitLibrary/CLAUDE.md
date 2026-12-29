@@ -5,6 +5,10 @@ or datagram flow to the protocol server its scheme names, enforces connection li
 timeouts, and shuts down cleanly. Time comes from an injected `TimeProvider`; transports
 come from `Surl.Networking` through the seams in `Surl.Protocol.Abstractions`.
 
+A stop waits the shutdown grace period (`--shutdown-grace`, ADR-0237; 5 s by default, zero allowed) for open
+exchanges, cancels them, and after the same period again ends the lingering close of each connection still
+closing (`IConnection.EndLingeringCloseWhenCancelled`), data connections included.
+
 It also holds the instance's event stream (`SurlEventStream`) and fault plan (`FaultPlan`,
 ADR-0124 decision 4). The engine applies only `Accept`-stage `Delay` and `Drop` rules itself
 (before any byte and before an implicit TLS handshake, publishing `FaultAppliedEvent`);

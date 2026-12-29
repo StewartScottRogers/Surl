@@ -43,6 +43,14 @@ exchanges and is changed only by its own faults. Recipe: `StandInParallelInstanc
 [`Application/Surl.Api/README.md`](../../Application/Surl.Api/README.md); the overview is in the README's
 [Using Surl from a test suite or an AI agent](../../README.md#using-surl-from-a-test-suite-or-an-ai-agent).
 
+### Stopping quickly
+
+Disposing a server waits up to 5 seconds for exchanges still open, and a connection a client keeps
+alive is open even when no request is in progress, as is `HttpClient`'s pooled one. A test that is done
+with its server sets `options.ShutdownGracePeriod = TimeSpan.Zero` (`surl --shutdown-grace 0`), which
+cancels them at once ([ADR-0237](../Planning/Decisions/ADR-0237-the-shutdown-grace-period-is-an-option.md)).
+Leave the default when the test must see a request that is still being answered finish.
+
 ## Composing protocols over the shared stores
 
 One instance, one mail store, one content store, one message bus and one account store (ADR-0100), plus one

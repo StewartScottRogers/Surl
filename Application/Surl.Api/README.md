@@ -55,6 +55,7 @@ the extended servers off, `UnsupportedProtocol`, as `surl` does). Listen on `mcp
   | `HostKeyFiles` (in order), `ThrowawayHostKey` | `--hostkey`, once each; `--throwaway-hostkey` |
   | `MaxConnections`, `MaxConnectionsPerAddress` | `--max-connections`, `--max-connections-per-address` |
   | `IdleTimeout`, `MaxTime` (`TimeSpan.Zero` or `Timeout.InfiniteTimeSpan`: no limit) | `--idle-timeout`, `--max-time`, in seconds |
+  | `ShutdownGracePeriod` (`TimeSpan.Zero`: cancel at once; null: 5 seconds; negative is misuse) | `--shutdown-grace`, in seconds |
   | `MaxFileSize` | `--max-filesize`, in bytes |
   | `RandomSeed` | `--random-seed`, 0 to `long.MaxValue`; same seed, same non-secret identifiers |
   | `Faults` (`SurlFault`, in order) | `--fault <item>`, once each |
@@ -128,8 +129,9 @@ the extended servers off, `UnsupportedProtocol`, as `surl` does). Listen on `mcp
   those: `SurlServer.StopFailure` holds the `surl` lines saying why, such as `(23) Could not write <store folder>:
   <reason>`, and is `null` after a clean stop, so a test checks both. It waits up to 5 seconds (`ServingEngine.DefaultShutdownGracePeriod`) for open
   exchanges to finish, then each connection may linger up to 2 more seconds closing
-  (`StreamConnection.LingeringCloseTime`), so a client still holding a connection open makes it take
-  about 7 seconds. A test that disposes its clients first stops in milliseconds.
+  (`StreamConnection.LingeringCloseTime`), so a client still holding a connection open, even an idle one,
+  makes it take about 7 seconds. `ShutdownGracePeriod = TimeSpan.Zero` cancels open exchanges at once,
+  which a test that is done with its server wants. A test that disposes its clients first stops in milliseconds.
 - Misuse is an `ArgumentException`: an option that belongs to a host (`--help`, `--aihelp`,
   `--manual`, `--version`, `--log-file`, `--trace`, `--trace-ascii`) in
   `AdditionalArguments`, an account `--user` could not spell, a negative duration other than

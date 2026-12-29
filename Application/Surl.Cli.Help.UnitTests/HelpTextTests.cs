@@ -542,6 +542,7 @@ public sealed class HelpTextTests
             Row(38, "    --share-access <share>=<member>:<r/rw>,...", "Share grants (repeatable)"),
             Row(38, "    --shared-folder <name>=<who>,...", "Share an IMAP folder (repeatable)"),
             Row(38, "-S, --show-error", "Show error even when -s is used"),
+            Row(38, "    --shutdown-grace <seconds>", "Time a stop waits for exchanges"),
             Row(38, "-s, --silent", "Silent mode"),
             Row(38, "    --srp-groups <file>", "TLS-SRP groups, GnuTLS tpasswd.conf"),
             Row(38, "    --srp-verifiers <file>", "TLS-SRP accounts, GnuTLS tpasswd file"),
@@ -890,7 +891,8 @@ public sealed class HelpTextTests
             Row(46, "    --max-line <bytes>", "Longest command line accepted"),
             Row(46, "    --max-message <bytes>", "Largest framed message accepted"),
             Row(46, "    --max-request-head <bytes>", "Largest HTTP or RTSP request head"),
-            Row(46, "-m, --max-time <seconds>", "Longest time one exchange may take"));
+            Row(46, "-m, --max-time <seconds>", "Longest time one exchange may take"),
+            Row(46, "    --shutdown-grace <seconds>", "Time a stop waits for exchanges"));
 
     [TestMethod]
     public void Answer_Logging_ListsItsOptions() =>

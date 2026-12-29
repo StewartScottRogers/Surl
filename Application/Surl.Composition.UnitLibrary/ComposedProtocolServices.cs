@@ -290,6 +290,12 @@ public sealed class ComposedProtocolServices(
     public TimeSpan IdleTimeout { get; init; } = TimeSpan.FromSeconds(120);
 
     /// <summary>
+    /// Gets <c>--shutdown-grace</c> as the serving engine applies it (ADR-0237), which bounds the WebTransport
+    /// server's own drain; <see cref="ServingEngine.DefaultShutdownGracePeriod"/> unless set.
+    /// </summary>
+    public TimeSpan ShutdownGracePeriod { get; init; } = ServingEngine.DefaultShutdownGracePeriod;
+
+    /// <summary>
     /// Gets the source of identifiers a server draws once, when it is created, named by the server (ADR-0124
     /// decision 6, BL-1001): from <c>--random-seed</c> and the name alone when a seed is given, so the Kafka cluster ID,
     /// the NATS <c>server_id</c> and the AMQP 1.0 <c>container-id</c> repeat every run; the cryptographic source unless set.

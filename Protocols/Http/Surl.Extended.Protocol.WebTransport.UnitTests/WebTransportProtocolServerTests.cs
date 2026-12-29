@@ -216,6 +216,27 @@ public sealed class WebTransportProtocolServerTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_ShutdownGraceOfZero_ClosesTheSessionsWithoutTheClockMoving()
+    {
+        using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
+        using var exchange = new CancellationTokenSource();
+        var certificate = new WebTransportServerCertificate([client.SelfSignedCertificate()], client.Key);
+        var server = new WebTransportProtocolServer(new AnonymousAuthenticationPolicy(), () => certificate, TimeSpan.Zero)
+        {
+            ShutdownGrace = TimeSpan.Zero,
+        };
+        var time = new ManualTimeProvider(Now);
+        _ = server.ServeAsync(client.Flow, NewContext(time, exchange.Token));
+        await client.OpenAsync(Token, UnitTestWebTransport.WebTransportSettings);
+        await UnitTestWebTransport.OpenSessionAsync(client, Token);
+
+        await exchange.CancelAsync();
+        await UnitTestWebTransport.AcknowledgeUntilAsync(client, () => client.CloseCode is not null, Token);
+
+        Assert.AreEqual(0x100UL, client.CloseCode);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_FlowCutByAGracefulDropFault_ClosesTheConnectionWithNoErrorInPlaceOfTheEcho()
     {
         using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);

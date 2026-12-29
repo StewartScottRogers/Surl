@@ -8,8 +8,9 @@ public sealed class InFlightExchangesTests
     {
         var inFlight = new InFlightExchanges();
         using var giveUp = new CancellationTokenSource();
+        using var endLingering = new CancellationTokenSource();
 
-        await inFlight.WaitForAllAsync(TimeSpan.FromSeconds(5), new ManualTimeProvider(), giveUp).WaitAsync(Patience.Timeout);
+        await inFlight.WaitForAllAsync(TimeSpan.FromSeconds(5), new ManualTimeProvider(), giveUp, endLingering).WaitAsync(Patience.Timeout);
 
         Assert.IsFalse(giveUp.IsCancellationRequested);
     }
@@ -19,10 +20,11 @@ public sealed class InFlightExchangesTests
     {
         var inFlight = new InFlightExchanges();
         using var giveUp = new CancellationTokenSource();
+        using var endLingering = new CancellationTokenSource();
         var neverMoves = new ManualTimeProvider();
 
         inFlight.Start(() => Task.Delay(Timeout.InfiniteTimeSpan, giveUp.Token).ContinueWith(_ => { }, TaskScheduler.Default));
-        await inFlight.WaitForAllAsync(TimeSpan.FromMilliseconds(50), neverMoves, giveUp).WaitAsync(Patience.Timeout);
+        await inFlight.WaitForAllAsync(TimeSpan.FromMilliseconds(50), neverMoves, giveUp, endLingering).WaitAsync(Patience.Timeout);
 
         Assert.IsTrue(giveUp.IsCancellationRequested);
     }
@@ -32,10 +34,11 @@ public sealed class InFlightExchangesTests
     {
         var inFlight = new InFlightExchanges();
         using var giveUp = new CancellationTokenSource();
+        using var endLingering = new CancellationTokenSource();
         var waiting = Task.CompletedTask;
 
         inFlight.Start(() => throw new InvalidOperationException("boom"));
-        waiting = inFlight.WaitForAllAsync(TimeSpan.Zero, new ManualTimeProvider(), giveUp);
+        waiting = inFlight.WaitForAllAsync(TimeSpan.Zero, new ManualTimeProvider(), giveUp, endLingering);
 
         await waiting.WaitAsync(Patience.Timeout);
         Assert.IsTrue(waiting.IsCompletedSuccessfully);

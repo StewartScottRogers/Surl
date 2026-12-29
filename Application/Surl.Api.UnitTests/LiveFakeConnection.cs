@@ -27,6 +27,11 @@ internal sealed class LiveFakeConnection : IConnection
     /// <summary>Completes once the connection has been disposed.</summary>
     public Task Disposed => disposed.Task;
 
+    /// <summary>The token the engine gave to end a lingering close (ADR-0237).</summary>
+    public CancellationToken LingeringCloseEnd { get; private set; }
+
+    public void EndLingeringCloseWhenCancelled(CancellationToken cancellationToken) => LingeringCloseEnd = cancellationToken;
+
     /// <summary>Hands the server <paramref name="text"/> as what the client sent next.</summary>
     public void Send(string text) => clientBytes.Writer.TryWrite(Encoding.ASCII.GetBytes(text));
 

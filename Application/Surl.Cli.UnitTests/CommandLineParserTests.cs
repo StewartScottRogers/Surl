@@ -1,4 +1,5 @@
 using System.Security.Authentication;
+using Surl.Core;
 using Surl.Output;
 using Surl.Protocol.Abstractions;
 
@@ -658,6 +659,39 @@ public sealed class CommandLineParserTests
         Assert.AreEqual(LogLevel.Verbose, commandLine.LogLevel);
         Assert.AreEqual(TimeSpan.FromSeconds(30), commandLine.MaxTime);
     }
+
+    // --shutdown-grace (ADR-0237): <seconds> as the other durations read, but 0 is zero, not "no limit".
+
+    [TestMethod]
+    public void Parse_NoShutdownGrace_IsTheEnginesFiveSeconds() =>
+        Assert.AreEqual(ServingEngine.DefaultShutdownGracePeriod, Served(Url).ShutdownGracePeriod);
+
+    [TestMethod]
+    [DataRow("0", 0L, DisplayName = "0 is at once")]
+    [DataRow("0.25", 2_500_000L)]
+    [DataRow("30", 300_000_000L)]
+    [DataRow("2147483.647", 21_474_836_470_000L, DisplayName = "Highest")]
+    public void Parse_ShutdownGrace_BecomesThePeriod(string argument, long ticks)
+    {
+        Assert.AreEqual(TimeSpan.FromTicks(ticks), Served("--shutdown-grace", argument, Url).ShutdownGracePeriod);
+        Assert.AreEqual(TimeSpan.FromTicks(ticks), Served($"--shutdown-grace={argument}", Url).ShutdownGracePeriod);
+    }
+
+    [TestMethod]
+    public void Parse_ShutdownGraceInAConfigFile_BecomesThePeriod()
+    {
+        var parsed = CommandLineParser.Parse(
+            ["-K", "a.cfg", Url], [], new FakeConfigFileSource(("a.cfg", "shutdown-grace = 0\n")));
+
+        Assert.AreEqual(TimeSpan.Zero, parsed.CommandLine!.ShutdownGracePeriod);
+    }
+
+    [TestMethod]
+    [DataRow("-1")]
+    [DataRow("abc")]
+    [DataRow("2147483.648")]
+    public void Parse_BadShutdownGrace_IsRefused(string argument) =>
+        AssertOptionRefused(["--shutdown-grace", argument, Url], "option --shutdown-grace: expected a proper numerical parameter");
 
     // <seconds>: --idle-timeout, -m/--max-time, --head-timeout.
 

@@ -74,6 +74,7 @@ internal sealed class ExchangeDataConnections(IDataConnectionOpener opener, IExc
     /// <returns>The wrapped connection.</returns>
     internal IConnection Opened(IConnection connection, string direction)
     {
+        connection.EndLingeringCloseWhenCancelled(LingeringCloseEnd);
         log.Note($"Data connection opened: {direction} {connection.RemoteEndPoint}.");
 
         IConnection opened = new IdleClockRestartingConnection(new RecordingConnection(connection, log), deadlines);
@@ -92,6 +93,12 @@ internal sealed class ExchangeDataConnections(IDataConnectionOpener opener, IExc
     /// is set joins it. <see langword="null"/> when no such rule applies.
     /// </summary>
     internal ExchangeDropBudget? DropBudget { get; set; }
+
+    /// <summary>
+    /// Gets the token that ends the lingering close of every data connection opened, as it ends the
+    /// control connection's (ADR-0237).
+    /// </summary>
+    internal CancellationToken LingeringCloseEnd { get; init; }
 
     /// <summary>
     /// Stops tracking <paramref name="disposable"/>, which has been disposed.

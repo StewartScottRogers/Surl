@@ -489,6 +489,15 @@ public sealed class SurlServerOptions
     /// </summary>
     public TimeSpan? MaxTime { get; set; }
 
+    /// <summary>
+    /// How long stopping or disposing the server waits for exchanges still open, such as a connection a client
+    /// keeps alive, before cancelling them (<c>--shutdown-grace</c>, ADR-0237), or <see langword="null"/>, the
+    /// default, for <c>surl</c>'s 5 seconds. <see cref="TimeSpan.Zero"/> cancels them at once, which a test that
+    /// is done with its server wants. Any negative duration is misuse, <see cref="Timeout.InfiniteTimeSpan"/>
+    /// included.
+    /// </summary>
+    public TimeSpan? ShutdownGracePeriod { get; set; }
+
     /// <summary>The largest upload accepted, in bytes (<c>--max-filesize</c>), or <see langword="null"/>, the default, for <c>surl</c>'s 100 MiB.</summary>
     public long? MaxFileSize { get; set; }
 

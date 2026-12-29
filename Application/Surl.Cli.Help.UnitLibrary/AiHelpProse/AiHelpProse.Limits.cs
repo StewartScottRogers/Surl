@@ -16,5 +16,6 @@ internal static partial class AiHelpProse
         "- `--max-message <bytes>`: the largest framed message, such as an MQTT packet; default 1M.",
         "- `--max-filesize <bytes>`: the largest upload; default 100M.",
         "A size may end in k, M, G, T or P, each 1024 times the one before. A limit reached ends only the connection or exchange that reached it, answered in its protocol's own words where it has them; it never ends surl.",
+        "`--shutdown-grace <seconds>` is not a limit on a running server: it is how long a stop waits for exchanges still open, such as a connection a client keeps alive, before cancelling them; default 5, up to 2147483.647. 0 cancels them at once, which a test that is done with its server wants: a farewell that needs no wait (HTTP/2 `GOAWAY`, a QUIC `CONNECTION_CLOSE`) is still sent, and an exchange that already finished keeps its events and stored changes. A client that has not closed its side of the connection is then waited for no longer than the same period again, at most 2 seconds. An idle connection with no request in progress counts as open.",
     ];
 }

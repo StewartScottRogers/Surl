@@ -94,6 +94,23 @@ public sealed class ExchangeDataConnectionsTests
     }
 
     [TestMethod]
+    public async Task ConnectActiveAsync_GivesTheDataConnectionTheTokenThatEndsItsLingeringClose()
+    {
+        var opened = new LingerRecordingConnection();
+        var opener = new InMemoryDataConnections().ScriptActiveConnection(opened);
+        using var deadlines = TenSecondDeadlines(new ManualTimeProvider());
+        using var endLingering = new CancellationTokenSource();
+        await using var dataConnections = new ExchangeDataConnections(opener, new RecordingExchangeLog(), deadlines)
+        {
+            LingeringCloseEnd = endLingering.Token,
+        };
+
+        await dataConnections.ConnectActiveAsync(ControlRemote, CurlDataPort, TimeSpan.FromSeconds(30), CancellationToken.None);
+
+        Assert.AreEqual(endLingering.Token, opened.LingeringCloseEnd);
+    }
+
+    [TestMethod]
     public async Task DataConnection_BytesReadOrWritten_RestartTheExchangesIdleClock()
     {
         var time = new ManualTimeProvider();

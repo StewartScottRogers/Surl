@@ -55,6 +55,7 @@ internal sealed class StreamConnection : IConnection
     private int readAheadCount;
     private bool peerEnded;
     private ITlsLoginJudge? tlsLoginJudge;
+    private CancellationToken lingeringCloseEnd;
 
     /// <summary>
     /// Creates a connection over <paramref name="stream"/>, which it owns and disposes.
@@ -319,12 +320,16 @@ internal sealed class StreamConnection : IConnection
         transportControl.ResetAndClose();
     }
 
+    /// <inheritdoc/>
+    public void EndLingeringCloseWhenCancelled(CancellationToken cancellationToken) => lingeringCloseEnd = cancellationToken;
+
     /// <summary>
     /// Closes the connection: completes writes unless it was aborted or its handshake did not
     /// finish, giving up on them after <see cref="GracefulCloseTime"/>. A close_notify or flush
     /// that fails within that time still has FIN sent after it. Once FIN is sent it lingers -
     /// reads and discards what the client still sends, below any TLS,
-    /// until it half-closes or <see cref="LingeringCloseTime"/> passes - so bytes the server
+    /// until it half-closes, <see cref="LingeringCloseTime"/> passes or the token of
+    /// <see cref="EndLingeringCloseWhenCancelled"/> is cancelled - so bytes the server
     /// never read do not turn the close into a reset that destroys the reply (ADR-0021).
     /// Then it disposes the TLS stream, if any, and the transport stream. A peer already
     /// gone does not stop the close. Calling it twice is harmless.
@@ -545,7 +550,13 @@ internal sealed class StreamConnection : IConnection
 
     private async Task DiscardUnreadBytesAsync()
     {
-        using var lingering = new CancellationTokenSource(LingeringCloseTime, timeProvider);
+        if (lingeringCloseEnd.IsCancellationRequested)
+        {
+            return;
+        }
+
+        using var timeUp = new CancellationTokenSource(LingeringCloseTime, timeProvider);
+        using var lingering = CancellationTokenSource.CreateLinkedTokenSource(timeUp.Token, lingeringCloseEnd);
         var discarded = new byte[DiscardBufferBytes];
 
         try
@@ -574,8 +585,8 @@ internal sealed class StreamConnection : IConnection
         }
         catch (Exception)
         {
-            // The peer reset the connection, the lingering time ran out, or the read of an origin
-            // connection's TLS stream failed, which may be with any exception; close it as it is.
+            // The peer reset the connection, the lingering time ran out or was ended, or the read of an
+            // origin connection's TLS stream failed, which may be with any exception; close it as it is.
         }
     }
 

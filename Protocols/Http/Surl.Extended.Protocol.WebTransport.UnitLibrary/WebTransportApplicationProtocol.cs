@@ -54,6 +54,9 @@ public sealed class WebTransportApplicationProtocol : IQuicApplicationProtocol
         this.context = context ?? throw new ArgumentNullException(nameof(context));
     }
 
+    /// <summary>The drain this connection is given; <see cref="ShutdownGrace"/> unless set.</summary>
+    internal TimeSpan Drain { get; init; } = ShutdownGrace;
+
     /// <inheritdoc />
     public Task ServeAsync(QuicApplicationConnection connection, CancellationToken cancellationToken)
     {
@@ -68,7 +71,7 @@ public sealed class WebTransportApplicationProtocol : IQuicApplicationProtocol
         {
             ExtendedConnectHandlers = [new WebTransportConnectHandler(acceptedPath, authentication, flowControlSettings, directory, context)],
             FurtherSettings = [new(WebTransportHttp3Codes.EnabledSetting, 1), .. flowControlSettings.ToHttp3Settings()],
-            ShutdownGrace = ShutdownGrace,
+            ShutdownGrace = Drain,
         };
         return new Http3ConnectionServer(new WebTransportRequestStreamHandler(directory), options, context).ServeAsync(connection, cancellationToken);
     }

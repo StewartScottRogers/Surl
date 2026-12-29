@@ -270,7 +270,7 @@ public sealed class ComposedServing : IAsyncDisposable
             servers,
             outputs.ExchangeLogFactory,
             seams.TimeProvider,
-            ServingEngine.DefaultShutdownGracePeriod,
+            commandLine.ShutdownGracePeriod,
             SurlServerComposition.ComposeConnectionLimits(commandLine),
             CreateDataConnectionOpener(),
             commandLine.Limits,
@@ -356,7 +356,7 @@ public sealed class ComposedServing : IAsyncDisposable
             [new ControlProtocolServer(endpoint)],
             new LevelledExchangeLogFactory(TextWriter.Null, LogLevel.None, false, seams.TimeProvider),
             seams.TimeProvider,
-            ServingEngine.DefaultShutdownGracePeriod,
+            commandLine.ShutdownGracePeriod,
             ConnectionLimits.Default with
             {
                 MaxConnections = ControlComposition.MaxConnections,

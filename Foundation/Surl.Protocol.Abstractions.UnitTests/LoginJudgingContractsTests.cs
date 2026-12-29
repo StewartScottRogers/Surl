@@ -55,6 +55,16 @@ public sealed class LoginJudgingContractsTests
     }
 
     [TestMethod]
+    public void EndLingeringCloseWhenCancelled_DefaultMember_LeavesTheConnectionAsItWas()
+    {
+        IConnection connection = new InMemoryConnection([]);
+
+        connection.EndLingeringCloseWhenCancelled(new CancellationToken(true));
+
+        Assert.IsNull(connection.TlsSession);
+    }
+
+    [TestMethod]
     public void KerberosLogin_Members_AreKept()
     {
         var login = new KerberosLogin("alice@EXAMPLE.TEST", true, "socks5h", null);

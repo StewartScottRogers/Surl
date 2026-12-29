@@ -48,6 +48,13 @@ public sealed class WebTransportProtocolServer : IGracefulCutDatagramProtocolSer
         this.idleTimeout = idleTimeout;
     }
 
+    /// <summary>
+    /// How long a connection's sessions are still served once the exchange is cancelled (ADR-0117 decision 6);
+    /// <see cref="WebTransportApplicationProtocol.ShutdownGrace"/> unless set, <see cref="TimeSpan.Zero"/> for
+    /// none.
+    /// </summary>
+    public TimeSpan ShutdownGrace { get; init; } = WebTransportApplicationProtocol.ShutdownGrace;
+
     /// <inheritdoc/>
     public IReadOnlyList<string> Schemes { get; } = Array.AsReadOnly([Scheme]);
 
@@ -99,7 +106,8 @@ public sealed class WebTransportProtocolServer : IGracefulCutDatagramProtocolSer
             InitialMaxStreamsUni = 3 + WebTransportFlowControlSettings.Default.InitialMaxStreams,
         };
         using var random = RandomNumberGenerator.Create();
-        var application = new StartedApplication(new WebTransportApplicationProtocol(string.Empty, authenticationPolicy, context));
+        var application = new StartedApplication(
+            new WebTransportApplicationProtocol(string.Empty, authenticationPolicy, context) { Drain = ShutdownGrace });
 
         // Once the connection is served, cancelling the exchange is the HTTP/3 server's to answer, with
         // GOAWAY and CONNECTION_CLOSE H3_NO_ERROR; before then nothing is served, and the flow loop is

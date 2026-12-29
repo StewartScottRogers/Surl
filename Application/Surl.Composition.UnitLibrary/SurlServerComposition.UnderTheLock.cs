@@ -117,6 +117,7 @@ public static partial class SurlServerComposition
             WebSocketExtendedConnect = commandLine.WsExtendedConnect,
             AuthenticationPolicyForScheme = authentication.SchemePolicies.For,
             IdleTimeout = ComposeConnectionLimits(commandLine).IdleTimeout,
+            ShutdownGracePeriod = commandLine.ShutdownGracePeriod,
             AllowsZoneTransfer = commandLine.AllowZoneTransfer,
             MqttHoldSubscriptionCount = commandLine.MqttHoldSubscriptionCount,
             Mqtt5DisconnectsAfterRetained = commandLine.Mqtt5DisconnectAfterRetained,

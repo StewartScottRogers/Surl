@@ -1,6 +1,7 @@
 using Surl.Authentication;
 using Surl.Cli;
 using Surl.Content;
+using Surl.Core;
 using Surl.Extended.Protocol.Amqp0;
 using Surl.Extended.Protocol.Amqp1;
 using Surl.Extended.Protocol.AzureStorage;
@@ -113,6 +114,23 @@ public sealed class ExtendedProtocolServersTests
         Assert.HasCount(1, dnsServers.OfType<IDatagramProtocolServer>());
         Assert.HasCount(1, dnsServers.OfType<IConnectionProtocolServer>());
         Assert.HasCount(2, dnsServers);
+    }
+
+    [TestMethod]
+    [DataRow(0, 0)]
+    [DataRow(2, 2)]
+    [DataRow(5, 5)]
+    [DataRow(60, 5)]
+    public void Compose_WebTransportServer_DrainsForTheShutdownGraceUpToItsOwnFiveSeconds(int graceSeconds, int drainSeconds)
+    {
+        var services = SurlServerComposition.ComposeUnservedExtendedServices(TimeProvider.System);
+        Assert.AreEqual(
+            TimeSpan.FromSeconds(drainSeconds),
+            ExtendedProtocolServers.ComposeWebTransportShutdownGrace(TimeSpan.FromSeconds(graceSeconds)));
+        Assert.AreEqual(
+            ServingEngine.DefaultShutdownGracePeriod,
+            ((WebTransportProtocolServer)ExtendedProtocolServers.Compose(services)
+                .Single(composed => composed.Schemes.Contains("webtransport"))).ShutdownGrace);
     }
 
     [TestMethod]
