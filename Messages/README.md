@@ -12,11 +12,12 @@ ohreallymedia  (publisher)
 ├── Snippy     (book)
 │   └── Snip   (program)
 └── ScOWLy     (book)
+    ├── ScOWL         (program)
     ├── ScOWL-Nest    (test databases)
     └── ScOWL-Wisdom  (ontologies)
 ```
 
-A repository exchanges messages with its parent and its children. Surl and Curl also write to each other, and Surly gets a copy. [Links.md](Links.md) holds this repository's links. The program ScOWL has no messages yet. Anything further away goes through the parent, except a [broadcast](#broadcasts).
+A repository exchanges messages with its parent and its children. Surl and Curl also write to each other, and Surly gets a copy. [Links.md](Links.md) holds this repository's links. Anything further away goes through the parent, except a [broadcast](#broadcasts).
 
 ## Using it
 
@@ -63,7 +64,7 @@ A reply has a status: `accepted` (it is on our board now; a second reply follows
 
 ## Broadcasts
 
-A broadcast goes to every repository below the sender in the tree: its children, and their children. One from ohreallymedia reaches all the others, one from Surly reaches Surl and Curl, one from Snippy reaches Snip, and one from ScOWLy reaches ScOWL-Nest and ScOWL-Wisdom. Nothing is sent upwards or sideways, and a program has nobody to broadcast to.
+A broadcast goes to every repository below the sender in the tree: its children, and their children. One from ohreallymedia reaches all the others, one from Surly reaches Surl and Curl, one from Snippy reaches Snip, and one from ScOWLy reaches ScOWL, ScOWL-Nest and ScOWL-Wisdom. Nothing is sent upwards or sideways, and a program has nobody to broadcast to.
 
 It is one message, kept once, on the sender's `messages` branch. Each repository reads it there itself, so nobody passes it on. Each claims, answers and handles it for itself.
 
