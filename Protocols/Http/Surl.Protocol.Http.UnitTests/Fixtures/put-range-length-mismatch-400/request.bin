@@ -1,0 +1,8 @@
+PUT /p.txt HTTP/1.1
+Host: 127.0.0.1:18385
+Content-Range: bytes 0-9/23
+User-Agent: curl/8.21.0
+Accept: */*
+Content-Length: 23
+
+abcdefghijklmnopqrstuvw

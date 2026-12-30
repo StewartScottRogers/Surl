@@ -19,6 +19,8 @@ internal sealed partial class HttpRequestAnswerer
 
     private static readonly ContentUploadOpening ReplacingUpload = new(StartsFromExistingBytes: false, CreatesMissingFile: true, RefusesExistingFile: false);
 
+    private static readonly ContentUploadOpening PatchingUpload = new(StartsFromExistingBytes: true, CreatesMissingFile: true, RefusesExistingFile: false);
+
     // A PUT is an upload the server serves only under --allow-uploads; otherwise it is the 405
     // every unserved method is.
     private bool IsServedUpload(HttpRequest request) =>
@@ -27,7 +29,8 @@ internal sealed partial class HttpRequestAnswerer
     // The body goes into an upload session beside the target, which is committed only once all
     // of it has arrived and any login bound to it accepts it; anything else disposes the session
     // uncommitted, so the file the PUT would replace stands. With no session and no body check
-    // the body is never read.
+    // the body is never read. A Content-Range patches a copy of the file there, at its offset
+    // (ADR-0133, amendment 3); one that cannot is refused, the file unchanged.
     private async Task<HttpAnswer> AnswerPutAsync(HttpRequest request, ContentCaller caller, IHttpRequestBodyCheck? bodyCheck, IReadOnlyList<string> challenges, CancellationToken cancellationToken)
     {
         if (!request.Body.IsReadable)
@@ -42,9 +45,8 @@ internal sealed partial class HttpRequestAnswerer
             return lockRefusal;
         }
 
-        var opening = mapping.IsMapped
-            ? await contentStore.OpenUploadAsync(mapping, ReplacingUpload, cancellationToken)
-            : new ContentUploadOpeningOutcome(ContentUploadOpeningResult.NotPermitted, null);
+        var target = await OpenPutTargetAsync(request, mapping, replaces, caller, cancellationToken);
+        var opening = target.Opening;
         if (opening.Session is null && bodyCheck is null)
         {
             return UploadNotOpened(request, opening.Result, challenges, request.Body.IsAnnounced);
@@ -52,14 +54,29 @@ internal sealed partial class HttpRequestAnswerer
 
         await using (opening.Session)
         {
-            return await ReceiveUploadAsync(request, new PutTarget(mapping, opening, replaces, caller), bodyCheck, challenges, cancellationToken);
+            return target.IsRangeUnappliable && bodyCheck is null
+                ? RefuseContentRange(request, challenges)
+                : await ReceiveUploadAsync(request, target, bodyCheck, challenges, cancellationToken);
         }
+    }
+
+    // The upload opened for the PUT: an empty one, or, under a Content-Range, a copy of the
+    // file there to patch.
+    private async Task<PutTarget> OpenPutTargetAsync(HttpRequest request, ContentPathMapping mapping, bool replaces, ContentCaller caller, CancellationToken cancellationToken)
+    {
+        var range = HttpPutContentRange.Of(request);
+        var opening = mapping.IsMapped
+            ? await contentStore.OpenUploadAsync(mapping, range is null ? ReplacingUpload : PatchingUpload, cancellationToken)
+            : new ContentUploadOpeningOutcome(ContentUploadOpeningResult.NotPermitted, null);
+        var isRangeUnappliable = range is not null && opening.Session is { } session && !range.CanPatch(session.Length);
+
+        return new PutTarget(mapping, opening, replaces, caller, range, isRangeUnappliable);
     }
 
     private async Task<HttpAnswer> ReceiveUploadAsync(HttpRequest request, PutTarget target, IHttpRequestBodyCheck? bodyCheck, IReadOnlyList<string> challenges, CancellationToken cancellationToken)
     {
         using var bodyHash = bodyCheck is null ? null : IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        var sink = new HttpUploadStream(target.Opening.Session, bodyHash);
+        var sink = new HttpUploadStream(target.IsRangeUnappliable ? null : target.Opening.Session, bodyHash, target.Range?.First ?? 0);
         var bodyOutcome = request.Body.IsAnnounced
             ? await request.Body.CopyToAsync(sink, cancellationToken)
             : HttpRequestBodyDiscardOutcome.Discarded;
@@ -75,14 +92,14 @@ internal sealed partial class HttpRequestAnswerer
 
         if (bodyCheck is null)
         {
-            return await StoreUploadAsync(request, target, sink.IsTooLarge, challenges, cancellationToken);
+            return await StoreUploadAsync(request, target, sink, challenges, cancellationToken);
         }
 
         var verdict = await bodyCheck.JudgeBodyAsync(bodyHash!.GetHashAndReset(), cancellationToken);
 
         var chosen = await RefuseUploadLoginAsync(request, verdict);
 
-        return chosen.Answer ?? CutShort(chosen, await StoreUploadAsync(request, target, sink.IsTooLarge, verdict.WwwAuthenticateValues, cancellationToken));
+        return chosen.Answer ?? CutShort(chosen, await StoreUploadAsync(request, target, sink, verdict.WwwAuthenticateValues, cancellationToken));
     }
 
     // The verdict on a login bound to the upload's body: refused or challenged, or, the login
@@ -100,11 +117,17 @@ internal sealed partial class HttpRequestAnswerer
             : await AnswerChosenErrorAsync(request, verdict.AccountName, verdict.WwwAuthenticateValues);
     }
 
-    private async Task<HttpAnswer> StoreUploadAsync(HttpRequest request, PutTarget target, bool isTooLarge, IReadOnlyList<string> challenges, CancellationToken cancellationToken)
+    private async Task<HttpAnswer> StoreUploadAsync(HttpRequest request, PutTarget target, HttpUploadStream sink, IReadOnlyList<string> challenges, CancellationToken cancellationToken)
     {
         if (target.Opening.Session is not { } session)
         {
             return UploadNotOpened(request, target.Opening.Result, challenges, leavesBodyUnread: false);
+        }
+
+        var isTooLarge = sink.IsTooLarge;
+        if (IsRangeUnfilled(target, sink))
+        {
+            return RefuseContentRange(request, challenges);
         }
 
         if (!isTooLarge && FailedPutPrecondition(request, target.Mapping, challenges) is { } preconditionAnswer)
@@ -112,7 +135,7 @@ internal sealed partial class HttpRequestAnswerer
             return preconditionAnswer;
         }
 
-        var committed = isTooLarge ? ContentUploadResult.TooLarge : await session.CommitAsync(cancellationToken);
+        var committed = isTooLarge ? ContentUploadResult.TooLarge : await CommitUploadAsync(session, target.Range, cancellationToken);
         if (committed == ContentUploadResult.TooLarge && session.WasRefusedAsOutOfSpace)
         {
             return Refuse(request, InsufficientStorage, null, challenges, $"{request.Method} {request.Target}: the upload was refused by the fault rule {target.Caller.RefusedByFaultRuleId} (out-of-space)");
@@ -130,6 +153,24 @@ internal sealed partial class HttpRequestAnswerer
 
         return CommittedUploadAnswer(request, target, session.Length, challenges);
     }
+
+    // Whether the range could not be applied, or the body did not hold just the bytes it names.
+    private static bool IsRangeUnfilled(PutTarget target, HttpUploadStream sink) =>
+        !sink.IsTooLarge && target.Range is { } range && (target.IsRangeUnappliable || sink.ReceivedLength != range.ByteCount);
+
+    // A range that ends the file leaves nothing stored after it.
+    private static async Task<ContentUploadResult> CommitUploadAsync(ContentUploadSession session, HttpPutContentRange? range, CancellationToken cancellationToken)
+    {
+        if (range is { EndsTheFile: true })
+        {
+            await session.SetLengthAsync(range.Last + 1);
+        }
+
+        return await session.CommitAsync(cancellationToken);
+    }
+
+    private HttpAnswer RefuseContentRange(HttpRequest request, IReadOnlyList<string> challenges) =>
+        Refuse(request, HttpStatus.BadRequest, null, challenges, $"{request.Method} {request.Target}: the Content-Range cannot be applied, and the file is unchanged");
 
     // The 201 or 204 for an upload that was written.
     private HttpAnswer CommittedUploadAnswer(HttpRequest request, PutTarget target, long storedLength, IReadOnlyList<string> challenges)
@@ -184,6 +225,6 @@ internal sealed partial class HttpRequestAnswerer
     }
 
     // Where a PUT's body goes: the mapped location, the upload opened there, and whether a file
-    // was already there for it to replace.
-    private sealed record PutTarget(ContentPathMapping Mapping, ContentUploadOpeningOutcome Opening, bool Replaces, ContentCaller Caller);
+    // was already there for it to replace, its Content-Range, and whether that cannot patch it.
+    private sealed record PutTarget(ContentPathMapping Mapping, ContentUploadOpeningOutcome Opening, bool Replaces, ContentCaller Caller, HttpPutContentRange? Range, bool IsRangeUnappliable);
 }

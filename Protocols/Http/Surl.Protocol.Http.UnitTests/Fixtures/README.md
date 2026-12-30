@@ -166,6 +166,9 @@ sent the 16-byte body with the head, and no `Expect`.
 | `range-if-range-206` | `Hello from` | `... -Response` as `range-206` `-CurlArgs '-sS','-r','0-9','-H','If-Range: <lm>','http://127.0.0.1:18723/file.txt'` |
 | `put-created-201` | empty | `... -Response 'HTTP/1.1 201 Created\r\nDate: Mon, 28 Sep 2026 12:00:00 GMT\r\nServer: surl\r\nContent-Length: 0\r\n\r\n' -CurlArgs '-sS','--fail','-u','user:secret','-T','<upload>','http://127.0.0.1:18723/up.bin'` |
 | `put-replaced-204` | empty | `... -Response 'HTTP/1.1 204 No Content\r\nDate: Mon, 28 Sep 2026 12:00:00 GMT\r\nServer: surl\r\n\r\n' -CurlArgs` as `put-created-201` |
+| `put-resumed-204` | empty | `... -Response` a `204` with `Date`, `Server` and `ETag: "8df1d5805b56000-17"` `-CurlArgs '-sS','-C','10','-T','<alphabet>','http://127.0.0.1:18385/p.txt'`; `<alphabet>` is a 23-byte file holding `a` to `w` (BL-3085) |
+| `put-resumed-whole-204` | empty | as `put-resumed-204`, with `-C -` |
+| `put-range-length-mismatch-400` | empty | `... -Response` the `400 Bad Request` Surl sends `-CurlArgs` as `put-resumed-204`, with `-r 0-9` in place of `-C 10` |
 
 ## Chosen-error fault fixtures (BL-793)
 
