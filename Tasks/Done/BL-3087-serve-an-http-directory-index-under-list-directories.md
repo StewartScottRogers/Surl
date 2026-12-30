@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests, Application/Surl.Cli.UnitLibrary, Application/Surl.Cli.Help.UnitLibrary, Application/Surl.Cli.Help.UnitTests, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3087 — Serve an HTTP directory index under --list-directories
 
@@ -39,3 +39,4 @@ from pinned curl 8.21.0 (`Fixtures/directory-redirect-followed`).
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. Under --list-directories HTTP answers a directory with an HTML index, redirects one named without its slash, and stays 404 without the option (ADR-0006 Amendment 10).
