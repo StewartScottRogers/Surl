@@ -10,6 +10,8 @@ This folder is a shared project, `Audit.shproj`, in `Surl.slnx`.
 | --- | --- |
 | The finding format | [Findings/README.md](Findings/README.md) |
 | The finding template | [Findings/FINDING-TEMPLATE.md](Findings/FINDING-TEMPLATE.md) |
+| Triage of accepted findings into tasks | [Triage.md](Triage.md) |
+| The script that files their tasks, and its self-test | [Tools/](Tools/) |
 | The `audit` branch on `origin`, where findings and scorecards are to be kept | branch `audit`; it holds no finding yet |
 
 No audit has run and there is no finding.
@@ -23,9 +25,8 @@ None of the following exists yet. Each is what ADR-0243 decides it will be.
 | The auditors (`audit-quality`, `audit-security`, `audit-conformance`, `audit-truthfulness`, `audit-process`) and `audit-seeder` | `.claude/agents/audit-*.md` |
 | The skill that runs an audit | `.claude/skills/audit-office/` |
 | The auditors' instructions | `Audit/Instructions/` |
-| The tools, the script that files and closes findings among them | `Audit/Tools/` |
+| The script that writes findings from the auditors' reports and closes them on re-audit | `Audit/Tools/` |
 | The planted-defect catalogue | `Audit/PlantedDefects/` |
-| Triage of accepted findings into tasks | `Audit/Triage.md` |
 | Scorecards, one per audit | `Audit/Scorecards/` on the `audit` branch only |
 
 ## Branches
