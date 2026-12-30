@@ -15,7 +15,11 @@ namespace Surl.Extended.Protocol.Masque;
 /// and no answer offers either scheme. The refusal never names the account or the cause.
 /// </remarks>
 /// <param name="authentication">The connection's authentication session.</param>
-internal sealed class MasqueProxyAuthentication(IHttpAuthenticationSession authentication)
+/// <param name="exchangeToken">
+/// The exchange's cancellation, which every login is judged with: closing the connection must not cut a failed
+/// login's refusal delay short, or passwords could be guessed faster.
+/// </param>
+internal sealed class MasqueProxyAuthentication(IHttpAuthenticationSession authentication, CancellationToken exchangeToken)
 {
     private const string AuthorizationField = "authorization";
     private const string ProxyAuthorizationField = "proxy-authorization";
@@ -33,7 +37,9 @@ internal sealed class MasqueProxyAuthentication(IHttpAuthenticationSession authe
             .. head.Fields.Where(field => field.Key != AuthorizationField && field.Key != ProxyAuthorizationField),
             .. credentials.Where(_ => !isConnectionBound).Select(value => new KeyValuePair<string, string>(AuthorizationField, value)),
         ];
-        var verdict = await authentication.JudgeAsync(new HttpAuthenticationRequest("CONNECT", head.Authority ?? string.Empty, IsWrite: true, fields), cancellationToken);
+        var verdict = await authentication.JudgeAsync(new HttpAuthenticationRequest("CONNECT", head.Authority ?? string.Empty, IsWrite: true, fields), exchangeToken);
+        // A connection that ended meanwhile gets no answer.
+        cancellationToken.ThrowIfCancellationRequested();
         if (!isConnectionBound && verdict.Outcome == HttpAuthenticationOutcome.Proceed)
         {
             return new MasqueLoginVerdict(null, verdict.AccountName);

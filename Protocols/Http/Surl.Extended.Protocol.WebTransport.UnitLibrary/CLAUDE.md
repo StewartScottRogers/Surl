@@ -86,7 +86,8 @@ Flow control, the session limit, authentication and the limits (BL-460, ADR-0117
   judges every CONNECT after the origin and before the path: `Proceed` goes on, `Challenge` is `401`
   with the verdict's challenges, `Forbidden` `403`; NTLM and Negotiate credentials are never judged
   and are answered `401` with the challenges the request earns without them, neither scheme offered.
-  `--allow-anonymous` is the policy's to apply.
+  `--allow-anonymous` is the policy's to apply. The login is judged with the exchange's token, so closing the
+  connection does not cut a refusal's delay short, and a `CONNECT` of an ended connection goes no further (BL-3127).
 - The server sends `SETTINGS_WT_INITIAL_MAX_STREAMS_UNI` and `_BIDI` = 100 and `_MAX_DATA` = 1048576
   (`WebTransportFlowControlSettings`; tests pass smaller ones through the internal constructor).
   Flow control is on when the client sends any of them non-zero. The session limit is 1 without it

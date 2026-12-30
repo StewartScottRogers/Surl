@@ -22,13 +22,16 @@ A stream reset does not end the delay over HTTP/3, because `Surl.Http3` gives a 
 
 ## Acceptance criteria
 
-- [ ] For each of the three hosts, a test closes the connection while a login is being refused and shows the delay still runs, with a test-side timeout.
-- [ ] `Measure-CodeQuality.ps1` reports no failing member for each library changed.
-- [ ] The fast tests pass.
+- [x] For each of the three hosts, a test closes the connection while a login is being refused and shows the delay still runs, with a test-side timeout.
+- [x] `Measure-CodeQuality.ps1` reports no failing member for each library changed.
+- [x] The fast tests pass.
 
 ## Notes
 
 - BL-3125 made `HttpRequestAnswerer` judge logins with the exchange's token, so the HTTP server's production code is already fixed; its HTTP/3 connection-close test, MASQUE and WebTransport remain.
+- MASQUE and WebTransport now judge logins with the exchange's token, and a request of an ended connection goes no further. Fault-rule delays still end with their stream or connection.
+- Tests: Http3LoginRefusalDelayTests (passed already, by BL-3125), WebTransportLoginRefusalDelayTests and MasqueLoginRefusalDelayTests (both failed before the fix).
+- Coverage: 0 failing members for both changed libraries. A login still pending when a WebTransport server begins its shutdown drain is now cut at once, as in the other hosts.
 
 ## Log
 

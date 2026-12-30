@@ -234,7 +234,7 @@ public sealed class WebTransportConnectHandlerTests
     public async Task ServeSessionAndServeStreamWithoutSession_NullArguments_Throw()
     {
         var context = new ExchangeContext(1, new ListenUrl("webtransport", "127.0.0.1", 1), new System.Net.IPEndPoint(0, 1), new System.Net.IPEndPoint(0, 2), new RecordingExchangeLog(), TimeProvider.System, CancellationToken.None);
-        var handler = new WebTransportConnectHandler("/", new WebTransportConnectAuthentication(new AnonymousAuthenticationPolicy().StartHttpConnection(null)), WebTransportFlowControlSettings.Default, new WebTransportSessionDirectory(context), context);
+        var handler = new WebTransportConnectHandler("/", new WebTransportConnectAuthentication(new AnonymousAuthenticationPolicy().StartHttpConnection(null), Token), WebTransportFlowControlSettings.Default, new WebTransportSessionDirectory(context), context);
 
         await Assert.ThrowsExactlyAsync<ArgumentNullException>(() => handler.ServeSessionAsync(null!, Token));
         await Assert.ThrowsExactlyAsync<ArgumentNullException>(() => handler.ServeStreamWithoutSessionAsync(null!, Token));

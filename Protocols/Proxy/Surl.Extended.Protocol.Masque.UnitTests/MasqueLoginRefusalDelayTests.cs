@@ -1,0 +1,63 @@
+using Surl.Protocol.Abstractions;
+using Surl.Quic;
+
+namespace Surl.Extended.Protocol.Masque;
+
+/// <summary>
+/// A failed login's refusal delay is not cut short by the client closing the HTTP/3 connection
+/// (RFC 9114 section 5.3), or passwords could be guessed faster (BL-3127).
+/// </summary>
+[TestClass]
+public sealed class MasqueLoginRefusalDelayTests
+{
+    private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(10);
+
+    // How long a delay the close wrongly cancelled has to show it.
+    private static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(500);
+
+    public TestContext TestContext { get; set; } = null!;
+
+    private CancellationToken Token => TestContext.CancellationToken;
+
+    [TestMethod]
+    public async Task ServeAsync_ClientClosesTheConnectionWhileALoginIsBeingRefused_TheDelayStillRunsAndNothingIsAnswered()
+    {
+        using var client = new Http3TestQuicClient(UnitTestMasque.ClientOfferingDatagramFrames);
+        var clock = new ManualTimeProvider(new DateTimeOffset(2026, 11, 5, 12, 0, 0, TimeSpan.Zero));
+        var delayed = new DelayedRefusal(clock);
+        await UnitTestMasque.StartAsync(client, Token, authenticationPolicy: delayed);
+        client.Send(0, UnitTestMasque.Connect(client, extra: ("proxy-authorization", "Basic d3Jvbmc6d3Jvbmc=")));
+        var judging = await delayed.Judging.Task.WaitAsync(Deadline, Token);
+
+        client.Flow.DeliverFromClient(client.Quic.SealOneRtt(new QuicConnectionCloseFrame(true, 0x100, 0, ReadOnlyMemory<byte>.Empty)));
+        await client.UntilAsync(() => client.ApplicationConnection!.Ended.IsCancellationRequested, Token);
+        await Task.WhenAny(judging, Task.Delay(Settle, Token));
+
+        Assert.IsFalse(judging.IsCompleted, "Closing the connection ended the refusal delay.");
+        clock.Advance(DelayedRefusal.Delay);
+        await judging.WaitAsync(Deadline, Token);
+        Assert.IsEmpty(client.StreamSent(0).Data, "The closed connection's CONNECT was answered.");
+    }
+
+    // Refuses after a delay on the test's clock, as the composed session delays a failed login.
+    private sealed class DelayedRefusal(TimeProvider clock) : IAuthenticationPolicy, IHttpAuthenticationSession
+    {
+        public static readonly TimeSpan Delay = TimeSpan.FromSeconds(1);
+
+        public TaskCompletionSource<Task> Judging { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public ValueTask<PasswordLoginVerdict> CheckPasswordLoginAsync(PasswordLogin login, CancellationToken cancellationToken) =>
+            throw new NotSupportedException("The proxy judges HTTP requests only.");
+
+        public IHttpAuthenticationSession StartHttpConnection(TlsSession? tlsSession) => this;
+
+        public async ValueTask<HttpAuthenticationVerdict> JudgeAsync(HttpAuthenticationRequest request, CancellationToken cancellationToken)
+        {
+            var delay = Task.Delay(Delay, clock, cancellationToken);
+            Judging.SetResult(delay);
+            await delay;
+
+            return new HttpAuthenticationVerdict(HttpAuthenticationOutcome.Forbidden, [], null);
+        }
+    }
+}
