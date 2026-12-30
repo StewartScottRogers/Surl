@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-    Checks Export-GapDashboardData.ps1 against the fixtures in Gap/Tools/Fixtures.
+    Checks Export-GapDashboardData.ps1, and how ../RunGapAnalysis.ps1 records a run, against
+    the fixtures in Gap/Tools/Fixtures. No surl is started.
 
 .DESCRIPTION
     Prints one PASS or FAIL line per check and exits 1 when any check fails. The fixture
@@ -20,6 +21,8 @@ $fixtures = Join-Path $PSScriptRoot 'Fixtures'
 $buildsFixture = Join-Path $fixtures 'upstream-curl-builds.json'
 $passRateFixture = Join-Path $fixtures 'pass-rate.md'
 $protocolsFixture = Join-Path $fixtures 'protocols.json'
+$historyFixture = Join-Path $fixtures 'history.json'
+$runner = Join-Path (Split-Path -Parent $PSScriptRoot) 'RunGapAnalysis.ps1'
 $script:failures = 0
 $script:temporaryFiles = New-Object System.Collections.Generic.List[string]
 
@@ -42,7 +45,7 @@ function Read-Normalized([string]$Path) {
 function Invoke-Export([string]$PassRatePath, [string]$ProtocolsPath = $protocolsFixture) {
     $output = New-TemporaryPath 'data.json'
     try {
-        [void](& $exporter -OutputPath $output -PassRatePath $PassRatePath -BuildsPath $buildsFixture -ProtocolsPath $ProtocolsPath)
+        [void](& $exporter -OutputPath $output -PassRatePath $PassRatePath -BuildsPath $buildsFixture -ProtocolsPath $ProtocolsPath -HistoryPath $historyFixture)
         return [pscustomobject]@{ Json = Read-Normalized $output; Error = $null; Path = $output }
     }
     catch {
@@ -72,7 +75,9 @@ try {
         Test-Check 'a match, a gap, an unmeasured and an excluded scheme are each counted' ($schemes.match -eq 1 -and $schemes.gap -eq 1 -and $schemes.unmeasured -eq 1 -and $schemes.excluded -eq 1)
         $noSchemes = $data.areas.protocols.platforms.PSObject.Properties['linux-x64']
         Test-Check 'a platform with no protocols measurement is listed as null, never as zero' ($null -ne $noSchemes -and $null -eq $noSchemes.Value)
-        Test-Check 'history and open are empty arrays' ($result.Json.Contains('"history": []') -and $result.Json.Contains('"open": []'))
+        $order = @($data.history | ForEach-Object { "$($_.stamp) $($_.platform)" }) -join ','
+        Test-Check "history is filled oldest first, in the table's platform order ($order)" ($order -eq '2000-01-01_1200 win-x64,2000-01-02_1200 win-x64,2000-01-02_1200 linux-x64')
+        Test-Check 'open is an empty array' ($result.Json.Contains('"open": []'))
         $bytes = [System.IO.File]::ReadAllBytes($result.Path)
         Test-Check 'the written file has no byte order mark and no carriage return' ($bytes[0] -eq 0x7B -and -not ($bytes -contains 13))
     }
@@ -98,10 +103,46 @@ try {
                 '| `win-x64` | not run | not run | not run | not run | not run | not run | not run |') -join "`n"))
     $none = Invoke-Export $unmeasured $noProtocols
     Test-Check "with no platform measured, lowest is null ($($none.Error))" ($null -ne $none.Json -and $none.Json.Contains('"lowest": null'))
+
+    # RunGapAnalysis.ps1, on copies in a temporary folder.
+    $folder = New-TemporaryPath 'Scorecards'
+    $history = Join-Path $folder 'history.json'
+    $first = Join-Path $folder '2000-01-04_1200.md'
+    $second = Join-Path $folder '2000-01-05_1200.md'
+    $script:temporaryFiles.Add($history); $script:temporaryFiles.Add($first); $script:temporaryFiles.Add($second)
+    $arguments = @{
+        SkipMeasurement  = $true
+        Commit           = 'dddddddd'
+        ScorecardsFolder = $folder
+        PassRatePath     = $passRateFixture
+        BuildsPath       = $buildsFixture
+        ProtocolsPath    = $protocolsFixture
+    }
+    function Read-HistoryCount { $parsed = [System.IO.File]::ReadAllText($history) | ConvertFrom-Json; return @($parsed).Length }
+
+    $dry = (& $runner @arguments -Stamp '2000-01-04_1200' -DryRun) -join "`n"
+    Test-Check '-DryRun prints the scorecard and changes no file' ($dry.Contains('# Gap scorecard 2000-01-04_1200') -and -not (Test-Path -LiteralPath $folder))
+
+    [void](& $runner @arguments -Stamp '2000-01-04_1200')
+    $scorecard = [System.IO.File]::ReadAllText($first)
+    Test-Check 'the scorecard states each area and platform with its four counts and score' ($scorecard.Contains('| behaviour | linux-x64 | 1000 | 100 | 850 | 50 | 51.2% |') -and $scorecard.Contains('| protocols | win-x64 | 1 | 1 | 1 | 1 | 33.3% |') -and $scorecard.Contains('| behaviour | osx-arm64 | not measured |'))
+    Test-Check 'the scorecard states the lowest score' ($scorecard.Contains('Lowest score: 51.2% on linux-x64, over behaviour.'))
+    Test-Check 'history gains one entry per measured platform' ((Read-HistoryCount) -eq 2)
+
+    $written = [System.IO.File]::ReadAllText($history)
+    [void](& $runner @arguments -Stamp '2000-01-04_1200')
+    Test-Check 'a second run with the same stamp adds no entry' ([System.IO.File]::ReadAllText($history) -ceq $written)
+
+    [void](& $runner @arguments -Stamp '2000-01-05_1200')
+    Test-Check 'a run with a later stamp appends its entries' ((Read-HistoryCount) -eq 4)
 }
 finally {
     foreach ($path in $script:temporaryFiles) {
         if (Test-Path -LiteralPath $path -PathType Leaf) { Remove-Item -LiteralPath $path }
+    }
+    # The temporary scorecard folder, empty now.
+    foreach ($path in $script:temporaryFiles) {
+        if (Test-Path -LiteralPath $path -PathType Container) { Remove-Item -LiteralPath $path }
     }
 }
 

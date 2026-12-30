@@ -4,13 +4,26 @@ The gap analysis office: what Surl measures against upstream curl, decided by
 [ADR-0243](../Documentation/Planning/Decisions/ADR-0243-surls-audit-and-gap-offices.md).
 This folder is a shared project, `Gap.shproj`, in `Surl.slnx`.
 
+## Run a gap analysis
+
+```
+pwsh -NoProfile -File Gap/RunGapAnalysis.ps1
+```
+
+It builds `surl`, measures this platform's schemes into `Measurements/protocols.json`, counts every
+area and platform, writes `Scorecards/<yyyy-MM-dd_HHmm>.md` and appends to `Scorecards/history.json`
+one entry per measured platform and stamp. A run with a stamp already there adds no entry. `-DryRun`
+prints the scorecard and leaves the repository's files as they were; `-SurlPath` measures a `surl`
+already built; `-SkipMeasurement` scores the measurements already committed. It commits and pushes
+nothing: commit what it wrote.
+
 ## What is measured now
 
 Two areas, `behaviour` and `protocols`.
 
 `behaviour`: upstream curl's test cases, per platform, taken from the "Current" table of
 [Upstream-Test-Case-Pass-Rate.md](../Documentation/Conformance/Upstream-Test-Case-Pass-Rate.md).
-The office runs nothing to get it; the rows are only as new as the commit and date each one states.
+The office runs no test case to get it; the rows are only as new as the commit and date each one states.
 
 | Count | From the table |
 | --- | --- |
@@ -41,7 +54,7 @@ pwsh -NoProfile -File Gap/Tools/Export-GapDashboardData.ps1 -OutputPath <file>
 pwsh -NoProfile -File Gap/Tools/Test-ExportGapDashboardData.ps1
 ```
 
-The first writes ADR-0243's `data.json`; the second checks it against made-up fixtures in
+The first writes ADR-0243's `data.json`, with `history` from `Scorecards/history.json`; the second checks it and `RunGapAnalysis.ps1`'s records against made-up fixtures in
 `Gap/Tools/Fixtures/`. Both also run under Windows PowerShell.
 
 ## What is not measured
@@ -51,7 +64,6 @@ The first writes ADR-0243's `data.json`; the second checks it against made-up fi
 
 ## Not yet built
 
-No workflow publishes the data, no gap analysis has run, there is no scorecard, no trend history and
-no gap finding (`history` and `open` are written empty), and there are no gap analysts or skill.
+There is no gap finding (`open` is written empty), and there are no gap analysts or skill.
 
 A lane changes this folder only when its task's `touches` names it.

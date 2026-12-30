@@ -20,7 +20,9 @@
 
     lowest is the measured platform with the smallest match / (match + gap + unmeasured); a
     tie takes the first in the table's order. It is null when no platform is measured.
-    history and open are empty arrays: nothing fills them yet.
+    history is the entries of the history file (Gap/RunGapAnalysis.ps1 appends them), oldest
+    first, those of one stamp in the pass-rate table's platform order; it is empty when there
+    is no such file. open is an empty array: nothing fills it yet.
 
     The output is written by this script's own JSON writer, so Windows PowerShell and pwsh
     write the same bytes: UTF-8 without a byte order mark, LF line endings, two-space indents.
@@ -37,6 +39,9 @@
 .PARAMETER BuildsPath
     The pinned builds file. Default: UpstreamCurlBuilds.json at the repository root.
 
+.PARAMETER HistoryPath
+    The trend history. Default: Gap/Scorecards/history.json.
+
 .EXAMPLE
     pwsh -NoProfile -File Gap/Tools/Export-GapDashboardData.ps1 -OutputPath site/gaps/data.json
 #>
@@ -46,7 +51,8 @@ param(
     [string]$OutputPath,
     [string]$PassRatePath,
     [string]$BuildsPath,
-    [string]$ProtocolsPath
+    [string]$ProtocolsPath,
+    [string]$HistoryPath
 )
 
 Set-StrictMode -Version 2.0
@@ -57,6 +63,8 @@ if (-not $PassRatePath) { $PassRatePath = Join-Path $repositoryRoot 'Documentati
 if (-not $BuildsPath) { $BuildsPath = Join-Path $repositoryRoot 'UpstreamCurlBuilds.json' }
 
 if (-not $ProtocolsPath) { $ProtocolsPath = Join-Path $repositoryRoot 'Gap/Measurements/protocols.json' }
+
+if (-not $HistoryPath) { $HistoryPath = Join-Path $repositoryRoot 'Gap/Scorecards/history.json' }
 
 $CountNames = @('match', 'gap', 'unmeasured', 'excluded')
 
@@ -135,6 +143,24 @@ function ConvertTo-ProtocolsMeasurement([string]$Platform, $Measurement) {
     # pwsh reads a yyyy-MM-dd string of JSON as a date.
     $counts['date'] = if ($Measurement.date -is [DateTime]) { $Measurement.date.ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture) } else { [string]$Measurement.date }
     return $counts
+}
+
+# The history file's entries, oldest first; those of one stamp in the given platform order.
+function Read-History([string]$Path, [string[]]$PlatformOrder) {
+    $fullPath = Resolve-FullPath $Path
+    if (-not (Test-Path -LiteralPath $fullPath -PathType Leaf)) { return }
+    $parsed = [System.IO.File]::ReadAllText($fullPath, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+    $entries = @($parsed) | Where-Object { $null -ne $_ } |
+        Sort-Object -Property stamp, @{ Expression = { [Array]::IndexOf($PlatformOrder, [string]$_.platform) } }
+    foreach ($entry in $entries) {
+        $areas = [ordered]@{}
+        foreach ($area in $entry.areas.PSObject.Properties) {
+            $counts = [ordered]@{}
+            foreach ($count in $CountNames) { $counts[$count] = [int]$area.Value.$count }
+            $areas[$area.Name] = $counts
+        }
+        [ordered]@{ stamp = [string]$entry.stamp; platform = [string]$entry.platform; commit = [string]$entry.commit; areas = $areas }
+    }
 }
 
 # The platform with the smallest score over its measured areas, or $null when none has one.
@@ -223,7 +249,7 @@ $data = [ordered]@{
     release   = [string]$builds.release
     lowest    = Select-LowestPlatform $areas
     areas     = $areas
-    history   = @()
+    history   = @(Read-History $HistoryPath ([string[]]@($protocols.Keys)))
     open      = @()
 }
 
