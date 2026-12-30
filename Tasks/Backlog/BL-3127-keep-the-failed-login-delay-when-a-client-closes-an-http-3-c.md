@@ -28,6 +28,8 @@ A stream reset does not end the delay over HTTP/3, because `Surl.Http3` gives a 
 
 ## Notes
 
+- BL-3125 made `HttpRequestAnswerer` judge logins with the exchange's token, so the HTTP server's production code is already fixed; its HTTP/3 connection-close test, MASQUE and WebTransport remain.
+
 ## Log
 
 - 2026-12-30: Created.

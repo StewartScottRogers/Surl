@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3125 — Keep the failed-login delay when a client resets an HTTP server HTTP/2 stream
 
@@ -37,3 +37,4 @@ Security fault: passwords can be guessed faster. `Http2StreamAnswerWriter` passe
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. A reset HTTP/2 stream no longer cuts the HTTP server's failed-login delay short, body-bound logins included.
