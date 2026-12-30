@@ -1,0 +1,39 @@
+# Audit
+
+The audit office: independent AI auditors that judge Surl's code and process, decided by
+[ADR-0243](../Documentation/Planning/Decisions/ADR-0243-surls-audit-and-gap-offices.md).
+This folder is a shared project, `Audit.shproj`, in `Surl.slnx`.
+
+## What exists now
+
+| What | Where |
+| --- | --- |
+| The finding format | [Findings/README.md](Findings/README.md) |
+| The finding template | [Findings/FINDING-TEMPLATE.md](Findings/FINDING-TEMPLATE.md) |
+| The `audit` branch on `origin`, where findings and scorecards are to be kept | branch `audit`; it holds no finding yet |
+
+No audit has run and there is no finding.
+
+## Not yet built
+
+None of the following exists yet. Each is what ADR-0243 decides it will be.
+
+| What | Where it goes |
+| --- | --- |
+| The auditors (`audit-quality`, `audit-security`, `audit-conformance`, `audit-truthfulness`, `audit-process`) and `audit-seeder` | `.claude/agents/audit-*.md` |
+| The skill that runs an audit | `.claude/skills/audit-office/` |
+| The auditors' instructions | `Audit/Instructions/` |
+| The tools, the script that files and closes findings among them | `Audit/Tools/` |
+| The planted-defect catalogue | `Audit/PlantedDefects/` |
+| Triage of accepted findings into tasks | `Audit/Triage.md` |
+| Scorecards, one per audit | `Audit/Scorecards/` on the `audit` branch only |
+
+## Branches
+
+The rules and tools of the office are on `factory/phase-1` and reach `master` with its
+usual merge. Findings (`Audit/Findings/AF-*.md`) and scorecards are committed to the
+`audit` branch only. That branch is never merged into any branch, never deleted and never
+force-pushed, and a push to it starts no workflow. Commit to it from a worktree of it
+beside the checkout, not inside it.
+
+A lane changes this folder only when its task's `touches` names it.

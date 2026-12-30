@@ -268,6 +268,7 @@ Surl/
 ├── Surl.slnx
 ├── Application/           ← the three hosts Surl.Console, Surl.Api, Surl.Mcp (ADR-0098); Surl.Cli, Surl.Cli.Help,
 │                            Surl.Composition, Surl.Composition.Stores, Surl.Mcp.UnitLibrary, Surl.Control
+├── Audit/                 ← shared project (the audit office's rules and finding format; ADR-0243)
 ├── Conformance/           ← Surl.Conformance, Surl.Conformance.UpstreamTestCases, Surl.Conformance.CurlPort
 ├── Cryptography/          ← Surl.Cryptography and its hand-built primitives (Surl.Cryptography.*), Surl.Tls13,
 │                            Surl.Tls13Stream, Surl.TlsSrp, Surl.Dtls, Surl.Kerberos, Surl.Kerberos.TestKdc
