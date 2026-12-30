@@ -6,6 +6,11 @@ This folder is a shared project, `Gap.shproj`, in `Surl.slnx`.
 
 ## Run a gap analysis
 
+The session Stewart talks to runs it from the [gap office skill](../.claude/skills/gap-office/SKILL.md), never a lane:
+measure, analyse, write findings, file tasks. The analysts `gap-behaviour` and `gap-protocols`
+(`.claude/agents/gap-*.md`) are read-only; they group new gaps by cause, following [Instructions/](Instructions/).
+The measuring step alone is:
+
 ```
 pwsh -NoProfile -File Gap/RunGapAnalysis.ps1
 ```
@@ -88,16 +93,14 @@ pwsh -NoProfile -File Gap/Tools/New-TasksFromGaps.ps1
 ```
 
 The third files a `Close GF-####` task for each open finding with no task, and `Re-close GF-####` for one whose tasks
-are all Done; `-WhatIf` lists them and changes nothing. [Triage.md](Triage.md) says how it decides.
+are all Done; `-WhatIf` lists them and changes nothing. [Triage.md](Triage.md) says how it decides. It files them with
+no `touches`, and a task whose `touches` name no files runs alone and stalls every other lane, so whoever files them
+adds `touches` before landing them.
 `pwsh -NoProfile -File Gap/Tools/Test-NewTasksFromGaps.ps1` checks it on a throwaway board.
 
 ## What is not measured
 
 - How Surl behaves in a scheme it listens for, beyond what `behaviour`'s test cases run.
 - Anything else about upstream curl, such as speed or size.
-
-## Not yet built
-
-There are no gap analysts or skill.
 
 A lane changes this folder only when its task's `touches` names it.

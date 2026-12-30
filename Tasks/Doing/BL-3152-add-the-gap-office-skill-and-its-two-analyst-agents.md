@@ -24,12 +24,16 @@ Analysts are read-only and end with one JSON report block. The oracle is the pin
 
 ## Acceptance criteria
 
-- [ ] The skill states each step in order with its exact command, who may run it (never a lane) and how a finding closes.
-- [ ] Each agent has `tools: Read, Grep, Glob, Bash`, never edits, and names its method file in `Gap/Instructions`.
-- [ ] `Gap/Instructions` states the report block format `Write-GapFindings.ps1` reads, matching its code.
-- [ ] `Gap/README.md` describes running it and `.claude/Claude.projitems` lists the new files if it lists their folders.
+- [x] The skill states each step in order with its exact command, who may run it (never a lane) and how a finding closes.
+- [x] Each agent has `tools: Read, Grep, Glob, Bash`, never edits, and names its method file in `Gap/Instructions`.
+- [x] `Gap/Instructions` states the report block format `Write-GapFindings.ps1` reads, matching its code.
+- [x] `Gap/README.md` describes running it and `.claude/Claude.projitems` lists the new files if it lists their folders.
 
 ## Notes
+
+- Gap.projitems and Claude.projitems need no change: their globs take the new files.
+- Checked in dry runs on this worktree: RunGapAnalysis -DryRun -SkipMeasurement, Write-GapFindings -DryRun with and without -ReportPath, New-TasksFromGaps -WhatIf, task-board capacity. No finding or task was written.
+- The skill has the filer add touches to each gap task before landing it (BL-3151): with none it runs alone and stalls other lanes.
 
 ## Log
 
