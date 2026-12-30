@@ -24,9 +24,13 @@ Its "Not yet built" section says "No workflow publishes the data". Since BL-3147
 
 ## Acceptance criteria
 
-- [ ] `Gap/README.md` no longer says that no workflow publishes the data, and says that the `gaps-page` job does.
+- [x] `Gap/README.md` no longer says that no workflow publishes the data, and says that the `gaps-page` job does.
 
 ## Notes
+
+- Checked every other sentence of `Gap/README.md` against `RunGapAnalysis.ps1` and `Gap/Tools/`; the three `Test-*.ps1`
+  scripts pass under Windows PowerShell. Two wordings corrected: the history dedupe is per platform and stamp, and
+  `-SkipMeasurement` scores the file as it is on disk, committed or not.
 
 ## Log
 

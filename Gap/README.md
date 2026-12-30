@@ -12,10 +12,10 @@ pwsh -NoProfile -File Gap/RunGapAnalysis.ps1
 
 It builds `surl`, measures this platform's schemes into `Measurements/protocols.json`, counts every
 area and platform, writes `Scorecards/<yyyy-MM-dd_HHmm>.md` and appends to `Scorecards/history.json`
-one entry per measured platform and stamp. A run with a stamp already there adds no entry. `-DryRun`
-prints the scorecard and leaves the repository's files as they were; `-SurlPath` measures a `surl`
-already built; `-SkipMeasurement` scores the measurements already committed. It commits and pushes
-nothing: commit what it wrote.
+one entry per measured platform and stamp. A platform that already has an entry with that stamp gets
+no second one. `-DryRun` prints the scorecard and leaves the repository's files as they were;
+`-SurlPath` measures a `surl` already built; `-SkipMeasurement` scores the measurements already in
+`Measurements/protocols.json`. It commits and pushes nothing: commit what it wrote.
 
 ## What is measured now
 
@@ -57,6 +57,11 @@ pwsh -NoProfile -File Gap/Tools/Test-ExportGapDashboardData.ps1
 The first writes ADR-0243's `data.json`, with `history` from `Scorecards/history.json` and `open` from the open
 findings; the second checks it and `RunGapAnalysis.ps1`'s records against made-up fixtures in
 `Gap/Tools/Fixtures/`. Both also run under Windows PowerShell.
+
+The `gaps-page` job of [gource.yml](../.github/workflows/gource.yml) runs the first on a run of
+`factory/phase-1` and publishes its output as `gaps/data.json` on the `gource` branch, beside the dashboard
+page, [`.github/gaps/site/index.html`](../.github/gaps/site/index.html), as `gaps/index.html`. It publishes
+what is committed there; it measures nothing.
 
 ## Findings
 
