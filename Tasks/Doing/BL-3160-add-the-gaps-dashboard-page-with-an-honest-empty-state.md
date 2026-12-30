@@ -35,6 +35,11 @@ or stylesheet) and keep Curl's rule that `?data=` is honoured only on the page's
 
 ## Notes
 
+- The page and three fixtures (`data.json`, `empty.json`, `unknown-schema.json`) are written. The drawn page was
+  checked with `msedge --headless --dump-dom` and a screenshot (server on port 8731) with no `data.json`, with each
+  fixture and with an off-origin `?data=`.
+- With `lowest: null` the headline says nothing has been measured yet, with no score.
+
 ## Log
 
 - 2026-12-30: Created.
