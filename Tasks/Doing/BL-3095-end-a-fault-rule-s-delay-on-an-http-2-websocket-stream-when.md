@@ -32,3 +32,4 @@ End a fault rule's delay on an HTTP/2 WebSocket stream when the client resets it
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.

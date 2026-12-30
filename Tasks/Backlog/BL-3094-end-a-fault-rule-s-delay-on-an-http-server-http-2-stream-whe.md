@@ -33,3 +33,4 @@ End a fault rule's delay on an HTTP server HTTP/2 stream when the client resets 
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Backlog. Overlaps BL-3087 (the HTTP library), so not started yet
