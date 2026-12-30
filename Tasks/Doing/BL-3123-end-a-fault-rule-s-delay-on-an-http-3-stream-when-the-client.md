@@ -32,3 +32,4 @@ A fault rule's delay on an HTTP/3 stream ends when the client resets that stream
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
