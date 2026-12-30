@@ -24,12 +24,18 @@ repository.
 
 ## Acceptance criteria
 
-- [ ] With a token, "Release approved findings (N)" counts approved findings whose `task` is `none`, and is hidden when N is 0.
-- [ ] Each such card has its own release button sending only its ID; the main button sends an empty `findings`.
-- [ ] After dispatch the page says "Releasing…" and shows "Released as BL-####" once the finding names its task.
-- [ ] A 403 shows the steps to add the Actions permission; a 404 says the workflow is not on `master` yet.
+- [x] With a token, "Release approved findings (N)" counts approved findings whose `task` is `none`, and is hidden when N is 0.
+- [x] Each such card has its own release button sending only its ID; the main button sends an empty `findings`.
+- [x] After dispatch the page says "Releasing…" and shows "Released as BL-####" once the finding names its task.
+- [x] A 403 shows the steps to add the Actions permission; a 404 says the workflow is not on `master` yet.
 
 ## Notes
+
+- Releasing is off whenever moving is (no token, refused token, or a query that changes what is shown). A 403 from
+  the dispatch does not mark the token refused, as it still moves findings; a 401 does.
+- A dispatched finding's button stays off until the page is reloaded, so a failed run is pressed again after a reload.
+- Verified in headless Chrome against a localhost stub with a made-up token: 200, 204, 302 (refused), 401, 403, 404
+  and 500 answers; nothing was sent to GitHub.
 
 ## Log
 

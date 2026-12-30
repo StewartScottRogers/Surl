@@ -37,7 +37,7 @@
                        of https://api.github.com/repos/StewartScottRogers/Surl/contents/;
                        honoured only when the page itself is served from localhost and the
                        url is on the page's own origin, so a crafted link cannot send the
-                       token anywhere else
+                       token anywhere else; a release is dispatched under the folder above it
 
   Moving findings (ADR-0243): with a GitHub token saved on the Audit tab (a fine-grained
   personal access token, the Surl repository only, Contents: read and write), each card
@@ -50,6 +50,17 @@
   the finding and overwrites nothing. Without a token the tab is read-only, and so it is when
   ?repo, ?auditBranch, ?audit or ?findings changes what is shown (unless ?contents is in
   effect), so that a link cannot choose what the token acts on.
+
+  Releasing findings (ADR-0243): with a token that also has Actions: read and write, the tab
+  shows "Release approved findings (N)", N being the accepted findings whose task: is none,
+  and each such Approved card a "Release" button. Either sends one POST to
+  /repos/StewartScottRogers/Surl/actions/workflows/release-approved-findings.yml/dispatches
+  (ref master, input findings: the card's ID, or empty for all), which files each finding's
+  task in GitHub Actions. The page then says "Releasing… (run)", and "Released as BL-####"
+  once a refresh reads the finding's task: line naming its task. A dispatched finding's button
+  stays off until the page is reloaded, so a run that failed is pressed again after a reload.
+  A 404 means the workflow is not on master yet; a 403 means the token lacks Actions: read
+  and write, and the steps to add it are shown. Releasing is off whenever moving is.
 
   The token is kept in this browser's localStorage, under keys of Surl's own (the Curl
   port's board is on the same origin). It goes only into the Authorization header of GitHub
@@ -168,6 +179,11 @@
   #token-help ol { margin: 4px 0; padding-left: 24px; }
   #token-help li { margin: 2px 0; overflow-wrap: anywhere; }
   #token-help a { color: inherit; }
+  #audit-release { margin-top: 10px; }
+  #audit-release:empty { display: none; }
+  .release-message a { color: inherit; }
+  .release-message ol { margin: 4px 0; padding-left: 24px; }
+  .release-message li { overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -210,6 +226,7 @@
     <ol id="token-steps"></ol>
   </details>
 </section>
+<section id="audit-release" aria-label="Release approved findings"></section>
 <main id="audit-board" hidden></main>
 <section id="audit-folded"></section>
 </div>
@@ -267,10 +284,22 @@ const tokenSteps = [
   [['Expiration: 30 days']],
   [['Resource owner: StewartScottRogers']],
   [['Repository access: Only select repositories, then Surl']],
-  [['Permissions, Repository permissions, Contents: Read and write (Metadata read-only is added by itself; everything else No access)']],
+  [['Permissions, Repository permissions, Actions: Read and write, and Contents: Read and write (Metadata read-only is added by itself; everything else No access)']],
   [['Generate token and copy it']],
   [['Here: press Forget token if one is saved, paste the new token, save']],
   [['Optional: delete an expired token at '], ['https://github.com/settings/personal-access-tokens', 'https://github.com/settings/personal-access-tokens']],
+];
+// Releasing approved findings: one workflow dispatch per press, on the repository the moves
+// write to. It sits beside the token check's URL, so ?contents= covers it too.
+const releaseWorkflow = 'release-approved-findings.yml';
+const dispatchUrl = `${tokenCheckUrl}/actions/workflows/${releaseWorkflow}/dispatches`;
+const releaseRunsUrl = `https://github.com/${movesRepo}/actions/workflows/${releaseWorkflow}`;
+// How to give the saved token the Actions permission; editing keeps the token's value.
+const tokenEditSteps = [
+  'Open https://github.com/settings/personal-access-tokens',
+  'Choose Surl board audit tab, then Edit',
+  'Repository permissions: Actions: Read and write, and Contents: Read and write',
+  'Update; the token itself does not change, so there is nothing to save here again',
 ];
 // What the last request made with the token said about it: refused (401, or a 403 naming
 // the token) and the expiry GitHub sent, when the browser lets the page read it.
@@ -833,6 +862,7 @@ async function readFindings(tree) {
         auditor: fields.auditor || '',
         severity: fields.severity || '',
         reason: fields.reason || '',
+        task: fields.task || '',
         tasks: [...new Set(`${fields.tasks || ''} ${fields.task || ''}`.match(/BL-\d+/g) || [])],
         sections,
       };
@@ -894,6 +924,7 @@ function findingElement(finding) {
   if (!finding.error && Object.hasOwn(findingMoves, finding.status) && movesOffered && savedToken() && !tokenRefused) {
     body.append(movesElement(finding));
   }
+  if (!finding.error && finding.status === 'accepted') body.append(...releaseElements(finding));
   const message = moveMessages.get(finding.id);
   if (message) body.append(element('p', `move-message ${message.kind}`, message.text));
   if (finding.error) {
@@ -919,6 +950,7 @@ function foldedList(key, label, findings) {
 
 function renderAudit() {
   renderTokenControls();
+  renderReleaseAll();
   if (!latestAudit) return;
   const { findings, branchFound } = latestAudit;
   // A redraw replaces the reason fields; the one being typed in keeps focus and caret.
@@ -988,8 +1020,8 @@ function renderTokenControls() {
   document.getElementById('token-saved').hidden = !saved;
   document.getElementById('token-note').textContent =
     `Read-only. To approve, defer, block or reject findings here, paste a fine-grained GitHub personal ` +
-    `access token for ${movesRepo} only, with Contents: read and write. It is kept in this browser's ` +
-    `local storage and sent only to the GitHub API.`;
+    `access token for ${movesRepo} only, with Contents: read and write, and Actions: read and write to ` +
+    `release approved findings as tasks. It is kept in this browser's local storage and sent only to the GitHub API.`;
   let state = `Moves commit to the ${movesBranch} branch with the token saved in this browser.`;
   if (!movesOffered) state = 'A token is saved. Moves are off while the address changes which findings are shown.';
   else if (tokenRefused) state = 'The saved token was refused; moves are off.';
@@ -1064,7 +1096,9 @@ function parseTokenExpiration(value) {
 // The one place the token is sent: in the Authorization header, never in a URL. A redirect
 // is refused, so the header cannot follow one. The answer's message has the token removed,
 // and the answer says whether GitHub refused the token and, when readable, when it expires.
-async function sendWithToken(url, token, { method = 'GET', body } = {}) {
+// forbiddenMayRefuse is false for a request whose 403 means a missing permission: that token
+// still moves findings.
+async function sendWithToken(url, token, { method = 'GET', body, forbiddenMayRefuse = true } = {}) {
   const headers = { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}` };
   if (body) headers['Content-Type'] = 'application/json';
   const response = await fetch(url, {
@@ -1072,7 +1106,8 @@ async function sendWithToken(url, token, { method = 'GET', body } = {}) {
   });
   const answer = await response.json().catch(() => ({}));
   const message = String(answer.message || '').split(token).join('[token]');
-  const refused = response.status === 401 || (response.status === 403 && /token/i.test(message));
+  const refused = response.status === 401
+    || (forbiddenMayRefuse && response.status === 403 && /token/i.test(message));
   // An answer about a token forgotten or replaced meanwhile says nothing about the saved one.
   if (token === savedToken()) {
     const expiresAt = parseTokenExpiration(response.headers.get('GitHub-Authentication-Token-Expiration'));
@@ -1188,7 +1223,9 @@ function adoptFindingText(id, sha, text) {
   const finding = currentFinding(id);
   if (!finding) return;
   const { fields, sections } = parseFinding(text);
-  Object.assign(finding, { status: fields.status || '', reason: fields.reason || '', sections, error: undefined });
+  Object.assign(finding, {
+    status: fields.status || '', reason: fields.reason || '', task: fields.task || '', sections, error: undefined,
+  });
 }
 
 async function moveFinding(id, label, to, reasonRequired) {
@@ -1245,6 +1282,136 @@ async function moveFinding(id, label, to, reasonRequired) {
   }
 }
 
+// The task a finding's task: line names, or null while it names none.
+function releasedTask(finding) {
+  const match = /^BL-\d+$/.exec(finding.task || '');
+  return match ? match[0] : null;
+}
+
+function awaitingRelease(finding) {
+  return !finding.error && finding.status === 'accepted' && finding.task === 'none';
+}
+
+function releaseOffered() {
+  return movesOffered && savedToken() !== '' && !tokenRefused;
+}
+
+// Per finding ID, and '*' for the release-all button: the last dispatch's message and the
+// findings it covered. Kept outside the cards so a refresh's redraw loses none of them.
+const releaseMessages = new Map();
+// Findings a dispatch has started a run for, whose buttons stay off.
+const releasing = new Set();
+let releaseInFlight = false;
+
+// "Released as BL-####" once every finding the message covered names its task.
+function releaseMessageElement(message) {
+  const tasks = message.ids.map(currentFinding).filter(Boolean).map(releasedTask);
+  if (tasks.length && tasks.every(Boolean)) {
+    return element('p', 'move-message release-message', `Released as ${tasks.join(', ')}`);
+  }
+  const box = element('div', `release-message ${message.kind}`);
+  const line = element('p', `move-message ${message.kind}`, message.text);
+  if (message.run) {
+    const link = element('a', null, 'run');
+    link.href = message.run;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    line.append(' (', link, ')');
+  }
+  box.append(line);
+  if (message.steps) {
+    const list = element('ol');
+    for (const step of message.steps) list.append(element('li', null, step));
+    box.append(list);
+  }
+  return box;
+}
+
+function releaseButton(label, ids, all) {
+  const button = element('button', null, label);
+  button.type = 'button';
+  button.dataset.release = all ? '*' : ids[0];
+  button.disabled = releaseInFlight || ids.every(id => releasing.has(id));
+  button.addEventListener('click', () => releaseFindings(ids, all));
+  return button;
+}
+
+// An accepted card's task once it has one, else its Release button and last release message.
+function releaseElements(finding) {
+  const task = releasedTask(finding);
+  if (task) return [element('p', 'move-message release-message', `Released as ${task}`)];
+  const parts = [];
+  if (awaitingRelease(finding) && releaseOffered()) {
+    const box = element('div', 'moves');
+    box.append(releaseButton('Release', [finding.id], false));
+    parts.push(box);
+  }
+  const message = releaseMessages.get(finding.id);
+  if (message) parts.push(releaseMessageElement(message));
+  return parts;
+}
+
+function renderReleaseAll() {
+  const section = document.getElementById('audit-release');
+  section.replaceChildren();
+  const waiting = ((latestAudit && latestAudit.findings) || []).filter(awaitingRelease).map(finding => finding.id);
+  if (waiting.length && releaseOffered()) {
+    section.append(releaseButton(`Release approved findings (${waiting.length})`, waiting, true));
+  }
+  const message = releaseMessages.get('*');
+  if (message) section.append(releaseMessageElement(message));
+}
+
+function setReleaseMessage(ids, all, message) {
+  const entry = { ...message, ids };
+  if (all) releaseMessages.set('*', entry);
+  for (const id of ids) releaseMessages.set(id, entry);
+  renderAudit();
+}
+
+// The message for one answer to a dispatch. GitHub answers 200 with the run's address, or 204.
+function releaseAnswerMessage({ response, answer, message }) {
+  if (response.ok) return { kind: 'info', text: 'Releasing…', run: answer.html_url || releaseRunsUrl };
+  if (response.status === 404) {
+    return { kind: 'error', text: `Release failed: ${releaseWorkflow} is not on master yet (404).` };
+  }
+  if (response.status === 403) {
+    return {
+      kind: 'error',
+      text: 'GitHub refused the release (403). The token needs Actions: Read and write as well as ' +
+        'Contents: Read and write. To edit it:',
+      steps: tokenEditSteps,
+    };
+  }
+  const said = message ? `: ${message}` : '';
+  return { kind: 'error', text: `Release failed: GitHub answered ${response.status}${said}.` };
+}
+
+// One workflow dispatch: the card's finding, or an empty findings input for every accepted
+// finding without a task.
+async function releaseFindings(ids, all) {
+  const token = savedToken();
+  if (!releaseOffered() || releaseInFlight) return;
+  releaseInFlight = true;
+  setReleaseMessage(ids, all, { kind: 'info', text: 'Sending the release…' });
+  let message;
+  try {
+    const sent = await sendWithToken(dispatchUrl, token, {
+      method: 'POST',
+      body: { ref: 'master', inputs: { findings: all ? '' : ids.join(',') }, return_run_details: true },
+      forbiddenMayRefuse: false,
+    });
+    if (sent.response.ok) {
+      for (const id of ids) releasing.add(id);
+    }
+    message = releaseAnswerMessage(sent);
+  } catch (error) {
+    message = { kind: 'error', text: `Release failed: ${error.message}.` };
+  }
+  releaseInFlight = false;
+  setReleaseMessage(ids, all, message);
+}
+
 document.getElementById('token-form').addEventListener('submit', event => {
   event.preventDefault();
   const input = document.getElementById('token-input');
@@ -1268,6 +1435,8 @@ document.getElementById('token-forget').addEventListener('click', () => {
   tokenRefused = false;
   tokenExpiresAt = null;
   moveMessages.clear();
+  releaseMessages.clear();
+  releasing.clear();
   renderAudit();
 });
 
