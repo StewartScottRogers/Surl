@@ -39,7 +39,7 @@ public sealed class Http2ConnectionErrorNoteTests
     [TestMethod]
     public async Task ServeAsync_ConnectionFailingOnTheGoAway_NotesTheReasonAndNoAnswer()
     {
-        var connection = new ResetOnTheGoAwayConnection(EvenStreamRequest(), OpeningWrites);
+        var connection = new ResetAfterWritesConnection(EvenStreamRequest(), OpeningWrites);
         var log = new UnitTestCallbackExchangeLog(_ => { });
 
         await Assert.ThrowsExactlyAsync<IOException>(() => Server(connection, log, TestContext.CancellationToken).ServeAsync());

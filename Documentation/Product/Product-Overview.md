@@ -327,7 +327,20 @@ decision 6). The terms below are defined in the [glossary](../Wiki/Glossary.md),
   request path naming a file, or a directory with `--list-directories`, in the content store
   (`404`). Every refusal has an empty body and closes the connection, but a `401` keeps it. The
   `101 Switching Protocols` carries `Date`, `Server: surl`, `Upgrade`, `Connection` and the
-  `Sec-WebSocket-Accept` RFC 6455 requires; no subprotocol or extension is ever selected.
+  `Sec-WebSocket-Accept` RFC 6455 requires; no extension is ever selected.
+- **Subprotocols**
+  ([ADR-0225](../Planning/Decisions/ADR-0225-the-websocket-server-speaks-a-subprotocol.md)): none is
+  selected unless `--ws-subprotocol` (repeatable: `graphql-transport-ws`, `wamp.2.json`,
+  `v12.stomp`) is given. The server then picks the first name in the client's
+  `Sec-WebSocket-Protocol` list that it serves, the `101` names it, and that subprotocol, over
+  the shared message bus, answers the connection in place of the file or the echo. When none
+  matches, the `101` names none; with `--ws-subprotocol-required` the upgrade is refused `400`.
+- **Over HTTP/2 and HTTP/3**
+  ([ADR-0227](../Planning/Decisions/ADR-0227-surl-serves-websocket-over-http2-and-http3-extended-connect.md)):
+  off unless `--ws-extended-connect` is given. `h2` serves extended CONNECT (RFC 8441) on the `ws`
+  and `wss` listeners; `h3` serves it (RFC 9220) on the HTTP/3 connections of an `https` listener
+  under `--http3`. Pinned upstream curl opens a WebSocket by HTTP/1.1 `Upgrade` only, so the
+  specifications are the oracle for both.
 - **The logins** (ADR-0071 decision 3): the upgrade is judged through
   `IHttpAuthenticationSession` as an HTTP `GET` is - without `--allow-anonymous`, no login needed
   on a scheme that has never had an account and that no `--user-ldap` directory serves, one needed
@@ -545,7 +558,7 @@ the frames, streams and connection live in `Surl.Http2` since
 
 - **How a connection becomes HTTP/2.** An `https` listener offers ALPN `h2`, then `http/1.1`
   (`TlsApplicationProtocols`), and serves HTTP/2 on a connection that agreed `h2`; `wss` offers
-  only `http/1.1`. The `http` listener serves HTTP/2 when the connection opens with the 24-byte
+  only `http/1.1`, or `h2` then `http/1.1` under `--ws-extended-connect h2`. The `http` listener serves HTTP/2 when the connection opens with the 24-byte
   connection preface (prior knowledge, `Http2ConnectionPreface`), and upgrades a body-less
   `Upgrade: h2c` request: `101 Switching Protocols`, then the request is stream 1
   (`Http2CleartextUpgrade`). No `surl` option turns HTTP/2 off; the client chooses, and curl's
@@ -556,8 +569,9 @@ the frames, streams and connection live in `Surl.Http2` since
   is NTLM or Negotiate, which are bound to a connection, is reset `HTTP_1_1_REQUIRED` and curl
   retries it over HTTP/1.1. The server's `SETTINGS` carry `MAX_CONCURRENT_STREAMS` 100 and
   `MAX_HEADER_LIST_SIZE`, and each limit of ADR-0006 ends with the `GOAWAY` or `RST_STREAM` code
-  ADR-0081 decision 5 names. HPACK is hand-built in `Surl.Hpack`. There is no server push and no
-  WebSocket over HTTP/2.
+  ADR-0081 decision 5 names. HPACK is hand-built in `Surl.Hpack`. There is no server push.
+  WebSocket over HTTP/2 is served by the `ws` and `wss` listeners, not the `http` and `https` ones,
+  and only under `--ws-extended-connect h2` (ADR-0227).
 
 **HTTP/3** ([ADR-0082](../Planning/Decisions/ADR-0082-how-surl-serves-http-3-over-quic.md) and its
 amendments; [ADR-0096](../Planning/Decisions/ADR-0096-how-a-surl-quic-connection-carries-streams-and-flow-control.md)

@@ -7,6 +7,7 @@ namespace Surl.Api;
 public sealed partial class ExchangeRecordSubscriberTests
 {
     private const string SmtpListenUrl = "smtp://127.0.0.1:49731/";
+    private static readonly TimeSpan TestSideTimeLimit = TimeSpan.FromSeconds(30);
     private static readonly IPEndPoint Bob = new(IPAddress.Loopback, 50002);
     private static readonly SurlEventQuery MailForBob = new() { Kind = SurlEventKind.StoreChanged, Store = StoreKind.Mail, Account = "bob" };
 
@@ -240,6 +241,34 @@ public sealed partial class ExchangeRecordSubscriberTests
             () => subscriber.WaitForEventAsync(MailForBob, TimeSpan.FromSeconds(5), new CancellationToken(canceled: true)));
     }
 
+    [TestMethod]
+    public async Task WaitForEventAsync_TheSubscriberStops_FailsSayingTheServerStopped()
+    {
+        var (stream, clock) = Clocked();
+        await using var subscriber = new ExchangeRecordSubscriber(stream, clock, Bounds(10, 100));
+        var waiting = subscriber.WaitForEventAsync(MailForBob, Timeout.InfiniteTimeSpan, TestContext.CancellationToken);
+
+        await subscriber.DisposeAsync();
+
+        var exception = await Assert.ThrowsExactlyAsync<ObjectDisposedException>(() => waiting.WaitAsync(TestSideTimeLimit));
+        StringAssert.Contains(exception.Message, "The server stopped");
+        StringAssert.Contains(exception.Message, "no event matching");
+        StringAssert.Contains(exception.Message, "Account = bob");
+    }
+
+    [TestMethod]
+    public async Task WaitForExchangeAsync_ThePumpFaults_FailsSayingTheServerStopped()
+    {
+        var (stream, clock) = Clocked();
+        var subscriber = new ExchangeRecordSubscriber(stream, clock, Bounds(10, 100));
+        var waiting = subscriber.WaitForExchangeAsync(new SurlEventQuery(), Timeout.InfiniteTimeSpan, TestContext.CancellationToken);
+
+        stream.Publish(new ExchangeStartedEvent(1, "not a URL", "http", Alice));
+
+        var exception = await Assert.ThrowsExactlyAsync<ObjectDisposedException>(() => waiting.WaitAsync(TestSideTimeLimit));
+        StringAssert.Contains(exception.Message, "no exchange matching");
+        await Assert.ThrowsAsync<UriFormatException>(() => subscriber.DisposeAsync().AsTask());
+    }
     private static (SurlEventStream Stream, ManualTimeProvider Clock) Clocked()
     {
         var clock = new ManualTimeProvider();

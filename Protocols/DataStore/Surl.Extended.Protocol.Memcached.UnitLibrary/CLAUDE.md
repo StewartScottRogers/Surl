@@ -6,8 +6,11 @@ version 4) and memcached 1.6.39's `doc/protocol.txt`, never by the Curl port's o
 bytes written from them.
 
 `surl`, `Surl.Api` and `surl-mcp` serve it: `Surl.Composition` registers one server for both schemes and, when one is
-served, the `memcached` store (reset, snapshot, restore). No host seeds, reads or lists the
-items yet (BL-3048).
+served, the `memcached` store (reset, snapshot, restore). Hosts seed, read and list the items without speaking
+memcached through that store's `set_item`, `read_item` and `list_items` operations (`--seed memcached:set_item;...`,
+the `--control` endpoint, `surl-mcp`'s `run_store_operation`), through `Surl.Api`'s `SurlServer.MemcachedItems`, and
+with start-time seeds (`SurlServerOptions.MemcachedItems`, and `memcached_items` of `surl-mcp`'s `start_server`),
+which a reset writes back.
 
 - `MemcachedServer` answers connections over the listener seam: every command, the login, the head timeout, the
   connection-limit refusal and the fault plan. A refusal of a login data block past 16384 bytes has

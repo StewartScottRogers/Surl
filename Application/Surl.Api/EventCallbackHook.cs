@@ -7,7 +7,9 @@ namespace Surl.Api;
 /// One event callback (ADR-0124, decision 5): its own subscription to the instance's event stream, at the default
 /// capacity and without bytes, and its own pump task that runs the callback for each event the query matches, off
 /// the serving path, so a slow callback loses events as any slow subscriber does and never blocks a server. A
-/// callback that throws is published as a <see cref="HookFailedEvent"/> and the pump goes on to the next event.
+/// callback that throws is reported to the server's <see cref="CallbackFailureLog"/>, published as a
+/// <see cref="HookFailedEvent"/>, and the pump goes on to the next event. A throw on a callback's failure is never
+/// published, so callbacks cannot feed each other.
 /// Disposing it stops delivery: no callback starts afterwards, and the running one's token is cancelled.
 /// </summary>
 internal sealed class EventCallbackHook : IDisposable
@@ -16,6 +18,7 @@ internal sealed class EventCallbackHook : IDisposable
     private readonly SurlEventQuery query;
     private readonly Func<SurlEvent, CancellationToken, ValueTask> callback;
     private readonly SurlEventStream stream;
+    private readonly CallbackFailureLog failures;
     private readonly SurlEventSubscription subscription;
     private readonly CancellationTokenSource stopped = new();
     private readonly Dictionary<long, ExchangeFacts> openExchanges = [];
@@ -25,13 +28,19 @@ internal sealed class EventCallbackHook : IDisposable
     /// <param name="query">Which events the callback runs for.</param>
     /// <param name="callback">The test's callback.</param>
     /// <param name="stream">The instance's event stream.</param>
+    /// <param name="failures">Where a throw is logged and kept.</param>
     public EventCallbackHook(
-        string hookId, SurlEventQuery query, Func<SurlEvent, CancellationToken, ValueTask> callback, SurlEventStream stream)
+        string hookId,
+        SurlEventQuery query,
+        Func<SurlEvent, CancellationToken, ValueTask> callback,
+        SurlEventStream stream,
+        CallbackFailureLog failures)
     {
         this.hookId = hookId;
         this.query = query;
         this.callback = callback;
         this.stream = stream;
+        this.failures = failures;
         subscription = stream.Subscribe(new SurlEventSubscriptionOptions());
         Pump = Task.Run(PumpAsync);
     }
@@ -92,13 +101,28 @@ internal sealed class EventCallbackHook : IDisposable
         }
     }
 
-    // Not when the callback ended because the hook was disposed, nor when it threw on its own failure event, so a
-    // callback that always throws cannot feed itself.
+    // Nothing when the callback ended because the hook was disposed, nor when it threw on its own failure event. A
+    // throw on another callback's failure is reported but not published: published, two callbacks that throw on each
+    // other's failure would feed each other without end.
     private void PublishFailure(SurlEvent surlEvent, Exception exception)
     {
-        if (!stopped.IsCancellationRequested && !(surlEvent is HookFailedEvent failed && failed.HookId == hookId))
+        var failedCallbackId = CallbackIdOfFailure(surlEvent);
+        if (stopped.IsCancellationRequested || failedCallbackId == hookId)
         {
-            stream.Publish(new HookFailedEvent(hookId, HookFailure.Threw, exception.Message));
+            return;
+        }
+
+        // Reported first, so whoever sees the published event finds the line and the kept failure.
+        var failure = new HookFailedEvent(hookId, HookFailure.Threw, exception.Message);
+        failures.Report(failure, surlEvent);
+        if (failedCallbackId is null)
+        {
+            stream.Publish(failure);
         }
     }
+
+    // The callback whose failure the event is: callbacks are h<n>, an override's failure is f<n> and a
+    // subscription filter's is named for the filter, neither of which an event can set off again.
+    private static string? CallbackIdOfFailure(SurlEvent surlEvent) =>
+        surlEvent is HookFailedEvent { HookId: ['h', ..] } failed ? failed.HookId : null;
 }

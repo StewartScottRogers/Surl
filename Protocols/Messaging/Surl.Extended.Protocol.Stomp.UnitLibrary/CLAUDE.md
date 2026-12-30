@@ -1,15 +1,15 @@
 # Surl.Extended.Protocol.Stomp.UnitLibrary
 
-An extended server (ADR-0083) for the `stomp` scheme the Curl port adds, which upstream curl
-does not have; the composition registers it in BL-533, so `surl` does not serve it yet.
+An extended server (ADR-0083) for the `stomp` and `stomps` schemes the Curl port adds, which upstream curl
+does not have. `surl` serves both: `Surl.Composition`'s `ExtendedProtocolServers` registers `StompServer` for
+`stomp`, and `stomps` is the same server over a connection that is TLS from the first byte.
 ADR-0118 decides how. It is judged by the STOMP 1.2 specification
 (<https://stomp.github.io/stomp-specification-1.2.html>, read 2026-11-05), never by the Curl
 port's output, and its unit tests replay frames written by hand from that specification and its
 examples. `Documentation/Conformance/Extended/Stomp.md` traces each requirement to its task.
 
 It references `Surl.Protocol.Abstractions` and `Surl.MessageBus`, the bus every messaging
-server of one `surl` shares; `StompServer` takes the bus in its constructor. `stomps` comes
-with BL-533.
+server of one `surl` shares; `StompServer` takes the bus in its constructor.
 
 Frame codec and connection negotiation (BL-531, ADR-0118 decisions 0 to 3, 6 and 8):
 

@@ -3,8 +3,8 @@
 The `wamp.2.json` WebSocket subprotocol, server end, as a WAMP Basic Profile broker, as
 [ADR-0225](../../../Documentation/Planning/Decisions/ADR-0225-the-websocket-server-speaks-a-subprotocol.md)
 decides it (decision 4, and its Log entry for BL-2766, which says where it follows the WAMP text over the ADR's first text).
-It plugs into the WebSocket server through the seam in `Surl.WebSocket` (`IWebSocketSubprotocol`); it is not registered
-anywhere yet (BL-2768).
+It plugs into the WebSocket server through the seam in `Surl.WebSocket` (`IWebSocketSubprotocol`); `Surl.Composition`'s
+`WebSocketSubprotocolComposition` composes it when `--ws-subprotocol wamp.2.json` is given.
 
 - `WampSubprotocol` - the one public type; its name is `wamp.2.json`, it holds the shared `MessageBus` and the seeded
   `IIdentifierRandom` the session, subscription and publication ids come from.

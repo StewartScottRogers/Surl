@@ -30,7 +30,9 @@ Public, what a server uses:
   exchange log, cuts the streams' writes off and returns without aborting the connection
   (ADR-0006 section 5; BL-2191). The exchange log gives the reason of every connection error, a limit's
   included, with what became of its `GOAWAY`, also when the exchange's cancellation cuts the close off or
-  a refusal gives the connection up first (BL-3065).
+  a refusal gives the connection up first (BL-3065). A connection that fails with an `IOException`,
+  reading or writing, ends every stream handler as a cancellation does, request bodies still arriving
+  ended early, before the exception leaves `ServeAsync` (BL-3081).
 - `IHttp2StreamHandler` and `Http2RequestStream` - a stream as its handler sees it: `Head` (an
   `Http2RequestHead`, mapped and validated by `Http2RequestHeadMapping`), `ReadBodyAsync` (the
   `DATA`, each piece's window given back when the next is asked for, with

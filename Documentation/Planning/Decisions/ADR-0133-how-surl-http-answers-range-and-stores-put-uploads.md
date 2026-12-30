@@ -173,3 +173,44 @@ of a file that may not be the one the client holds part of can corrupt the clien
 **Rejected:** reading a doubled field as absent (the range is served unconditionally); judging the
 first or last value (picks one of two contradictory conditions); refusing the request `400` (RFC 9110
 does not ask for it, and curl would get no file).
+
+## Amendment 3 — a `PUT` with `Content-Range` patches the file (BL-3085)
+
+Decided by Claude under Stewart's delegation (2026-12-30). It adds to decision 2, which replaced the
+whole file with whatever the body held.
+
+Measured with `Record-CurlExchange.ps1` against pinned upstream curl 8.21.0, uploading a 23-byte file:
+
+| Command | curl sends |
+| --- | --- |
+| `-C 10 -T f.txt` | `Content-Range: bytes 10-22/23`, `Content-Length: 13`, the last 13 bytes |
+| `-C - -T f.txt` | `Content-Range: bytes 0-22/23`, all 23 bytes |
+| `-C 0 -T f.txt` | no `Content-Range`, all 23 bytes |
+| `-C 23 -T f.txt`, `-C 30` | nothing: curl exits 18, "File already completely uploaded" |
+| `-r 0-9 -T f.txt` | `Content-Range: bytes 0-9/23`, `Content-Length: 23`, all 23 bytes |
+| `-C 10 -T -` (standard input) | `Content-Range: bytes 10-8/9`, all 23 bytes, chunked |
+
+Fixtures: `Fixtures/put-resumed-204`, `put-resumed-whole-204`, `put-range-length-mismatch-400`.
+
+**Decision** (RFC 9110 sections 14.4 and 14.5; `HttpPutContentRange`):
+
+1. A `PUT` with `Content-Range: bytes <first>-<last>/<length or *>` opens a copy of the file there
+   (`StartsFromExistingBytes: true`) and writes the body at `<first>`. It is committed whole or not at
+   all, and answered `201` or `204`, as any `PUT`.
+2. When `<last> + 1` equals `<length>`, the file is cut at `<length>`, so it is what the client has:
+   nothing left over from a longer file follows the bytes sent. Otherwise the bytes after `<last>` stay.
+3. **Refused `400`, the file unchanged:** a `<first>` past the end of the stored file (a missing file
+   is 0 bytes), which would leave a gap; a body that does not hold exactly the bytes the range names;
+   and any other form of the field: another unit, `bytes */<length>`, a last before the first, a last
+   not inside the length, a number with a sign, or the field sent twice. A body whose length is only
+   known at its end is judged after it is read. A body-bound login is judged before the refusal.
+4. `--max-filesize` bounds the patched file, as it does every upload: `413`.
+
+**Why:** RFC 9110 section 14.5 lets a server support a partial `PUT` and requires one that does not to
+refuse it rather than store the part as the whole. A complete mate for `curl -C` supports it. `-r` with
+`-T` and `-C` with standard input send bytes that contradict their own range, so there is no patch the
+server could be sure the user meant.
+
+**Rejected:** refusing every `Content-Range` with `400` (resumed uploads would not work); never
+cutting the file (`-C -` over a longer file would leave its tail); filling a gap with zero bytes (the
+file would hold bytes nobody sent).

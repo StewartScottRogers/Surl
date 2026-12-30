@@ -166,7 +166,7 @@ public sealed class Http2LimitCloseDeadlineTests
     [TestMethod]
     public async Task ServeAsync_TheConnectionFailingOnTheLimitGoAway_NotesTheLimitAndThrows()
     {
-        var connection = new ResetOnTheGoAwayConnection(OversizedHeaderBlock(streamId: 1), OpeningWrites);
+        var connection = new ResetAfterWritesConnection(OversizedHeaderBlock(streamId: 1), OpeningWrites);
 
         await Assert.ThrowsExactlyAsync<IOException>(() => Serve(connection, new WaitingHandler(), ExchangeLimits.Default with { MaxMessageBytes = 64 }));
 

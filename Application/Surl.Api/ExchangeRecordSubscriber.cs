@@ -14,8 +14,9 @@ namespace Surl.Api;
 /// <remarks>
 /// Every read first waits until the pump has applied every event the stream had published when the
 /// read began, so a test that saw an exchange end reads all of its bytes. A wait checks what is kept
-/// before it waits for more, so it never misses an event that came before it. Every member is safe to
-/// call from any thread.
+/// before it waits for more, so it never misses an event that came before it. Once the pump has ended,
+/// because the server stopped or the pump faulted, a wait that finds no kept match fails instead of
+/// waiting for an event that cannot come. Every member is safe to call from any thread.
 /// </remarks>
 internal sealed class ExchangeRecordSubscriber : IAsyncDisposable
 {
@@ -113,6 +114,13 @@ internal sealed class ExchangeRecordSubscriber : IAsyncDisposable
     internal static string TimedOutMessage(string what, SurlEventQuery query, TimeSpan timeout, long seenEventCount) =>
         $"No {what} matching {query} within {timeout}; {seenEventCount} events were recorded while waiting and none matched.";
 
+    /// <summary>The message of the <see cref="ObjectDisposedException"/> a wait throws once nothing more will be recorded.</summary>
+    /// <param name="what">What was waited for: <c>exchange</c> or <c>event</c>.</param>
+    /// <param name="query">What was asked.</param>
+    /// <returns>The message.</returns>
+    private static string StoppedMessage(string what, SurlEventQuery query) =>
+        $"The server stopped recording with no {what} matching {query} recorded, so none can come.";
+
     private async Task<T> WaitForFirstAsync<T>(
         Func<IReadOnlyList<T>> find, string what, SurlEventQuery query, TimeSpan timeout, CancellationToken cancellationToken)
     {
@@ -122,12 +130,16 @@ internal sealed class ExchangeRecordSubscriber : IAsyncDisposable
         var keptAtStart = Read(() => events.KeptEventTotal);
         while (true)
         {
-            var (found, nextApplied) = Read(() => (find(), applied.Task));
+            var (found, nextApplied, isRecordingOver) = Read(() => (find(), applied.Task, isPumpDone));
             if (found.Count > 0)
             {
                 return found[0];
             }
 
+            if (isRecordingOver)
+            {
+                throw new ObjectDisposedException(nameof(SurlServer), StoppedMessage(what, query));
+            }
             try
             {
                 await nextApplied.WaitAsync(deadlineOrCancelled.Token);
@@ -166,6 +178,7 @@ internal sealed class ExchangeRecordSubscriber : IAsyncDisposable
             {
                 isPumpDone = true;
                 Monitor.PulseAll(Gate);
+                applied.SetResult();
             }
         }
     }

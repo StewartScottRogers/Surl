@@ -31,6 +31,7 @@ public sealed partial class SurlServer : IAsyncDisposable
     private readonly ExchangeRecordSubscriber? record;
     private readonly List<EventCallbackHook> callbacks = [];
     private int lastCallbackNumber;
+    private readonly CallbackFailureLog callbackFailures;
 
     private SurlServer(
         ComposedServing composedServing,
@@ -43,6 +44,7 @@ public sealed partial class SurlServer : IAsyncDisposable
         this.stop = stop;
         this.serving = serving;
         record = instruments.Record;
+        callbackFailures = new CallbackFailureLog(instruments.Log);
         BoundUrls = boundUrls;
         Faults = new SurlServerFaults(
             composedServing.Faults, composedServing.Events, instruments.TimeProvider, instruments.HookTimeLimit, instruments.Custom, composedServing.ListenerSchemes);
@@ -120,6 +122,7 @@ public sealed partial class SurlServer : IAsyncDisposable
     /// <exception cref="InvalidOperationException"><see cref="SurlServerOptions.RecordExchanges"/> is off, so nothing was recorded.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="timeout"/> is negative and not infinite.</exception>
     /// <exception cref="TimeoutException">None matched in time; the message says what was asked and how many events were recorded meanwhile.</exception>
+    /// <exception cref="ObjectDisposedException">None recorded matches and none can come: the server stopped, before or during the wait.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
     public Task<SurlExchangeRecord> WaitForExchangeAsync(
         SurlEventQuery query, TimeSpan timeout, CancellationToken cancellationToken = default)
@@ -140,6 +143,7 @@ public sealed partial class SurlServer : IAsyncDisposable
     /// <exception cref="InvalidOperationException"><see cref="SurlServerOptions.RecordExchanges"/> is off, so nothing was recorded.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="timeout"/> is negative and not infinite.</exception>
     /// <exception cref="TimeoutException">None matched in time; the message says what was asked and how many events were recorded meanwhile.</exception>
+    /// <exception cref="ObjectDisposedException">None recorded matches and none can come: the server stopped, before or during the wait.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
     public Task<SurlEvent> WaitForEventAsync(SurlEventQuery query, TimeSpan timeout, CancellationToken cancellationToken = default)
     {
@@ -152,8 +156,11 @@ public sealed partial class SurlServer : IAsyncDisposable
     /// decision 5), whether or not <see cref="SurlServerOptions.RecordExchanges"/> is on, until the registration is
     /// disposed or the server stops. The callback runs on its own subscription of the server's event stream, one event
     /// at a time and off the serving path, so it never blocks a server: a callback slower than the events loses the
-    /// oldest, as any slow subscriber does. A callback that throws is published as a <see cref="HookFailedEvent"/>
-    /// naming it (<c>h1</c>, <c>h2</c> ...) and runs again for the next event; exchange bytes never reach it.
+    /// oldest, as any slow subscriber does. A callback that throws writes a warning to
+    /// <see cref="SurlServerOptions.Log"/>, is listed in <see cref="CallbackFailures"/> and is published as a
+    /// <see cref="HookFailedEvent"/> naming it (<c>h1</c>, <c>h2</c> ...), and runs again for the next event; exchange
+    /// bytes never reach it. A throw on another callback's <see cref="HookFailedEvent"/> is logged and listed but not
+    /// published.
     /// </summary>
     /// <param name="query">Which events, as <see cref="FindEvents"/> takes it.</param>
     /// <param name="callback">What to run; its token is cancelled when the registration is disposed.</param>
@@ -166,11 +173,23 @@ public sealed partial class SurlServer : IAsyncDisposable
         lock (callbacks)
         {
             var hookId = "h" + (++lastCallbackNumber).ToString(System.Globalization.CultureInfo.InvariantCulture);
-            var hook = new EventCallbackHook(hookId, query, callback, composedServing.Events);
+            var hook = new EventCallbackHook(hookId, query, callback, composedServing.Events, callbackFailures);
             callbacks.Add(hook);
             return hook;
         }
     }
+
+    /// <summary>
+    /// What <see cref="OnEvent"/> callbacks threw, oldest first, whether or not
+    /// <see cref="SurlServerOptions.RecordExchanges"/> is on: a snapshot of the first 100, readable after the server
+    /// stopped. A test asserts it is empty so that a failed assertion inside a callback fails the test. It holds what
+    /// has thrown by the time it is read, so a test first waits for its callback's own work; a callback that ends
+    /// after its registration was disposed or the server stopped is not listed.
+    /// </summary>
+    public IReadOnlyList<HookFailedEvent> CallbackFailures => callbackFailures.Snapshot();
+
+    /// <summary>How many times <see cref="OnEvent"/> callbacks threw, past the 100 <see cref="CallbackFailures"/> keeps too.</summary>
+    public long CallbackFailureCount => callbackFailures.Count;
 
     /// <summary>
     /// Each listen URL in the order given, as the status line writes it, with port 0 replaced by the

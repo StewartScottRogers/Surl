@@ -70,7 +70,11 @@ timeout). Each stream is judged by the connection's proxy login first; a `CONNEC
 (RFC 9113 section 8.5) is answered `:status 200` and relayed in `DATA` frames by `Http2ProxyTunnel`;
 any other `:scheme http` stream is forwarded to its origin over HTTP/1.1 on its own origin
 connection and the response relayed back on the stream (a `101` from the origin is `502`; another
-scheme is `501`). `AlreadyReadBytesConnection` hands `Http2ConnectionServer` the bytes read past the
+scheme is `501`). A stream's waits on its origin (connecting, sending, the response head and body),
+for its turn at the login (BL-3091) and on a fault rule's delay (BL-3093) end when the client resets
+the stream or the connection ends; a login once being judged ends only with the exchange, so a reset
+never cuts a refusal delay short.
+`AlreadyReadBytesConnection` hands `Http2ConnectionServer` the bytes read past the
 connection preface. `HttpProxyProtocolServerHttp2Tests` drive it
 with a `TlsSession` whose `ApplicationProtocol` is `h2`, replaying bytes recorded from pinned
 upstream curl in `Fixtures/https-proxy-h2-*`.

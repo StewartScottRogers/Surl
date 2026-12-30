@@ -15,8 +15,10 @@ namespace Surl.Protocol.HttpProxy;
 /// </summary>
 /// <remarks>
 /// Every stream is first judged by the connection's proxy login, as on HTTP/1.1, one at a time.
-/// Each forwarded stream opens its own origin connection and closes it when the stream ends. A
-/// limit's answer (<c>413</c>, <c>504</c>) that misses <see cref="LimitAnswerWriteDeadline"/>
+/// Each forwarded stream opens its own origin connection and closes it when the stream ends. Its
+/// waits on the origin, for its turn at the login and on a fault rule's delay end with the stream;
+/// a login once being judged ends only with the exchange, so resetting a stream never cuts a refusal
+/// delay short. A limit's answer (<c>413</c>, <c>504</c>) that misses <see cref="LimitAnswerWriteDeadline"/>
 /// abandons the whole connection.
 /// </remarks>
 internal sealed class Http2ProxyStreamHandler : IHttp2StreamHandler, IDisposable
@@ -55,7 +57,7 @@ internal sealed class Http2ProxyStreamHandler : IHttp2StreamHandler, IDisposable
     public async Task ServeStreamAsync(Http2RequestStream stream, CancellationToken cancellationToken)
     {
         var isConnect = stream.Head.Method == "CONNECT";
-        var (refused, accountName) = await RefuseProxyLoginAsync(stream);
+        var (refused, accountName) = await RefuseProxyLoginAsync(stream, cancellationToken);
         if (refused)
         {
             return;
@@ -80,12 +82,12 @@ internal sealed class Http2ProxyStreamHandler : IHttp2StreamHandler, IDisposable
 
     // Judges the stream's proxy login (ADR-0088 decision 5): whether it was refused and answered, and
     // the account it was judged as.
-    private async Task<(bool Refused, string? AccountName)> RefuseProxyLoginAsync(Http2RequestStream stream)
+    private async Task<(bool Refused, string? AccountName)> RefuseProxyLoginAsync(Http2RequestStream stream, CancellationToken cancellationToken)
     {
         var head = stream.Head;
         var request = new HttpAuthenticationRequest(head.Method, head.Target, head.Method is not ("GET" or "HEAD"), ProxyFieldRules.ProxyLoginFields(Http1Fields(head)));
         HttpAuthenticationVerdict verdict;
-        await loginGate.WaitAsync(context.CancellationToken);
+        await loginGate.WaitAsync(cancellationToken);
         try
         {
             verdict = await authenticationSession.JudgeAsync(request, context.CancellationToken);
@@ -163,26 +165,26 @@ internal sealed class Http2ProxyStreamHandler : IHttp2StreamHandler, IDisposable
     // Asks the fault plan about a stream the proxy let in (ADR-0160 decisions 1, 3 and 4): a drop resets
     // the stream with INTERNAL_ERROR and keeps the connection, a chosen error is answered on the stream,
     // a chosen 407 with every challenge the login session offers, NTLM and Negotiate included
-    // (ADR-0160 Amendment 2). True when the stream was ended here.
-    private async Task<bool> EndsStreamForFaultAsync(Http2RequestStream stream, ProxyTarget target, string? accountName)
+    // (ADR-0160 Amendment 2). A delay's hold ends with the stream. True when the stream was ended here.
+    private async Task<bool> EndsStreamForFaultAsync(Http2RequestStream stream, ProxyTarget target, string? accountName, CancellationToken cancellationToken)
     {
-        var fault = await ProxyCommandFault.FindAndApplyAsync(context, stream.Head.Method, target.FaultPath, accountName);
+        var fault = await ProxyCommandFault.FindAndApplyAsync(context with { CancellationToken = cancellationToken }, stream.Head.Method, target.FaultPath, accountName);
         if (fault.Drops)
         {
             await stream.ResetAsync(Http2ErrorCode.InternalError, "a fault rule dropped the exchange");
         }
         else if (fault.ChosenStatus is { } status)
         {
-            await AnswerAsync(stream, status, "a fault rule chose the error", await CreateChosenStatusChallengesAsync(fault), isFaultChosen: true);
+            await AnswerAsync(stream, status, "a fault rule chose the error", await CreateChosenStatusChallengesAsync(fault, cancellationToken), isFaultChosen: true);
         }
 
         return fault.Drops || fault.ChosenStatus is not null;
     }
 
     // The streams share one login session, so it is asked for challenges under the gate it judges under.
-    private async Task<IReadOnlyList<string>> CreateChosenStatusChallengesAsync(ProxyCommandFault fault)
+    private async Task<IReadOnlyList<string>> CreateChosenStatusChallengesAsync(ProxyCommandFault fault, CancellationToken cancellationToken)
     {
-        await loginGate.WaitAsync(context.CancellationToken);
+        await loginGate.WaitAsync(cancellationToken);
         try
         {
             return fault.CreateChosenStatusChallenges(context, authenticationSession);
@@ -193,11 +195,11 @@ internal sealed class Http2ProxyStreamHandler : IHttp2StreamHandler, IDisposable
         }
     }
 
-    private async Task<OriginLink?> ConnectAsync(Http2RequestStream stream, ProxyTarget target)
+    private async Task<OriginLink?> ConnectAsync(Http2RequestStream stream, ProxyTarget target, CancellationToken cancellationToken)
     {
         try
         {
-            var connection = await originConnector.ConnectAsync(target.Host, target.Port, context.Limits.HeadTimeout, context.CancellationToken);
+            var connection = await originConnector.ConnectAsync(target.Host, target.Port, context.Limits.HeadTimeout, cancellationToken);
 
             return new OriginLink(target.Host, target.Port, connection);
         }
@@ -220,7 +222,7 @@ internal sealed class Http2ProxyStreamHandler : IHttp2StreamHandler, IDisposable
             return;
         }
 
-        if (await EndsStreamForFaultAsync(stream, target, accountName) || await ConnectAsync(stream, target) is not { } link)
+        if (await EndsStreamForFaultAsync(stream, target, accountName, cancellationToken) || await ConnectAsync(stream, target, cancellationToken) is not { } link)
         {
             return;
         }
@@ -266,7 +268,7 @@ internal sealed class Http2ProxyStreamHandler : IHttp2StreamHandler, IDisposable
             return;
         }
 
-        if (await EndsStreamForFaultAsync(stream, target!, accountName) || await ConnectAsync(stream, target!) is not { } link)
+        if (await EndsStreamForFaultAsync(stream, target!, accountName, cancellationToken) || await ConnectAsync(stream, target!, cancellationToken) is not { } link)
         {
             return;
         }
@@ -290,7 +292,7 @@ internal sealed class Http2ProxyStreamHandler : IHttp2StreamHandler, IDisposable
             return;
         }
 
-        if (await ReadFinalResponseAsync(stream, link, target) is { } response)
+        if (await ReadFinalResponseAsync(stream, link, target, cancellationToken) is { } response)
         {
             await RelayResponseAsync(stream, response, link, target, cancellationToken);
         }
@@ -368,11 +370,11 @@ internal sealed class Http2ProxyStreamHandler : IHttp2StreamHandler, IDisposable
     // Reads heads until a final one, relaying each interim 1xx as a header block; null when it
     // answered a failure instead: 504 for a timeout, 502 for anything unreadable or a 101, which
     // HTTP/2 cannot carry (RFC 9113 section 8.6).
-    private async Task<OriginResponseHead?> ReadFinalResponseAsync(Http2RequestStream stream, OriginLink link, ProxyTarget target)
+    private async Task<OriginResponseHead?> ReadFinalResponseAsync(Http2RequestStream stream, OriginLink link, ProxyTarget target, CancellationToken cancellationToken)
     {
         while (true)
         {
-            var (response, failure) = await ReadResponseHeadAsync(link, target);
+            var (response, failure) = await ReadResponseHeadAsync(link, target, cancellationToken);
             if (failure is { } answer)
             {
                 await AnswerAsync(stream, answer.Status, answer.Why);
@@ -396,17 +398,17 @@ internal sealed class Http2ProxyStreamHandler : IHttp2StreamHandler, IDisposable
         }
     }
 
-    private async Task<(OriginResponseHead? Head, (HttpStatus Status, string Why)? Failure)> ReadResponseHeadAsync(OriginLink link, ProxyTarget target)
+    private async Task<(OriginResponseHead? Head, (HttpStatus Status, string Why)? Failure)> ReadResponseHeadAsync(OriginLink link, ProxyTarget target, CancellationToken cancellationToken)
     {
         using var headTimeout = new CancellationTokenSource(HttpProxyExchange.TimerDelay(context.Limits.HeadTimeout), context.TimeProvider);
-        using var headTimeoutOrExchange = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, headTimeout.Token);
+        using var headTimeoutOrExchange = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, headTimeout.Token);
         try
         {
             var (head, _) = await link.ReadResponseHeadAsync(context.Limits.MaxRequestHeadBytes, headTimeoutOrExchange.Token);
 
             return head is not null ? (head, null) : (null, (HttpProxyStatus.BadGateway, $"origin {target.Host}:{target.Port} sent no response the proxy could read"));
         }
-        catch (OperationCanceledException) when (!context.CancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             return (null, (HttpProxyStatus.GatewayTimeout, $"origin {target.Host}:{target.Port} did not answer in time"));
         }

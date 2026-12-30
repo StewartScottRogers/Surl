@@ -57,7 +57,9 @@ measures it by name.
   `ExchangeFacts.Matches` and `SurlEventFacts.Matches` (ADR-0143). A wait checks the books first,
   then wakes on each applied event (a `TaskCompletionSource` swapped under `Gate`); its timeout is a
   `CancellationTokenSource` on the instance's `TimeProvider`, and it throws `TimeoutException`
-  with `ExchangeRecordSubscriber.TimedOutMessage`. Tests drive waits with `ManualTimeProvider`.
+  with `ExchangeRecordSubscriber.TimedOutMessage`. Tests drive waits with `ManualTimeProvider`. Once the pump has ended
+  (the server stopped, or the pump faulted) it completes that signal, and a wait with no kept match throws
+  `ObjectDisposedException` saying the server stopped recording (BL-3082).
 - Fault rules (BL-808, ADR-0124 decision 4): `SurlServerOptions.Faults` holds `SurlFault`
   records, each composed by `SurlFault.ToItem` as one `--fault` item (only `;`, `,`, `=`, `%` and control characters percent-encoded, as the control endpoint writes them) after
   the limits. `SurlServer.Faults` is a `SurlServerFaults` over `ComposedServing.Faults`: `Add`
@@ -110,7 +112,10 @@ measures it by name.
   pump task that keeps `ExchangeFacts` for each exchange open since it subscribed, so
   `SurlEventFacts.Matches` reads a query as `FindEvents` does, and runs the callback one event at a
   time. A throw is published as `HookFailedEvent` (`Threw`) unless the hook was disposed or the event
-  was its own failure. Disposing cancels the callback's token; the server disposes every callback
+  was a callback's failure (`h<n>`, BL-3092); unless disposed or its own failure, the same throw is first given to
+  the server's `CallbackFailureLog`
+  (BL-3083), which writes a `surl: warning:` line to `Log` (the message escaped by `ExchangeLogEscaping`) and keeps
+  the first 100 for `SurlServer.CallbackFailures` (`CallbackFailureCount` counts all). Disposing cancels the callback's token; the server disposes every callback
   on stop. `SurlServerFaults.AddOverride` adds a `ResponseOverrideHook` to the plan through
   `FaultPlan.AddOverride` (Surl.Core) under the next `f<n>`: the decision is started with
   `Task.Factory.StartNew` (so a thrown `OperationCanceledException` stays a failure) and raced
