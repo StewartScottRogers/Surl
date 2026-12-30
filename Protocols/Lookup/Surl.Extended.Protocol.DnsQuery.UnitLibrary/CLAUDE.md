@@ -84,7 +84,8 @@ DNS over HTTPS (BL-483, ADR-0092 decision 5; RFC 8484):
   it is written: HTTP/1.1 aborts the connection, and on an HTTP/2 stream `ServeStreamAsync` resets that stream with
   `INTERNAL_ERROR` (BL-2280), the connection carrying on.
 - A `delay` fault rule's hold ends with the request's token (BL-3097): on an HTTP/2 stream when the client resets it or
-  the connection ends, on HTTP/1.1 with the exchange. A failed login's delay is the session's and is not changed by this.
+  the connection ends, on HTTP/1.1 with the exchange. A login is judged with the exchange's token, so resetting a stream never cuts
+  a failed login's refusal delay short (BL-3126).
 - The `413`'s write deadline (BL-2263; ADR-0006, section 5 and amendment 7): the answer sets
   `AsksForWriteDeadline`, and on an HTTP/2 stream `ServeStreamAsync` writes it through
   `Http2RequestStream.TryWriteLimitRefusalAsync`; not written within one second on the exchange's clock, it is

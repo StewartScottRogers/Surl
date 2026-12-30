@@ -87,7 +87,7 @@ public sealed partial class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2Str
 
     /// <summary>Decides the answer to one DNS over HTTPS request, as the remarks say.</summary>
     /// <param name="request">The request.</param>
-    /// <param name="cancellationToken">Cuts reading a <c>POST</c>'s body off and ends a delay fault rule's hold.</param>
+    /// <param name="cancellationToken">Cuts reading a <c>POST</c>'s body off and ends a delay fault rule's hold. A login is judged with the exchange's token instead.</param>
     /// <returns>The answer.</returns>
     public async Task<HttpAnswer> AnswerAsync(HttpRequest request, CancellationToken cancellationToken)
     {
@@ -104,7 +104,7 @@ public sealed partial class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2Str
         // challenges a request without credentials only when a login is required to read: once the scheme has had
         // an account, a removal of the last while the server runs included (ADR-0132, amendment 5), or when the
         // --user-ldap directory serves it.
-        if (authentication is not null && await authentication.JudgeAsync(new HttpAuthenticationRequest(request.Method, request.Target, IsWrite: false, request.Fields), cancellationToken) is { Outcome: not HttpAuthenticationOutcome.Proceed } verdict)
+        if (authentication is not null && await JudgeLoginAsync(authentication, request, cancellationToken) is { Outcome: not HttpAuthenticationOutcome.Proceed } verdict)
         {
             return Unauthenticated(request, verdict);
         }
@@ -115,6 +115,16 @@ public sealed partial class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2Str
             ObliviousDohProxy.Path => AnswerProxyAsync(request, query, cancellationToken),
             _ => AnswerDnsQueryAsync(request, query, cancellationToken),
         });
+    }
+
+    // Judged with the exchange's token: resetting the stream must not cut a failed login's delay short. A request
+    // that was cancelled meanwhile then goes no further. Only the exchange constructor takes a session.
+    private async ValueTask<HttpAuthenticationVerdict> JudgeLoginAsync(IHttpAuthenticationSession session, HttpRequest request, CancellationToken cancellationToken)
+    {
+        var verdict = await session.JudgeAsync(new HttpAuthenticationRequest(request.Method, request.Target, IsWrite: false, request.Fields), exchange!.CancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return verdict;
     }
 
     private bool IsServedPath(string path) =>
