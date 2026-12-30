@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Http3.UnitLibrary, Protocols/Http/Surl.Http3.UnitTests, Protocols/Http/Surl.Quic.UnitLibrary, Protocols/Http/Surl.Quic.UnitTests, Protocols/Http/Surl.Protocol.Ws.UnitLibrary, Protocols/Http/Surl.Protocol.Ws.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3123 — End a fault rule's delay on an HTTP/3 stream when the client resets it
 
@@ -37,3 +37,4 @@ A fault rule's delay on an HTTP/3 stream ends when the client resets that stream
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. A fault rule's delay on an HTTP/3 WebSocket stream ends when the client resets it
