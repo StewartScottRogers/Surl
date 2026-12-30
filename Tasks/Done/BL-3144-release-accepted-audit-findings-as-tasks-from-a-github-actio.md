@@ -8,7 +8,7 @@ depends-on: [BL-3143]
 touches: [.github/workflows/release-approved-findings.yml, Audit/Findings/README.md, Documentation/Planning/Decisions/ADR-0243-surls-audit-and-gap-offices.md]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3144 — Release accepted audit findings as tasks from a GitHub Actions workflow
 
@@ -44,3 +44,4 @@ force push. Check out the action version Surl's other workflows use. GitHub disp
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. A workflow_dispatch run files accepted findings' tasks on factory/phase-1 and records them on audit; startable once it reaches master.
