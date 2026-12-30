@@ -63,7 +63,7 @@ internal sealed class MasqueConnectIpHandler(MasqueRequestJudge judge, IUdpOrigi
     private async Task ServeTunnelAsync(Http3ExtendedConnectSession session, MasqueIpScope scope, MasqueRequestVerdict verdict, CancellationToken cancellationToken)
     {
         var target = verdict.Path.TargetText;
-        var stream = new MasqueFaultingTunnelStream(new Http3MasqueTunnelStream(session), context, session.Head.Target, verdict.AccountName);
+        var stream = new MasqueFaultingTunnelStream(new Http3MasqueTunnelStream(session), context, session.Head.Target, verdict.AccountName, session.RequestStream);
         var tunnel = new MasqueIpTunnel(stream, connector, settings, scope, context.Limits.HeadTimeout, context.TimeProvider, context.Log, listeners);
         await session.RequestStream.WriteHeadersAsync([new(":status", "200"), new("capsule-protocol", "?1")], endStream: false, cancellationToken);
         Publish(session, target, MasqueTunnelEvent.Opened, tunnel);

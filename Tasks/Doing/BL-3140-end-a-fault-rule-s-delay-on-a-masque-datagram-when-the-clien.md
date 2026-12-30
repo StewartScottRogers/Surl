@@ -22,9 +22,11 @@ BL-3134 ended the CONNECT's delay only. `MasqueFaultingTunnelStream.IsDroppedAsy
 
 ## Acceptance criteria
 
-- [ ] A test resets a tunnel whose datagram is delayed and sees its handler end, with a test-side timeout.
+- [x] A test resets a tunnel whose datagram is delayed and sees its handler end, with a test-side timeout.
 
 ## Notes
+
+- `MasqueFaultingTunnelStream` holds a datagram under the tunnel's token and, over HTTP/3, under `Http3RequestStream.UntilClientAbandonsAsync`; `MasqueAbandonedStreamTests` covers both tunnels, both directions, QUIC DATAGRAM and capsule, `RESET_STREAM` and `STOP_SENDING`.
 
 ## Log
 

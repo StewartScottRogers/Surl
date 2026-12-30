@@ -66,7 +66,7 @@ internal sealed class MasqueConnectUdpHandler(MasqueRequestJudge judge, IUdpOrig
     private async Task ServeTunnelAsync(Http3ExtendedConnectSession session, IUdpOriginFlow flow, MasqueRequestVerdict verdict, CancellationToken cancellationToken)
     {
         var target = verdict.Path.TargetText;
-        var stream = new MasqueFaultingTunnelStream(new Http3MasqueTunnelStream(session), context, session.Head.Target, verdict.AccountName);
+        var stream = new MasqueFaultingTunnelStream(new Http3MasqueTunnelStream(session), context, session.Head.Target, verdict.AccountName, session.RequestStream);
         var tunnel = new MasqueUdpTunnel(stream, flow, context.TimeProvider, context.Log);
         Exception? answerFailure = null;
         try

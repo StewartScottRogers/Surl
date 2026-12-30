@@ -2,7 +2,7 @@ using Surl.Protocol.Abstractions;
 
 namespace Surl.Extended.Protocol.Masque;
 
-/// <summary>A client that abandons its CONNECT stream ends a fault rule's delay on it, and nothing else: a login being judged goes on.</summary>
+/// <summary>A client that abandons its CONNECT stream ends a fault rule's delay on it, the CONNECT's or a datagram's; a login being judged goes on.</summary>
 [TestClass]
 public sealed class MasqueAbandonedStreamTests
 {
@@ -43,6 +43,51 @@ public sealed class MasqueAbandonedStreamTests
         Assert.IsEmpty(client.StreamSent(0).Data);
         Assert.IsEmpty(server.Origin.Requests);
         Assert.IsEmpty(server.Tunnels);
+    }
+
+    // Each hold is on a clock nobody advances, so only the client's abandoning the stream can end it.
+    [TestMethod]
+    [DataRow(UnitTestMasque.UdpPath, "connect-udp", "receive", false, false, DisplayName = "connect-udp, held QUIC DATAGRAM, RESET_STREAM")]
+    [DataRow(UnitTestMasque.UdpPath, "connect-udp", "receive", false, true, DisplayName = "connect-udp, held QUIC DATAGRAM, STOP_SENDING")]
+    [DataRow(UnitTestMasque.UdpPath, "connect-udp", "receive", true, false, DisplayName = "connect-udp, held DATAGRAM capsule, RESET_STREAM")]
+    [DataRow(UnitTestMasque.UdpPath, "connect-udp", "send", false, false, DisplayName = "connect-udp, held reply, RESET_STREAM")]
+    [DataRow(UnitTestMasque.UdpPath, "connect-udp", "send", false, true, DisplayName = "connect-udp, held reply, STOP_SENDING")]
+    [DataRow(UnitTestMasque.IpPath, "connect-ip", "receive", false, false, DisplayName = "connect-ip, held QUIC DATAGRAM, RESET_STREAM")]
+    [DataRow(UnitTestMasque.IpPath, "connect-ip", "receive", true, true, DisplayName = "connect-ip, held DATAGRAM capsule, STOP_SENDING")]
+    public async Task ClientAbandonsATunnelWhoseDatagramIsDelayed_EndsTheHandler(string path, string protocol, string command, bool isCapsule, bool stopsSending)
+    {
+        using var client = new Http3TestQuicClient(UnitTestMasque.ClientOfferingDatagramFrames);
+        var clock = new UnitTestTimerRecordingClock();
+        var plan = new ScriptedFaultPlan(new FaultRule("f1", FaultKind.Delay) { Scheme = "masque", Stage = FaultStage.Command, Command = command, DelayMilliseconds = 500_000 });
+        var server = await UnitTestMasque.StartAsync(client, Token, clock: clock, faults: plan);
+        client.Send(0, UnitTestMasque.Connect(client, path, protocol));
+        await UntilNoteAsync(client, server, $"{protocol.ToUpperInvariant()} 0 is opened.");
+
+        if (command == "send")
+        {
+            server.Origin.Flows.Single().DeliverFromOrigin(new byte[] { 1 });
+        }
+        else if (isCapsule)
+        {
+            UnitTestMasque.SendDatagramCapsule(client, "00AA");
+        }
+        else
+        {
+            UnitTestMasque.SendDatagram(client, "00" + "00" + "AA");
+        }
+
+        await client.UntilAsync(() => clock.HasTimerSetFor(TimeSpan.FromSeconds(500)), Token).WaitAsync(Patience, Token);
+
+        if (stopsSending)
+        {
+            client.StopSending(0);
+        }
+        else
+        {
+            client.Reset(0);
+        }
+
+        await UntilNoteAsync(client, server, $"{protocol.ToUpperInvariant()} 0 is closed.");
     }
 
     [TestMethod]

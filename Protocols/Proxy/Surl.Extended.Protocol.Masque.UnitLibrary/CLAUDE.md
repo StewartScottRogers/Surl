@@ -38,7 +38,8 @@ request is a `MasqueTunnelEvent` `refused`.
 
 `MasqueFaultingTunnelStream` wraps either stream and asks the plan at each HTTP Datagram (also a `DATAGRAM` capsule) with
 `command=receive` (from the client) or `command=send` (to the client): `delay` holds it, `drop` discards it, each publishing
-`FaultAppliedEvent`. `every=` is not a fault key, only `times=` is. Rules need `stage=command` (the default stage of delay and
+`FaultAppliedEvent`. A datagram's hold ends with its tunnel and, on HTTP/3, when the client abandons the request stream, which
+ends the tunnel (BL-3140). `every=` is not a fault key, only `times=` is. Rules need `stage=command` (the default stage of delay and
 drop, `accept`, is the engine's).
 
 ## Tests
