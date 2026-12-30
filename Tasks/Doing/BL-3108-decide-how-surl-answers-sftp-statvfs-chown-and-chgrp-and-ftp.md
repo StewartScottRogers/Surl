@@ -38,3 +38,4 @@ curl 8.21.0 does with the reply, from curl's source or a measurement. Links are 
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
