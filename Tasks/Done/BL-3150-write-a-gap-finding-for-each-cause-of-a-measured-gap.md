@@ -8,7 +8,7 @@ depends-on: [BL-3149]
 touches: [Gap/Tools/Write-GapFindings.ps1, Gap/Tools/Test-WriteGapFindings.ps1, Gap/Findings, Gap/Tools/Fixtures, Gap/Tools/Export-GapDashboardData.ps1, Gap/Tools/Test-ExportGapDashboardData.ps1, Gap/README.md, Gap/Gap.projitems]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3150 — Write a gap finding for each cause of a measured gap
 
@@ -42,3 +42,4 @@ only when a later measurement shows every item `match` or `excluded` with a reas
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. Write-GapFindings.ps1 files, closes and reopens one gap finding per cause, and the dashboard lists the open ones
