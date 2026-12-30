@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Api, Application/Surl.Api.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3092 — Stop two throwing OnEvent callbacks feeding each other HookFailedEvent without end
 
@@ -39,3 +39,4 @@ failure (`f<n>`) is unaffected. Test: `Pump_TwoCallbacksThrowOnEachOthersFailure
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. throwing OnEvent callbacks can no longer feed each other HookFailedEvent; a throw on a callback's failure is logged and listed, not published
