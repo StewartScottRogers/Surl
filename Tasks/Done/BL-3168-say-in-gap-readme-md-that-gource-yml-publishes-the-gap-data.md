@@ -8,7 +8,7 @@ depends-on: [BL-3147]
 touches: [Gap/README.md]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3168 — Say in Gap/README.md that gource.yml publishes the gap data
 
@@ -36,3 +36,4 @@ Its "Not yet built" section says "No workflow publishes the data". Since BL-3147
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. Gap/README.md says the gaps-page job of gource.yml publishes the gap data.
