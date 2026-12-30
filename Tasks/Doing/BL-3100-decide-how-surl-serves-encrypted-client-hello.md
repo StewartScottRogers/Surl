@@ -27,14 +27,22 @@ with the throwaway test key it was made for.
 
 ## Acceptance criteria
 
-- [ ] The ADR names the options, the key file format, whether `surl` can make a throwaway ECH key for a test, and how a test gets the `ECHConfigList` to hand curl.
-- [ ] It says what happens to a GREASE or unknown-`config_id` offer, when `retry_configs` is sent, which certificate the public name gets, and how HelloRetryRequest is handled.
-- [ ] It says which listeners serve ECH (implicit TLS, `STARTTLS`, QUIC, DTLS), what a test sees of inner and outer names, and which `SurlExitCode` a bad key file returns.
-- [ ] It records that `Surl.Tls13` and `Surl.Networking` reference `Surl.Cryptography.Hpke`, and names any suite or KEM HPKE still lacks.
-- [ ] Recorded ClientHello fixtures from curl 8.21.0 for `--ech hard` and `--ech grease` are committed, and the ADR is marked "Decided by Claude under Stewart's delegation" and indexed.
-- [ ] Anything it decides that BL-3101 to BL-3107 do not cover is filed as a new task.
+- [x] The ADR names the options, the key file format, whether `surl` can make a throwaway ECH key for a test, and how a test gets the `ECHConfigList` to hand curl.
+- [x] It says what happens to a GREASE or unknown-`config_id` offer, when `retry_configs` is sent, which certificate the public name gets, and how HelloRetryRequest is handled.
+- [x] It says which listeners serve ECH (implicit TLS, `STARTTLS`, QUIC, DTLS), what a test sees of inner and outer names, and which `SurlExitCode` a bad key file returns.
+- [x] It records that `Surl.Tls13` and `Surl.Networking` reference `Surl.Cryptography.Hpke`, and names any suite or KEM HPKE still lacks.
+- [x] Recorded ClientHello fixtures from curl 8.21.0 for `--ech hard` and `--ech grease` are committed, and the ADR is marked "Decided by Claude under Stewart's delegation" and indexed.
+- [x] Anything it decides that BL-3101 to BL-3107 do not cover is filed as a new task.
 
 ## Notes
+
+- ADR-0240 records the decisions. Specification: RFC 9849; key files: RFC 9934.
+- Fixtures recorded 2026-12-30 with the static 8.21.0 build; Record-CurlExchange.ps1 needed no change.
+  `Surl.Cryptography.Hpke` opens the recorded `--ech hard` payload with the fixture key (checked with a
+  throwaway file-based app). The key is a throwaway test key.
+- Also touched, outside `touches`: `Surl.Tls13.UnitTests.csproj` embeds `Fixtures\Ech\*.pem`, and ADR-0002
+  gained the amendment line. Fixtures are embedded by file name (`ech-config-list.bin`,
+  `throwaway-test-ech-key.pem`, `static-8.21.0-win-ech-hard.bin`, `static-8.21.0-win-ech-grease.bin`).
 
 ## Log
 
