@@ -57,7 +57,9 @@ measures it by name.
   `ExchangeFacts.Matches` and `SurlEventFacts.Matches` (ADR-0143). A wait checks the books first,
   then wakes on each applied event (a `TaskCompletionSource` swapped under `Gate`); its timeout is a
   `CancellationTokenSource` on the instance's `TimeProvider`, and it throws `TimeoutException`
-  with `ExchangeRecordSubscriber.TimedOutMessage`. Tests drive waits with `ManualTimeProvider`.
+  with `ExchangeRecordSubscriber.TimedOutMessage`. Tests drive waits with `ManualTimeProvider`. Once the pump has ended
+  (the server stopped, or the pump faulted) it completes that signal, and a wait with no kept match throws
+  `ObjectDisposedException` saying the server stopped recording (BL-3082).
 - Fault rules (BL-808, ADR-0124 decision 4): `SurlServerOptions.Faults` holds `SurlFault`
   records, each composed by `SurlFault.ToItem` as one `--fault` item (only `;`, `,`, `=`, `%` and control characters percent-encoded, as the control endpoint writes them) after
   the limits. `SurlServer.Faults` is a `SurlServerFaults` over `ComposedServing.Faults`: `Add`

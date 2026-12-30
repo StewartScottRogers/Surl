@@ -120,6 +120,7 @@ public sealed partial class SurlServer : IAsyncDisposable
     /// <exception cref="InvalidOperationException"><see cref="SurlServerOptions.RecordExchanges"/> is off, so nothing was recorded.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="timeout"/> is negative and not infinite.</exception>
     /// <exception cref="TimeoutException">None matched in time; the message says what was asked and how many events were recorded meanwhile.</exception>
+    /// <exception cref="ObjectDisposedException">None recorded matches and none can come: the server stopped, before or during the wait.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
     public Task<SurlExchangeRecord> WaitForExchangeAsync(
         SurlEventQuery query, TimeSpan timeout, CancellationToken cancellationToken = default)
@@ -140,6 +141,7 @@ public sealed partial class SurlServer : IAsyncDisposable
     /// <exception cref="InvalidOperationException"><see cref="SurlServerOptions.RecordExchanges"/> is off, so nothing was recorded.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="timeout"/> is negative and not infinite.</exception>
     /// <exception cref="TimeoutException">None matched in time; the message says what was asked and how many events were recorded meanwhile.</exception>
+    /// <exception cref="ObjectDisposedException">None recorded matches and none can come: the server stopped, before or during the wait.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
     public Task<SurlEvent> WaitForEventAsync(SurlEventQuery query, TimeSpan timeout, CancellationToken cancellationToken = default)
     {

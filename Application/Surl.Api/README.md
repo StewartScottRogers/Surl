@@ -198,6 +198,9 @@ var ftpLogins = server.FindExchanges(new SurlEventQuery { Scheme = "ftp", Accoun
 var faults = server.FindEvents(new SurlEventQuery { Kind = SurlEventKind.FaultApplied });
 ```
 
+A wait still pending when the server stops, or started afterwards with nothing recorded that matches,
+throws `ObjectDisposedException` saying the server stopped; what was recorded stays readable.
+
 Every property left unset matches anything: `Scheme`, `ListenUrl` (as `BoundUrls` lists it),
 `Account` (an exchange in which that account's login was judged, or an event naming it), `Kind`,
 `Store`, `Name` (a `StoreChanged` event's path, mailbox, topic, queue, key or account, matched exactly or as

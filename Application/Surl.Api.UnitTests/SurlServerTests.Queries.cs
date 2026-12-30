@@ -38,6 +38,49 @@ public sealed partial class SurlServerTests
     }
 
     [TestMethod]
+    public async Task WaitForEventAsyncAndWaitForExchangeAsync_PendingWhenTheServerStops_FailSayingTheServerStopped()
+    {
+        var seams = new ApiTestSeams();
+        var options = ApiTestSeams.Options("http://127.0.0.1:0");
+        options.RecordExchanges = true;
+        await using var server = await SurlServer.StartAsync(options, seams.Host, TestContext.CancellationToken);
+        var waitingForEvent = server.WaitForEventAsync(
+            new SurlEventQuery { Kind = SurlEventKind.ExchangeEnded }, Timeout.InfiniteTimeSpan, TestContext.CancellationToken);
+        var waitingForExchange = server.WaitForExchangeAsync(new SurlEventQuery(), Timeout.InfiniteTimeSpan, TestContext.CancellationToken);
+
+        await server.StopAsync(TestContext.CancellationToken);
+
+        foreach (Task waiting in new Task[] { waitingForEvent, waitingForExchange })
+        {
+            var exception = await Assert.ThrowsExactlyAsync<ObjectDisposedException>(() => waiting.WaitAsync(TimeSpan.FromSeconds(30)));
+            StringAssert.Contains(exception.Message, "The server stopped");
+        }
+    }
+
+    [TestMethod]
+    public async Task WaitForEventAsync_AfterStopAsync_ReturnsARecordedMatchAndOtherwiseFails()
+    {
+        var (seams, connections) = HttpAndFtpSeams();
+        await using var server = await SurlServer.StartAsync(HttpAndFtpOptions(), seams.Host, TestContext.CancellationToken);
+        await WaitUntilDisposedAsync(connections);
+        await server.StopAsync(TestContext.CancellationToken);
+
+        var recordedEvent = await server.WaitForEventAsync(
+            new SurlEventQuery { Scheme = "http", Kind = SurlEventKind.ExchangeEnded }, Timeout.InfiniteTimeSpan, TestContext.CancellationToken)
+            .WaitAsync(TimeSpan.FromSeconds(30));
+        var recordedExchange = await server.WaitForExchangeAsync(
+            new SurlEventQuery { Scheme = "ftp" }, Timeout.InfiniteTimeSpan, TestContext.CancellationToken)
+            .WaitAsync(TimeSpan.FromSeconds(30));
+        var none = new SurlEventQuery { Scheme = "smtp" };
+        var noEvent = server.WaitForEventAsync(none, Timeout.InfiniteTimeSpan, TestContext.CancellationToken);
+        var noExchange = server.WaitForExchangeAsync(none, Timeout.InfiniteTimeSpan, TestContext.CancellationToken);
+
+        Assert.IsInstanceOfType<ExchangeEndedEvent>(recordedEvent);
+        Assert.AreEqual("ftp", recordedExchange.Scheme);
+        await Assert.ThrowsExactlyAsync<ObjectDisposedException>(() => noEvent.WaitAsync(TimeSpan.FromSeconds(30)));
+        await Assert.ThrowsExactlyAsync<ObjectDisposedException>(() => noExchange.WaitAsync(TimeSpan.FromSeconds(30)));
+    }
+    [TestMethod]
     public async Task Queries_RecordingOff_ThrowAsExchangesDoes()
     {
         var seams = new ApiTestSeams();
