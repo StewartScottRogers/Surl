@@ -22,9 +22,11 @@ Found by BL-3170, which fixed the same flaw in `.claude/commands/task-run.md`. `
 
 ## Acceptance criteria
 
-- [ ] The skill records the merge base of `HEAD` and `origin/factory/phase-1` as the verified commit.
+- [x] The skill records the merge base of `HEAD` and `origin/factory/phase-1` as the verified commit.
 
 ## Notes
+
+Only the line naming the verified base in `.claude/skills/verify/SKILL.md` changed; no code is involved.
 
 ## Log
 
