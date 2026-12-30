@@ -60,16 +60,17 @@ internal sealed partial class HttpRequestAnswerer
     // client that left during a delay, gives the dropped answer instead. Null when no rule
     // applies, or when the rule's reply does not fit the HTTP error shape. A drop rule that cuts
     // the response gives no answer either: it is kept, to cut the answer made next. The WWW-Authenticate
-    // fields are those WwwAuthenticateValuesForChosenError gives for the chosen status.
-    internal Task<ChosenError> AnswerChosenErrorAsync(HttpRequest request, string? accountName, IReadOnlyList<string> verdictValues) =>
-        FindChosenErrorAsync(request, accountName, verdictValues, readsRequestBody: false);
+    // fields are those WwwAuthenticateValuesForChosenError gives for the chosen status. A delay's hold
+    // ends when the token given here is cancelled, so a reset HTTP/2 stream ends it.
+    internal Task<ChosenError> AnswerChosenErrorAsync(HttpRequest request, string? accountName, IReadOnlyList<string> verdictValues, CancellationToken cancellationToken) =>
+        FindChosenErrorAsync(request, accountName, verdictValues, readsRequestBody: false, cancellationToken);
 
     // AnswerChosenErrorAsync for a request whose body is still to be read: a drop rule with after-received-bytes (ADR-0221
     // decision 9) answers nothing yet and hands back the request with its body wrapped so the read is cut at that count.
-    private async Task<ChosenError> FindChosenErrorAsync(HttpRequest request, string? accountName, IReadOnlyList<string> verdictValues, bool readsRequestBody)
+    private async Task<ChosenError> FindChosenErrorAsync(HttpRequest request, string? accountName, IReadOnlyList<string> verdictValues, bool readsRequestBody, CancellationToken cancellationToken)
     {
         var path = RequestPath(request.Target);
-        var found = await HttpCommandFaults.FindAndApplyWithClientOutcomeAsync(context, request.Method, path, accountName, holdConnection, readsRequestBody, cutsResponseBody: true);
+        var found = await HttpCommandFaults.FindAndApplyWithClientOutcomeAsync(context with { CancellationToken = cancellationToken }, request.Method, path, accountName, holdConnection, readsRequestBody, cutsResponseBody: true);
         if (found.ClientLeft is PeerWatchOutcome.PeerClosed or PeerWatchOutcome.PeerReset)
         {
             return new ChosenError(DroppedAnswer, request);

@@ -24,7 +24,7 @@ internal sealed class OpenIdProviderHandler(HttpRequestAnswerer answerer, OpenId
             return await answerer.AnswerAsync(request, cancellationToken);
         }
 
-        var chosen = await answerer.AnswerChosenErrorAsync(request, accountName: null, verdictValues: []);
+        var chosen = await answerer.AnswerChosenErrorAsync(request, accountName: null, verdictValues: [], cancellationToken);
 
         return chosen.Answer ?? answerer.CutShort(chosen, await provider.AnswerAsync(request, cancellationToken, ListenerOrigin.Of(context), context.ExchangeId));
     }

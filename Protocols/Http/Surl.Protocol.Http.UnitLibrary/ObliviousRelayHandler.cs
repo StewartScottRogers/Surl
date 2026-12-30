@@ -22,7 +22,7 @@ internal sealed class ObliviousRelayHandler(IHttpRequestHandler inner, HttpReque
             return await inner.AnswerAsync(request, cancellationToken);
         }
 
-        var chosen = await answerer.AnswerChosenErrorAsync(request, accountName: null, verdictValues: []);
+        var chosen = await answerer.AnswerChosenErrorAsync(request, accountName: null, verdictValues: [], cancellationToken);
 
         return chosen.Answer ?? answerer.CutShort(chosen, await answerer.AnswerObliviousRelayAsync(request, relay, cancellationToken));
     }

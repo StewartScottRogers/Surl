@@ -23,7 +23,7 @@ internal sealed partial class HttpRequestAnswerer
     // anonymous caller: the upload limit, the routes and the content store. The login is never asked (ADR-0224: a token replaces it).
     internal async Task<HttpAnswer> AnswerPrivateTokenPathAsync(HttpRequest request, PrivacyPassOriginRequirement origin, CancellationToken cancellationToken)
     {
-        var chosen = await FindChosenErrorAsync(request, accountName: null, verdictValues: [], readsRequestBody: true);
+        var chosen = await FindChosenErrorAsync(request, accountName: null, verdictValues: [], readsRequestBody: true, cancellationToken);
         if (chosen.Answer is not null)
         {
             return chosen.Answer;
