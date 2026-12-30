@@ -63,8 +63,10 @@ public sealed class BusConnection : IDisposable
     /// delivering, and the deliveries still waiting go out with the next publish.</param>
     /// <param name="group">The subscription's fan-out group, or <see langword="null"/> for none
     /// (<see cref="BusSubscription.Group"/>).</param>
-    /// <param name="includeRetained">Whether to return the retained messages the filter matches,
-    /// as MQTT's subscribe does; no other protocol asks (ADR-0100, decision 3.3).</param>
+    /// <param name="includeRetained">Whether to return the retained messages the filter matches.
+    /// The MQTT 3.1.1 server asks (ADR-0100, decision 3.3), as does the MQTT 5.0 broker, when
+    /// Retain Handling calls for it on a subscription that is not shared, and the WebSocket
+    /// <c>graphql-transport-ws</c> subprotocol, for a query or mutation (ADR-0225).</param>
     /// <param name="noLocal">Whether messages this connection publishes through
     /// <see cref="Publish"/> are kept from the subscription, as MQTT 5's No Local option asks
     /// (<see cref="BusSubscription.NoLocal"/>).</param>
