@@ -1,5 +1,5 @@
 ---
-id: BL-3170
+id: BL-3172
 title: Rewrite a renumbered Re-fix task ID in its finding's tasks list when releasing audit findings
 priority: Normal
 assignee: Claude
@@ -10,7 +10,7 @@ requirement: none
 created: 2026-12-30
 completed:
 ---
-# BL-3170 — Rewrite a renumbered Re-fix task ID in its finding's tasks list when releasing audit findings
+# BL-3172 — Rewrite a renumbered Re-fix task ID in its finding's tasks list when releasing audit findings
 
 ## Goal
 
