@@ -32,3 +32,4 @@ End a fault rule's delay on a gRPC stream when the client resets it.
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
