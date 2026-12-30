@@ -8,7 +8,7 @@ depends-on: []
 touches: [.claude/commands/task-run.md]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3170 — Record the integration steps' verified commit from the merge base, not from origin's ref
 
@@ -32,3 +32,4 @@ Found by BL-3154. Worktrees share `origin/*` refs, so another lane's fetch can m
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. The integration steps record the verified commit from the merge base, so another lane's fetch cannot move it.
