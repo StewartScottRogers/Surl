@@ -34,3 +34,4 @@ ADR-0006 (about line 158) lists an HTTP directory index among what the option tu
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
