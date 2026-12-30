@@ -8,7 +8,7 @@ depends-on: []
 touches: [.github/workflows/release-approved-findings.yml, .github/workflows/gource.yml]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3172 — Rewrite a renumbered Re-fix task ID in its finding's tasks list when releasing audit findings
 
@@ -41,3 +41,4 @@ line also describe only first fixes.
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. A renumbered Re-fix task ID is now rewritten wherever it stands in a finding's task and tasks lines.
