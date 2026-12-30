@@ -8,7 +8,7 @@ depends-on: []
 touches: [.github/workflows/gource.yml]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3166 — Leave audit commits out of the Gource render fingerprint
 
@@ -34,3 +34,4 @@ commits, so the next hourly run may render only because a finding was moved.
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. gource.yml leaves the audit branch out of its render fingerprint
