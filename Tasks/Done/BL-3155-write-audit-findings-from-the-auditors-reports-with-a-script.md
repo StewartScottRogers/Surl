@@ -8,7 +8,7 @@ depends-on: [BL-3153]
 touches: [Audit/Tools/Write-AuditFindings.ps1, Audit/Tools/Test-WriteAuditFindings.ps1, Audit/Scorecards, Audit/Audit.projitems, Audit/Findings/README.md, Audit/README.md, Audit/Triage.md, Audit/Instructions/Report-Format.md, Tasks/Backlog]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3155 — Write audit findings from the auditors' reports with a script
 
@@ -42,3 +42,4 @@ re-audit says it no longer reproduces (ADR-0243); a task reaching Done never clo
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. Write-AuditFindings.ps1 turns the auditors' reports into proposed findings, re-audit results and a scorecard
