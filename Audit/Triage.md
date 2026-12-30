@@ -4,7 +4,12 @@ How a finding the audit office raised becomes a task on the board
 ([ADR-0243](../Documentation/Planning/Decisions/ADR-0243-surls-audit-and-gap-offices.md)). In order:
 
 1. **Findings arrive `proposed`**, one file each, on the `audit` branch
-   ([Findings/README.md](Findings/README.md)). The script that writes them is not yet built.
+   ([Findings/README.md](Findings/README.md)). [Tools/Write-AuditFindings.ps1](Tools/Write-AuditFindings.ps1) writes them
+   from the auditors' replies, records each re-audit and writes the audit's scorecard; it commits and pushes nothing.
+
+   ```powershell
+   powershell -NoProfile -File Audit/Tools/Write-AuditFindings.ps1 -ReportDirectory <replies> -AuditCheckout <audit>
+   ```
 2. **Stewart decides each one.** He accepts, defers or blocks it; a deferred finding goes back to
    `proposed` or is rejected, and a blocked one goes back to `proposed`
    ([Moves](Findings/README.md#moves)). Each move sets `status` and `reason` and adds a `## Log`

@@ -19,7 +19,7 @@ A fix that did not hold gets a `Re-fix AF-####` task with the re-audit's evidenc
 ## Context
 
 Model: step 5 of Curl's `Audit/Triage.md` and its script. The re-audit line format is the one
-`Write-AuditFindings.ps1` (BL-3155) writes to a finding's `## Log`.
+`Write-AuditFindings.ps1` (BL-3155) writes to a finding's `## Re-audits`.
 
 ## Acceptance criteria
 

@@ -4,7 +4,9 @@ One file per finding an auditor reports: what is wrong, the evidence, a reproduc
 every re-audit since. The format is decided by
 [ADR-0243](../../Documentation/Planning/Decisions/ADR-0243-surls-audit-and-gap-offices.md).
 
-The script and auditors named here are not yet built ([../README.md](../README.md)).
+The findings script is [../Tools/Write-AuditFindings.ps1](../Tools/Write-AuditFindings.ps1). The quality, security and
+conformance auditors exist; the truthfulness and process auditors and the skill that runs an audit are not yet built
+([../README.md](../README.md)).
 
 Finding files are committed to the `audit` branch only. This page and
 [FINDING-TEMPLATE.md](FINDING-TEMPLATE.md) on `factory/phase-1` are the copies that count;
@@ -109,6 +111,12 @@ own judgement.
 - **By Stewart** (`closed-how: stewart`, `closed-by: stewart`), from `accepted` only.
 
 A task reaching `Done` closes nothing.
+
+The script appends one line to `## Re-audits` for each re-audit of an `accepted` finding by its own auditor:
+
+```
+- <yyyy-MM-dd> | <scorecard> | reproduces: yes|no|could not tell | <evidence>
+```
 
 ## Repeated reports and tasks
 

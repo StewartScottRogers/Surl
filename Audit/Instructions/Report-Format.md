@@ -1,7 +1,7 @@
 # Auditor report format
 
 Every auditor ends its reply with one JSON block. Whatever is not in the block is lost to the script that writes
-findings (not yet built), so put everything a finding needs inside it. Before the block, give a short plain summary:
+findings ([../Tools/Write-AuditFindings.ps1](../Tools/Write-AuditFindings.ps1)), so put everything a finding needs inside it. Before the block, give a short plain summary:
 what you ran, what you left out and why, and, for each step of your method, how many items you checked.
 
 ## The block

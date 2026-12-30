@@ -11,7 +11,7 @@ This folder is a shared project, `Audit.shproj`, in `Surl.slnx`.
 | The finding format | [Findings/README.md](Findings/README.md) |
 | The finding template | [Findings/FINDING-TEMPLATE.md](Findings/FINDING-TEMPLATE.md) |
 | Triage of accepted findings into tasks | [Triage.md](Triage.md) |
-| The script that files their tasks, and its self-test | [Tools/](Tools/) |
+| The script that writes findings and a scorecard from the auditors' replies and closes findings on re-audit, the script that files their tasks, and their self-tests | [Tools/](Tools/) |
 | The `audit` branch on `origin`, where findings and scorecards are to be kept | branch `audit`; it holds no finding yet |
 | The rules every auditor follows | [Instructions/Auditor-Rules.md](Instructions/Auditor-Rules.md) |
 | The report block an auditor ends with | [Instructions/Report-Format.md](Instructions/Report-Format.md) |
@@ -29,7 +29,6 @@ None of the following exists yet. Each is what ADR-0243 decides it will be.
 | The `audit-truthfulness` and `audit-process` auditors and `audit-seeder` | `.claude/agents/audit-*.md` |
 | The skill that runs an audit | `.claude/skills/audit-office/` |
 | The truthfulness and process methods | `Audit/Instructions/` |
-| The script that writes findings from the auditors' reports and closes them on re-audit | `Audit/Tools/` |
 | The planted-defect catalogue | `Audit/PlantedDefects/` |
 | Scorecards, one per audit | `Audit/Scorecards/` on the `audit` branch only |
 

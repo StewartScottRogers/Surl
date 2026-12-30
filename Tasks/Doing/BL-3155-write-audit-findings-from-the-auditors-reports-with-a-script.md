@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: direct
 depends-on: [BL-3153]
-touches: [Audit/Tools/Write-AuditFindings.ps1, Audit/Tools/Test-WriteAuditFindings.ps1, Audit/Scorecards, Audit/Audit.projitems]
+touches: [Audit/Tools/Write-AuditFindings.ps1, Audit/Tools/Test-WriteAuditFindings.ps1, Audit/Scorecards, Audit/Audit.projitems, Audit/Findings/README.md, Audit/README.md, Audit/Triage.md, Audit/Instructions/Report-Format.md, Tasks/Backlog]
 requirement: none
 created: 2026-12-30
 completed:
@@ -25,13 +25,18 @@ re-audit says it no longer reproduces (ADR-0243); a task reaching Done never clo
 
 ## Acceptance criteria
 
-- [ ] A new finding key gets the next `AF` number as `status: proposed`; a repeated key writes no second file.
-- [ ] A re-audit "does not reproduce" closes an accepted finding and logs it; "reproduces" logs it and leaves it accepted.
-- [ ] A malformed report block fails with a non-zero exit and writes nothing.
-- [ ] A scorecard with each auditor's counts is written under `Audit/Scorecards` of the target checkout.
-- [ ] `Test-WriteAuditFindings.ps1` covers these and exits 0.
+- [x] A new finding key gets the next `AF` number as `status: proposed`; a repeated key writes no second file.
+- [x] A re-audit "does not reproduce" closes an accepted finding and logs it; "reproduces" logs it and leaves it accepted.
+- [x] A malformed report block fails with a non-zero exit and writes nothing.
+- [x] A scorecard with each auditor's counts is written under `Audit/Scorecards` of the target checkout.
+- [x] `Test-WriteAuditFindings.ps1` covers these and exits 0.
 
 ## Notes
+
+- `Audit/Scorecards` holds nothing on `factory/phase-1`: scorecards are on `audit` only (ADR-0243). `Audit.projitems` takes files by glob.
+- Re-audit lines go to `## Re-audits`; `## Log` holds status moves only. BL-3156's context said otherwise and was corrected.
+- touches widened to the four documents that called the script or auditors not built.
+- Self-test passes under Windows PowerShell and pwsh.
 
 ## Log
 
