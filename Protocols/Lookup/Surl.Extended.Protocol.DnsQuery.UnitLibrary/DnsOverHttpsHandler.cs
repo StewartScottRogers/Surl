@@ -87,7 +87,7 @@ public sealed partial class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2Str
 
     /// <summary>Decides the answer to one DNS over HTTPS request, as the remarks say.</summary>
     /// <param name="request">The request.</param>
-    /// <param name="cancellationToken">Cuts reading a <c>POST</c>'s body off.</param>
+    /// <param name="cancellationToken">Cuts reading a <c>POST</c>'s body off and ends a delay fault rule's hold.</param>
     /// <returns>The answer.</returns>
     public async Task<HttpAnswer> AnswerAsync(HttpRequest request, CancellationToken cancellationToken)
     {
@@ -125,7 +125,7 @@ public sealed partial class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2Str
     private Task<HttpAnswer> AnswerDnsQueryAsync(HttpRequest request, string query, CancellationToken cancellationToken) =>
         request.Method switch
         {
-            "GET" => AnswerGetAsync(request, query),
+            "GET" => AnswerGetAsync(request, query, cancellationToken),
             "POST" => AnswerPostAsync(request, cancellationToken),
             _ => Task.FromResult(Empty(request, HttpStatus.MethodNotAllowed, [new("Allow", "GET, POST")])),
         };
@@ -191,8 +191,8 @@ public sealed partial class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2Str
             ? Empty(request, HttpStatus.Unauthorized, [.. verdict.WwwAuthenticateValues.Select(value => new KeyValuePair<string, string>("WWW-Authenticate", value))])
             : Empty(request, HttpStatus.Forbidden);
 
-    private async Task<HttpAnswer> AnswerGetAsync(HttpRequest request, string query) =>
-        DnsOverHttpsQueryParameter.Decode(query) is { } message ? await AnswerQueryAsync(request, message) : Empty(request, HttpStatus.BadRequest);
+    private async Task<HttpAnswer> AnswerGetAsync(HttpRequest request, string query, CancellationToken cancellationToken) =>
+        DnsOverHttpsQueryParameter.Decode(query) is { } message ? await AnswerQueryAsync(request, message, cancellationToken) : Empty(request, HttpStatus.BadRequest);
 
     private async Task<HttpAnswer> AnswerPostAsync(HttpRequest request, CancellationToken cancellationToken)
     {
@@ -210,8 +210,8 @@ public sealed partial class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2Str
         }
 
         Func<HttpRequest, byte[], Task<HttpAnswer>> answerBody = isOblivious
-            ? (answered, body) => AnswerObliviousAsync(answered, body)
-            : (answered, body) => AnswerQueryAsync(answered, body);
+            ? (answered, body) => AnswerObliviousAsync(answered, body, cancellationToken)
+            : (answered, body) => AnswerQueryAsync(answered, body, cancellationToken);
 
         return request.Body.IsReadable
             ? await ReadAndAnswerAsync(request, limit, answerBody, cancellationToken)
@@ -235,18 +235,19 @@ public sealed partial class DnsOverHttpsHandler : IHttpRequestHandler, IHttp2Str
             : Refusal(HttpStatus.BadRequest);
     }
 
+    // A delay rule's hold ends with the request's token: on HTTP/2, the stream's.
     // The fault plan's chosen error, when this handler serves an exchange, else the answerer's;
     // the plan's drop is told apart by the first of the pair.
-    private async Task<(bool IsDropped, DnsResponse? Response)> AnswerOverHttpAsync(byte[] query)
+    private async Task<(bool IsDropped, DnsResponse? Response)> AnswerOverHttpAsync(byte[] query, CancellationToken cancellationToken)
     {
-        var fault = exchange is null ? default : await DnsQueryFaults.FindAsync(exchange, query);
+        var fault = exchange is null ? default : await DnsQueryFaults.FindAsync(exchange with { CancellationToken = cancellationToken }, query);
 
         return (fault.IsDropped, fault.ChosenError ?? (fault.IsDropped ? null : answerer.AnswerOverHttp(query)));
     }
 
-    private async Task<HttpAnswer> AnswerQueryAsync(HttpRequest request, byte[] query)
+    private async Task<HttpAnswer> AnswerQueryAsync(HttpRequest request, byte[] query, CancellationToken cancellationToken)
     {
-        var (isDropped, answered) = await AnswerOverHttpAsync(query);
+        var (isDropped, answered) = await AnswerOverHttpAsync(query, cancellationToken);
         if (isDropped)
         {
             return DroppedExchange();

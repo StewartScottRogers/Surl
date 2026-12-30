@@ -51,7 +51,7 @@ public sealed partial class DnsOverHttpsHandler
 
     // Opens the query, answers it from the zones as any other DoH query, and seals the answer. Errors are fixed texts that
     // name no key, message or cause (ADR-0222 decision 3).
-    private async Task<HttpAnswer> AnswerObliviousAsync(HttpRequest request, byte[] body)
+    private async Task<HttpAnswer> AnswerObliviousAsync(HttpRequest request, byte[] body, CancellationToken cancellationToken)
     {
         var target = obliviousTarget!;
         var opened = target.Open(body);
@@ -63,7 +63,7 @@ public sealed partial class DnsOverHttpsHandler
             return Text(request, refused);
         }
 
-        var (isDropped, answered) = await AnswerOverHttpAsync(opened.DnsMessage);
+        var (isDropped, answered) = await AnswerOverHttpAsync(opened.DnsMessage, cancellationToken);
         var standard = DnsQueryAnswerer.StandardQueryOf(opened.DnsMessage);
         if (isDropped)
         {

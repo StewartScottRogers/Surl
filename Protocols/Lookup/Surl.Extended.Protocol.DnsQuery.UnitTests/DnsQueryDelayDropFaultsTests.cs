@@ -176,6 +176,52 @@ public sealed class DnsQueryDelayDropFaultsTests
         Assert.AreEqual(new FaultAppliedEvent("x1", FaultKind.Drop, FaultStage.Command, 1, "web.example.test"), events.Events.Single());
     }
 
+    // The hold is on a clock nobody advances and the client never closes, so only the reset can end it.
+    [TestMethod]
+    public async Task ServeStreamAsync_ClientResetsAStreamHeldByADelayRule_EndsTheHandler()
+    {
+        const uint cancel = 0x8;
+        var events = new RecordingSurlEventPublisher();
+        using var exchange = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        var context = Context(new ScriptedFaultPlan(DelayRule()), events, new ManualTimeProvider(), exchange.Token);
+        var client = new DnsHttp2TestFrames();
+        var connection = new InMemoryConnection(
+            [(byte[])
+            [
+                .. DnsHttp2TestFrames.Start,
+                .. client.Request(1, "GET", HttpsTarget("web.example.test"), endStream: true),
+                .. DnsHttp2TestFrames.Frame(DnsHttp2TestFrames.RstStreamType, 0, 1, [0, 0, 0, (byte)cancel]),
+            ]],
+            peerHalfClosesWhenExhausted: false);
+        var handler = new EndRecordingStreamHandler(new DnsOverHttpsHandler(DnsTestZones.LoadExample(), context));
+        var serving = new Http2ConnectionServer(handler, context, connection).ServeAsync();
+
+        await handler.Ended.WaitAsync(TimeSpan.FromSeconds(10), TestContext.CancellationToken);
+        await exchange.CancelAsync();
+        await serving.WaitAsync(TimeSpan.FromSeconds(10), TestContext.CancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+
+        Assert.AreEqual(new FaultAppliedEvent("d1", FaultKind.Delay, FaultStage.Command, 1, "web.example.test"), events.Events.Single());
+    }
+
+    private sealed class EndRecordingStreamHandler(IHttp2StreamHandler inner) : IHttp2StreamHandler
+    {
+        private readonly TaskCompletionSource ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task Ended => ended.Task;
+
+        public async Task ServeStreamAsync(Http2RequestStream stream, CancellationToken cancellationToken)
+        {
+            try
+            {
+                await inner.ServeStreamAsync(stream, cancellationToken);
+            }
+            finally
+            {
+                ended.SetResult();
+            }
+        }
+    }
+
     private static string HttpsTarget(string name) =>
         $"{DnsOverHttpsHandler.Path}?dns={Convert.ToBase64String(Query(name, TypeA)).TrimEnd('=').Replace('+', '-').Replace('/', '_')}";
 
