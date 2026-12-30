@@ -8,7 +8,7 @@ depends-on: [BL-3142, BL-3144]
 touches: [.github/board/site/index.html]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3145 — Release approved findings from a button on the Audit tab
 
@@ -41,3 +41,4 @@ repository.
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. The Audit tab releases approved findings as tasks by dispatching release-approved-findings.yml; checked against a local stub.
