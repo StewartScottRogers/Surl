@@ -28,12 +28,12 @@ internal static class GrpcCallFaults
     }
 
     /// <summary>Finds and applies the rule for one call.</summary>
-    /// <param name="context">The exchange: its fault plan, event stream, clock, log and listen URL.</param>
+    /// <param name="context">The exchange: its fault plan, event stream, clock, log and listen URL; its cancellation token ends a delay, so the handler hands in the call's.</param>
     /// <param name="path">The call's full <c>:path</c>, <c>/&lt;service&gt;/&lt;method&gt;</c>.</param>
     /// <param name="methodName">The method's name.</param>
     /// <param name="accountName">The account the call logged in with, or <see langword="null"/> when none.</param>
     /// <returns>What to do with the call.</returns>
-    /// <exception cref="OperationCanceledException">The exchange was cancelled during a delay.</exception>
+    /// <exception cref="OperationCanceledException">That token was cancelled during a delay.</exception>
     public static async ValueTask<Outcome> ApplyAsync(ExchangeContext context, string path, string methodName, string? accountName)
     {
         var point = new FaultPoint(FaultStage.Command)

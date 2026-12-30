@@ -113,6 +113,40 @@ public sealed class GrpcCallFaultTests
         Assert.AreEqual(new FaultAppliedEvent("f1", FaultKind.Delay, FaultStage.Command, 1, EchoPath), events.Events.Single());
         Assert.Contains("Echo held for 0.001 s by fault rule f1.", log.Notes);
     }
+    // The hold is on a clock nobody advances, so only the reset can end it.
+    [TestMethod]
+    public async Task ServeStreamAsync_ClientResetsACallHeldByAFaultDelay_EndsTheHoldAndAnswersNothing()
+    {
+        var log = new RecordingExchangeLog();
+        var idleClock = new RecordingIdleClock();
+        var context = new ExchangeContext(
+            1,
+            new ListenUrl("grpc", "127.0.0.1", 80).WithBoundPort(80),
+            new IPEndPoint(IPAddress.Loopback, 80),
+            new IPEndPoint(IPAddress.Loopback, 50000),
+            log,
+            new ManuallyAdvancedTimeProvider(),
+            TestContext.CancellationToken)
+        {
+            Faults = new ScriptedFaultPlan(Rule(FaultKind.Delay, ms: 500)),
+            IdleClock = idleClock,
+        };
+        var handler = new GrpcStreamHandler([EchoService.Service], UnitTestHttpAuthenticationSession.ProceedingEveryRequest, context);
+        var client = new GrpcHttp2TestFrames();
+        var connection = new LaterBytesConnection();
+        var serving = new Http2ConnectionServer(handler, context, connection).ServeAsync();
+        connection.Send([.. Start, .. client.Call(1, EchoPath, endStream: false), .. Data(1, Message(Hi), endStream: true)]);
+        await idleClock.FirstPause.WaitAsync(TimeSpan.FromSeconds(10), TestContext.CancellationToken);
+
+        connection.Send(Cancel(1));
+        connection.HalfClose();
+        await serving.WaitAsync(TimeSpan.FromSeconds(10), TestContext.CancellationToken);
+
+        Assert.IsFalse(idleClock.IsPaused);
+        Assert.IsEmpty(Response(connection.WrittenBytes, 1).Fields);
+        Assert.Contains($"gRPC call {EchoPath} CANCELLED by the client.", log.Notes);
+    }
+
 
     [TestMethod]
     public async Task ServeStreamAsync_CallUnderADropRule_ResetsTheStreamWithNoResponse()
