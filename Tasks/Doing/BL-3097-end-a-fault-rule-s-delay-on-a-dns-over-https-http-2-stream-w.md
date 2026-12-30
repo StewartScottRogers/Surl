@@ -25,7 +25,7 @@ End a fault rule's delay on a DNS over HTTPS HTTP/2 stream when the client reset
 - [x] A test resets a delayed stream and sees its handler end, with a test-side timeout.
 - [x] The failed-login delay is unchanged.
 - [x] `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.DnsQuery.UnitLibrary` reports no failing member.
-- [ ] The fast tests pass.
+- [x] The fast tests pass.
 
 ## Notes
 
