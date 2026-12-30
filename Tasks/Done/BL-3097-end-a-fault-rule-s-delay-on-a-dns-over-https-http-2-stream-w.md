@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Lookup/Surl.Extended.Protocol.DnsQuery.UnitLibrary, Protocols/Lookup/Surl.Extended.Protocol.DnsQuery.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3097 — End a fault rule's delay on a DNS over HTTPS HTTP/2 stream when the client resets it
 
@@ -35,3 +35,4 @@ End a fault rule's delay on a DNS over HTTPS HTTP/2 stream when the client reset
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. A fault rule's delay on a DNS over HTTPS HTTP/2 stream now ends when the client resets the stream.
