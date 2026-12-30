@@ -28,7 +28,7 @@ failed assertion inside a callback leaves the test passing. Record the choice as
 - [x] `SurlServer` exposes the callback failures even when `RecordExchanges` is off, shown by a test.
 - [x] ADR-0124 says so, and so does the `Surl.Api` documentation that describes `OnEvent`.
 - [x] `Measure-CodeQuality.ps1 -Library Surl.Api` reports no failing member.
-- [ ] The fast tests pass.
+- [x] The fast tests pass.
 
 ## Notes
 
