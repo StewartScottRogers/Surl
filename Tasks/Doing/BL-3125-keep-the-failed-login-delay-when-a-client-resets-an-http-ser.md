@@ -32,3 +32,4 @@ Security fault: passwords can be guessed faster. `Http2StreamAnswerWriter` passe
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
