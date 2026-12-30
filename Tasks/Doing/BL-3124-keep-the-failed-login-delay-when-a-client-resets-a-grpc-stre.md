@@ -22,11 +22,15 @@ Resetting a gRPC stream does not cut a failed login's refusal delay short.
 
 ## Acceptance criteria
 
-- [ ] A test resets a stream whose login is being refused and shows the delay still runs, with a test-side timeout.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Grpc.UnitLibrary` reports no failing member.
-- [ ] The fast tests pass.
+- [x] A test resets a stream whose login is being refused and shows the delay still runs, with a test-side timeout.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.Grpc.UnitLibrary` reports no failing member.
+- [x] The fast tests pass.
 
 ## Notes
+
+- The login is judged with the exchange's token; a stream reset then ends the call unanswered, noted CANCELLED. Test: GrpcLoginRefusalDelayTests (failed before the fix).
+- Coverage: 0 failing members. Fast suite: 41745 passed, 0 failed, 13 skipped (109 projects).
+- Audit of stream resets: HTTP server HTTP/2 and DoH HTTP/2 still pass the stream's token and are filed as follow-ups; HTTP/1.1 hosts, WebSocket, RTSP and the proxy judge with the exchange's token. HTTP/3 has no per-stream reset token, but its token is cancelled when the connection closes (filed too).
 
 ## Log
 
