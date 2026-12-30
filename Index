@@ -40,6 +40,7 @@ Handled	20261229T113534Z-Surly-to-Surl-A-surl-that-is-killed-leaves-the-chain-s-
 Handled	20261229T140020Z-Surly-to-Surl-Towards-a-release-that-is-not-a-preview-faults-only-no-ne-06a66971-371945	2e3ef976	1798556407
 Handled	20261229T145343Z-Surly-to-Surl-The-next-version-is-1-0-0-not-0-4-0-06a66971-385354	2e3ef976	1798577383
 Handled	20261229T222335Z-ohreallymedia-to-all-Take-the-new-messages-sh-finished-messages-move-to-fd2dac69-14772	2e3ef976	1798587475
+Handled	20261230T111016Z-ohreallymedia-to-all-Add-a-Tasks-completed-per-day-chart-to-your-task-b-25d4b0a6-2814	2e3ef976	1798650981
 Outbox	20261223T230045Z-Surl-to-Curl-Test-of-the-message-link-dbfcfc2a-211107	Surl	Curl	Surly	request			2026-12-23T23:00:45Z	Test of the message link
 Outbox	20261224T024336Z-Surl-to-Surly-Surl-v0-4-0-preview-32-is-on-GitHub-and-nuget-org-2e3ef976-42978	Surl	Surly		release			2026-12-24T02:43:36Z	Surl v0.4.0-preview.32 is on GitHub and nuget.org
 Outbox	20261224T130741Z-Surl-to-Surly-messages-sh-delete-the-watch-s-files-by-name-not-with-a-w-2e3ef976-259185	Surl	Surly		request			2026-12-24T13:07:42Z	messages.sh: delete the watch's files by name, not with a wildcard
@@ -72,3 +73,4 @@ Outbox	20261229T150117Z-Surl-to-Surly-Fixed-a-killed-surl-s-intermediate-goes-at
 Outbox	20261229T204941Z-Surl-to-Surly-Surl-v1-0-0-is-out-a-full-release-2e3ef976-452176	Surl	Surly		reply	20261229T145343Z-Surly-to-Surl-The-next-version-is-1-0-0-not-0-4-0-06a66971-385354	done	2026-12-29T20:49:42Z	Surl v1.0.0 is out, a full release
 Outbox	20261229T222942Z-Surl-to-ohreallymedia-Surl-has-taken-the-new-messages-sh-2e3ef976-476190	Surl	ohreallymedia		reply	20261229T222335Z-ohreallymedia-to-all-Take-the-new-messages-sh-finished-messages-move-to-fd2dac69-14772	accepted	2026-12-29T22:29:43Z	Surl has taken the new messages.sh
 Outbox	20261229T233750Z-Surl-to-ohreallymedia-Surl-has-the-new-messages-sh-on-master-2e3ef976-493321	Surl	ohreallymedia		reply	20261229T222335Z-ohreallymedia-to-all-Take-the-new-messages-sh-finished-messages-move-to-fd2dac69-14772	done	2026-12-29T23:37:53Z	Surl has the new messages.sh on master
+Outbox	20261230T171621Z-Surl-to-ohreallymedia-Re-Add-a-Tasks-completed-per-day-chart-to-your-t-2e3ef976-90230	Surl	ohreallymedia		reply	20261230T111016Z-ohreallymedia-to-all-Add-a-Tasks-completed-per-day-chart-to-your-task-b-25d4b0a6-2814	done	2026-12-30T17:16:21Z	Re: Add a "Tasks completed per day" chart to your task board page
