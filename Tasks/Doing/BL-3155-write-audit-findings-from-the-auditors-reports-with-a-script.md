@@ -36,3 +36,4 @@ re-audit says it no longer reproduces (ADR-0243); a task reaching Done never clo
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
