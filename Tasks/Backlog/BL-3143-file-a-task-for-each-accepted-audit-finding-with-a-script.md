@@ -4,7 +4,7 @@ title: File a task for each accepted audit finding with a script
 priority: High
 assignee: Claude
 pipeline: direct
-depends-on: [BL-3140]
+depends-on: [BL-3163]
 touches: [Audit/Tools/New-TasksFromAcceptedFindings.ps1, Audit/Tools/Test-NewTasksFromAcceptedFindings.ps1, Audit/Triage.md, Audit/Audit.projitems]
 requirement: none
 created: 2026-12-30

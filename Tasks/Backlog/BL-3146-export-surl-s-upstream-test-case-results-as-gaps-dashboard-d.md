@@ -4,7 +4,7 @@ title: Export Surl's upstream test-case results as Gaps dashboard data
 priority: High
 assignee: Claude
 pipeline: direct
-depends-on: [BL-3159, BL-3140]
+depends-on: [BL-3159, BL-3163]
 touches: [Gap/Tools/Export-GapDashboardData.ps1, Gap/Tools/Test-ExportGapDashboardData.ps1, Gap/Tools/Fixtures, Gap/README.md, Gap/Gap.shproj, Gap/Gap.projitems, Surl.slnx, CLAUDE.md]
 requirement: none
 created: 2026-12-30

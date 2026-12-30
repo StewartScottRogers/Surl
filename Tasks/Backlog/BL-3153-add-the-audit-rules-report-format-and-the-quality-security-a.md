@@ -4,7 +4,7 @@ title: Add the audit rules, report format and the quality, security and conforma
 priority: Normal
 assignee: Claude
 pipeline: docs
-depends-on: [BL-3140]
+depends-on: [BL-3163]
 touches: [Audit/Instructions, Audit/README.md, Audit/Audit.projitems, .claude/agents/audit-quality.md, .claude/agents/audit-security.md, .claude/agents/audit-conformance.md, .claude/Claude.projitems]
 requirement: none
 created: 2026-12-30

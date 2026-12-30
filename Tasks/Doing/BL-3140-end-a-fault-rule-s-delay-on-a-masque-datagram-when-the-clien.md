@@ -29,3 +29,4 @@ BL-3134 ended the CONNECT's delay only. `MasqueFaultingTunnelStream.IsDroppedAsy
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.

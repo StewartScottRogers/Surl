@@ -4,7 +4,7 @@ title: Show the audit findings from the audit branch on the Audit tab
 priority: High
 assignee: Claude
 pipeline: direct
-depends-on: [BL-3162, BL-3140]
+depends-on: [BL-3162, BL-3163]
 touches: [.github/board/site/index.html, .github/board/fixtures/audit-tree.json, .github/board/fixtures/findings]
 requirement: none
 created: 2026-12-30
