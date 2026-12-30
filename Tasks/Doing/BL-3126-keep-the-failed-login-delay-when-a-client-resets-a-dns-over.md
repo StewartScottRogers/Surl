@@ -31,3 +31,4 @@ Security fault: passwords can be guessed faster. `DnsOverHttpsHandler.ServeStrea
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
