@@ -34,3 +34,4 @@ Analysts are read-only and end with one JSON report block. The oracle is the pin
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
