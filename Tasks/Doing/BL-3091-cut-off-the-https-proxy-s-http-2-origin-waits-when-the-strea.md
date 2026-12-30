@@ -31,3 +31,4 @@ Found while doing BL-3081. `Http2ProxyStreamHandler` waits on the origin (`Conne
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
