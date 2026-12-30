@@ -39,7 +39,9 @@ so the carry-over holds for them only once this is merged to `master` by the coo
 - Checked locally: `bash -n` on the run blocks, and the `gaps-page` script run twice against a throwaway bare
   repository (publishes once, then finds nothing to publish). No YAML parser is installed here, so the parse is
   shown by GitHub accepting the run.
-- Run URL: not yet observed, since the run starts with the push that lands this change.
+- Run: `gh run view 52848180603`, https://github.com/StewartScottRogers/Surl/actions/runs/52848180603 (commit 5bbd8aebd on
+  `factory/phase-1`): `gaps-page` succeeded. https://stewartscottrogers.github.io/Surl/gaps/ answered HTTP 200 on
+  2026-12-30. `render` was skipped in that run, so the carry-over has not yet been seen on a runner.
 
 ## Log
 
