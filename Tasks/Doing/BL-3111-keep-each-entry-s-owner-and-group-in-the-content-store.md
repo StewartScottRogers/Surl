@@ -36,3 +36,4 @@ Part of BL-3090; ADR-0241 decides where they live and what rename, delete, reset
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
