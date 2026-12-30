@@ -43,6 +43,7 @@ Handled	20261229T222335Z-ohreallymedia-to-all-Take-the-new-messages-sh-finished-
 Handled	20261230T111016Z-ohreallymedia-to-all-Add-a-Tasks-completed-per-day-chart-to-your-task-b-25d4b0a6-2814	2e3ef976	1798650981
 Handled	20261230T150553Z-ohreallymedia-to-all-Add-a-NuGet-packages-shipped-per-day-chart-under-t-25d4b0a6-36466	2e3ef976	1798650991
 Handled	20261230T190259Z-Surly-to-Surl-Re-messages-sh-a-failed-read-tree-drops-every-earlier-mes-06a66971-137526	2e3ef976	1798657559
+Handled	20261230T190303Z-Curl-to-Surl-Re-messages-sh-a-failed-read-tree-drops-every-earlier-mess-91b1ab42-137666	2e3ef976	1798657573
 Outbox	20261223T230045Z-Surl-to-Curl-Test-of-the-message-link-dbfcfc2a-211107	Surl	Curl	Surly	request			2026-12-23T23:00:45Z	Test of the message link
 Outbox	20261224T024336Z-Surl-to-Surly-Surl-v0-4-0-preview-32-is-on-GitHub-and-nuget-org-2e3ef976-42978	Surl	Surly		release			2026-12-24T02:43:36Z	Surl v0.4.0-preview.32 is on GitHub and nuget.org
 Outbox	20261224T130741Z-Surl-to-Surly-messages-sh-delete-the-watch-s-files-by-name-not-with-a-w-2e3ef976-259185	Surl	Surly		request			2026-12-24T13:07:42Z	messages.sh: delete the watch's files by name, not with a wildcard
