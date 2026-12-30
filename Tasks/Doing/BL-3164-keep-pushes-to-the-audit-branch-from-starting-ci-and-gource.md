@@ -24,10 +24,15 @@ ignores `gource` and `factory/**`, and `gource.yml` ignores `gource` and `board`
 
 ## Acceptance criteria
 
-- [ ] The `push` trigger of `ci.yml` and of `gource.yml` ignores the branch `audit`, and their other triggers are unchanged.
-- [ ] Both files parse as YAML, and their header comments stay true.
+- [x] The `push` trigger of `ci.yml` and of `gource.yml` ignores the branch `audit`, and their other triggers are unchanged.
+- [x] Both files parse as YAML, and their header comments stay true.
 
 ## Notes
+
+- Parsed with YamlDotNet from the local NuGet cache (nothing added to the solution). The other workflows have no
+  branch `push` trigger.
+- `gource.yml`'s `decide` job still counts `audit` commits as new commits, so a later hourly or other run may render
+  for them. The header says so.
 
 ## Log
 

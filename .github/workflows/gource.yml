@@ -45,12 +45,15 @@
 #
 # When it renders:
 #   * hourly (from master, once this file is merged), if any branch has new commits;
-#   * on a push to any branch, if any branch has new commits, the last render is at least
-#     30 minutes old and no other run's coverage or render job is queued or running;
+#   * on a push to any branch but `gource`, `board` and `audit`, if any branch has new
+#     commits, the last render is at least 30 minutes old and no other run's coverage or
+#     render job is queued or running;
 #   * at least once a day regardless;
 #   * whenever it is run by hand (workflow_dispatch).
 #   * never for a push to `board`: that branch holds only the dark factory's lane
 #     heartbeats, so it starts no run and its commits do not count as new commits.
+#   * never for a push to `audit`, the audit office's records (ADR-0243): it starts no
+#     run, but its commits do count as new commits when another run decides.
 #
 # The `gource` branch holds one commit - the latest render - and is force-pushed on each
 # render so old videos never accumulate in the repository. That force push, to that
@@ -61,7 +64,7 @@ on:
   schedule:
     - cron: '17 * * * *'
   push:
-    branches-ignore: [gource, board]
+    branches-ignore: [audit, gource, board]
   workflow_dispatch:
 
 permissions:
