@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3085 — Stop a PUT with Content-Range replacing the whole file
 
@@ -45,3 +45,4 @@ HTTP/2 and HTTP/3 share the answerer.
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. A PUT with Content-Range patches the file at its offset, or is refused 400 with the file unchanged
