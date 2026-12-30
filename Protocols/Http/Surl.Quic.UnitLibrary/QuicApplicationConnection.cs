@@ -187,6 +187,39 @@ public sealed class QuicApplicationConnection
         }
     }
 
+    /// <summary>
+    /// Waits until the client abandons <paramref name="stream"/>, with a <c>RESET_STREAM</c> that has taken effect
+    /// (<see cref="QuicStream.ResetErrorCode"/>) or a <c>STOP_SENDING</c>, or the connection ends: work that reads
+    /// and writes nothing learns of it no other way.
+    /// </summary>
+    /// <param name="stream">A stream of this connection.</param>
+    /// <param name="cancellationToken">Cuts the wait off.</param>
+    /// <returns>A task that completes once the stream is abandoned or the connection has ended.</returns>
+    public async Task WaitForClientAbandonAsync(QuicStream stream, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
+        while (true)
+        {
+            await gate.WaitAsync(cancellationToken);
+            Task signal;
+            try
+            {
+                if (stream.ResetErrorCode is not null || stream.StopSendingErrorCode is not null || IsOver)
+                {
+                    return;
+                }
+
+                signal = changed.Task;
+            }
+            finally
+            {
+                gate.Release();
+            }
+
+            await signal.WaitAsync(cancellationToken);
+        }
+    }
+
     /// <summary>Abandons <paramref name="stream"/>'s sending part with <c>RESET_STREAM</c>.</summary>
     /// <param name="stream">A stream of this connection with a sending part.</param>
     /// <param name="applicationErrorCode">Why, in the application protocol's error codes.</param>

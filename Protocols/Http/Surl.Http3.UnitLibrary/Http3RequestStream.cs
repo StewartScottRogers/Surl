@@ -129,6 +129,33 @@ public sealed class Http3RequestStream
         }
     }
 
+    /// <summary>
+    /// Runs <paramref name="hold"/>, work that neither reads nor writes the stream, with a token cancelled when
+    /// <paramref name="cancellationToken"/> is, or when the client abandons the stream (<c>RESET_STREAM</c> or
+    /// <c>STOP_SENDING</c>) or the connection ends meanwhile. The token a handler was given is not cancelled by the
+    /// client's abandoning its stream, so only the work run here ends with it.
+    /// </summary>
+    /// <typeparam name="T">What the work answers.</typeparam>
+    /// <param name="hold">The work, such as a fault rule's delay; a login being judged does not belong here.</param>
+    /// <param name="cancellationToken">Cuts the work off.</param>
+    /// <returns>What <paramref name="hold"/> answered.</returns>
+    public async Task<T> UntilClientAbandonsAsync<T>(Func<CancellationToken, Task<T>> hold, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(hold);
+        using var abandoned = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using var holdOver = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var holding = hold(abandoned.Token);
+        var watching = connection.WaitForClientAbandonAsync(reader.Stream, holdOver.Token);
+
+        // Whichever ends first, both are told to stop: the watch cancelled throws to nobody, and a finished hold is
+        // past caring. Nothing is awaited in a finally, so the watch needs no observing.
+        await Task.WhenAny(holding, watching);
+        abandoned.Cancel();
+        holdOver.Cancel();
+
+        return await holding;
+    }
+
     /// <summary>Writes one <c>HEADERS</c> frame, the field lines QPACK-encoded.</summary>
     /// <param name="fieldLines">The lines, pseudo-header fields first, names lowercase.</param>
     /// <param name="endStream">Whether the frame ends the stream with <c>FIN</c>.</param>

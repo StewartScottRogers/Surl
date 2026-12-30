@@ -88,6 +88,8 @@ What it holds, all in namespace `Surl.Protocol.Ws`:
   `WebSocketHttp2Connection` does, in `QpackFieldLine`s, over `Http3StreamWebSocketTransport` (the request
   stream's `DATA`; its server half ends with `FIN`; a client reset ends the session with no `CLOSE`; a session
   given up on or a fault rule's drop is reset `H3_REQUEST_CANCELLED`, 0x10c, which `Http3ErrorCode` does not name).
+  A fault rule's delay ends when the client resets or stops the stream; a login being judged ends only with the
+  exchange (BL-3123).
   `WebSocketOpenedEvent.HttpVersion` is `3`. `WebSocketHandshakePolicy` also holds what the two extended
   `CONNECT` versions share: the version check, the path, the offer's head and the `date`.
 

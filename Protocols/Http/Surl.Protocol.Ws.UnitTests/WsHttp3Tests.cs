@@ -406,6 +406,54 @@ public sealed class WsHttp3Tests
         await run.Handler.ServeStreamWithoutSessionAsync(null!, Token);
     }
 
+    // The hold is on a clock nobody advances, so only the client's abandoning the stream can end it.
+    [TestMethod]
+    [DataRow(false, DisplayName = "RESET_STREAM")]
+    [DataRow(true, DisplayName = "STOP_SENDING")]
+    public async Task ClientAbandonsAStreamHeldByAFaultDelay_EndsTheHandlerWithNothingWrittenOnTheStream(bool stopsSending)
+    {
+        var rule = new FaultRule("f1", FaultKind.Delay) { Stage = FaultStage.Command, DelayMilliseconds = 500 };
+        var idleClock = new RecordingIdleClock();
+        var run = await StartAsync(plan: new ScriptedFaultPlan(rule), idleClock: idleClock);
+        run.Send(0, Connect());
+        await idleClock.FirstPause.WaitAsync(TimeSpan.FromSeconds(30), Token);
+
+        if (stopsSending)
+        {
+            run.Client.StopSending(0);
+        }
+        else
+        {
+            run.Client.Reset(0);
+        }
+
+        await run.Watcher.Ended.Task.WaitAsync(TimeSpan.FromSeconds(30), Token);
+
+        Assert.IsFalse(idleClock.IsPaused);
+        Assert.IsEmpty(run.Client.StreamSent(0).Data);
+        Assert.Contains("The client abandoned the stream during a fault rule's hold.", run.Log.Notes);
+        Assert.IsFalse(run.Log.Notes.Any(note => note.Contains("threw", StringComparison.Ordinal)));
+    }
+
+    // A login being judged ends only with the exchange, so abandoning a stream never cuts a refusal delay short.
+    [TestMethod]
+    public async Task ClientResetsAStreamWhoseLoginIsBeingJudged_DoesNotCancelTheLogin()
+    {
+        var session = new HeldAuthenticationSession();
+        var run = await StartAsync(session: session);
+        run.Send(0, Connect());
+        await session.Started.Task.WaitAsync(TimeSpan.FromSeconds(30), Token);
+
+        run.Client.Reset(0);
+        run.Send(4, Connect().Select(field => field.Name == ":protocol" ? (":protocol", "other") : field).ToArray());
+        await run.WaitUntilEndedAsync(4);
+
+        Assert.IsFalse(session.Token.IsCancellationRequested);
+        Assert.IsFalse(run.Watcher.Ended.Task.IsCompleted);
+        session.Verdict.SetResult(Forbidden);
+        await run.Watcher.Ended.Task.WaitAsync(TimeSpan.FromSeconds(30), Token);
+    }
+
     [TestMethod]
     public async Task Handler_GivenNothing_ThrowsArgumentNull()
     {
@@ -457,7 +505,9 @@ public sealed class WsHttp3Tests
         WebSocketSubprotocolSet? subprotocols = null,
         bool required = false,
         ScriptedFaultPlan? plan = null,
-        CancellationTokenSource? sessionEnd = null)
+        CancellationTokenSource? sessionEnd = null,
+        RecordingIdleClock? idleClock = null,
+        IHttpAuthenticationSession? session = null)
     {
         var client = new Http3TestQuicClient();
         var log = new RecordingExchangeLog();
@@ -481,12 +531,13 @@ public sealed class WsHttp3Tests
             ShutdownToken = shutdown.Token,
         };
         context = plan is null ? context : context with { Faults = plan };
+        context = idleClock is null ? context : context with { IdleClock = idleClock };
         // Given sessionEnd, the handler reads under it alone, so cancelling it leaves the connection serving.
         var sessionContext = sessionEnd is null ? context : context with { CancellationToken = sessionEnd.Token, ShutdownToken = sessionEnd.Token };
         var handler = new WebSocketHttp3ExtendedConnectHandler(
             sessionContext,
             new ContentStore(Root, StandardFileSystem(), new ContentExposureOptions()),
-            (policy ?? new AnonymousAuthenticationPolicy()).StartHttpConnection(null),
+            session ?? (policy ?? new AnonymousAuthenticationPolicy()).StartHttpConnection(null),
             echo,
             subprotocols ?? new WebSocketSubprotocolSet([]),
             required);
@@ -516,6 +567,24 @@ public sealed class WsHttp3Tests
         public void SendMore(ulong streamId, params byte[][] frames) => Client.Send(streamId, [.. frames.SelectMany(frame => frame)]);
 
         public async Task WaitUntilEndedAsync(ulong streamId) => await Client.UntilAsync(() => Client.HasEnded(streamId), Token);
+    }
+
+    // Judges no login until the test says, and keeps the token it was given.
+    private sealed class HeldAuthenticationSession : IHttpAuthenticationSession
+    {
+        public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource<HttpAuthenticationVerdict> Verdict { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public CancellationToken Token { get; private set; }
+
+        public async ValueTask<HttpAuthenticationVerdict> JudgeAsync(HttpAuthenticationRequest request, CancellationToken cancellationToken)
+        {
+            Token = cancellationToken;
+            Started.TrySetResult();
+
+            return await Verdict.Task.WaitAsync(cancellationToken);
+        }
     }
 
     // Runs the registered handler and says when a session of it has ended, so a test never guesses.

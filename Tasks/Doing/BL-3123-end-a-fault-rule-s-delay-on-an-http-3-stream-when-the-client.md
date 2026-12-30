@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: direct
 depends-on: []
-touches: [Protocols/Http/Surl.Http3.UnitLibrary, Protocols/Http/Surl.Protocol.Ws.UnitLibrary]
+touches: [Protocols/Http/Surl.Http3.UnitLibrary, Protocols/Http/Surl.Http3.UnitTests, Protocols/Http/Surl.Quic.UnitLibrary, Protocols/Http/Surl.Quic.UnitTests, Protocols/Http/Surl.Protocol.Ws.UnitLibrary, Protocols/Http/Surl.Protocol.Ws.UnitTests]
 requirement: none
 created: 2026-12-30
 completed:
@@ -22,12 +22,16 @@ A fault rule's delay on an HTTP/3 stream ends when the client resets that stream
 
 ## Acceptance criteria
 
-- [ ] A test resets a delayed HTTP/3 WebSocket stream and sees its handler end, with a test-side timeout.
-- [ ] The failed-login delay is unchanged.
-- [ ] `Measure-CodeQuality.ps1` reports no failing member in each library touched.
-- [ ] The fast tests pass.
+- [x] A test resets a delayed HTTP/3 WebSocket stream and sees its handler end, with a test-side timeout.
+- [x] The failed-login delay is unchanged.
+- [x] `Measure-CodeQuality.ps1` reports no failing member in each library touched.
+- [x] The fast tests pass.
 
 ## Notes
+
+- The token a handler is given is unchanged (still the connection's). `Http3RequestStream.UntilClientAbandonsAsync` is opt-in and runs only the
+  fault rule's delay, so no login, in any handler, can be cut short by a client's reset. Needs `QuicApplicationConnection.WaitForClientAbandonAsync`, so `touches` grew.
+- `Surl.Protocol.Http` was not edited (BL-3087 holds it). The HTTP, MASQUE and WebTransport handlers on HTTP/3 are follow-ups.
 
 ## Log
 
