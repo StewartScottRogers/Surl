@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Http2.UnitLibrary, Protocols/Http/Surl.Http2.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3081 — End every HTTP/2 stream handler when the connection fails with an IOException
 
@@ -43,3 +43,4 @@ Surl.Http2.UnitLibrary measured 100% line and branch, 0 failing members.
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. An HTTP/2 connection that fails with an IOException now ends and awaits every stream handler
