@@ -8,7 +8,7 @@ depends-on: [BL-3141]
 touches: [.github/board/site/index.html, .github/board/fixtures/findings, Audit/Findings/README.md]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3142 — Move audit findings from the Audit tab with a saved GitHub token
 
@@ -42,3 +42,4 @@ override is honoured only on the page's own origin. Test moves against a local s
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. Stewart can move audit findings from the Audit tab with a saved token; each move is one commit to the audit branch.
