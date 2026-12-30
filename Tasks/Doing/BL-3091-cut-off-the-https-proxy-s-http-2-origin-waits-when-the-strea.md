@@ -22,11 +22,16 @@ Found while doing BL-3081. `Http2ProxyStreamHandler` waits on the origin (`Conne
 
 ## Acceptance criteria
 
-- [ ] A test whose client connection fails with an `IOException` while a forwarded stream waits for the origin response head sees the exchange end and the origin connection closed, with no time advanced.
-- [ ] A test covers the same for a client `RST_STREAM`.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Protocol.HttpProxy.UnitLibrary` reports no failing member and the fast tests pass.
+- [x] A test whose client connection fails with an `IOException` while a forwarded stream waits for the origin response head sees the exchange end and the origin connection closed, with no time advanced.
+- [x] A test covers the same for a client `RST_STREAM`.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Protocol.HttpProxy.UnitLibrary` reports no failing member and the fast tests pass.
 
 ## Notes
+
+- `Http2ProxyStreamHandler` now waits with the stream token for the origin connect, the response head and the login gate. `JudgeAsync` keeps the exchange token on purpose: cutting it on a reset would let a client skip the failed-login delay by resetting the stream.
+- The proxy ends a failed `h2` connection without rethrowing the `IOException`, so the test awaits a normal end.
+- Coverage 100% line and branch, 0 failing members.
+- Not changed: a command-stage fault delay (`ProxyCommandFault.FindAndApplyAsync`) is still held with the exchange token; it is no origin wait.
 
 ## Log
 
