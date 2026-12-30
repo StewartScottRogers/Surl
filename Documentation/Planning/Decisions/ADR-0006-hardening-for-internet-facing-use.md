@@ -19,6 +19,7 @@
 - **Amended by:** [Amendment 8](#amendment-8-bl-2274-2026-11-29-a-limit-during-an-in-protocol-tls-upgrade-writes-nothing) of this record (section 5: the idle timeout or maximum duration during an in-protocol TLS upgrade writes no limit reply and resets nothing; built for SMTP)
 - **Amended by:** [Amendment 9](#amendment-9-bl-2145-2026-12-02-which-version-numbers-a-peer-may-be-sent) of this record (section 3: surl's, .NET's and the operating system's version are never sent; a constant naming the protocol or product semantics followed may be, as NATS, Redis and Azure Storage do; MCP `serverInfo.version` is the one exception)
 - **Amended by:** [Amendment 10](#amendment-10-bl-3087-2026-12-30-the-http-directory-index) of this record (section 2: what the HTTP directory index under `--list-directories` is)
+- **Amended by:** [Amendment 11](#amendment-11-bl-3109-2026-12-30-links-a-peer-makes) of this record (section 2: links a peer makes are off unless `--allow-peer-links`; ADR-0242)
 
 ## Context
 
@@ -772,3 +773,11 @@ rules and the routes, as a file is:
 
 Rejected: sizes and times in the index (nothing a test needs from them that `HEAD` of the file does not give, and they
 make the bytes depend on the disk), and a plain-text list (a browser and `wget -r` follow links).
+
+## Amendment 11 (BL-3109, 2026-12-30): links a peer makes
+
+Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-30, in BL-3109. Section 2 gains
+one exposure, decided and not yet built: links a peer makes are **off**, and `--allow-peer-links` turns them on, with a
+warning. They are records of the content store, never links on the host, their targets are request paths, and every use
+is judged as a request for the target by the same caller, so they widen no other row of the table. `--follow-symlinks`
+is unchanged. [ADR-0242](ADR-0242-links-a-peer-makes-are-kept-in-the-content-store.md) is the record.

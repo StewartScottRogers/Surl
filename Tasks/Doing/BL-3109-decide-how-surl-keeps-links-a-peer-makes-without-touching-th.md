@@ -25,14 +25,16 @@ link could alias paths the operator's exposure options were set against, and a l
 
 ## Acceptance criteria
 
-- [ ] The ADR names the option, says it is off by default and warned, and what `SYMLINK` answers without it.
-- [ ] It says how a target is checked and kept (virtual paths only), and how loops, dangling links, depth, a count limit and hidden or unreadable shares are answered.
-- [ ] It says what `STAT`, `LSTAT`, `READLINK`, `READDIR`, `REMOVE`, `RENAME` and a write through a link do, and what HTTP, FTP and SCP see of one.
-- [ ] It says where links are kept (memory and `--directory`), what reset and snapshot do, and the event each change publishes.
-- [ ] ADR-0054 and ADR-0006 each gain an amendment pointing to it; it is marked "Decided by Claude under Stewart's delegation" and indexed.
-- [ ] Anything it decides that BL-3112 and BL-3115 to BL-3118 do not cover is filed as a new task.
+- [x] The ADR names the option, says it is off by default and warned, and what `SYMLINK` answers without it.
+- [x] It says how a target is checked and kept (virtual paths only), and how loops, dangling links, depth, a count limit and hidden or unreadable shares are answered.
+- [x] It says what `STAT`, `LSTAT`, `READLINK`, `READDIR`, `REMOVE`, `RENAME` and a write through a link do, and what HTTP, FTP and SCP see of one.
+- [x] It says where links are kept (memory and `--directory`), what reset and snapshot do, and the event each change publishes.
+- [x] ADR-0054 and ADR-0006 each gain an amendment pointing to it; it is marked "Decided by Claude under Stewart's delegation" and indexed.
+- [x] Anything it decides that BL-3112 and BL-3115 to BL-3118 do not cover is filed as a new task.
 
 ## Notes
+
+- ADR-0242: `--allow-peer-links`; links are store records with virtual targets, judged as the caller's own request; SFTP sees the link, other protocols the target. BL-3112's `touches` grew by the files the ADR needs.
 
 ## Log
 

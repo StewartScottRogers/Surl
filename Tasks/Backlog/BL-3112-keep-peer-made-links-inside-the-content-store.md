@@ -5,7 +5,7 @@ priority: Low
 assignee: Claude
 pipeline: feature
 depends-on: [BL-3109, BL-3111]
-touches: [Foundation/Surl.Content.UnitLibrary/ContentStore.cs, Foundation/Surl.Content.UnitLibrary/ContentStore.Links.cs, Foundation/Surl.Content.UnitLibrary/ContentExposureOptions.cs, Foundation/Surl.Content.UnitLibrary/ContentStore.Control.cs, Foundation/Surl.Content.UnitLibrary/ContentStoreSnapshot.cs, Foundation/Surl.Content.UnitLibrary/CLAUDE.md, Foundation/Surl.Content.UnitTests/ContentStoreLinksTests.cs]
+touches: [Foundation/Surl.Content.UnitLibrary/ContentStore.cs, Foundation/Surl.Content.UnitLibrary/ContentStore.Links.cs, Foundation/Surl.Content.UnitLibrary/ContentExposureOptions.cs, Foundation/Surl.Content.UnitLibrary/ContentStore.Control.cs, Foundation/Surl.Content.UnitLibrary/ContentStoreSnapshot.cs, Foundation/Surl.Content.UnitLibrary/CLAUDE.md, Foundation/Surl.Content.UnitTests/ContentStoreLinksTests.cs, Foundation/Surl.Content.UnitLibrary/ContentDirectoryEntry.cs, Foundation/Surl.Content.UnitLibrary/ContentPathMapping.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/StoreChange.cs, Foundation/Surl.Protocol.Abstractions.UnitTests/StoreChangeNameTests.cs, Foundation/Surl.Protocol.Abstractions.UnitTests/SurlEventContractTests.cs]
 requirement: none
 created: 2026-12-30
 completed:
@@ -32,6 +32,8 @@ changes `ContentStore.cs`, `ContentStore.Control.cs` and the snapshot.
 - [ ] `Measure-CodeQuality.ps1 -Library Surl.Content.UnitLibrary` reports no failing member, `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
+
+- ADR-0242 also asks here for `StoreChange.LinkCreated`, `ContentDirectoryEntry.IsPeerLink`, a way to list a directory's links (dangling ones too) for SFTP `READDIR`, `LSTAT`/`READLINK` reads, and `CreateLinkForTheTest`/`ReadLinkForTheTest`.
 
 ## Log
 
