@@ -32,14 +32,18 @@ An audit on 2026-12-30 found these, all verified against `Application/Surl.Compo
 
 ## Acceptance criteria
 
-- [ ] The glossary's "message bus" entry matches the schemes `ExtendedProtocolServers.cs` registers.
-- [ ] The STOMP library's `CLAUDE.md` says `surl` serves `stomp` and `stomps`.
-- [ ] The DnsQuery library's `CLAUDE.md` says `--odoh-target` and `--odoh-proxy` compose Oblivious DoH.
-- [ ] The Memcached library's `CLAUDE.md` says how hosts seed, read and list items.
-- [ ] The WAMP and GraphqlTransportWs libraries' `CLAUDE.md` say the subprotocols are composed.
-- [ ] The fast tests pass.
+- [x] The glossary's "message bus" entry matches the schemes `ExtendedProtocolServers.cs` registers.
+- [x] The STOMP library's `CLAUDE.md` says `surl` serves `stomp` and `stomps`.
+- [x] The DnsQuery library's `CLAUDE.md` says `--odoh-target` and `--odoh-proxy` compose Oblivious DoH.
+- [x] The Memcached library's `CLAUDE.md` says how hosts seed, read and list items.
+- [x] The WAMP and GraphqlTransportWs libraries' `CLAUDE.md` say the subprotocols are composed.
+- [x] The fast tests pass.
 
 ## Notes
+
+The glossary entry also said only MQTT reads retained messages; MQTT 5.0 and `graphql-transport-ws` read them too, so it
+now says so. `BusConnection.Subscribe`'s `includeRetained` comment still says no protocol but MQTT asks; left as is
+(a `.cs` file, outside this task's `touches`).
 
 ## Log
 
