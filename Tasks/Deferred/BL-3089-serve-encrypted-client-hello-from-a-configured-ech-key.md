@@ -31,3 +31,4 @@ build has ECH. Hand-built, in `Cryptography/` and the hand-built TLS 1.3. Too la
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Deferred. Split into BL-3100, BL-3101, BL-3102, BL-3103, BL-3104, BL-3105, BL-3106, BL-3107; close with close-split when all are Done.

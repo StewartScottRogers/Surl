@@ -15,5 +15,9 @@ public static partial class ManualText
         "    as TCP does. With -v, surl writes the UDP port it serves HTTP/3 on. surl",
         "    --aihelp http says how each request is answered.",
         "",
+        "    With --list-directories a directory named with its trailing slash is",
+        "    answered with an HTML index of links to its entries, and one named",
+        "    without it is redirected there (301). Without the option both are 404.",
+        "",
     ];
 }

@@ -20,7 +20,8 @@ namespace Surl.Protocol.Ws;
 /// Streams of the connection are independent: each runs on its own task of the connection, so two WebSockets are served
 /// at once. An orderly end of the session ends the stream with <c>FIN</c>; an abortive one, a session given up on or a
 /// fault rule's drop, is <c>H3_REQUEST_CANCELLED</c> (RFC 9220 section 3). A client's <c>FIN</c> ends the session, and its
-/// reset ends it with no <c>CLOSE</c>. Requests without <c>:protocol</c> never reach this handler.
+/// reset ends it with no <c>CLOSE</c>. A fault rule's delay ends when the client resets or stops the stream; a login being
+/// judged ends only with the exchange, so abandoning a stream never cuts a refusal delay short. Requests without <c>:protocol</c> never reach this handler.
 /// </remarks>
 public sealed class WebSocketHttp3ExtendedConnectHandler : IHttp3ExtendedConnectHandler
 {
@@ -127,11 +128,26 @@ public sealed class WebSocketHttp3ExtendedConnectHandler : IHttp3ExtendedConnect
     }
 
     // The fault plan, then 200 and the session; a drop is an abortive end, a chosen close the 200 and a CLOSE.
+    // A delay's hold ends when the client abandons the stream; the login before it ends only with the exchange.
     private async Task OpenAsync(Opening opening, CancellationToken cancellationToken)
     {
         var stream = opening.Stream;
         var account = opening.Verdict.AccountName;
-        var rule = await HttpCommandFaults.FindAndApplyAsync(context, "GET", opening.Path, account);
+        using var cutOff = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, cancellationToken);
+        FaultRule? rule;
+        try
+        {
+            rule = await stream.UntilClientAbandonsAsync(
+                token => HttpCommandFaults.FindAndApplyAsync(context with { CancellationToken = token }, "GET", opening.Path, account).AsTask(),
+                cutOff.Token);
+        }
+        catch (OperationCanceledException) when (!cutOff.IsCancellationRequested)
+        {
+            context.Log.Note("The client abandoned the stream during a fault rule's hold.");
+
+            return;
+        }
+
         if (rule is { Kind: FaultKind.Drop })
         {
             await stream.ResetAsync(RequestCancelled, "a fault rule dropped the exchange", cancellationToken);

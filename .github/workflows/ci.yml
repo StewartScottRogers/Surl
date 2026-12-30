@@ -9,8 +9,9 @@ name: CI
 
 on:
   push:
-    # factory/* holds lanes' partial work, which is not expected to pass.
-    branches-ignore: [gource, 'factory/**']
+    # factory/* holds lanes' partial work, which is not expected to pass. audit holds the audit
+    # office's records and is never merged (ADR-0243), so a push to it has nothing to test.
+    branches-ignore: [audit, gource, 'factory/**']
   pull_request:
   workflow_dispatch:
     inputs:

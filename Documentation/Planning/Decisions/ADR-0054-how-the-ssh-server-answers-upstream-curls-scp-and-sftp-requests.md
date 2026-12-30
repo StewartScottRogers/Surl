@@ -15,7 +15,8 @@
   16 (a record, not a new decision); Amendment 2 below (BL-2320: read-only files;
   [ADR-0198](ADR-0198-a-read-only-file-is-found-by-the-content-store-before-an-upload-and-refused-by-every-protocol.md));
   [ADR-0199](ADR-0199-how-the-ssh-server-answers-a-recursive-scp-upload.md) (`scp -r -t` is served,
-  amending decisions 2, 4, 12 and 13).
+  amending decisions 2, 4, 12 and 13);
+  Amendment 4 below (BL-3108: `statvfs`, owners and groups; [ADR-0241](ADR-0241-statvfs-ownership-and-site-chmod-without-exposing-the-host.md)).
 
 ## Context
 
@@ -713,3 +714,18 @@ the `PERMISSIONS` part of decision 10 above (its `-Q` table rows and the `*chmod
 and of Amendment 2 decision 10, and the rejected alternative "answer `SETSTAT PERMISSIONS` `OK`
 and ignore it" is not what was built: the answer is `OK`, but the read-only mark is kept. Decided
 by Claude under Stewart's delegation.
+
+## Amendment 4 (BL-3108, 2026-12-30): statvfs, owners and groups
+
+Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-30, in
+BL-3108. [ADR-0241](ADR-0241-statvfs-ownership-and-site-chmod-without-exposing-the-host.md) amends this record. It is decided, not yet built, when this
+amendment is written.
+
+- **Decision 5.** `VERSION` advertises `statvfs@openssh.com` `2` and `fstatvfs@openssh.com`
+  `2`.
+- **Decisions 10 and 11.** Those two `EXTENDED` requests are answered with fixed store figures, not
+  `OP_UNSUPPORTED`. `SETSTAT` and `FSETSTAT` with `UIDGID` store the content store's own owner
+  and group (`--allow-uploads`), so `chown` and `chgrp` exit 0. `EXTENDED` attributes and other
+  extension names stay `OP_UNSUPPORTED`.
+- **Decision 7.** `ATTRS` carry `UIDGID` for an entry whose owner or group is not 0, and
+  `longname` shows each non-zero ID in place of `surl`.

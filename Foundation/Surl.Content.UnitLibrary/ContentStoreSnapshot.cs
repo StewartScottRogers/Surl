@@ -2,7 +2,7 @@ namespace Surl.Content;
 
 /// <summary>
 /// An opaque, in-memory copy of a <see cref="ContentStore"/>'s files and folders - its root's and
-/// every share's - and, when one was given, its <see cref="ObjectMetadataIndex"/>'s entries, taken
+/// every share's - with each entry's owner and group, and, when one was given, its <see cref="ObjectMetadataIndex"/>'s entries, taken
 /// by <see cref="ContentStore.TakeSnapshotAsync(ObjectMetadataIndex?, CancellationToken)"/> and put
 /// back by <see cref="ContentStore.RestoreAsync(ContentStoreSnapshot, CancellationToken)"/>
 /// (ADR-0124 decision 3).
@@ -19,8 +19,10 @@ public sealed class ContentStoreSnapshot
         ContentStore store,
         IReadOnlyList<(InMemoryContentFileSystem FileSystem, InMemoryContentFileSystemContents Contents)> fileSystems,
         ObjectMetadataIndex? metadataIndex,
-        ObjectMetadataIndexContents? metadataContents)
+        ObjectMetadataIndexContents? metadataContents,
+        IReadOnlyDictionary<string, ContentStore.Ownership> owners)
     {
+        Owners = owners;
         Store = store;
         FileSystems = fileSystems;
         MetadataIndex = metadataIndex;
@@ -41,4 +43,7 @@ public sealed class ContentStoreSnapshot
 
     /// <summary>The index's entries, or null when no index was given.</summary>
     internal ObjectMetadataIndexContents? MetadataContents { get; }
+
+    /// <summary>The owner and group of each entry that had one set.</summary>
+    internal IReadOnlyDictionary<string, ContentStore.Ownership> Owners { get; }
 }

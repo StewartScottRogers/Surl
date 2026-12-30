@@ -13,7 +13,8 @@
   of this record (BL-2187: an upload answered `552` closes its data connection gracefully, never with a reset, and
   the `552` has ADR-0006 section 5's one-second write deadline), and Amendment 2 below (BL-2320: a
   read-only file lists as `-r--r--r--`, and uploading to or deleting it is `550 Not permitted`; [ADR-0198](ADR-0198-a-read-only-file-is-found-by-the-content-store-before-an-upload-and-refused-by-every-protocol.md)),
-  and Amendment 3 below (BL-2370: a refused upload is read and discarded until the client stops sending, so curl exits 70, not 55).
+  and Amendment 3 below (BL-2370: a refused upload is read and discarded until the client stops sending, so curl exits 70, not 55), Amendment 4 below
+  (BL-2395: the discard's bounds), and Amendment 5 below (BL-3108: `SITE CHMOD` and owners in listings; [ADR-0241](ADR-0241-statvfs-ownership-and-site-chmod-without-exposing-the-host.md)).
 
 ## Context
 
@@ -752,3 +753,16 @@ a reset (EPIPE, exit 55). macOS cannot be measured from a lane; this is inferred
 `RefusedUploadIdleLimit` is 10 s and `RefusedUploadDiscardLimit` is 60 s. A client that finishes still ends the
 discard at once (its half-close), so only a client that stalls pays the longer wait, and a stall of several seconds on
 a loaded machine is no longer taken for the end of the upload. Amendment 3's other rules stand.
+
+## Amendment 5 (BL-3108, 2026-12-30): SITE CHMOD and owners
+
+Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-30, in
+BL-3108. [ADR-0241](ADR-0241-statvfs-ownership-and-site-chmod-without-exposing-the-host.md) amends this record. It is decided, not yet built, when this
+amendment is written.
+
+- **Decision 8.** With `--allow-uploads`, `SITE CHMOD` is answered `200`, a mode without the owner
+  write bit marking the file read-only; `SITE CHOWN`, `CHGRP`, `UTIME` and `HELP` are answered
+  too. Every other word stays `504`, and without the option every `SITE` stays `550 Not
+  permitted`. The rejected alternative "answer `SITE CHMOD` with `200` and ignore it" no longer
+  describes the choice: the store has a read-only mark for the answer to keep.
+- **Decision 7.** `LIST` shows an entry's non-zero owner or group ID in place of `surl`.

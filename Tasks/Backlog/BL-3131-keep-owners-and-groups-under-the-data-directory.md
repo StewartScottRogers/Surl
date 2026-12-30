@@ -1,0 +1,34 @@
+---
+id: BL-3131
+title: Keep owners and groups under the data directory
+priority: Low
+assignee: Claude
+pipeline: feature
+depends-on: [BL-3111]
+touches: [Foundation/Surl.Content.UnitLibrary, Foundation/Surl.Content.UnitTests, Application/Surl.Composition.UnitLibrary/SurlServerComposition.Stores.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.Start.cs, Application/Surl.Composition.UnitTests/OwnerPersistenceCompositionTests.cs, Application/Surl.Composition.Stores.UnitLibrary/ContentStoreRegistration.cs]
+requirement: none
+created: 2026-12-30
+completed:
+---
+# BL-3131 — Keep owners and groups under the data directory
+
+## Goal
+
+With `--directory`, owners and groups survive a restart, in `<data directory>/.surl/owners`.
+
+## Context
+
+ADR-0241 decision 2. BL-3111 keeps the records in memory. Load at start as `ObjectMetadataIndex` is loaded in `Surl.Composition`; pin the file's bytes in the format type's remarks.
+
+## Acceptance criteria
+
+- [ ] A record written by one content store is read by the next one over the same folder.
+- [ ] The file is rewritten through a temporary file and `MoveFileReplacing`; a malformed file stops the start with the same exit code as a malformed object metadata index.
+- [ ] Without `--directory` nothing is written.
+- [ ] `dotnet build -warnaserror` is clean, the fast tests pass and `Measure-CodeQuality.ps1` reports no failing member for each library touched.
+
+## Notes
+
+## Log
+
+- 2026-12-30: Created.

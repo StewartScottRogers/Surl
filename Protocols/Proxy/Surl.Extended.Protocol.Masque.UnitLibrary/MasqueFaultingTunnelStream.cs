@@ -9,13 +9,16 @@ namespace Surl.Extended.Protocol.Masque;
 /// <c>CONNECT</c>'s path, and <see cref="ReceiveCommand"/> for a datagram from the client or <see cref="SendCommand"/> for one
 /// to the client. A <see cref="FaultKind.Delay"/> rule holds the datagram on the injected clock and a
 /// <see cref="FaultKind.Drop"/> rule discards it, each publishing a <see cref="FaultAppliedEvent"/>; a rule of another kind is
-/// not applied to a datagram.
+/// not applied to a datagram. A delay's hold also ends when the token given to the read or send is cancelled (the tunnel has
+/// ended) and, over HTTP/3, when the client abandons the request stream, which throws <see cref="OperationCanceledException"/>.
 /// </summary>
 /// <param name="inner">The session's stream.</param>
 /// <param name="context">The exchange: its fault plan, clock, log and events.</param>
 /// <param name="path">The <c>CONNECT</c>'s path, as sent.</param>
 /// <param name="accountName">The account that logged in, or <see langword="null"/>.</param>
-internal sealed class MasqueFaultingTunnelStream(IMasqueTunnelStream inner, ExchangeContext context, string path, string? accountName) : IMasqueTunnelStream
+/// <param name="requestStream">The HTTP/3 request stream, or <see langword="null"/> on an upgraded connection.</param>
+internal sealed class MasqueFaultingTunnelStream(
+    IMasqueTunnelStream inner, ExchangeContext context, string path, string? accountName, Http3RequestStream? requestStream = null) : IMasqueTunnelStream
 {
     /// <summary>The <see cref="FaultPoint.Command"/> of a datagram that arrived from the client.</summary>
     public const string ReceiveCommand = "receive";
@@ -28,7 +31,7 @@ internal sealed class MasqueFaultingTunnelStream(IMasqueTunnelStream inner, Exch
     {
         while (await inner.ReadCapsuleAsync(cancellationToken) is { } capsule)
         {
-            if (capsule.Type != Http3Capsule.DatagramType || !await IsDroppedAsync(ReceiveCommand))
+            if (capsule.Type != Http3Capsule.DatagramType || !await IsDroppedAsync(ReceiveCommand, cancellationToken))
             {
                 return capsule;
             }
@@ -45,7 +48,7 @@ internal sealed class MasqueFaultingTunnelStream(IMasqueTunnelStream inner, Exch
     {
         while (await inner.ReceiveDatagramAsync(cancellationToken) is { } payload)
         {
-            if (!await IsDroppedAsync(ReceiveCommand))
+            if (!await IsDroppedAsync(ReceiveCommand, cancellationToken))
             {
                 return payload;
             }
@@ -56,9 +59,9 @@ internal sealed class MasqueFaultingTunnelStream(IMasqueTunnelStream inner, Exch
 
     /// <inheritdoc />
     public async ValueTask<bool> SendHttpDatagramAsync(ReadOnlyMemory<byte> payload, CancellationToken cancellationToken) =>
-        !await IsDroppedAsync(SendCommand) && await inner.SendHttpDatagramAsync(payload, cancellationToken);
+        !await IsDroppedAsync(SendCommand, cancellationToken) && await inner.SendHttpDatagramAsync(payload, cancellationToken);
 
-    private async ValueTask<bool> IsDroppedAsync(string command)
+    private async ValueTask<bool> IsDroppedAsync(string command, CancellationToken cancellationToken)
     {
         var point = new FaultPoint(FaultStage.Command)
         {
@@ -69,7 +72,13 @@ internal sealed class MasqueFaultingTunnelStream(IMasqueTunnelStream inner, Exch
             Path = path,
             Command = command,
         };
-        var rule = await CommandStageFaults.FindAndApplyAsync(context, point, path);
+        using var cutOff = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, cancellationToken);
+        var rule = requestStream is null
+            ? await ApplyFaultAsync(point, cutOff.Token)
+            : await requestStream.UntilClientAbandonsAsync(token => ApplyFaultAsync(point, token), cutOff.Token);
         return rule is { Kind: FaultKind.Drop };
     }
+
+    private Task<FaultRule?> ApplyFaultAsync(FaultPoint point, CancellationToken cancellationToken) =>
+        CommandStageFaults.FindAndApplyAsync(context with { CancellationToken = cancellationToken }, point, path).AsTask();
 }

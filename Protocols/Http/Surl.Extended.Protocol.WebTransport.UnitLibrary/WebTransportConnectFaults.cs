@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Surl.Http3;
 using Surl.Protocol.Abstractions;
 
 namespace Surl.Extended.Protocol.WebTransport;
@@ -15,7 +16,8 @@ namespace Surl.Extended.Protocol.WebTransport;
 /// handler to reset the request stream (ADR-0141 and its amendment 1; BL-1182). A <see cref="FaultKind.Error"/> rule whose reply is a status 400 to 599 and optional text is handed
 /// back as a <see cref="ChosenAnswer"/> and publishes one <see cref="FaultAppliedEvent"/>. Any other
 /// kind, or an error rule without a usable reply, is noted as not applied and the request is served
-/// as without it.
+/// as without it. A client that abandons its request stream (<c>RESET_STREAM</c> or <c>STOP_SENDING</c>) ends a
+/// delay's hold, and nothing is answered (<see cref="FindOnStreamAsync"/>).
 /// </remarks>
 internal static class WebTransportConnectFaults
 {
@@ -30,11 +32,43 @@ internal static class WebTransportConnectFaults
         /// <summary>The answer a drop rule gives: no status, no text; the CONNECT is ended with no response.</summary>
         public static ChosenAnswer Dropped { get; } = new(0, null);
 
+        /// <summary>The client abandoned the request stream during a delay's hold: there is nobody to answer.</summary>
+        public static ChosenAnswer Abandoned { get; } = new(-1, null);
+
         /// <summary>Whether this ends the CONNECT with no response.</summary>
         public bool IsDrop => Status == 0;
 
+        /// <summary>Whether the client abandoned the request stream, so nothing is written to it.</summary>
+        public bool IsAbandoned => Status < 0;
+
         /// <summary>The text as UTF-8.</summary>
         public byte[] Body => Encoding.UTF8.GetBytes(Text ?? string.Empty);
+    }
+
+    /// <summary>
+    /// <see cref="FindAsync"/> for a CONNECT on its request stream: a delay's hold also ends when the client abandons
+    /// the stream. The login, judged before this, is not cut short by that.
+    /// </summary>
+    /// <param name="context">The exchange.</param>
+    /// <param name="stream">The request stream.</param>
+    /// <param name="path">The request path, query included.</param>
+    /// <param name="accountName">The account that logged in, or <see langword="null"/> when none did.</param>
+    /// <param name="cancellationToken">Cancelled when the connection ends.</param>
+    /// <returns>The answer, <see cref="ChosenAnswer.Abandoned"/>, or <see langword="null"/> to serve the request as usual.</returns>
+    public static async ValueTask<ChosenAnswer?> FindOnStreamAsync(ExchangeContext context, Http3RequestStream stream, string path, string? accountName, CancellationToken cancellationToken)
+    {
+        using var cutOff = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, cancellationToken);
+        try
+        {
+            return await stream.UntilClientAbandonsAsync(
+                token => FindAsync(context with { CancellationToken = token }, path, accountName).AsTask(),
+                cutOff.Token);
+        }
+        catch (OperationCanceledException) when (!cutOff.IsCancellationRequested)
+        {
+            context.Log.Note("The client abandoned the stream during a fault rule's hold.");
+            return ChosenAnswer.Abandoned;
+        }
     }
 
     /// <summary>Finds the chosen error for one CONNECT.</summary>

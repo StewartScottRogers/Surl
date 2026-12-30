@@ -1,0 +1,10 @@
+GET /sub HTTP/1.1
+Host: 127.0.0.1:18087
+User-Agent: curl/8.21.0
+Accept: */*
+
+GET /sub/ HTTP/1.1
+Host: 127.0.0.1:18087
+User-Agent: curl/8.21.0
+Accept: */*
+

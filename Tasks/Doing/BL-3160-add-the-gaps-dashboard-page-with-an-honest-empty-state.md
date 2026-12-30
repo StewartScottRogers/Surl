@@ -1,0 +1,41 @@
+---
+id: BL-3160
+title: Add the Gaps dashboard page with an honest empty state
+priority: High
+assignee: Claude
+pipeline: direct
+depends-on: [BL-3159]
+touches: [.github/gaps/site/index.html, .github/gaps/fixtures]
+requirement: none
+created: 2026-12-30
+completed:
+---
+# BL-3160 — Add the Gaps dashboard page with an honest empty state
+
+## Goal
+
+`.github/gaps/site/index.html` draws Surl's gap data from the `data.json` beside it, and says so when there is none.
+
+## Context
+
+Copy and trim the Curl port's `.github/gaps/site/index.html` (branch `work/dark-factory`, read with `gh api`).
+The fields are those of ADR-0243's `data.json` schema 1. Keep it one self-contained file (no external script, font
+or stylesheet) and keep Curl's rule that `?data=` is honoured only on the page's own origin. Preview:
+`dotnet run --file .github/gource/serve.cs -- .github/gaps 8000`, then
+`http://localhost:8000/site/index.html?data=../fixtures/data.json`; check the drawn page with
+`msedge --headless --dump-dom <url>`. Fixture numbers are made up and are labelled as such inside the fixture.
+
+## Acceptance criteria
+
+- [ ] With no `data.json` (404) the page shows "No gap analysis has been published yet." and no score, chart or zero.
+- [ ] With `.github/gaps/fixtures/data.json` it shows the lowest platform's score as headline and each area per platform with match, gap, unmeasured and excluded counts.
+- [ ] With an empty `history` it shows no trend chart, and with an empty `open` it says "No gap findings have been recorded yet.", not "No gaps".
+- [ ] A link to `../coverage/` is labelled as Surl's own quality gates, not a comparison with curl.
+- [ ] A `schema` other than 1 shows a message saying the page cannot read it.
+
+## Notes
+
+## Log
+
+- 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.

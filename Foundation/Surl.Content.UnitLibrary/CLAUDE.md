@@ -195,6 +195,19 @@ the index file, never counted in `Count` - at most `MaxEntries` of them (stale o
 then a new key is not recorded), and a reset or restore forgets them. The OCI registry uses them so a
 blob is hashed once per stamp.
 
+Owners and groups (ADR-0241 decision 2, BL-3111), in `ContentStore.Ownership.cs`: each file and directory has an
+`OwnerId` and `GroupId`, unsigned 32-bit, both 0 until set, carried by `ContentDirectoryEntry`, `ContentEntryStatus`
+and `ContentFileStatus`. The record is the store's own: never an access check, never read from or written to the host
+(`IContentFileSystem` has no owner member). `SetOwner(mapping, ownerId, groupId)` is a peer's change: `Absent` for a
+missing or hidden entry, then `NotPermitted` without `--allow-uploads`, in a `readonly` share or one only readable to
+the caller, or past `MaxOwnerRecords` (100000); a read-only file allows it; a change publishes `OwnerChanged` with the
+exchange's ID, and setting what is there publishes nothing. `SetOwnerForTheTest` needs no uploads or share access and
+publishes with no exchange each time. Records are keyed by the request path (under `.surl/hidden-share-names/` for a
+caller who may not read the share). A rename moves them, a directory's with everything below, and drops a replaced
+target's; a delete or folder removal drops them; overwriting, appending and resizing keep them; a snapshot carries
+them, a restore puts them back and a reset forgets them. They live in memory only; persisting them with `--directory`
+is not built yet.
+
 Entity tags (ADR-0213 decision 4, BL-2651): `ContentFileStatus.StrongETag()` formats a file's strong tag, its last-write
 UTC ticks and its length in lower-case hexadecimal, in quotes. The HTTP server's `ETag` field and WebDAV's `getetag`
 property both call it, so they cannot disagree.

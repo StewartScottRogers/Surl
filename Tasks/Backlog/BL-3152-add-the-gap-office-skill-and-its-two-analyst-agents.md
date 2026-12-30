@@ -1,0 +1,36 @@
+---
+id: BL-3152
+title: Add the gap office skill and its two analyst agents
+priority: Normal
+assignee: Claude
+pipeline: docs
+depends-on: [BL-3151]
+touches: [.claude/skills/gap-office/SKILL.md, .claude/agents/gap-behaviour.md, .claude/agents/gap-protocols.md, Gap/Instructions, Gap/README.md, Gap/Gap.projitems, .claude/Claude.projitems]
+requirement: none
+created: 2026-12-30
+completed:
+---
+# BL-3152 — Add the gap office skill and its two analyst agents
+
+## Goal
+
+An interactive session can run a gap analysis from the skill: measure, analyse, write findings, file tasks.
+
+## Context
+
+Model: Curl's `.claude/skills/gap-office/SKILL.md`, `.claude/agents/gap-behaviour.md`, `gap-protocols.md` and
+`Gap/Instructions/`. Surl's steps are those of ADR-0243 and the scripts of BL-3149, BL-3150 and BL-3151.
+Analysts are read-only and end with one JSON report block. The oracle is the pinned upstream curl only (ADR-0003).
+
+## Acceptance criteria
+
+- [ ] The skill states each step in order with its exact command, who may run it (never a lane) and how a finding closes.
+- [ ] Each agent has `tools: Read, Grep, Glob, Bash`, never edits, and names its method file in `Gap/Instructions`.
+- [ ] `Gap/Instructions` states the report block format `Write-GapFindings.ps1` reads, matching its code.
+- [ ] `Gap/README.md` describes running it and `.claude/Claude.projitems` lists the new files if it lists their folders.
+
+## Notes
+
+## Log
+
+- 2026-12-30: Created.

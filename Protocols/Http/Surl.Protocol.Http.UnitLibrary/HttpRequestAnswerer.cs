@@ -83,13 +83,35 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
     /// reading or discarding its body as the answer needs.
     /// </summary>
     /// <param name="request">The request.</param>
-    /// <param name="cancellationToken">The exchange's cancellation.</param>
+    /// <param name="cancellationToken">
+    /// The exchange's cancellation, or a request stream's. A login is judged with the exchange's token instead,
+    /// and a request whose stream was cancelled meanwhile goes no further.
+    /// </param>
     /// <returns>The answer.</returns>
     public async Task<HttpAnswer> AnswerAsync(HttpRequest request, CancellationToken cancellationToken)
     {
-        var verdict = await authenticationSession.JudgeAsync(AuthenticationRequest(request), cancellationToken);
+        var verdict = await JudgeLoginAsync(request, cancellationToken);
 
         return await AnswerVerdictAsync(request, verdict, cancellationToken);
+    }
+
+    // Logins are judged with the exchange's token: resetting a stream must not cut a failed login's refusal delay
+    // short, or passwords could be guessed faster. The reset request then ends unanswered.
+    private async ValueTask<HttpAuthenticationVerdict> JudgeLoginAsync(HttpRequest request, CancellationToken cancellationToken)
+    {
+        var verdict = await authenticationSession.JudgeAsync(AuthenticationRequest(request), context.CancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return verdict;
+    }
+
+    // As JudgeLoginAsync, for a login bound to the request's body (ADR-0045).
+    private async ValueTask<HttpAuthenticationVerdict> JudgeBodyLoginAsync(IHttpRequestBodyCheck bodyCheck, ReadOnlyMemory<byte> bodySha256, CancellationToken cancellationToken)
+    {
+        var verdict = await bodyCheck.JudgeBodyAsync(bodySha256, context.CancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return verdict;
     }
 
     private Task<HttpAnswer> AnswerVerdictAsync(HttpRequest request, HttpAuthenticationVerdict verdict, CancellationToken cancellationToken)
@@ -154,7 +176,7 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
             return RefuseBody(request, bodyOutcome, challenges);
         }
 
-        var verdict = await bodyCheck.JudgeBodyAsync(bodyHash.GetHashAndReset(), cancellationToken);
+        var verdict = await JudgeBodyLoginAsync(bodyCheck, bodyHash.GetHashAndReset(), cancellationToken);
 
         return await AnswerVerdictAsync(readsPropfindBody ? request with { Body = new BufferedRequestBody(propfindCapture.Content()) } : request, verdict, cancellationToken);
     }
@@ -236,7 +258,13 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
             return RefuseBody(request, bodyOutcome, challenges);
         }
 
-        var mapping = contentStore.MapRequestPathForCaller(PathToServe(request), caller);
+        var servedPath = PathToServe(request);
+        var mapping = contentStore.MapRequestPathForCaller(servedPath, caller);
+        if (NamesAListedDirectory(request, servedPath, mapping))
+        {
+            return DirectoryAnswer(request, mapping, challenges, cancellationToken);
+        }
+
         var (status, whyNotFound) = mapping.IsMapped ? LookUpFileStatus(mapping) : (null, WhyNotFound(mapping));
         if (status is null)
         {

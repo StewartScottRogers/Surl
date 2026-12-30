@@ -32,10 +32,19 @@ The login check sees a `host` field from `:authority` on HTTP/2 and HTTP/3: when
 with `("host", Authority)` added, as upstream curl signs `host` and sends it as `:authority`
 (ADR-0043 amendment, BL-1548); `HttpRequest.Fields` itself is unchanged.
 
+`HttpRequestAnswerer` judges every login, a body-bound one included, with the exchange's token, never the
+token it was called with: a client resetting an HTTP/2 stream must not cut a failed login's refusal delay
+short (BL-3125). The reset request then goes no further and is never answered.
+
 The answerer maps each `GET` and `HEAD` with `ContentStore.MapRequestPathForCaller`: the caller is
 the account the verdict's `AccountName` names (an empty or absent one is anonymous) on the exchange's
 `Scheme`. A share the caller may not read answers as a missing path, the same `404` with ADR-0186's
 text body (ADR-0102 decisions 2.2, 2.3).
+
+Directory index (ADR-0006 Amendment 10): when the content store lists directories (`--list-directories`),
+`HttpRequestAnswerer.DirectoryIndex.cs` answers a `GET` or `HEAD` of a directory: `200` with
+`HttpDirectoryIndex`'s HTML when the path ends in `/`, else `301` with a relative `Location` (the last
+segment re-encoded, then `/`). Without the option a directory is the `404` a missing path is.
 
 A `GET`'s `Range` is read by `HttpRangeSelection` (ADR-0133 decision 1): one satisfiable `bytes`
 range is answered `206` with `Content-Range`, one naming no byte `416` with

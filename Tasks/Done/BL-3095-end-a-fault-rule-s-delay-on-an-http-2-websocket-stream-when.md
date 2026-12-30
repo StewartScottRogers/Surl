@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Protocol.Ws.UnitLibrary, Protocols/Http/Surl.Protocol.Ws.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3095 — End a fault rule's delay on an HTTP/2 WebSocket stream when the client resets it
 
@@ -22,13 +22,18 @@ End a fault rule's delay on an HTTP/2 WebSocket stream when the client resets it
 
 ## Acceptance criteria
 
-- [ ] A test resets a delayed stream and sees its handler end, with a test-side timeout.
-- [ ] The failed-login delay is unchanged.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Protocol.Ws.UnitLibrary` reports no failing member.
-- [ ] The fast tests pass.
+- [x] A test resets a delayed stream and sees its handler end, with a test-side timeout.
+- [x] The failed-login delay is unchanged.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Protocol.Ws.UnitLibrary` reports no failing member.
+- [x] The fast tests pass.
 
 ## Notes
+
+- The fix gives `HttpCommandFaults` the stream's token, as BL-3093 did. `Surl.Protocol.Http` was not touched.
+- HTTP/3 has the same fault, but the handler gets only the connection's token, so it needs `Surl.Http3`: filed as BL-3123.
 
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. A fault rule's delay on an HTTP/2 WebSocket stream ends when the client resets it

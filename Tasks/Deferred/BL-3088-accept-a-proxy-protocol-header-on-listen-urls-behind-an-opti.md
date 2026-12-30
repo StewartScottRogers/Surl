@@ -31,3 +31,5 @@ one run as it stands: split it with `task-planner` before claiming.
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Deferred. Split into BL-3094, BL-3095, BL-3096, BL-3097, BL-3098, BL-3099; close with close-split when all are Done.
+- 2026-12-30: Split into BL-3119, BL-3120, BL-3121, BL-3122, BL-3098, BL-3099 (renumbered after a duplicate-ID collision).

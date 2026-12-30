@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Fixtures\**\*.bin" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Fixtures\Ech\*.pem" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

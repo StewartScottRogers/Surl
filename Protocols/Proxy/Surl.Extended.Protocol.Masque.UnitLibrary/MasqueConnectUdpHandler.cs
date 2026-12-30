@@ -38,7 +38,7 @@ internal sealed class MasqueConnectUdpHandler(MasqueRequestJudge judge, IUdpOrig
             return;
         }
 
-        if (await MasqueConnectFaults.FindAsync(context, session.Head.Target, verdict.AccountName) is { } fault)
+        if (await MasqueConnectFaults.FindOnStreamAsync(context, session.RequestStream, session.Head.Target, verdict.AccountName, cancellationToken) is { } fault)
         {
             await MasqueConnectFaults.AnswerAsync(context, session, fault, MasqueTunnelEvent.ConnectUdp, verdict.Path.TargetText, cancellationToken);
             return;
@@ -66,7 +66,7 @@ internal sealed class MasqueConnectUdpHandler(MasqueRequestJudge judge, IUdpOrig
     private async Task ServeTunnelAsync(Http3ExtendedConnectSession session, IUdpOriginFlow flow, MasqueRequestVerdict verdict, CancellationToken cancellationToken)
     {
         var target = verdict.Path.TargetText;
-        var stream = new MasqueFaultingTunnelStream(new Http3MasqueTunnelStream(session), context, session.Head.Target, verdict.AccountName);
+        var stream = new MasqueFaultingTunnelStream(new Http3MasqueTunnelStream(session), context, session.Head.Target, verdict.AccountName, session.RequestStream);
         var tunnel = new MasqueUdpTunnel(stream, flow, context.TimeProvider, context.Log);
         Exception? answerFailure = null;
         try

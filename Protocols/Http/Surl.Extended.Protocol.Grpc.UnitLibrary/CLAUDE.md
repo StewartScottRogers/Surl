@@ -27,7 +27,7 @@ The calls on HTTP/2 (BL-443, ADR-0116 decisions 0 to 8), through `Surl.Http2`:
   `PERMISSION_DENIED`), `grpc-timeout`, `grpc-encoding` and the `:path`, and answers the first failure
   as Trailers-Only. It then serves the method within its deadline (`GrpcDeadline`, on the injected
   `TimeProvider`; `DEADLINE_EXCEEDED` when it passes). A client that resets or leaves gets nothing more,
-  logged `CANCELLED`. A call still open when the exchange is cancelled (shutdown, `--idle-timeout`,
+  logged `CANCELLED`. A login is judged with the exchange's token, so resetting a stream never cuts a failed login's refusal delay short (BL-3124). A call still open when the exchange is cancelled (shutdown, `--idle-timeout`,
   `--max-time`) ends `UNAVAILABLE` `server shutting down` as Trailers or Trailers-Only, or `RST_STREAM`
   `CANCEL` when a reply was cut off mid-write (`GrpcResponseWriter.FinishAtShutdownAsync`), before the
   connection's `GOAWAY`, logged `ended UNAVAILABLE` (ADR-0116 amendment 1, BL-886).
@@ -126,7 +126,7 @@ Rules:
   names to the handler.
 
 Faults (BL-1188, ADR-0124 decisions 4 and 9): `GrpcCallFaults` asks the exchange's fault plan once per call
-that names a served method (`command` the method name, `path` the full `:path`). Delay holds the call, drop
+that names a served method (`command` the method name, `path` the full `:path`). Delay holds the call (a reset of its stream ends the hold), drop
 resets the stream with no response, an `error` rule with a reply of status 1 to 16 and an optional message
 ends the call Trailers-Only with it. The point also names the logged-in account (`account`, from the
 authentication verdict's `AccountName`; null when none), so a rule scoped with `account=` fires only for it (BL-1241).

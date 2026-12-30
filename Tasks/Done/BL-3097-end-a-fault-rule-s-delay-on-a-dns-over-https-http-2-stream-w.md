@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Lookup/Surl.Extended.Protocol.DnsQuery.UnitLibrary, Protocols/Lookup/Surl.Extended.Protocol.DnsQuery.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3097 — End a fault rule's delay on a DNS over HTTPS HTTP/2 stream when the client resets it
 
@@ -22,13 +22,17 @@ End a fault rule's delay on a DNS over HTTPS HTTP/2 stream when the client reset
 
 ## Acceptance criteria
 
-- [ ] A test resets a delayed stream and sees its handler end, with a test-side timeout.
-- [ ] The failed-login delay is unchanged.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.DnsQuery.UnitLibrary` reports no failing member.
-- [ ] The fast tests pass.
+- [x] A test resets a delayed stream and sees its handler end, with a test-side timeout.
+- [x] The failed-login delay is unchanged.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.DnsQuery.UnitLibrary` reports no failing member.
+- [x] The fast tests pass.
 
 ## Notes
+
+`ServeStreamAsync`'s token now reaches `DnsQueryFaults.FindAsync` (GET, POST and Oblivious DoH) as `exchange with { CancellationToken = ... }`, as BL-3093 did. HTTP/1.1 passes the exchange's own token, so it behaves as before. `JudgeAsync` is untouched. 717 project tests pass; Measure-CodeQuality reports 0 failing members.
 
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. A fault rule's delay on a DNS over HTTPS HTTP/2 stream now ends when the client resets the stream.

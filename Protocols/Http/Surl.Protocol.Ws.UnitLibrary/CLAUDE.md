@@ -68,7 +68,8 @@ What it holds, all in namespace `Surl.Protocol.Ws`:
   status, `content-length: 0` and `END_STREAM`, ignores a `sec-websocket-key`, and answers `200` with no
   `sec-websocket-accept` and the one chosen `sec-websocket-protocol`. A request with no `:protocol` is
   answered as one with no `Upgrade` (`426` for `GET`, `405` otherwise). Fault rules: a drop is `RST_STREAM`
-  `CANCEL`, a chosen close is `200`, the `CLOSE` and `END_STREAM`.
+  `CANCEL`, a chosen close is `200`, the `CLOSE` and `END_STREAM`. A delay's hold ends when the client resets the
+  stream; a failed login's delay ends only with the exchange.
 - One session body over two transports: `WebSocketExchange` reads and writes an `IWebSocketTransport`
   (`ConnectionWebSocketTransport` for the HTTP/1.1 connection after the `101`, with the lingering close;
   `Http2StreamWebSocketTransport` for the stream's `DATA`, no linger: its server half ends with `END_STREAM`,
@@ -87,6 +88,8 @@ What it holds, all in namespace `Surl.Protocol.Ws`:
   `WebSocketHttp2Connection` does, in `QpackFieldLine`s, over `Http3StreamWebSocketTransport` (the request
   stream's `DATA`; its server half ends with `FIN`; a client reset ends the session with no `CLOSE`; a session
   given up on or a fault rule's drop is reset `H3_REQUEST_CANCELLED`, 0x10c, which `Http3ErrorCode` does not name).
+  A fault rule's delay ends when the client resets or stops the stream; a login being judged ends only with the
+  exchange (BL-3123).
   `WebSocketOpenedEvent.HttpVersion` is `3`. `WebSocketHandshakePolicy` also holds what the two extended
   `CONNECT` versions share: the version check, the path, the offer's head and the `date`.
 

@@ -1,0 +1,37 @@
+---
+id: BL-3154
+title: Add the truthfulness and process auditors
+priority: Normal
+assignee: Claude
+pipeline: docs
+depends-on: [BL-3153]
+touches: [Audit/Instructions/Truthfulness.md, Audit/Instructions/Process.md, Audit/Audit.projitems, .claude/agents/audit-truthfulness.md, .claude/agents/audit-process.md, .claude/Claude.projitems]
+requirement: none
+created: 2026-12-30
+completed:
+---
+# BL-3154 — Add the truthfulness and process auditors
+
+## Goal
+
+Auditors exist for whether names and documents are true, and for where the factory wasted work.
+
+## Context
+
+Model: Curl's `Audit/Instructions/Truthfulness.md`, `Process.md` and agents. Rules and report format:
+`Audit/Instructions/`. Surl's process evidence is git history, task `## Log` lines, CI runs (`gh run list`) and
+`Z:`-independent paths only; there are no shift logs to rely on, since lanes are subagents (root `CLAUDE.md`,
+"Dark factory"). Name no fixed machine path.
+
+## Acceptance criteria
+
+- [ ] `Truthfulness.md` covers names, doc comments, documents, ADRs, help text and script help.
+- [ ] `Process.md` states each measure, the command that produces it and the threshold for a finding.
+- [ ] Both agents have `tools: Read, Grep, Glob, Bash`, never edit and end with the report block.
+- [ ] No file added here names a fixed machine path.
+
+## Notes
+
+## Log
+
+- 2026-12-30: Created.

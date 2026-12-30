@@ -80,5 +80,6 @@ public sealed partial class QuicApplicationConnectionTests
         await Assert.ThrowsExactlyAsync<ArgumentNullException>(async () => await application.ResetAsync(null!, 0, token));
         await Assert.ThrowsExactlyAsync<ArgumentNullException>(async () => await application.ResetAtAsync(null!, 0, 0, token));
         await Assert.ThrowsExactlyAsync<ArgumentNullException>(async () => await application.StopSendingAsync(null!, 0, token));
+        await Assert.ThrowsExactlyAsync<ArgumentNullException>(() => application.WaitForClientAbandonAsync(null!, token));
     }
 }

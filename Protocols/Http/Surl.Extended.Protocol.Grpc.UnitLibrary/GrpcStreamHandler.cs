@@ -23,7 +23,9 @@ namespace Surl.Extended.Protocol.Grpc;
 /// The deadline starts once the headers are judged; when it passes the call ends
 /// <c>DEADLINE_EXCEEDED</c>. A failure the method throws ends it with
 /// <see cref="GrpcStatus.FromException" />'s status, an unexpected one logged. A client that resets
-/// the stream or closes the connection first gets nothing more, and the log says <c>CANCELLED</c>.
+/// the stream or closes the connection first gets nothing more, and the log says <c>CANCELLED</c>; a
+/// fault rule's delay being held ends then too. A login once being judged ends only with the exchange, so
+/// resetting a stream never cuts a failed login's refusal delay short.
 /// A call still open when the exchange is cancelled - shutdown, <c>--idle-timeout</c> or
 /// <c>--max-time</c> - ends <see cref="GrpcStatus.ServerShuttingDown" /> (<c>UNAVAILABLE</c>), or
 /// <c>RST_STREAM</c> <c>CANCEL</c> when a reply was cut off mid-write, before the connection's
@@ -184,7 +186,7 @@ public sealed class GrpcStreamHandler : IHttp2StreamHandler
         var timeout = GrpcTimeout.Read(Values(head.Fields, "grpc-timeout"));
         var encoding = GrpcMessageDecompression.ReadEncoding(FirstValue(head.Fields, "grpc-encoding"));
         var method = FindMethod(head.Target);
-        var fault = await GrpcCallFaults.ApplyAsync(context, head.Target, method.Name, accountName);
+        var fault = await GrpcCallFaults.ApplyAsync(context with { CancellationToken = cancellationToken }, head.Target, method.Name, accountName);
         if (fault.IsDrop)
         {
             await stream.DropAsync();
@@ -209,7 +211,9 @@ public sealed class GrpcStreamHandler : IHttp2StreamHandler
             throw new GrpcCallException(GrpcStatus.Unauthenticated);
         }
 
-        var verdict = await authentication.JudgeAsync(new HttpAuthenticationRequest("POST", head.Target, IsWrite: true, head.Fields), cancellationToken);
+        // Judged with the exchange's token: resetting the stream must not cut a failed login's delay short.
+        var verdict = await authentication.JudgeAsync(new HttpAuthenticationRequest("POST", head.Target, IsWrite: true, head.Fields), context.CancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
         switch (verdict.Outcome)
         {
             case HttpAuthenticationOutcome.Proceed:

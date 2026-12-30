@@ -31,14 +31,15 @@ those five and no other protocol server. The library constructs no socket: the o
 Scheme `masque`, both tunnels and both transports. `MasqueConnectFaults` asks the plan once per request after the login and path
 checks and before the seam. A `refuse-login` rule at the login point (account scoped) answers `407`. At the command point
 (`stage=command`, `command=CONNECT`, path the request's path) `error` answers its status 400-599 with a body only when text is
-given, and `delay` holds the answer on the injected clock. `drop` differs by transport: on HTTP/3 it resets the request stream
+given, and `delay` holds the answer on the injected clock; on HTTP/3 the client abandoning the request stream ends that hold, with nothing answered and no tunnel event (BL-3134). `drop` differs by transport: on HTTP/3 it resets the request stream
 `H3_REQUEST_REJECTED`; on the Upgrade path (a `GET`, not a `CONNECT`, but matched with the same `command=CONNECT`) it aborts the
 connection and writes no answer. Any other kind or an unusable reply is noted and the request is served as usual. A faulted
 request is a `MasqueTunnelEvent` `refused`.
 
 `MasqueFaultingTunnelStream` wraps either stream and asks the plan at each HTTP Datagram (also a `DATAGRAM` capsule) with
 `command=receive` (from the client) or `command=send` (to the client): `delay` holds it, `drop` discards it, each publishing
-`FaultAppliedEvent`. `every=` is not a fault key, only `times=` is. Rules need `stage=command` (the default stage of delay and
+`FaultAppliedEvent`. A datagram's hold ends with its tunnel and, on HTTP/3, when the client abandons the request stream, which
+ends the tunnel (BL-3140). `every=` is not a fault key, only `times=` is. Rules need `stage=command` (the default stage of delay and
 drop, `accept`, is the engine's).
 
 ## Tests

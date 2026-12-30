@@ -119,7 +119,7 @@ and the closing and draining states (BL-608), which the flow loop holds a served
   application sees a `QuicApplicationConnection`, not the bare `QuicServerConnection`: the loop and
   the application work at once, so every call goes through one lock. It accepts the client's
   streams (`AcceptStreamAsync`), reads waiting for bytes (`ReadAsync`), receives `DATAGRAM` data
-  (`ReceiveDatagramAsync`), and writes, resets, stops sending, sends `DATAGRAM` frames, opens
+  (`ReceiveDatagramAsync`), waits for the client to abandon a stream (`WaitForClientAbandonAsync`, BL-3123), and writes, resets, stops sending, sends `DATAGRAM` frames, opens
   unidirectional streams and closes, each sent at once; `CloseAsync` answers true only when that call
   sent `CONNECTION_CLOSE`, false on a connection that had ended (BL-3065); `ClientClose` is the client's
   `CONNECTION_CLOSE` when that ended the connection, and `IsDiscardedForIdleTimeout` says the idle

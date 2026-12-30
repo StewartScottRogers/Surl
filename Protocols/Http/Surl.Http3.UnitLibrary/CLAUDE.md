@@ -95,7 +95,10 @@ Public, what a server uses:
   would wait unsent for the client's credit, BL-710), `ResetAsync` (`RESET_STREAM` and `STOP_SENDING`, a stream error) and
   `ResetResponseAsync` (`RESET_STREAM` alone, for an answer that cannot be finished), and
   `HasClientStoppedAnswer`: the client sent `STOP_SENDING`, so every write throws `InvalidOperationException`,
-  which a writer that outlives the answer asks about (BL-2970).
+  which a writer that outlives the answer asks about (BL-2970). `UntilClientAbandonsAsync` runs work that neither
+  reads nor writes the stream, such as a fault rule's delay, with a token the client's `RESET_STREAM` or
+  `STOP_SENDING` cancels (BL-3123). The token a handler is given is not cancelled by either, so a login is never
+  cut short by one.
 - Plaintext notes of received bytes are redacted by `Http3RequestBytesRedactor` (ADR-0182 Amendments 4, 14, 21, 22,
   35 and 37, BL-1424, BL-1718, BL-1762, BL-1773, BL-1775 and BL-1788): a `HEADERS` payload carrying a secret field, and that field's value in decoded
   header text, are written as `****`. It is an `IStreamlessAndFramePayloadReceivedBytesRedactor`: a QUIC datagram

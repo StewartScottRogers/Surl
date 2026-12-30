@@ -95,7 +95,7 @@ internal sealed partial class HttpRequestAnswerer
             return await StoreUploadAsync(request, target, sink, challenges, cancellationToken);
         }
 
-        var verdict = await bodyCheck.JudgeBodyAsync(bodyHash!.GetHashAndReset(), cancellationToken);
+        var verdict = await JudgeBodyLoginAsync(bodyCheck, bodyHash!.GetHashAndReset(), cancellationToken);
 
         var chosen = await RefuseUploadLoginAsync(request, verdict);
 

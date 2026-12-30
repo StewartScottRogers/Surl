@@ -839,6 +839,7 @@ public sealed class HelpTextTests
             Row(41, "    --follow-symlinks", "Follow links that stay in the root"),
             Row(41, "    --head-timeout <seconds>", "Time to send a request head"),
             Row(41, "    --http3", "Also serve HTTP/3 over QUIC on https"),
+            Row(41, "    --list-directories", "Answer directory listings"),
             Row(41, "    --max-filesize <bytes>", "Largest upload accepted"),
             Row(41, "    --max-request-head <bytes>", "Largest HTTP or RTSP request head"),
             Row(41, "    --oauth2-client <id:secret>", "Add an OAuth 2.0 client (repeatable)"),
