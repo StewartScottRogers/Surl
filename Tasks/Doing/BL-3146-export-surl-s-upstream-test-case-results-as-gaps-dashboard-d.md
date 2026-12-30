@@ -39,3 +39,4 @@ pinned in `UpstreamCurlBuilds.json`; the release comes from that file. No build 
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
