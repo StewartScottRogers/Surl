@@ -175,9 +175,9 @@ task board in `Tasks/`, never here.
   halves for the HTTP and HTTPS family including `http/2` and `http/3`, RTSP, FTP and FTPS, IMAP, POP3 and SMTP, DICT, Gopher,
   TELNET, MQTT, TFTP, SCP, SFTP and SMB) with a stated pass rate for `win-x64`, `linux-x64`
   and `osx-arm64`; and native publishing proven on six runtime identifiers by
-  `Test-PublishedSurl.ps1` and, on `linux-x64`, `linux-arm64`, `win-arm64`, `osx-x64` and
-  `osx-arm64`, by `Surl.Conformance` run against the published binary in `release.yml`'s
-  `conformance` job (`win-x64`'s run is local). What each answers, and what pinned upstream
+  `Test-PublishedSurl.ps1` and, on `linux-x64`, `linux-arm64`, `win-arm64` and `osx-x64`,
+  by `Surl.Conformance` run against the published binary in `release.yml`'s
+  `conformance` job (`win-x64`'s run is local; `osx-arm64` has been left out of `release.yml` since 2026-12-23). What each answers, and what pinned upstream
   curl has proven, is in the product overview, "Built for Phase 6: HTTP/2, HTTP/3, upstream's
   test cases and native publishing".
 - **Exit criteria:** the Phase 6 row's "Proves", that Surl answers everything upstream curl
