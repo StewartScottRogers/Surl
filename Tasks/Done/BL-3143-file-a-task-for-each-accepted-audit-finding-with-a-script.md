@@ -8,7 +8,7 @@ depends-on: [BL-3163]
 touches: [Audit/Tools/New-TasksFromAcceptedFindings.ps1, Audit/Tools/Test-NewTasksFromAcceptedFindings.ps1, Audit/Triage.md, Audit/Audit.projitems, Audit/README.md]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3143 — File a task for each accepted audit finding with a script
 
@@ -45,3 +45,4 @@ The self-test works on a throwaway board and findings folder, on Windows PowerSh
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. One command files a task for each accepted audit finding and records its ID in the finding; self-test passes on Windows PowerShell and pwsh.
