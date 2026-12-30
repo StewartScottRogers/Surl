@@ -24,12 +24,15 @@ requests. It runs BL-3148's measurement, appends `Gap/Scorecards/history.json`, 
 
 ## Acceptance criteria
 
-- [ ] One run produces a scorecard with each area and platform's four counts and the lowest score.
-- [ ] `history.json` gains one entry per platform and stamp; a second run with the same stamp adds none.
-- [ ] The exporter fills `history` from it, and `-DryRun` changes no file.
-- [ ] The first real scorecard is committed and the self-test exits 0.
+- [x] One run produces a scorecard with each area and platform's four counts and the lowest score.
+- [x] `history.json` gains one entry per platform and stamp; a second run with the same stamp adds none.
+- [x] The exporter fills `history` from it, and `-DryRun` changes no file.
+- [x] The first real scorecard is committed and the self-test exits 0.
 
 ## Notes
+
+- First run: `Gap/Scorecards/2026-12-30_2232.md`, lowest 61.3% (win-x64, behaviour and protocols). `history.json` holds
+  one entry per platform with a measured area. `-DryRun` is the runner's; `gource.yml` already checks out `Gap/`.
 
 ## Log
 
