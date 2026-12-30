@@ -31,3 +31,4 @@ Resetting a gRPC stream does not cut a failed login's refusal delay short.
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
