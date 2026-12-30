@@ -32,3 +32,4 @@ ignores `gource` and `factory/**`, and `gource.yml` ignores `gource` and `board`
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
