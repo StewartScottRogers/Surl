@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Extended.Protocol.Grpc.UnitLibrary, Protocols/Http/Surl.Extended.Protocol.Grpc.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3124 — Keep the failed-login delay when a client resets a gRPC stream
 
@@ -36,3 +36,4 @@ Resetting a gRPC stream does not cut a failed login's refusal delay short.
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. A reset gRPC stream no longer cuts a failed login's refusal delay short; follow-ups BL-3125, BL-3126, BL-3127 filed.
