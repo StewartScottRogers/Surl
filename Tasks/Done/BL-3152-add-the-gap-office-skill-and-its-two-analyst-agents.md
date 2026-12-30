@@ -8,7 +8,7 @@ depends-on: [BL-3151]
 touches: [.claude/skills/gap-office/SKILL.md, .claude/agents/gap-behaviour.md, .claude/agents/gap-protocols.md, Gap/Instructions, Gap/README.md, Gap/Gap.projitems, .claude/Claude.projitems]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3152 — Add the gap office skill and its two analyst agents
 
@@ -39,3 +39,4 @@ Analysts are read-only and end with one JSON report block. The oracle is the pin
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. The gap office skill, the gap-behaviour and gap-protocols analysts and Gap/Instructions let the coordinating session run a gap analysis
