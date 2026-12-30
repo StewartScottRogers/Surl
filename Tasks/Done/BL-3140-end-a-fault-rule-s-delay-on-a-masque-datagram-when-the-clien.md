@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3140 — End a fault rule's delay on a MASQUE datagram when the client resets its HTTP/3 stream
 
@@ -32,3 +32,4 @@ BL-3134 ended the CONNECT's delay only. `MasqueFaultingTunnelStream.IsDroppedAsy
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. A fault rule's delay on a MASQUE datagram now ends with its tunnel, and on HTTP/3 when the client abandons the request stream.
