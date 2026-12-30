@@ -429,6 +429,19 @@ settled these choices, which `Application/Surl.Api/README.md`, section "Hooks", 
 - **Stopping.** A callback's `CancellationToken` is cancelled when its registration is disposed, and the
   server disposes every callback registration when it stops.
 
+**Amendment (BL-3083). Decided by Claude under Stewart's delegation.** A `HookFailedEvent` alone let a failed
+assertion inside a callback leave its test passing. A throwing `OnEvent` callback now also:
+
+- writes one line to `SurlServerOptions.Log`, `surl: warning: event callback h<n> threw on <event type>: <message>`,
+  the message escaped to printable ASCII because it may echo what a client sent; and
+- is listed in `SurlServer.CallbackFailures`, the first 100 as `HookFailedEvent`s, with
+  `SurlServer.CallbackFailureCount` counting every one, whether or not `RecordExchanges` is on.
+
+The failures already not published (a throw after the registration was disposed, or on the callback's own
+failure event) are neither logged nor listed. `StopAsync` and `StopFailure` are unchanged: they say what `surl`
+would have said about serving, and a test's own code is not part of that; the test asserts on the list. The first
+failures are the ones kept, as later ones usually follow from them, and the bound keeps a callback that always
+throws from growing the list without end. An override's failure is unchanged: it is published only.
 ### 6. Determinism
 
 - **Time.** Every time-dependent path uses the instance's injected `TimeProvider`; no `DateTime.Now`,

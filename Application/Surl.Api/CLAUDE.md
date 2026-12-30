@@ -112,7 +112,9 @@ measures it by name.
   pump task that keeps `ExchangeFacts` for each exchange open since it subscribed, so
   `SurlEventFacts.Matches` reads a query as `FindEvents` does, and runs the callback one event at a
   time. A throw is published as `HookFailedEvent` (`Threw`) unless the hook was disposed or the event
-  was its own failure. Disposing cancels the callback's token; the server disposes every callback
+  was its own failure; the same throw is first given to the server's `CallbackFailureLog`
+  (BL-3083), which writes a `surl: warning:` line to `Log` (the message escaped by `ExchangeLogEscaping`) and keeps
+  the first 100 for `SurlServer.CallbackFailures` (`CallbackFailureCount` counts all). Disposing cancels the callback's token; the server disposes every callback
   on stop. `SurlServerFaults.AddOverride` adds a `ResponseOverrideHook` to the plan through
   `FaultPlan.AddOverride` (Surl.Core) under the next `f<n>`: the decision is started with
   `Task.Factory.StartNew` (so a thrown `OperationCanceledException` stays a failure) and raced

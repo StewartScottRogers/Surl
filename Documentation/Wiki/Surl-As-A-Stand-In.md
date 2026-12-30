@@ -256,6 +256,8 @@ decide)` computes a fault per request. Hooks are `Surl.Api` only. A callback nev
 its own bounded subscription and loses its oldest events if slow); an override is bounded by
 `HookTimeLimit` (1 second by default); a hook that throws or times out is caught and published as a
 `HookFailedEvent`; and a hook can choose only what a fault rule can, so it cannot loosen a secure default.
+A throwing callback also writes a line to the log and is listed in `server.CallbackFailures`, so a test
+can assert that list is empty.
 Details in the `Surl.Api` README, "Hooks".
 
 ## Your own protocol server

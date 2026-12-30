@@ -7,7 +7,8 @@ namespace Surl.Api;
 /// One event callback (ADR-0124, decision 5): its own subscription to the instance's event stream, at the default
 /// capacity and without bytes, and its own pump task that runs the callback for each event the query matches, off
 /// the serving path, so a slow callback loses events as any slow subscriber does and never blocks a server. A
-/// callback that throws is published as a <see cref="HookFailedEvent"/> and the pump goes on to the next event.
+/// callback that throws is reported to the server's <see cref="CallbackFailureLog"/>, published as a
+/// <see cref="HookFailedEvent"/>, and the pump goes on to the next event.
 /// Disposing it stops delivery: no callback starts afterwards, and the running one's token is cancelled.
 /// </summary>
 internal sealed class EventCallbackHook : IDisposable
@@ -16,6 +17,7 @@ internal sealed class EventCallbackHook : IDisposable
     private readonly SurlEventQuery query;
     private readonly Func<SurlEvent, CancellationToken, ValueTask> callback;
     private readonly SurlEventStream stream;
+    private readonly CallbackFailureLog failures;
     private readonly SurlEventSubscription subscription;
     private readonly CancellationTokenSource stopped = new();
     private readonly Dictionary<long, ExchangeFacts> openExchanges = [];
@@ -25,13 +27,19 @@ internal sealed class EventCallbackHook : IDisposable
     /// <param name="query">Which events the callback runs for.</param>
     /// <param name="callback">The test's callback.</param>
     /// <param name="stream">The instance's event stream.</param>
+    /// <param name="failures">Where a throw is logged and kept.</param>
     public EventCallbackHook(
-        string hookId, SurlEventQuery query, Func<SurlEvent, CancellationToken, ValueTask> callback, SurlEventStream stream)
+        string hookId,
+        SurlEventQuery query,
+        Func<SurlEvent, CancellationToken, ValueTask> callback,
+        SurlEventStream stream,
+        CallbackFailureLog failures)
     {
         this.hookId = hookId;
         this.query = query;
         this.callback = callback;
         this.stream = stream;
+        this.failures = failures;
         subscription = stream.Subscribe(new SurlEventSubscriptionOptions());
         Pump = Task.Run(PumpAsync);
     }
@@ -98,7 +106,10 @@ internal sealed class EventCallbackHook : IDisposable
     {
         if (!stopped.IsCancellationRequested && !(surlEvent is HookFailedEvent failed && failed.HookId == hookId))
         {
-            stream.Publish(new HookFailedEvent(hookId, HookFailure.Threw, exception.Message));
+            // Reported first, so whoever sees the published event finds the line and the kept failure.
+            var failure = new HookFailedEvent(hookId, HookFailure.Threw, exception.Message);
+            failures.Report(failure, surlEvent);
+            stream.Publish(failure);
         }
     }
 }

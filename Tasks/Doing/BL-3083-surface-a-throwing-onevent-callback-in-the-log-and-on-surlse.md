@@ -24,13 +24,16 @@ failed assertion inside a callback leaves the test passing. Record the choice as
 
 ## Acceptance criteria
 
-- [ ] A throwing callback writes a line to `SurlServerOptions.Log`, shown by a test.
-- [ ] `SurlServer` exposes the callback failures even when `RecordExchanges` is off, shown by a test.
-- [ ] ADR-0124 says so, and so does the `Surl.Api` documentation that describes `OnEvent`.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Api` reports no failing member.
+- [x] A throwing callback writes a line to `SurlServerOptions.Log`, shown by a test.
+- [x] `SurlServer` exposes the callback failures even when `RecordExchanges` is off, shown by a test.
+- [x] ADR-0124 says so, and so does the `Surl.Api` documentation that describes `OnEvent`.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Api` reports no failing member.
 - [ ] The fast tests pass.
 
 ## Notes
+
+- `CallbackFailureLog` writes the log line and keeps the first 100 failures; `SurlServer.CallbackFailures` and `CallbackFailureCount` expose them. `StopAsync` and `StopFailure` are unchanged (ADR-0124, amendment BL-3083).
+- Seen, not changed here: two callbacks that each throw on the other's `HookFailedEvent` still feed each other without end.
 
 ## Log
 

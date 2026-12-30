@@ -33,7 +33,8 @@ public sealed class EventCallbackHookTests
 
                 return ValueTask.CompletedTask;
             },
-            stream);
+            stream,
+            new CallbackFailureLog(TextWriter.Null));
 
         stream.Publish(new ExchangeStartedEvent(1, "smtp://127.0.0.1:25/", "smtp", Client));
         stream.Publish(new ExchangeStartedEvent(2, "imap://127.0.0.1:143/", "imap", Client));
@@ -72,7 +73,8 @@ public sealed class EventCallbackHookTests
 
                 throw new InvalidOperationException("callback broke");
             },
-            stream);
+            stream,
+            new CallbackFailureLog(TextWriter.Null));
 
         stream.Publish(new StoreChangedEvent(StoreKind.Mail, StoreChange.Seeded, "seed", null, null));
         await ranOnItsFailure.Task.WaitAsync(Patience, TestContext.CancellationToken);
@@ -91,7 +93,8 @@ public sealed class EventCallbackHookTests
         var stream = new SurlEventStream(TimeProvider.System);
         await using var watcher = stream.Subscribe(new SurlEventSubscriptionOptions());
         var hook = new EventCallbackHook(
-            "h1", new SurlEventQuery { Kind = SurlEventKind.HookFailed }, (_, _) => throw new InvalidOperationException("x"), stream);
+            "h1", new SurlEventQuery { Kind = SurlEventKind.HookFailed }, (_, _) => throw new InvalidOperationException("x"), stream,
+            new CallbackFailureLog(TextWriter.Null));
 
         stream.Publish(new HookFailedEvent("f9", HookFailure.TimedOut, "slow"));
         var events = await ReadAsync(watcher, 2);
@@ -116,7 +119,8 @@ public sealed class EventCallbackHookTests
                 running.TrySetResult();
                 await Task.Delay(Timeout.Infinite, token);
             },
-            stream);
+            stream,
+            new CallbackFailureLog(TextWriter.Null));
 
         stream.Publish(new StoreChangedEvent(StoreKind.Mail, StoreChange.Seeded, "a", null, null));
         stream.Publish(new StoreChangedEvent(StoreKind.Mail, StoreChange.Seeded, "b", null, null));

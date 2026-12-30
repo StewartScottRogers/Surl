@@ -313,6 +313,13 @@ The bounds - nothing a hook does can loosen a secure default, hang the server or
   published, naming the override's rule ID (`f1`) or the callback's (`h1`, `h2` ...); the request is
   served as if no override were there, or the callback goes on to the next event. The hook stays
   registered. A callback that throws on its own `HookFailedEvent` is not published again.
+- **A callback's throw is seen without subscribing** (BL-3083). It also writes one line to
+  `SurlServerOptions.Log`, `surl: warning: event callback h1 threw on ExchangeStartedEvent: <message>`
+  (the message escaped to one printable line), and `server.CallbackFailures` lists the first 100 as
+  `HookFailedEvent`s, `CallbackFailureCount` counting every one, with `RecordExchanges` off too.
+  `StopAsync` and `StopFailure` do not report them, so a test asserts on the list:
+  `Assert.IsEmpty(server.CallbackFailures);`. The list holds what has thrown by the time it is read, so
+  first wait for the callback's own work.
 - **An override can choose only what a fault rule can.** Its answer is read by `surl`'s own
   `--fault` reader and applies to the point it was asked at: its own scope and `Times` are ignored,
   and an error's reply shape is the point's scheme's. An answer `surl` would refuse, or one whose

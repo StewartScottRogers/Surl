@@ -195,6 +195,54 @@ public sealed partial class SurlServerTests
     }
 
     // hello.txt, a and b, on one HTTP listener.
+    [TestMethod]
+    public async Task OnEvent_ACallbackThatThrows_WritesOneEscapedLineToTheLog()
+    {
+        var seams = new ApiTestSeams();
+        var log = new StringWriter();
+        var options = HookOptions();
+        options.Log = log;
+        var server = await SurlServer.StartAsync(options, seams.Host, TestContext.CancellationToken);
+        var failed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var watcher = server.OnEvent(new SurlEventQuery { Kind = SurlEventKind.HookFailed }, (_, _) =>
+        {
+            failed.TrySetResult();
+            return ValueTask.CompletedTask;
+        });
+        using var registration = server.OnEvent(
+            new SurlEventQuery { Kind = SurlEventKind.ExchangeStarted },
+            (_, _) => throw new InvalidOperationException("expected 1\r\ngot 2"));
+
+        await ServeAsync(seams, "http", HttpGet("/hello.txt", null));
+        await failed.Task.WaitAsync(ExchangeTimeLimit, TestContext.CancellationToken);
+        await server.DisposeAsync();
+
+        StringAssert.Contains(
+            log.ToString(), "surl: warning: event callback h2 threw on ExchangeStartedEvent: expected 1\\r\\ngot 2" + Environment.NewLine);
+    }
+
+    [TestMethod]
+    public async Task CallbackFailures_WithRecordExchangesOff_ListsTheThrowOfACallback()
+    {
+        var seams = new ApiTestSeams();
+        await using var server = await SurlServer.StartAsync(HookOptions(), seams.Host, TestContext.CancellationToken);
+        var failed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var watcher = server.OnEvent(new SurlEventQuery { Kind = SurlEventKind.HookFailed }, (_, _) =>
+        {
+            failed.TrySetResult();
+            return ValueTask.CompletedTask;
+        });
+        Assert.IsEmpty(server.CallbackFailures);
+        using var registration = server.OnEvent(
+            new SurlEventQuery { Kind = SurlEventKind.ExchangeStarted }, (_, _) => throw new InvalidOperationException("callback broke"));
+
+        await ServeAsync(seams, "http", HttpGet("/hello.txt", null));
+        await failed.Task.WaitAsync(ExchangeTimeLimit, TestContext.CancellationToken);
+
+        Assert.AreEqual(new HookFailedEvent("h2", HookFailure.Threw, "callback broke"), server.CallbackFailures.Single());
+        Assert.AreEqual(1, server.CallbackFailureCount);
+    }
+
     private static SurlServerOptions HookOptions()
     {
         var options = ApiTestSeams.Options(Http);
