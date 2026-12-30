@@ -24,10 +24,10 @@ beside the page. The sparse checkout needs `Gap`, `Documentation/Conformance` an
 
 ## Acceptance criteria
 
-- [ ] The job commits `gaps/data.json` only when it differs ignoring `generated`, without force.
-- [ ] A failing export fails the job and leaves the published `data.json` as it was.
-- [ ] The header comment says where the data comes from.
-- [ ] The Notes hold the URL of a `factory/phase-1` run that published it and the lowest score shown, or say it was not yet observed and why.
+- [x] The job commits `gaps/data.json` only when it differs ignoring `generated`, without force.
+- [x] A failing export fails the job and leaves the published `data.json` as it was.
+- [x] The header comment says where the data comes from.
+- [x] The Notes hold the URL of a `factory/phase-1` run that published it and the lowest score shown, or say it was not yet observed and why.
 
 ## Notes
 
