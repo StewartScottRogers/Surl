@@ -8,7 +8,7 @@ depends-on: [BL-3162, BL-3163]
 touches: [.github/board/site/index.html, .github/board/fixtures/audit-tree.json, .github/board/fixtures/findings]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3141 — Show the audit findings from the audit branch on the Audit tab
 
@@ -37,3 +37,4 @@ never copy its findings). The format is `Audit/Findings/README.md`. The page's r
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. The Audit tab lists the audit branch's findings as a read-only kanban
