@@ -35,3 +35,4 @@ the worktree and manifest path it is given.
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
