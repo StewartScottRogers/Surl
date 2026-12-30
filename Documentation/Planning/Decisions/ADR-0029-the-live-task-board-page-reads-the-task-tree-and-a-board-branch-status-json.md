@@ -84,3 +84,9 @@ wrote the heartbeats, no longer runs. `publish-board.ps1` publishes instead, sti
 4. `taskStartedAt` is when the task entered `Doing`, not when its file was last edited.
 5. Subagents publish their own steps, so item 6's "by the shift's coordinator alone" no longer holds. Every publisher
    writes the whole file from the same sources, so the last one to push is right.
+
+## Amendment (Claude under Stewart's delegation): two charts above the board
+
+The page draws "Tasks completed per day" and "NuGet packages shipped per day" from `completed.json` and `packages.json`,
+static files beside it, so they cost no API call. The `board-page` job of `gource.yml` writes both, from `Tasks/Done` and
+nuget.org, and runs only on `factory/phase-1`: another branch carries older copies and would put them back.

@@ -17,6 +17,8 @@
                        ?status=../fixtures/status.json
     ?now=ISO-8601      pin the clock the page reads (the refresh stamp, run times,
                        heartbeat ages and staleness)
+    ?completed=url     fetch this URL instead of completed.json beside the page
+    ?packages=url      fetch this URL instead of packages.json beside the page
 
   Adding a data source: append one { name, url, fetch, render } object to `sources`
   below. `fetch(source)` returns the parsed data (use fetchJson, which records the
@@ -40,6 +42,33 @@
   #messages p { margin: 6px 0; padding: 6px 10px; border-radius: 4px; }
   #messages p.warning { border: 1px solid var(--warn); }
   #messages p.error { border: 1px solid var(--bad); }
+  .chart { margin-top: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 8px; --bar: #2a78d6; --numbered: #eb6834; }
+  @media (prefers-color-scheme: dark) { .chart { --bar: #3987e5; --numbered: #d95926; } }
+  .chart .day.stack { flex-direction: column-reverse; justify-content: flex-start; align-items: center; }
+  .chart .crate { display: block; width: 100%; max-width: 24px; box-sizing: border-box; border-top: 2px solid Canvas; border-radius: 2px; background: var(--bar) linear-gradient(to top right, transparent 44%, #fff6 50%, transparent 56%); }
+  .chart .crate.numbered { background-color: var(--numbered); }
+  .chart .flag { position: absolute; transform: translateX(-50%); white-space: nowrap; font-size: 11px; font-weight: 600; pointer-events: none; }
+  .chart .key i { display: inline-block; width: 10px; height: 10px; margin: 0 4px 0 12px; background: var(--bar); border-radius: 2px; }
+  .chart .key i.numbered { background: var(--numbered); }
+  .chart .key { font-size: 12px; }
+  .chart h2 { font-size: 15px; margin: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
+  .chart h2 span { font-weight: 400; }
+  .chart .plot { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 120px; margin: 24px 0 0 34px; border-bottom: 1px solid var(--line); }
+  .chart .day { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
+  .chart .day i { display: block; width: 100%; max-width: 24px; background: var(--bar); border-radius: 4px 4px 0 0; }
+  .chart .day:hover { background: var(--card); }
+  .chart .gridline { position: absolute; left: -4px; right: 0; border-top: 1px solid var(--line); }
+  .chart .gridline span { position: absolute; right: 100%; top: 0; transform: translateY(-50%); padding-right: 4px; font-size: 12px; }
+  .chart .unit { position: absolute; left: -34px; top: -24px; font-size: 12px; }
+  .chart .tip { position: absolute; top: -18px; transform: translateX(-50%); white-space: nowrap; font-size: 12px; pointer-events: none; }
+  .chart .axis { position: relative; height: 22px; margin-left: 34px; font-size: 12px; }
+  .chart .axis span { position: absolute; top: 5px; transform: translateX(-50%); white-space: nowrap; }
+  .chart .axis span::before { content: ''; position: absolute; left: 50%; top: -5px; height: 4px; border-left: 1px solid; }
+  .chart .axis .month { display: none; }
+  @media (max-width: 900px) { .chart .axis .week { display: none; } .chart .axis .month { display: inline; } }
+  .chart table { border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+  .chart td { padding: 1px 12px 1px 0; }
+  .chart td + td { text-align: right; font-variant-numeric: tabular-nums; }
   #lanes:empty { display: none; }
   #lanes { margin-top: 12px; }
   #lanes > p { margin: 6px 0; }
@@ -72,6 +101,8 @@
   <span id="refreshed" class="muted">Loading…</span>
 </header>
 <div id="messages"></div>
+<section id="completed" class="chart" aria-label="Tasks completed per day" hidden></section>
+<section id="shipped" class="chart" aria-label="NuGet packages shipped per day" hidden></section>
 <section id="lanes"></section>
 <main id="board"></main>
 <footer class="muted"><span id="cadence"></span></footer>
@@ -87,6 +118,7 @@ const archiveFolder = /^\d{4}-\d{2}-\d{2}_\d{4}$/;
 const taskFile = /^(BL-\d+)(?:-(.*))?\.md$/;
 const secondsPerCall = 60;
 const staleMs = 10 * 60 * 1000;
+const dayMs = 24 * 60 * 60 * 1000;
 
 // The tree most recently read, so lane cards can link their task to its file.
 let latestTree = null;
@@ -96,6 +128,227 @@ function now() { return pinnedNow || new Date(); }
 function resolveOverride(name, fallback) {
   const value = params.get(name);
   return value ? new URL(value, location.href).href : fallback;
+}
+
+// Tasks completed per day, read from completed.json beside the page: {"schema":1,"days":{"2026-09-25":12}}.
+// The Gource workflow counts it from the completed: line of each file under Tasks/Done. It is a
+// static file, not an API call, so it is not one of the sources and costs no rate limit.
+const completedUrl = resolveOverride('completed', 'completed.json');
+let completedText = null;
+
+// Every day from the first to the last counted one, so a day with nothing finished is a gap.
+function completedSeries(days) {
+  const dates = Object.keys(days).filter(key => /^\d{4}-\d{2}-\d{2}$/.test(key)).sort();
+  const series = [];
+  if (!dates.length) return series;
+  const last = Date.parse(dates[dates.length - 1]);
+  for (let time = Date.parse(dates[0]); time <= last; time += dayMs) {
+    const date = new Date(time).toISOString().slice(0, 10);
+    series.push({ date, count: days[date] || 0 });
+  }
+  return series;
+}
+
+// Round steps of 1, 2 or 5 times a power of ten, so that the busiest day sits under about three of them.
+function countTicks(peak) {
+  const rough = Math.max(peak, 1) / 3;
+  const magnitude = 10 ** Math.floor(Math.log10(rough));
+  const step = Math.max(1, [1, 2, 5, 10].find(factor => factor * magnitude >= rough) * magnitude);
+  const ticks = [0];
+  while (ticks[ticks.length - 1] < peak) ticks.push(ticks[ticks.length - 1] + step);
+  return ticks;
+}
+
+// A date tick each Monday; a narrow screen shows one each first of the month instead.
+function dateAxis(series) {
+  const axis = element('div', 'axis muted');
+  series.forEach((day, index) => {
+    const date = new Date(day.date);
+    const text = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+    for (const [kind, wanted] of [['week', date.getUTCDay() === 1], ['month', date.getUTCDate() === 1]]) {
+      if (!wanted) continue;
+      const tick = element('span', kind, text);
+      tick.style.left = `${100 * (index + 0.5) / series.length}%`;
+      axis.append(tick);
+    }
+  });
+  return axis;
+}
+
+// NuGet packages shipped per day, from packages.json beside the page, which the Gource workflow writes with
+// .github/board/Export-ShippedPackages.ps1: {"schema":1,"days":{"2026-12-29":{"1.0.0":3}}}. One crate is one
+// version's packages on one day; a numbered release, a version with no "-", has its own colour and a flag.
+const shippedUrl = resolveOverride('packages', 'packages.json');
+const packagesPerRelease = 3;
+let shippedText = null;
+let shippedDays = null;
+let firstCompletedDay = null;
+
+// Draws on the same dates as the chart above, so the two can be compared day for day.
+function renderShipped() {
+  const section = document.getElementById('shipped');
+  if (!shippedDays) return;
+  const dates = Object.keys(shippedDays).sort();
+  if (!dates.length) return;
+  const counted = Object.fromEntries(dates.map(date => [date, 1]));
+  if (firstCompletedDay && firstCompletedDay < dates[0]) counted[firstCompletedDay] = 1;
+  const series = completedSeries(counted).map(day => {
+    const versions = Object.entries(shippedDays[day.date] || {});
+    return { date: day.date, versions, count: versions.reduce((sum, [, count]) => sum + count, 0) };
+  });
+  section.hidden = false;
+  const total = series.reduce((sum, day) => sum + day.count, 0);
+  const peak = Math.max(...series.map(day => day.count));
+  const label = day => `${day.date}: ${day.count} packages` +
+    (day.versions.length ? ` (${day.versions.map(([version, count]) => `${version}: ${count}`).join(', ')})` : '');
+
+  const heading = element('h2', null, 'NuGet packages shipped per day');
+  heading.append(element('span', 'muted', `${total} packages, most in one day ${peak}`));
+  const plot = element('div', 'plot');
+  const tip = element('div', 'tip');
+  // A gridline for each whole release, fewer when a day holds more than four.
+  const step = packagesPerRelease * Math.max(1, Math.ceil(peak / (4 * packagesPerRelease)));
+  const ticks = Array.from({ length: Math.ceil(peak / step) + 1 }, (unused, index) => index * step);
+  const top = ticks[ticks.length - 1] || 1;
+  plot.append(element('span', 'unit muted', 'packages'));
+  for (const tick of ticks) {
+    const gridline = element('div', 'gridline');
+    gridline.style.bottom = `${100 * tick / top}%`;
+    gridline.append(element('span', 'muted', String(tick)));
+    plot.append(gridline);
+  }
+  let flags = 0;
+  series.forEach((day, index) => {
+    const column = element('div', 'day stack');
+    for (const [version, count] of day.versions) {
+      const crate = element('i', version.includes('-') ? 'crate' : 'crate numbered');
+      crate.style.height = `${100 * count / top}%`;
+      column.append(crate);
+    }
+    column.addEventListener('pointerenter', () => {
+      tip.textContent = label(day);
+      tip.hidden = false;
+      const half = tip.offsetWidth / 2;
+      const middle = column.offsetLeft + column.offsetWidth / 2;
+      tip.style.left = `${Math.min(Math.max(middle, half), plot.clientWidth - half)}px`;
+    });
+    plot.append(column);
+    const numbered = day.versions.map(([version]) => version).filter(version => !version.includes('-'));
+    if (numbered.length) {
+      const flag = element('span', 'flag', numbered.map(version => `v${version}`).join(' '));
+      // Neighbouring releases take turns at two heights, so that their flags do not cover each other.
+      flag.style.bottom = `calc(${100 * day.count / top}% + ${flags++ % 2 ? 13 : 1}px)`;
+      // Kept inside the plot's right edge, where the newest release stands.
+      const share = 100 * (index + 0.5) / series.length;
+      flag.style.left = `${share}%`;
+      if (share > 97) flag.style.transform = 'translateX(-85%)';
+      plot.append(flag);
+    }
+  });
+  tip.hidden = true;
+  plot.append(tip);
+  plot.addEventListener('pointerleave', () => { tip.hidden = true; });
+
+  const key = element('div', 'key muted');
+  key.append(element('i'), 'preview release', element('i', 'numbered'), 'numbered release');
+  const details = element('details');
+  details.open = section.querySelector('details')?.open || false;
+  const table = element('table');
+  for (const day of [...series].reverse()) {
+    for (const [version, count] of day.versions) {
+      const row = element('tr');
+      row.append(element('td', null, day.date), element('td', null, version), element('td', null, String(count)));
+      table.append(row);
+    }
+  }
+  details.append(element('summary', null, 'Table'), table);
+  section.replaceChildren(heading, plot, dateAxis(series), key, details);
+}
+
+async function refreshShipped() {
+  try {
+    const response = await fetch(shippedUrl, { cache: 'no-store' });
+    if (!response.ok) return;
+    const text = await response.text();
+    if (text === shippedText) return;
+    const data = JSON.parse(text);
+    if (data.schema !== 1) return;
+    shippedDays = data.days;
+    renderShipped();
+    shippedText = text;
+  } catch {
+    // The next refresh tries again.
+  }
+}
+
+function renderCompleted(days) {
+  const section = document.getElementById('completed');
+  const series = completedSeries(days);
+  section.hidden = !series.length;
+  if (!series.length) return;
+  const total = series.reduce((sum, day) => sum + day.count, 0);
+  const peak = Math.max(...series.map(day => day.count));
+  const label = day => `${day.date}: ${day.count} ${day.count === 1 ? 'task' : 'tasks'}`;
+
+  const heading = element('h2', null, 'Tasks completed per day');
+  heading.append(element('span', 'muted', `${total} completed, most in one day ${peak}`));
+  const plot = element('div', 'plot');
+  const tip = element('div', 'tip');
+  const ticks = countTicks(peak);
+  const top = ticks[ticks.length - 1] || 1;
+  plot.append(element('span', 'unit muted', 'tasks'));
+  for (const tick of ticks) {
+    const gridline = element('div', 'gridline');
+    gridline.style.bottom = `${100 * tick / top}%`;
+    gridline.append(element('span', 'muted', String(tick)));
+    plot.append(gridline);
+  }
+  for (const day of series) {
+    const column = element('div', 'day');
+    const bar = element('i');
+    bar.style.height = day.count ? `max(2px, ${100 * day.count / top}%)` : '0';
+    column.append(bar);
+    column.addEventListener('pointerenter', () => {
+      tip.textContent = label(day);
+      tip.hidden = false;
+      const half = tip.offsetWidth / 2;
+      const middle = column.offsetLeft + column.offsetWidth / 2;
+      tip.style.left = `${Math.min(Math.max(middle, half), plot.clientWidth - half)}px`;
+    });
+    plot.append(column);
+  }
+  tip.hidden = true;
+  plot.append(tip);
+  plot.addEventListener('pointerleave', () => { tip.hidden = true; });
+
+  const details = element('details');
+  details.open = section.querySelector('details')?.open || false;
+  const table = element('table');
+  for (const day of [...series].reverse()) {
+    const row = element('tr');
+    row.append(element('td', null, day.date), element('td', null, String(day.count)));
+    table.append(row);
+  }
+  details.append(element('summary', null, 'Table'), table);
+  section.replaceChildren(heading, plot, dateAxis(series), details);
+}
+
+// A missing or unreadable file keeps what is already drawn: nothing, on the first load.
+async function refreshCompleted() {
+  try {
+    const response = await fetch(completedUrl, { cache: 'no-store' });
+    if (!response.ok) return;
+    const text = await response.text();
+    if (text === completedText) return;
+    const data = JSON.parse(text);
+    if (data.schema !== 1) return;
+    renderCompleted(data.days);
+    firstCompletedDay = Object.keys(data.days).sort()[0];
+    renderShipped();
+    completedText = text;
+  } catch {
+    // The next refresh tries again.
+  }
 }
 
 const sources = [
@@ -324,6 +577,8 @@ async function refresh() {
   document.getElementById('messages').replaceChildren();
   rateLimit = { remaining: null, resetAt: null, exhausted: false };
   let allSucceeded = true;
+  await refreshCompleted();
+  await refreshShipped();
   for (const source of sources) {
     try {
       source.render(await source.fetch(source));
