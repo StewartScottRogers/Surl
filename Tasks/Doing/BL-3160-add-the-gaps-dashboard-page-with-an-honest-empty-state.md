@@ -38,3 +38,4 @@ or stylesheet) and keep Curl's rule that `?data=` is honoured only on the page's
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
