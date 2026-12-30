@@ -42,13 +42,16 @@ Proposed answers, to adopt unless the code shows one is wrong:
 
 ## Acceptance criteria
 
-- [ ] ADR-0243 is marked "Decided by Claude under Stewart's delegation" and states where each office's files live and on which branch.
-- [ ] It states the finding statuses, the allowed moves and who may make each.
-- [ ] It states what the gap areas measure, the scoring rule and the `data.json` schema field by field.
-- [ ] It states who runs each office, how independence from lanes is kept and what is not guarded.
-- [ ] `Documentation/Planning/Decisions/README.md` has its index row and the fast tests that check the index pass.
+- [x] ADR-0243 is marked "Decided by Claude under Stewart's delegation" and states where each office's files live and on which branch.
+- [x] It states the finding statuses, the allowed moves and who may make each.
+- [x] It states what the gap areas measure, the scoring rule and the `data.json` schema field by field.
+- [x] It states who runs each office, how independence from lanes is kept and what is not guarded.
+- [x] `Documentation/Planning/Decisions/README.md` has its index row and the fast tests that check the index pass.
 
 ## Notes
+
+- 2026-12-30: ADR-0243 written. The proposed answers were adopted; added: a push to `audit` must start no workflow (a follow-up task, which BL-3163 waits for), and the page offers no button for Stewart's close of an accepted finding, as Curl's offers none.
+- Curl was read from the local clone (`origin/work/dark-factory` at 5fd42a007a) because the GitHub API was rate limited.
 
 ## Log
 
