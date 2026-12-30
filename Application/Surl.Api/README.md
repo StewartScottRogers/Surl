@@ -312,7 +312,10 @@ The bounds - nothing a hook does can loosen a secure default, hang the server or
   event. A `HookFailedEvent` with `Threw` and the exception's message is
   published, naming the override's rule ID (`f1`) or the callback's (`h1`, `h2` ...); the request is
   served as if no override were there, or the callback goes on to the next event. The hook stays
-  registered. A callback that throws on its own `HookFailedEvent` is not published again.
+  registered. A callback that watches
+  `HookFailedEvent` receives another callback's failure; if it throws on it, that throw is logged and listed but
+  not published, so callbacks cannot feed each other. A callback that throws on its own `HookFailedEvent` is
+  neither.
 - **A callback's throw is seen without subscribing** (BL-3083). It also writes one line to
   `SurlServerOptions.Log`, `surl: warning: event callback h1 threw on ExchangeStartedEvent: <message>`
   (the message escaped to one printable line), and `server.CallbackFailures` lists the first 100 as

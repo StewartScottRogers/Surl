@@ -104,6 +104,50 @@ public sealed class EventCallbackHookTests
     }
 
     [TestMethod]
+    public async Task Pump_TwoCallbacksThrowOnEachOthersFailure_EachReceivesItOnceAndNoMoreArePublished()
+    {
+        var stream = new SurlEventStream(TimeProvider.System);
+        await using var watcher = stream.Subscribe(new SurlEventSubscriptionOptions());
+        var failures = new CallbackFailureLog(TextWriter.Null);
+        var h1SawTheOther = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var h2SawTheOther = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var h1SawTheEnd = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var h2SawTheEnd = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        EventCallbackHook ThrowingHook(string hookId, string other, TaskCompletionSource sawTheOther, TaskCompletionSource sawTheEnd) => new(
+            hookId,
+            new SurlEventQuery(),
+            (surlEvent, _) =>
+            {
+                if (surlEvent is StoreChangedEvent { Name: "end" })
+                {
+                    sawTheEnd.TrySetResult();
+                    return ValueTask.CompletedTask;
+                }
+
+                if (surlEvent is HookFailedEvent failed && failed.HookId == other)
+                {
+                    sawTheOther.TrySetResult();
+                }
+
+                throw new InvalidOperationException("callback broke");
+            },
+            stream,
+            failures);
+        using var first = ThrowingHook("h1", "h2", h1SawTheOther, h1SawTheEnd);
+        using var second = ThrowingHook("h2", "h1", h2SawTheOther, h2SawTheEnd);
+
+        stream.Publish(new StoreChangedEvent(StoreKind.Mail, StoreChange.Seeded, "seed", null, null));
+        await Task.WhenAll(h1SawTheOther.Task, h2SawTheOther.Task).WaitAsync(Patience, TestContext.CancellationToken);
+        stream.Publish(new StoreChangedEvent(StoreKind.Mail, StoreChange.Seeded, "end", null, null));
+        await Task.WhenAll(h1SawTheEnd.Task, h2SawTheEnd.Task).WaitAsync(Patience, TestContext.CancellationToken);
+        var events = await ReadAsync(watcher, 4);
+
+        Assert.IsFalse(watcher.TryRead(out _));
+        Assert.HasCount(2, events.OfType<HookFailedEvent>().ToList());
+        Assert.AreEqual(4, failures.Count);
+    }
+
+    [TestMethod]
     public async Task Dispose_WhileTheCallbackRuns_CancelsItsTokenPublishesNothingAndRunsItNoMore()
     {
         var stream = new SurlEventStream(TimeProvider.System);

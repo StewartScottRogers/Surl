@@ -24,13 +24,16 @@ observe another callback's failure once. Amend ADR-0124 with the rule.
 
 ## Acceptance criteria
 
-- [ ] A test with two such callbacks sees the failures stop after a bounded number, with a test-side timeout.
-- [ ] A callback that watches `HookFailedEvent` still receives another callback's failure.
-- [ ] ADR-0124 states the rule.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Api` reports no failing member.
-- [ ] The fast tests pass.
+- [x] A test with two such callbacks sees the failures stop after a bounded number, with a test-side timeout.
+- [x] A callback that watches `HookFailedEvent` still receives another callback's failure.
+- [x] ADR-0124 states the rule.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Api` reports no failing member.
+- [x] The fast tests pass.
 
 ## Notes
+
+The rule: a throw on a callback's `HookFailedEvent` (`h<n>`) is logged and listed but not published. An override's
+failure (`f<n>`) is unaffected. Test: `Pump_TwoCallbacksThrowOnEachOthersFailure_EachReceivesItOnceAndNoMoreArePublished`.
 
 ## Log
 

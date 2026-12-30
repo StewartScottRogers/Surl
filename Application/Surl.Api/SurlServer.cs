@@ -159,7 +159,8 @@ public sealed partial class SurlServer : IAsyncDisposable
     /// oldest, as any slow subscriber does. A callback that throws writes a warning to
     /// <see cref="SurlServerOptions.Log"/>, is listed in <see cref="CallbackFailures"/> and is published as a
     /// <see cref="HookFailedEvent"/> naming it (<c>h1</c>, <c>h2</c> ...), and runs again for the next event; exchange
-    /// bytes never reach it.
+    /// bytes never reach it. A throw on another callback's <see cref="HookFailedEvent"/> is logged and listed but not
+    /// published.
     /// </summary>
     /// <param name="query">Which events, as <see cref="FindEvents"/> takes it.</param>
     /// <param name="callback">What to run; its token is cancelled when the registration is disposed.</param>
