@@ -8,7 +8,7 @@ depends-on: [BL-3159, BL-3163]
 touches: [Gap/Tools/Export-GapDashboardData.ps1, Gap/Tools/Test-ExportGapDashboardData.ps1, Gap/Tools/Fixtures, Gap/README.md, Gap/Gap.shproj, Gap/Gap.projitems, Surl.slnx, CLAUDE.md]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3146 — Export Surl's upstream test-case results as Gaps dashboard data
 
@@ -43,3 +43,4 @@ pinned in `UpstreamCurlBuilds.json`; the release comes from that file. No build 
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. Export-GapDashboardData.ps1 writes ADR-0243's data.json from the pass-rate table; self-test green on powershell and pwsh
