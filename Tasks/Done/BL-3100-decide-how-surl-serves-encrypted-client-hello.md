@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions/ADR-0240-how-surl-serves-encrypted-client-hello.md, Documentation/Planning/Decisions/README.md, Cryptography/Surl.Tls13.UnitTests/Fixtures/Ech]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3100 — Decide how surl serves Encrypted Client Hello
 
@@ -48,3 +48,4 @@ with the throwaway test key it was made for.
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. ADR-0240 decides how surl serves Encrypted Client Hello, with recorded curl 8.21.0 fixtures

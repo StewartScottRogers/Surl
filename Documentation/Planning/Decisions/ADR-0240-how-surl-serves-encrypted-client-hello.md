@@ -178,10 +178,10 @@ AEAD AES-256-GCM. A follow-up task adds them and widens decision 2.
 
 ## Consequences
 
-- BL-3101 to BL-3107 build this. BL-3100 also filed follow-ups for: ECH on QUIC listeners
-  (decision 8); the ECH outcome and outer name on `TlsSession` (decision 9); the public name in
-  the throwaway certificate and the `--cert` warning (decision 6); and the remaining HPKE
-  algorithms (decision 10).
+- BL-3101 to BL-3107 build this. BL-3100 also filed follow-ups: BL-3136 (ECH on QUIC
+  listeners, decision 8), BL-3137 (the outcome and outer name on `TlsSession`, decision 9),
+  BL-3138 (the public name in the throwaway certificate and the `--cert` warning, decision 6)
+  and BL-3139 (the remaining HPKE algorithms, decision 10).
 - The `surl --aihelp`, help and manual texts for the two options are BL-3105's.
 - A HelloRetryRequest and an accepted offer are not measured yet: no `surl` can answer one.
   BL-3107 measures both.
