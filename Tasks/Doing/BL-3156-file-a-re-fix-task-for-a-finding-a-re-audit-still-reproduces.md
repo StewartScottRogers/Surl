@@ -33,3 +33,4 @@ Model: step 5 of Curl's `Audit/Triage.md` and its script. The re-audit line form
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
