@@ -1,0 +1,36 @@
+---
+id: BL-3158
+title: Add the audit office skill that runs an audit and triages its findings
+priority: Normal
+assignee: Claude
+pipeline: docs
+depends-on: [BL-3156, BL-3157]
+touches: [.claude/skills/audit-office/SKILL.md, Audit/README.md, .claude/Claude.projitems]
+requirement: none
+created: 2026-12-30
+completed:
+---
+# BL-3158 — Add the audit office skill that runs an audit and triages its findings
+
+## Goal
+
+An interactive session can run an audit end to end from the skill.
+
+## Context
+
+Model: Curl's `.claude/skills/audit-office/SKILL.md`, without herdr, `RunAudit` or a standing accept (ADR-0243):
+the session makes the worktrees, starts the seeder and auditors with the Agent tool within the lane and memory
+limits in root `CLAUDE.md`, runs `Write-AuditFindings.ps1`, and commits and pushes the `audit` branch.
+
+## Acceptance criteria
+
+- [ ] The skill states each step in order with its exact command, and that lanes never run it.
+- [ ] It states that only Stewart accepts or rejects, and how accepted findings become tasks (page button or script).
+- [ ] It states when an audit is due.
+- [ ] `Audit/README.md` maps every file in `Audit/` and names the skill.
+
+## Notes
+
+## Log
+
+- 2026-12-30: Created.
