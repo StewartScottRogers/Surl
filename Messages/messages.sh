@@ -211,8 +211,10 @@ END
 # list <tree>: what the message board reads instead of asking GitHub for each file. A line for each file, with tabs between:
 #   Outbox|id|from|to|copy|type|reply-to|status|date|subject    Claims|id|computer|seconds    Handled|id|computer|seconds
 list() {
-    git -C "$store" ls-tree -r "$1" Outbox/ Claims/ Handled/ | awk '$2 == "blob" { print $3 " " $4 }' |
-    git -C "$store" cat-file --batch='%(objectsize) %(rest)' |
+    # Each git writes to a file, so that its failure is not lost in a pipeline and no short list is published.
+    git -C "$store" ls-tree -r "$1" Outbox/ Claims/ Handled/ > "$work/tree" || return 1
+    awk '$2 == "blob" { print $3 " " $4 }' "$work/tree" |
+    git -C "$store" cat-file --batch='%(objectsize) %(rest)' > "$work/blobs" || return 1
     awk -v BINMODE=3 '
         !inside {
             left = $1 + 1; path = $2; folder = path; id = path
@@ -237,7 +239,7 @@ list() {
             else if (first == "---" && closed)
                 print folder "\t" id "\t" value["from"] "\t" value["to"] "\t" value["copy"] "\t" value["type"] "\t" \
                     value["reply-to"] "\t" value["status"] "\t" value["date"] "\t" value["subject"]
-        }'
+        }' "$work/blobs"
 }
 
 # split_list <tree>: divides that list, so that the Index, which the message board reads again and again, stays small.
@@ -285,7 +287,8 @@ END
 
 # publish <what> [<message id>]: puts the files listed in $work/files, as "<path> <file>" lines, on this
 # repository's messages branch. A push that lost a race is made again on top of the winner, so of two
-# computers claiming one message exactly one succeeds. Returns 3 when another computer holds the message.
+# computers claiming one message exactly one succeeds. Returns 3 when another computer holds the message,
+# and 4, with nothing pushed, when git could not build the commit.
 publish() {
     author=$(git -C "$here" config user.name) || author="Oh Really Media messages"
     email=$(git -C "$here" config user.email) || email="messages@localhost"
@@ -303,12 +306,15 @@ END
             if [ -n "$holder" ] && [ "$holder" != "$me" ] && [ $(($(date +%s) - ${since:-0})) -lt $claim_life ]; then return 3; fi
         fi
         rm -f "$work/index"
+        : > "$work/entries" || return 4
         while read -r path file; do
-            echo "100644 $(git -C "$store" hash-object -w --no-filters "$file")	$path"
-        done < "$work/files" > "$work/entries"
+            blob=$(git -C "$store" hash-object -w --no-filters "$file") || return 4
+            echo "100644 $blob	$path" >> "$work/entries" || return 4
+        done < "$work/files"
         tree=$(
             export GIT_INDEX_FILE="$work/index"
-            [ -z "$parent" ] || git -C "$store" read-tree "$parent"
+            # Without the parent's files the commit would take every earlier message off the branch.
+            [ -z "$parent" ] || git -C "$store" read-tree "$parent" || exit 1
             git -C "$store" update-index --add --index-info < "$work/entries" && tree=$(git -C "$store" write-tree) &&
                 split_list "$tree" && blob=$(git -C "$store" hash-object -w --no-filters "$work/list") &&
                 git -C "$store" update-index --add --cacheinfo "100644,$blob,Index" &&
@@ -317,8 +323,8 @@ END
                     blob=$(git -C "$store" hash-object -w --no-filters "$month") &&
                         git -C "$store" update-index --add --cacheinfo "100644,$blob,Archive/${month##*/month-}" || exit 1
                 done && git -C "$store" write-tree
-        ) || return 1
-        commit=$(git -C "$store" commit-tree "$tree" ${parent:+-p "$parent"} -m "$1") || return 1
+        ) || return 4
+        commit=$(git -C "$store" commit-tree "$tree" ${parent:+-p "$parent"} -m "$1") || return 4
         if limited git -C "$store" push -q "$self_address" "$commit:refs/heads/messages" 2>"$work/push.err" </dev/null; then
             git -C "$store" update-ref "refs/repos/$self" "$commit"
             return 0
@@ -332,6 +338,7 @@ published() { # published <status of publish> <id>
     case $1 in
     0) return 0 ;;
     3) die "$2 is claimed on another computer" ;;
+    4) die "git could not build the commit, so nothing was sent" ;;
     *) sed 's/^/    /' "$work/push.err" >&2; die "GitHub did not take it, so nothing was sent" ;;
     esac
 }
