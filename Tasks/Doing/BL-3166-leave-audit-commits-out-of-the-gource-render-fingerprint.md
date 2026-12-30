@@ -31,3 +31,4 @@ commits, so the next hourly run may render only because a finding was moved.
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
