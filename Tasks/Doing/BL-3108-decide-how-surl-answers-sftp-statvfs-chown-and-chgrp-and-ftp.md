@@ -26,14 +26,16 @@ curl 8.21.0 does with the reply, from curl's source or a measurement. Links are 
 
 ## Acceptance criteria
 
-- [ ] The ADR gives every `statvfs` field a value derived from surl's own configuration or constants, the same on every run and platform.
-- [ ] It says where owners and groups are kept, what reports them (`STAT`, `longname`, FTP listings), what reset and snapshot do, and the event each change publishes.
-- [ ] It says what `SITE CHMOD` answers for modes with and without the owner write bit, a bad mode and a missing path, and what other `SITE` words answer.
-- [ ] It says which of these need `--allow-uploads` or an option of their own, and whether a test can seed an owner.
-- [ ] ADR-0054 and ADR-0052 each gain an amendment pointing to it; it is marked "Decided by Claude under Stewart's delegation" and indexed.
-- [ ] Anything it decides that BL-3110 to BL-3118 do not cover is filed as a new task.
+- [x] The ADR gives every `statvfs` field a value derived from surl's own configuration or constants, the same on every run and platform.
+- [x] It says where owners and groups are kept, what reports them (`STAT`, `longname`, FTP listings), what reset and snapshot do, and the event each change publishes.
+- [x] It says what `SITE CHMOD` answers for modes with and without the owner write bit, a bad mode and a missing path, and what other `SITE` words answer.
+- [x] It says which of these need `--allow-uploads` or an option of their own, and whether a test can seed an owner.
+- [x] ADR-0054 and ADR-0052 each gain an amendment pointing to it; it is marked "Decided by Claude under Stewart's delegation" and indexed.
+- [x] Anything it decides that BL-3110 to BL-3118 do not cover is filed as a new task.
 
 ## Notes
+
+- ADR-0241 written. curl 8.21.0 and libssh2 1.11.1 cited from source; nothing measured. Follow-ups filed at integration.
 
 ## Log
 
