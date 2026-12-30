@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Protocol.HttpProxy.UnitLibrary, Protocols/Http/Surl.Protocol.HttpProxy.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3091 — Cut off the HTTPS proxy's HTTP/2 origin waits when the stream or connection ends
 
@@ -37,3 +37,4 @@ Found while doing BL-3081. `Http2ProxyStreamHandler` waits on the origin (`Conne
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. A forwarded or tunnelled HTTP/2 stream of the HTTPS proxy stops waiting on its origin when the stream or connection ends
