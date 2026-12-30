@@ -434,7 +434,7 @@ public sealed class Http2ConnectionServerTests
             Frame(new Http2WindowUpdateFrame(1, int.MaxValue - Http2SendWindows.DefaultInitialWindowSize)),
             Settings(new Http2Setting(Http2SettingIdentifier.InitialWindowSize, Http2SendWindows.DefaultInitialWindowSize + 1)));
 
-        var (connection, _) = await ServeAsync(request, policy: new UnitTestStallingAuthenticationPolicy());
+        var (connection, _) = await ServeStalledAsync(request);
 
         AssertGoAway(connection, 1, Http2ErrorCode.FlowControlError);
     }
@@ -457,7 +457,7 @@ public sealed class Http2ConnectionServerTests
             Frame(new Http2WindowUpdateFrame(1, int.MaxValue)),
             Frame(new Http2WindowUpdateFrame(1, 1)));
 
-        var (connection, _) = await ServeAsync(request, policy: new UnitTestStallingAuthenticationPolicy());
+        var (connection, _) = await ServeStalledAsync(request);
 
         var responses = Responses(connection.WrittenBytes);
         Assert.AreEqual(Http2ErrorCode.FlowControlError, responses[1].ResetCode);
@@ -489,7 +489,7 @@ public sealed class Http2ConnectionServerTests
         var client = new Http2TestClient();
         var request = Concat(Start(), client.Get(1), Frame(new Http2RstStreamFrame(1, Http2ErrorCode.Cancel)));
 
-        var (connection, log) = await ServeAsync(request, policy: new UnitTestStallingAuthenticationPolicy());
+        var (connection, log) = await ServeStalledAsync(request);
 
         CollectionAssert.Contains(log.Notes.ToArray(), "The client reset stream 1 with Cancel.");
         Assert.IsFalse(Responses(connection.WrittenBytes).ContainsKey(1));
@@ -541,7 +541,7 @@ public sealed class Http2ConnectionServerTests
         var client = new Http2TestClient();
         var request = Concat(Start(), client.Get(1, endStream: requestEndsStream), client.Headers(1, [new("x-trailer", "1")], trailersEndStream));
 
-        var (connection, _) = await ServeAsync(request, policy: new UnitTestStallingAuthenticationPolicy());
+        var (connection, _) = await ServeStalledAsync(request);
 
         Assert.AreEqual(Http2ErrorCode.ProtocolError, Responses(connection.WrittenBytes)[1].ResetCode);
     }
@@ -614,7 +614,7 @@ public sealed class Http2ConnectionServerTests
         var client = new Http2TestClient();
         var request = Concat(Start(), client.Get(1), Data(1, "x", true));
 
-        var (connection, _) = await ServeAsync(request, policy: new UnitTestStallingAuthenticationPolicy());
+        var (connection, _) = await ServeStalledAsync(request);
 
         Assert.AreEqual(Http2ErrorCode.StreamClosed, Responses(connection.WrittenBytes)[1].ResetCode);
     }
@@ -626,7 +626,7 @@ public sealed class Http2ConnectionServerTests
         var chunk = new string('a', Http2FrameWriter.MaxPayloadLength);
         var request = Concat([Start(), client.Get(1, endStream: false), .. Enumerable.Repeat(Data(1, chunk, false), 5)]);
 
-        var (connection, _) = await ServeAsync(request, policy: new UnitTestStallingAuthenticationPolicy());
+        var (connection, _) = await ServeStalledAsync(request);
 
         AssertGoAway(connection, 1, Http2ErrorCode.FlowControlError);
     }
@@ -870,6 +870,20 @@ public sealed class Http2ConnectionServerTests
         var log = new RecordingExchangeLog();
 
         await Server(policy, fileSystem).ServeAsync(connection, Context(log, new ManualTimeProvider(Now), TestContext.CancellationToken, limits));
+
+        return (connection, log);
+    }
+
+    // Serves the frames after the preface to the connection server alone, with a handler that holds each stream
+    // until its token is cancelled.
+    private async Task<(InMemoryConnection Connection, RecordingExchangeLog Log)> ServeStalledAsync(byte[] request)
+    {
+        var connection = new InMemoryConnection([request.AsMemory(Preface.Length)]);
+        var log = new RecordingExchangeLog();
+        var context = Context(log, new ManualTimeProvider(Now), TestContext.CancellationToken);
+
+        await new Http2ConnectionServer(new UnitTestStallingHttp2StreamHandler(), context, connection).ServeAsync()
+            .WaitAsync(TimeSpan.FromSeconds(10), TestContext.CancellationToken);
 
         return (connection, log);
     }

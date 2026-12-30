@@ -32,6 +32,10 @@ The login check sees a `host` field from `:authority` on HTTP/2 and HTTP/3: when
 with `("host", Authority)` added, as upstream curl signs `host` and sends it as `:authority`
 (ADR-0043 amendment, BL-1548); `HttpRequest.Fields` itself is unchanged.
 
+`HttpRequestAnswerer` judges every login, a body-bound one included, with the exchange's token, never the
+token it was called with: a client resetting an HTTP/2 stream must not cut a failed login's refusal delay
+short (BL-3125). The reset request then goes no further and is never answered.
+
 The answerer maps each `GET` and `HEAD` with `ContentStore.MapRequestPathForCaller`: the caller is
 the account the verdict's `AccountName` names (an empty or absent one is anonymous) on the exchange's
 `Scheme`. A share the caller may not read answers as a missing path, the same `404` with ADR-0186's
