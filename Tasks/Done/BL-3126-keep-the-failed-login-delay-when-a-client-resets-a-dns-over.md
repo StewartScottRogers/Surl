@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Lookup/Surl.Extended.Protocol.DnsQuery.UnitLibrary, Protocols/Lookup/Surl.Extended.Protocol.DnsQuery.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3126 — Keep the failed-login delay when a client resets a DNS over HTTPS HTTP/2 stream
 
@@ -35,3 +35,4 @@ Security fault: passwords can be guessed faster. `DnsOverHttpsHandler.ServeStrea
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. A reset DNS over HTTPS HTTP/2 stream no longer cuts a failed login's refusal delay short.
