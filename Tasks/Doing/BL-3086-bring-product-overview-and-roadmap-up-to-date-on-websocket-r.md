@@ -25,11 +25,13 @@ selected (ADR-0225, `--ws-subprotocol`). `Roadmap.md` about lines 150-151 names 
 
 ## Acceptance criteria
 
-- [ ] Each of the four statements matches the code, the tags and the pass-rate file.
-- [ ] The `includeRetained` comment in `Protocols/Messaging/Surl.MessageBus.UnitLibrary/BusConnection.cs` names every protocol that asks for retained messages (found by BL-3080).
-- [ ] The fast tests pass.
+- [x] Each of the four statements matches the code, the tags and the pass-rate file.
+- [x] The `includeRetained` comment in `Protocols/Messaging/Surl.MessageBus.UnitLibrary/BusConnection.cs` names every protocol that asks for retained messages (found by BL-3080).
+- [x] The fast tests pass.
 
 ## Notes
+
+Checked against the code, the tags, nuget.org and the pass-rate file on 2026-12-30. Also corrected the same-kind claims beside the four named: `wss` offering h2 under `--ws-extended-connect h2` and the NuGet version ranges. No pass-rate `1.0.0` row for `osx-arm64`: that leg is left out of `release.yml` (Stewart, 2026-12-23).
 
 ## Log
 
