@@ -8,7 +8,7 @@ depends-on: [BL-3159, BL-3164]
 touches: [Audit/README.md, Audit/Findings, Audit/Audit.shproj, Audit/Audit.projitems, Surl.slnx, CLAUDE.md]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3163 — Create the Audit findings folder and the audit branch
 
@@ -30,16 +30,20 @@ leave it and say so in the Notes.
 
 ## Acceptance criteria
 
-- [ ] `Audit/Findings/README.md` states the file name `AF-####-<slug>.md`, every front-matter field, the statuses, the moves and how a finding closes.
-- [ ] `Audit/Findings/FINDING-TEMPLATE.md` has that front matter and Evidence, Reproduction and Log sections.
-- [ ] `Audit/README.md` states what exists now and marks the auditors and tools as not yet built.
-- [ ] `git ls-remote --heads origin audit` prints one line, and that branch holds `Audit/Findings/README.md` and no `AF-*.md` file.
-- [ ] `dotnet build` of `Surl.slnx` and the fast tests are green; `CLAUDE.md` differs only in the layout tree.
+- [x] `Audit/Findings/README.md` states the file name `AF-####-<slug>.md`, every front-matter field, the statuses, the moves and how a finding closes.
+- [x] `Audit/Findings/FINDING-TEMPLATE.md` has that front matter and Evidence, Reproduction and Log sections.
+- [x] `Audit/README.md` states what exists now and marks the auditors and tools as not yet built.
+- [x] `git ls-remote --heads origin audit` prints one line, and that branch holds `Audit/Findings/README.md` and no `AF-*.md` file.
+- [x] `dotnet build` of `Surl.slnx` and the fast tests are green; `CLAUDE.md` differs only in the layout tree.
 
 ## Notes
+
+- The `audit` branch did not exist; created without force at abea2c215 (`git push origin HEAD:refs/heads/audit`).
+- The finding front matter follows ADR-0243 section 2, not Curl's (no `reproduction` or `duplicate-of` keys).
 
 ## Log
 
 - 2026-12-30: Created.
 - 2026-12-30: Waits for BL-3164 too (ADR-0243 decision 1), filed by BL-3159.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. Audit/ holds the finding format and origin has an audit branch
