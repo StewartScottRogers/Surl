@@ -22,11 +22,14 @@ Security fault: passwords can be guessed faster. `DnsOverHttpsHandler.ServeStrea
 
 ## Acceptance criteria
 
-- [ ] A test resets a stream whose login is being refused and shows the delay still runs, with a test-side timeout.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.DnsQuery.UnitLibrary` reports no failing member.
-- [ ] The fast tests pass.
+- [x] A test resets a stream whose login is being refused and shows the delay still runs, with a test-side timeout.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Extended.Protocol.DnsQuery.UnitLibrary` reports no failing member.
+- [x] The fast tests pass.
 
 ## Notes
+
+- The login is judged with the exchange's token (`JudgeLoginAsync`); a reset stream then goes unanswered. Test: DnsOverHttpsLoginRefusalDelayTests (failed before the fix).
+- Coverage: 0 failing members.
 
 ## Log
 
