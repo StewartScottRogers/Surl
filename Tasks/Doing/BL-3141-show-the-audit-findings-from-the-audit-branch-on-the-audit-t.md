@@ -36,3 +36,4 @@ never copy its findings). The format is `Audit/Findings/README.md`. The page's r
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
