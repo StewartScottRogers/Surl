@@ -35,7 +35,7 @@ with nothing after the colon.
 | `reason` | One line: why the latest move was made; empty while it has not moved |
 | `key` | Dedupe key, `<auditor>:<repository file or subject>:<short slug>` |
 | `task` | The current task, `BL-####`, or `none` |
-| `tasks` | Every task filed for it, oldest first, comma-separated; empty when `task` names the only one |
+| `tasks` | Every task filed for it, oldest first, comma-separated, ending with the one `task` names; empty while `task` is `none` |
 | `found` | Date of the audit that found it, `yyyy-MM-dd` |
 | `found-at` | The full SHA of the commit audited |
 | `scorecard` | The scorecard of the audit that found it, `yyyy-MM-dd_HHmm.md` |
