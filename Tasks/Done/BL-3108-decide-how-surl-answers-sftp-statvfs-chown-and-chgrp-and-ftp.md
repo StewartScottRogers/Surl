@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions/ADR-0241-statvfs-ownership-and-site-chmod-without-exposing-the-host.md, Documentation/Planning/Decisions/ADR-0054-how-the-ssh-server-answers-upstream-curls-scp-and-sftp-requests.md, Documentation/Planning/Decisions/ADR-0052-how-the-ftp-server-answers-and-the-ftp-data-connection-seam.md, Documentation/Planning/Decisions/README.md]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3108 — Decide how surl answers SFTP statvfs, chown and chgrp, and FTP SITE CHMOD
 
@@ -35,9 +35,10 @@ curl 8.21.0 does with the reply, from curl's source or a measurement. Links are 
 
 ## Notes
 
-- ADR-0241 written. curl 8.21.0 and libssh2 1.11.1 cited from source; nothing measured. Follow-ups filed at integration.
+- ADR-0241 written. curl 8.21.0 and libssh2 1.11.1 cited from source; nothing measured. Follow-ups filed: BL-3128 to BL-3132; BL-3111 and BL-3114 gained the files ADR-0241 needs in their touches.
 
 ## Log
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. ADR-0241 says what statvfs, chown, chgrp and SITE CHMOD answer without telling a peer about the host.
