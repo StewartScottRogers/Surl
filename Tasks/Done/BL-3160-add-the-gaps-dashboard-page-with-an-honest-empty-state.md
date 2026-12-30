@@ -8,7 +8,7 @@ depends-on: [BL-3159]
 touches: [.github/gaps/site/index.html, .github/gaps/fixtures]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3160 — Add the Gaps dashboard page with an honest empty state
 
@@ -44,3 +44,4 @@ or stylesheet) and keep Curl's rule that `?data=` is honoured only on the page's
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. the gap dashboard page draws data.json schema 1 and says honestly when none is published
