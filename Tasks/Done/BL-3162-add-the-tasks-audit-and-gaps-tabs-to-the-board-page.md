@@ -8,7 +8,7 @@ depends-on: [BL-3161]
 touches: [.github/board/site/index.html]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3162 — Add the Tasks, Audit and Gaps tabs to the board page
 
@@ -41,3 +41,4 @@ documented local preview serves `.github/board` alone, so the Gaps frame finds n
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. The board page has Tasks, Audit and Gaps tabs; Audit says no findings yet and Gaps frames the dashboard.
