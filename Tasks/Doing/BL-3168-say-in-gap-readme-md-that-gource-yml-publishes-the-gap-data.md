@@ -31,3 +31,4 @@ Its "Not yet built" section says "No workflow publishes the data". Since BL-3147
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
