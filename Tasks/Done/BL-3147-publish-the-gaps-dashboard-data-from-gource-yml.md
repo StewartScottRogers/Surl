@@ -8,7 +8,7 @@ depends-on: [BL-3161, BL-3146]
 touches: [.github/workflows/gource.yml]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3147 — Publish the Gaps dashboard data from gource.yml
 
@@ -35,3 +35,4 @@ beside the page. The sparse checkout needs `Gap`, `Documentation/Conformance` an
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. gource.yml's gaps-page job now exports and publishes gaps/data.json from factory/phase-1.
