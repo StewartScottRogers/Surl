@@ -31,6 +31,11 @@ beside the page. The sparse checkout needs `Gap`, `Documentation/Conformance` an
 
 ## Notes
 
+- Run that published it (`factory/phase-1`, 18761e335): https://github.com/StewartScottRogers/Surl/actions/runs/52850982696; `gaps-page` succeeded. Lowest score shown: `win-x64`, 1231 of 2005 (61.4%), areas `behaviour` and `protocols`.
+- Ran the job's script beforehand against a local bare remote: the first run published page and data, a second published nothing although `generated` differed, and a broken pass-rate file failed the job and left the branch unchanged.
+- Cone-mode sparse checkout holds `UpstreamCurlBuilds.json` as a root file, so it is not listed.
+- Filed BL-3168 for `Gap/README.md`, which this task's `touches` does not name.
+
 ## Log
 
 - 2026-12-30: Created.
