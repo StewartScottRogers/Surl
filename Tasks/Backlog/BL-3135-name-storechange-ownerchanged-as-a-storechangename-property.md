@@ -1,0 +1,31 @@
+---
+id: BL-3135
+title: Name StoreChange.OwnerChanged as a StoreChangeName property
+priority: Low
+assignee: Claude
+pipeline: direct
+depends-on: [BL-3111]
+touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary/StoreChangeName.cs, Foundation/Surl.Protocol.Abstractions.UnitTests/StoreChangeNameTests.cs]
+requirement: none
+created: 2026-12-30
+completed:
+---
+# BL-3135 — Name StoreChange.OwnerChanged as a StoreChangeName property
+
+## Goal
+
+`StoreChangeName` has an `OwnerChanged` static property, as it has one for every other `StoreChange` member.
+
+## Context
+
+BL-3111 added `StoreChange.OwnerChanged` (ADR-0241 decision 2) and could touch only `StoreChange.cs` in the library; `StoreChangeName.WellKnown` already lists it.
+
+## Acceptance criteria
+
+- [ ] `StoreChangeName.OwnerChanged` exists, is documented, and `StoreChangeNameTests.StaticProperties_EachIsItsMember` asserts it.
+
+## Notes
+
+## Log
+
+- 2026-12-30: Created.

@@ -8,7 +8,7 @@ depends-on: [BL-3108]
 touches: [Foundation/Surl.Content.UnitLibrary/ContentStore.cs, Foundation/Surl.Content.UnitLibrary/ContentStore.Ownership.cs, Foundation/Surl.Content.UnitLibrary/ContentStore.Control.cs, Foundation/Surl.Content.UnitLibrary/ContentStoreSnapshot.cs, Foundation/Surl.Content.UnitLibrary/CLAUDE.md, Foundation/Surl.Content.UnitTests/ContentStoreOwnershipTests.cs, Foundation/Surl.Content.UnitLibrary/ContentDirectoryEntry.cs, Foundation/Surl.Content.UnitLibrary/ContentEntryStatus.cs, Foundation/Surl.Content.UnitLibrary/ContentFileStatus.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/StoreChange.cs, Foundation/Surl.Protocol.Abstractions.UnitTests/StoreChangeNameTests.cs, Foundation/Surl.Protocol.Abstractions.UnitTests/SurlEventContractTests.cs]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3111 — Keep each entry's owner and group in the content store
 
@@ -40,3 +40,4 @@ Part of BL-3090; ADR-0241 decides where they live and what rename, delete, reset
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. The content store keeps each entry's owner and group as its own record
