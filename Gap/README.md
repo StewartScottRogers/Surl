@@ -6,7 +6,9 @@ This folder is a shared project, `Gap.shproj`, in `Surl.slnx`.
 
 ## What is measured now
 
-One area, `behaviour`: upstream curl's test cases, per platform, taken from the "Current" table of
+Two areas, `behaviour` and `protocols`.
+
+`behaviour`: upstream curl's test cases, per platform, taken from the "Current" table of
 [Upstream-Test-Case-Pass-Rate.md](../Documentation/Conformance/Upstream-Test-Case-Pass-Rate.md).
 The office runs nothing to get it; the rows are only as new as the commit and date each one states.
 
@@ -20,6 +22,20 @@ The office runs nothing to get it; the rows are only as new as the commit and da
 A platform's score is `match` out of `match + gap + unmeasured`, so it is lower than the pass
 rate, which leaves every skipped case out.
 
+`protocols`: the URL schemes the pinned `curl` builds of `UpstreamCurlBuilds.json` list, each
+tried by starting a built `surl` on `<scheme>://127.0.0.1:0`, with `--self-signed` or
+`--throwaway-hostkey` where the scheme needs one. `match` says `surl` reported listening for the
+scheme; it is not proof of how it behaves. `gap` keeps `surl`'s exit code and message, `unmeasured`
+is a scheme `surl` could not be started for, and `excluded` is one no server answers, each with
+its reason in [Baselines/scheme-exclusions.json](Baselines/scheme-exclusions.json). The result is
+committed in [Measurements/protocols.json](Measurements/protocols.json), one entry per platform
+with the commit and date measured; a platform with no entry is not measured. Measure again with:
+
+```
+dotnet build Application/Surl.Console -o <folder>
+pwsh -NoProfile -File Gap/Tools/Measure-SchemeGap.ps1 -SurlPath <folder>/surl.exe
+```
+
 ```
 pwsh -NoProfile -File Gap/Tools/Export-GapDashboardData.ps1 -OutputPath <file>
 pwsh -NoProfile -File Gap/Tools/Test-ExportGapDashboardData.ps1
@@ -30,8 +46,7 @@ The first writes ADR-0243's `data.json`; the second checks it against made-up fi
 
 ## What is not measured
 
-- Which of upstream curl's protocols Surl serves (ADR-0243's `protocols` area). The data does not
-  name the area yet.
+- How Surl behaves in a scheme it listens for, beyond what `behaviour`'s test cases run.
 - Anything else about upstream curl, such as speed or size.
 
 ## Not yet built

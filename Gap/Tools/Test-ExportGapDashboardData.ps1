@@ -19,6 +19,7 @@ $exporter = Join-Path $PSScriptRoot 'Export-GapDashboardData.ps1'
 $fixtures = Join-Path $PSScriptRoot 'Fixtures'
 $buildsFixture = Join-Path $fixtures 'upstream-curl-builds.json'
 $passRateFixture = Join-Path $fixtures 'pass-rate.md'
+$protocolsFixture = Join-Path $fixtures 'protocols.json'
 $script:failures = 0
 $script:temporaryFiles = New-Object System.Collections.Generic.List[string]
 
@@ -38,10 +39,10 @@ function Read-Normalized([string]$Path) {
 }
 
 # Exports a pass-rate file and returns the text written, or the failure's message.
-function Invoke-Export([string]$PassRatePath) {
+function Invoke-Export([string]$PassRatePath, [string]$ProtocolsPath = $protocolsFixture) {
     $output = New-TemporaryPath 'data.json'
     try {
-        [void](& $exporter -OutputPath $output -PassRatePath $PassRatePath -BuildsPath $buildsFixture)
+        [void](& $exporter -OutputPath $output -PassRatePath $PassRatePath -BuildsPath $buildsFixture -ProtocolsPath $ProtocolsPath)
         return [pscustomobject]@{ Json = Read-Normalized $output; Error = $null; Path = $output }
     }
     catch {
@@ -67,6 +68,10 @@ try {
         Test-Check 'lowest is the platform with the smallest share matched, not the first or the fewest matches' ($data.lowest.platform -eq 'linux-x64' -and $data.lowest.match -eq 1000)
         $notRun = $data.areas.behaviour.platforms.PSObject.Properties['osx-arm64']
         Test-Check 'a not-run platform is listed as null, never as zero' ($null -ne $notRun -and $null -eq $notRun.Value)
+        $schemes = $data.areas.protocols.platforms.'win-x64'
+        Test-Check 'a match, a gap, an unmeasured and an excluded scheme are each counted' ($schemes.match -eq 1 -and $schemes.gap -eq 1 -and $schemes.unmeasured -eq 1 -and $schemes.excluded -eq 1)
+        $noSchemes = $data.areas.protocols.platforms.PSObject.Properties['linux-x64']
+        Test-Check 'a platform with no protocols measurement is listed as null, never as zero' ($null -ne $noSchemes -and $null -eq $noSchemes.Value)
         Test-Check 'history and open are empty arrays' ($result.Json.Contains('"history": []') -and $result.Json.Contains('"open": []'))
         $bytes = [System.IO.File]::ReadAllBytes($result.Path)
         Test-Check 'the written file has no byte order mark and no carriage return' ($bytes[0] -eq 0x7B -and -not ($bytes -contains 13))
@@ -77,13 +82,21 @@ try {
     $negative = Invoke-ExportOfChanged '| 40 | 5 |' '| 40 | 41 |'
     Test-Check 'more test-server-choice than Skipped fails' ($negative.Error -like '*exceeds Skipped*')
 
+    $unknownState = New-TemporaryPath 'protocols.json'
+    [System.IO.File]::WriteAllText($unknownState, [System.IO.File]::ReadAllText($protocolsFixture).Replace('"excluded"', '"skipped"'))
+    $unknown = Invoke-Export $passRateFixture $unknownState
+    Test-Check 'a scheme in an unknown state fails and writes nothing' ($unknown.Error -like '*unknown state*' -and -not (Test-Path -LiteralPath $unknown.Path))
+
+    $noProtocols = New-TemporaryPath 'no-protocols.json'
+    [System.IO.File]::WriteAllText($noProtocols, '{ "platforms": {} }')
+
     $unmeasured = New-TemporaryPath 'none.md'
     [System.IO.File]::WriteAllText($unmeasured, (@(
                 '## Current', '',
                 '| Platform | Commit | Date | Total | Passed | Failed | Skipped | test-server-choice |',
                 '| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |',
                 '| `win-x64` | not run | not run | not run | not run | not run | not run | not run |') -join "`n"))
-    $none = Invoke-Export $unmeasured
+    $none = Invoke-Export $unmeasured $noProtocols
     Test-Check "with no platform measured, lowest is null ($($none.Error))" ($null -ne $none.Json -and $none.Json.Contains('"lowest": null'))
 }
 finally {

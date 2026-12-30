@@ -1,0 +1,155 @@
+{
+  "platforms": {
+    "win-x64": {
+      "commit": "d34040c678cfc469b9c25daf7b1d8a888f69e9bd",
+      "date": "2026-12-30",
+      "items": [
+        {
+          "item": "dict",
+          "state": "match",
+          "reason": "surl reported listening for surl dict://127.0.0.1:0"
+        },
+        {
+          "item": "file",
+          "state": "excluded",
+          "reason": "curl reads file:// from the local disk itself and connects to no server."
+        },
+        {
+          "item": "ftp",
+          "state": "match",
+          "reason": "surl reported listening for surl ftp://127.0.0.1:0"
+        },
+        {
+          "item": "ftps",
+          "state": "match",
+          "reason": "surl reported listening for surl --self-signed ftps://127.0.0.1:0"
+        },
+        {
+          "item": "gopher",
+          "state": "match",
+          "reason": "surl reported listening for surl gopher://127.0.0.1:0"
+        },
+        {
+          "item": "gophers",
+          "state": "match",
+          "reason": "surl reported listening for surl --self-signed gophers://127.0.0.1:0"
+        },
+        {
+          "item": "http",
+          "state": "match",
+          "reason": "surl reported listening for surl http://127.0.0.1:0"
+        },
+        {
+          "item": "https",
+          "state": "match",
+          "reason": "surl reported listening for surl --self-signed https://127.0.0.1:0"
+        },
+        {
+          "item": "imap",
+          "state": "match",
+          "reason": "surl reported listening for surl imap://127.0.0.1:0"
+        },
+        {
+          "item": "imaps",
+          "state": "match",
+          "reason": "surl reported listening for surl --self-signed imaps://127.0.0.1:0"
+        },
+        {
+          "item": "ipfs",
+          "state": "excluded",
+          "reason": "curl rewrites ipfs:// into an HTTP or HTTPS request to an IPFS gateway; no server is addressed by the scheme."
+        },
+        {
+          "item": "ipns",
+          "state": "excluded",
+          "reason": "curl rewrites ipns:// into an HTTP or HTTPS request to an IPFS gateway; no server is addressed by the scheme."
+        },
+        {
+          "item": "ldap",
+          "state": "match",
+          "reason": "surl reported listening for surl ldap://127.0.0.1:0"
+        },
+        {
+          "item": "ldaps",
+          "state": "match",
+          "reason": "surl reported listening for surl --self-signed ldaps://127.0.0.1:0"
+        },
+        {
+          "item": "mqtt",
+          "state": "match",
+          "reason": "surl reported listening for surl mqtt://127.0.0.1:0"
+        },
+        {
+          "item": "mqtts",
+          "state": "match",
+          "reason": "surl reported listening for surl --self-signed mqtts://127.0.0.1:0"
+        },
+        {
+          "item": "pop3",
+          "state": "match",
+          "reason": "surl reported listening for surl pop3://127.0.0.1:0"
+        },
+        {
+          "item": "pop3s",
+          "state": "match",
+          "reason": "surl reported listening for surl --self-signed pop3s://127.0.0.1:0"
+        },
+        {
+          "item": "rtsp",
+          "state": "match",
+          "reason": "surl reported listening for surl rtsp://127.0.0.1:0"
+        },
+        {
+          "item": "scp",
+          "state": "match",
+          "reason": "surl reported listening for surl --throwaway-hostkey scp://127.0.0.1:0"
+        },
+        {
+          "item": "sftp",
+          "state": "match",
+          "reason": "surl reported listening for surl --throwaway-hostkey sftp://127.0.0.1:0"
+        },
+        {
+          "item": "smb",
+          "state": "match",
+          "reason": "surl reported listening for surl smb://127.0.0.1:0"
+        },
+        {
+          "item": "smbs",
+          "state": "match",
+          "reason": "surl reported listening for surl --self-signed smbs://127.0.0.1:0"
+        },
+        {
+          "item": "smtp",
+          "state": "match",
+          "reason": "surl reported listening for surl smtp://127.0.0.1:0"
+        },
+        {
+          "item": "smtps",
+          "state": "match",
+          "reason": "surl reported listening for surl --self-signed smtps://127.0.0.1:0"
+        },
+        {
+          "item": "telnet",
+          "state": "match",
+          "reason": "surl reported listening for surl telnet://127.0.0.1:0"
+        },
+        {
+          "item": "tftp",
+          "state": "match",
+          "reason": "surl reported listening for surl tftp://127.0.0.1:0"
+        },
+        {
+          "item": "ws",
+          "state": "match",
+          "reason": "surl reported listening for surl ws://127.0.0.1:0"
+        },
+        {
+          "item": "wss",
+          "state": "match",
+          "reason": "surl reported listening for surl --self-signed wss://127.0.0.1:0"
+        }
+      ]
+    }
+  }
+}

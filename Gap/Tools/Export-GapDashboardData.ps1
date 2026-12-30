@@ -1,13 +1,18 @@
 <#
 .SYNOPSIS
     Writes the Gaps dashboard's data.json (schema 1, ADR-0243) from Surl's stated upstream
-    test-case results.
+    test-case results and measured URL schemes.
 
 .DESCRIPTION
-    Reads the "## Current" table of the pass-rate file and the release from
-    UpstreamCurlBuilds.json. It builds nothing and runs no curl.
+    Reads the "## Current" table of the pass-rate file, the scheme measurements
+    (Measure-SchemeGap.ps1 writes them) and the release from UpstreamCurlBuilds.json. It
+    builds nothing and runs no curl.
 
-    One area, behaviour, is exported. For each platform of the table: match is Passed, gap is
+    Two areas are exported. protocols counts the items of each measured platform by their
+    state; match there says surl listens for the scheme, not that it behaves. A platform of
+    either file with no scheme measurement is written as null (not measured).
+
+    behaviour, for each platform of the table: match is Passed, gap is
     Failed, excluded is test-server-choice and unmeasured is Skipped less test-server-choice.
     A platform whose Passed cell says "not run" is written as null (not measured). A row whose
     Passed, Failed and Skipped do not add to its Total, or whose test-server-choice exceeds
@@ -26,6 +31,9 @@
 .PARAMETER PassRatePath
     The pass-rate file. Default: Documentation/Conformance/Upstream-Test-Case-Pass-Rate.md.
 
+.PARAMETER ProtocolsPath
+    The scheme measurements. Default: Gap/Measurements/protocols.json.
+
 .PARAMETER BuildsPath
     The pinned builds file. Default: UpstreamCurlBuilds.json at the repository root.
 
@@ -37,7 +45,8 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$OutputPath,
     [string]$PassRatePath,
-    [string]$BuildsPath
+    [string]$BuildsPath,
+    [string]$ProtocolsPath
 )
 
 Set-StrictMode -Version 2.0
@@ -46,6 +55,8 @@ $ErrorActionPreference = 'Stop'
 $repositoryRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 if (-not $PassRatePath) { $PassRatePath = Join-Path $repositoryRoot 'Documentation/Conformance/Upstream-Test-Case-Pass-Rate.md' }
 if (-not $BuildsPath) { $BuildsPath = Join-Path $repositoryRoot 'UpstreamCurlBuilds.json' }
+
+if (-not $ProtocolsPath) { $ProtocolsPath = Join-Path $repositoryRoot 'Gap/Measurements/protocols.json' }
 
 $CountNames = @('match', 'gap', 'unmeasured', 'excluded')
 
@@ -109,6 +120,21 @@ function ConvertTo-BehaviourMeasurement($Row) {
         commit     = $Row['Commit']
         date       = $Row['Date']
     }
+}
+
+# The four counts of a platform's schemes, with the commit and date measured.
+function ConvertTo-ProtocolsMeasurement([string]$Platform, $Measurement) {
+    $counts = [ordered]@{ match = 0; gap = 0; unmeasured = 0; excluded = 0 }
+    $seen = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::Ordinal)
+    foreach ($item in $Measurement.items) {
+        if (-not $seen.Add($item.item)) { throw "$Platform measures the scheme $($item.item) twice." }
+        if ($CountNames -cnotcontains $item.state) { throw "${Platform}: the scheme $($item.item) has the unknown state '$($item.state)'." }
+        $counts[$item.state]++
+    }
+    $counts['commit'] = [string]$Measurement.commit
+    # pwsh reads a yyyy-MM-dd string of JSON as a date.
+    $counts['date'] = if ($Measurement.date -is [DateTime]) { $Measurement.date.ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture) } else { [string]$Measurement.date }
+    return $counts
 }
 
 # The platform with the smallest score over its measured areas, or $null when none has one.
@@ -180,7 +206,16 @@ foreach ($row in @(Read-CurrentTableRow $PassRatePath)) {
     if ($behaviour.Contains($row['Platform'])) { throw "The '## Current' table names $($row['Platform']) twice." }
     $behaviour[$row['Platform']] = ConvertTo-BehaviourMeasurement $row
 }
-$areas = [ordered]@{ behaviour = [ordered]@{ platforms = $behaviour } }
+
+$measured = ([System.IO.File]::ReadAllText((Resolve-FullPath $ProtocolsPath), [System.Text.Encoding]::UTF8) | ConvertFrom-Json).platforms
+$protocols = [ordered]@{}
+foreach ($platform in $behaviour.Keys) { $protocols[$platform] = $null }
+foreach ($property in $measured.PSObject.Properties) { $protocols[$property.Name] = ConvertTo-ProtocolsMeasurement $property.Name $property.Value }
+
+$areas = [ordered]@{
+    behaviour = [ordered]@{ platforms = $behaviour }
+    protocols = [ordered]@{ platforms = $protocols }
+}
 
 $data = [ordered]@{
     schema    = 1

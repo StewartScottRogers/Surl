@@ -27,12 +27,15 @@ scheme; it is not proof of behaviour, and the dashboard data and README say so.
 
 ## Acceptance criteria
 
-- [ ] `Gap/Measurements/protocols.json` lists every scheme of that union once, with its state and reason, plus commit, platform and date.
-- [ ] A scheme surl refuses or never reports listening for is `gap`, with surl's exit code and message.
-- [ ] The exporter adds the area from the file; a platform with no protocols measurement shows it as not measured.
-- [ ] `Test-ExportGapDashboardData.ps1` covers a match, a gap and an excluded scheme and exits 0.
+- [x] `Gap/Measurements/protocols.json` lists every scheme of that union once, with its state and reason, plus commit, platform and date.
+- [x] A scheme surl refuses or never reports listening for is `gap`, with surl's exit code and message.
+- [x] The exporter adds the area from the file; a platform with no protocols measurement shows it as not measured.
+- [x] `Test-ExportGapDashboardData.ps1` covers a match, a gap and an excluded scheme and exits 0.
 
 ## Notes
+
+- win-x64 at d34040c6: 26 match, 0 gap, 3 excluded (file, ipfs, ipns). scp and sftp need --throwaway-hostkey and the TLS schemes --self-signed; without the host key option surl exits 2.
+- Gap/Gap.projitems globs every file, so it needed no change. The gap and unmeasured paths are covered by Gap/Tools/Fixtures/protocols.json.
 
 ## Log
 

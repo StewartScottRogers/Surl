@@ -1,0 +1,14 @@
+{
+  "platforms": {
+    "win-x64": {
+      "commit": "cccccccc",
+      "date": "2000-01-03",
+      "items": [
+        { "item": "made-up-served", "state": "match", "reason": "made up" },
+        { "item": "made-up-refused", "state": "gap", "reason": "made up", "exitCode": 2, "message": "surl: (2) made up" },
+        { "item": "made-up-untried", "state": "unmeasured", "reason": "made up" },
+        { "item": "made-up-serverless", "state": "excluded", "reason": "made up" }
+      ]
+    }
+  }
+}

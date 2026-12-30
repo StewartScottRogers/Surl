@@ -33,6 +33,20 @@
         },
         "osx-arm64": null
       }
+    },
+    "protocols": {
+      "platforms": {
+        "win-x64": {
+          "match": 1,
+          "gap": 1,
+          "unmeasured": 1,
+          "excluded": 1,
+          "commit": "cccccccc",
+          "date": "2000-01-03"
+        },
+        "linux-x64": null,
+        "osx-arm64": null
+      }
     }
   },
   "history": [],
