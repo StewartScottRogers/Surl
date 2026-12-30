@@ -8,7 +8,7 @@ depends-on: [BL-3159]
 touches: [.github/workflows/ci.yml, .github/workflows/gource.yml]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3164 — Keep pushes to the audit branch from starting CI and Gource runs
 
@@ -38,3 +38,4 @@ ignores `gource` and `factory/**`, and `gource.yml` ignores `gource` and `board`
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. A push to the audit branch starts neither the CI nor the Gource workflow
