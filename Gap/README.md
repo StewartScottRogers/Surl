@@ -72,6 +72,20 @@ pass-rate file's second table, plus `failed`. It warns when a platform's reasons
 second checks it on made-up measurements. `RunGapAnalysis.ps1` does not run it: run it after that. It commits
 nothing.
 
+## From a measurement to tasks
+
+A run goes in this order, from the repository root:
+
+```
+pwsh -NoProfile -File Gap/RunGapAnalysis.ps1
+pwsh -NoProfile -File Gap/Tools/Write-GapFindings.ps1
+pwsh -NoProfile -File Gap/Tools/New-TasksFromGaps.ps1
+```
+
+The third files a `Close GF-####` task for each open finding with no task, and `Re-close GF-####` for one whose tasks
+are all Done; `-WhatIf` lists them and changes nothing. [Triage.md](Triage.md) says how it decides.
+`pwsh -NoProfile -File Gap/Tools/Test-NewTasksFromGaps.ps1` checks it on a throwaway board.
+
 ## What is not measured
 
 - How Surl behaves in a scheme it listens for, beyond what `behaviour`'s test cases run.

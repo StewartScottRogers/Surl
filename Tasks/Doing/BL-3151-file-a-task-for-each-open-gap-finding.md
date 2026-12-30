@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: direct
 depends-on: [BL-3150]
-touches: [Gap/Tools/New-TasksFromGaps.ps1, Gap/Tools/Test-NewTasksFromGaps.ps1, Gap/Triage.md, Gap/Gap.projitems]
+touches: [Gap/Tools/New-TasksFromGaps.ps1, Gap/Tools/Test-NewTasksFromGaps.ps1, Gap/Triage.md, Gap/README.md, Gap/Gap.projitems]
 requirement: none
 created: 2026-12-30
 completed:
@@ -24,12 +24,15 @@ finding.
 
 ## Acceptance criteria
 
-- [ ] `-WhatIf` lists the tasks and changes nothing.
-- [ ] An open finding without an open task gets one `Close GF-####: <title>` task with priority from severity, and records its ID.
-- [ ] A rejected finding, or one with an open task, gets none; an open finding whose tasks are all Done gets `Re-close GF-####`.
-- [ ] `Test-NewTasksFromGaps.ps1` covers these on a throwaway board and exits 0.
+- [x] `-WhatIf` lists the tasks and changes nothing.
+- [x] An open finding without an open task gets one `Close GF-####: <title>` task with priority from severity, and records its ID.
+- [x] A rejected finding, or one with an open task, gets none; an open finding whose tasks are all Done gets `Re-close GF-####`.
+- [x] `Test-NewTasksFromGaps.ps1` covers these on a throwaway board and exits 0.
 
 ## Notes
+
+- Added Gap/README.md to touches (the coordinator asked for the run order there). Gap.projitems needs no change: its glob takes the new files.
+- Self-test: 16 checks pass under Windows PowerShell and pwsh. -WhatIf on the real findings would file 12 Close tasks (GF-0001 to GF-0012), all Normal, feature. Not run for real.
 
 ## Log
 
