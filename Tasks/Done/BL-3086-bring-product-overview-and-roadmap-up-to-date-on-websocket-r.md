@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Product/Product-Overview.md, Documentation/Planning/Roadmap.md, Protocols/Messaging/Surl.MessageBus.UnitLibrary/BusConnection.cs]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3086 — Bring Product-Overview and Roadmap up to date on WebSocket, releases and pass rates
 
@@ -37,3 +37,4 @@ Checked against the code, the tags, nuget.org and the pass-rate file on 2026-12-
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. Product-Overview, Roadmap and the includeRetained comment are true about WebSocket, releases, pass rates and retained messages
