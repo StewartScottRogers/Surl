@@ -5,7 +5,7 @@
     the legacy .sln never was. Requires .NET SDK 9.0.200+ or Visual Studio 17.13+;
     this repo is on the SDK pinned in global.json.
 
-    Audit, Documentation, Tasks and .claude/Claude are shared projects: they carry no build
+    Audit, Documentation, Gap, Tasks and .claude/Claude are shared projects: they carry no build
     output, so they add nothing to build time while keeping the product and planning
     documents visible in Solution Explorer. Each project sits in a solution folder
     named after the category folder that holds it on disk, in ordinal order
@@ -326,6 +326,7 @@
   <Project Path="Audit/Audit.shproj" />
   <Project Path="Documentation/Documentation.shproj" />
   <Project Path=".claude/Claude.shproj" />
+  <Project Path="Gap/Gap.shproj" />
   <Project Path="Messages/Messages.shproj" />
   <Project Path="Tasks/Tasks.shproj" />
 

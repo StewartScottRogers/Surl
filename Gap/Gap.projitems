@@ -1,0 +1,29 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+
+  <!--
+    Shared-items manifest for the Gap shared project.
+
+    SharedGUID must match the ProjectGuid in Gap.shproj; Visual Studio pairs the
+    two files by that value.
+
+    The glob is recursive and takes every file, so that a file added outside Visual
+    Studio shows up on the next project reload. If Visual Studio ever rewrites it
+    into a list of individual files, restore the single wildcard line.
+  -->
+
+  <PropertyGroup>
+    <MSBuildAllProjects>$(MSBuildAllProjects);$(MSBuildThisFileFullPath)</MSBuildAllProjects>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>{74D6B717-AC95-4BA3-BB19-9BEEEEEA39B6}</SharedGUID>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Configuration">
+    <Import_RootNamespace>Gap</Import_RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)**\*"
+          Exclude="$(MSBuildThisFileDirectory)*.shproj;$(MSBuildThisFileDirectory)*.projitems" />
+  </ItemGroup>
+
+</Project>

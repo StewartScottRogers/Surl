@@ -288,6 +288,7 @@ Surl/
 │   ├── Proxy/             ← Socks
 │   └── Terminal/          ← Telnet
 ├── Documentation/         ← shared project (docs and planning)
+├── Gap/                   ← shared project (the gap analysis office's measuring tools; ADR-0243)
 ├── Messages/              ← shared project (messages to and from the other repositories)
 ├── Tasks/                 ← shared project (task board)
 ├── data/                  ← local runtime data (gitignored, never read or modify). Only this root folder:
