@@ -8,7 +8,7 @@ depends-on: []
 touches: [Messages/messages.sh]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3084 — Stop publishing when read-tree fails in messages.sh
 
@@ -43,3 +43,4 @@ send the linked repositories a message with the fix.
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. messages.sh publishes nothing when git cannot build the commit; the fix was sent to Curl and Surly.
