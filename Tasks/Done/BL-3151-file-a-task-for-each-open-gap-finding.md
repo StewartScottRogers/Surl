@@ -8,7 +8,7 @@ depends-on: [BL-3150]
 touches: [Gap/Tools/New-TasksFromGaps.ps1, Gap/Tools/Test-NewTasksFromGaps.ps1, Gap/Triage.md, Gap/README.md, Gap/Gap.projitems]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3151 — File a task for each open gap finding
 
@@ -38,3 +38,4 @@ finding.
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. New-TasksFromGaps.ps1 files a Close or Re-close task for each open gap finding that needs one; 16 self-test checks pass, not yet run on the real board
