@@ -15,8 +15,8 @@ This folder is a shared project, `Audit.shproj`, in `Surl.slnx`.
 | The `audit` branch on `origin`, where findings and scorecards are to be kept | branch `audit`; it holds no finding yet |
 | The rules every auditor follows | [Instructions/Auditor-Rules.md](Instructions/Auditor-Rules.md) |
 | The report block an auditor ends with | [Instructions/Report-Format.md](Instructions/Report-Format.md) |
-| The quality, security and conformance methods | [Instructions/Quality.md](Instructions/Quality.md), [Instructions/Security.md](Instructions/Security.md), [Instructions/Conformance.md](Instructions/Conformance.md) |
-| The quality, security and conformance auditors | `.claude/agents/audit-quality.md`, `audit-security.md`, `audit-conformance.md` |
+| The quality, security, conformance, truthfulness and process methods | [Instructions/Quality.md](Instructions/Quality.md), [Instructions/Security.md](Instructions/Security.md), [Instructions/Conformance.md](Instructions/Conformance.md), [Instructions/Truthfulness.md](Instructions/Truthfulness.md), [Instructions/Process.md](Instructions/Process.md) |
+| The quality, security, conformance, truthfulness and process auditors | `.claude/agents/audit-quality.md`, `audit-security.md`, `audit-conformance.md`, `audit-truthfulness.md`, `audit-process.md` |
 
 No audit has run and there is no finding. Nothing yet starts these auditors: the skill that runs an audit is not built.
 
@@ -26,9 +26,8 @@ None of the following exists yet. Each is what ADR-0243 decides it will be.
 
 | What | Where it goes |
 | --- | --- |
-| The `audit-truthfulness` and `audit-process` auditors and `audit-seeder` | `.claude/agents/audit-*.md` |
+| The `audit-seeder` agent | `.claude/agents/audit-seeder.md` |
 | The skill that runs an audit | `.claude/skills/audit-office/` |
-| The truthfulness and process methods | `Audit/Instructions/` |
 | The planted-defect catalogue | `Audit/PlantedDefects/` |
 | Scorecards, one per audit | `Audit/Scorecards/` on the `audit` branch only |
 

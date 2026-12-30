@@ -4,9 +4,8 @@ One file per finding an auditor reports: what is wrong, the evidence, a reproduc
 every re-audit since. The format is decided by
 [ADR-0243](../../Documentation/Planning/Decisions/ADR-0243-surls-audit-and-gap-offices.md).
 
-The findings script is [../Tools/Write-AuditFindings.ps1](../Tools/Write-AuditFindings.ps1). The quality, security and
-conformance auditors exist; the truthfulness and process auditors and the skill that runs an audit are not yet built
-([../README.md](../README.md)).
+The findings script is [../Tools/Write-AuditFindings.ps1](../Tools/Write-AuditFindings.ps1). The five auditors
+exist; the skill that runs an audit is not yet built ([../README.md](../README.md)).
 
 Finding files are committed to the `audit` branch only. This page and
 [FINDING-TEMPLATE.md](FINDING-TEMPLATE.md) on `factory/phase-1` are the copies that count;

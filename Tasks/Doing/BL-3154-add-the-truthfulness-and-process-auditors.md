@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: docs
 depends-on: [BL-3153]
-touches: [Audit/Instructions/Truthfulness.md, Audit/Instructions/Process.md, Audit/Audit.projitems, .claude/agents/audit-truthfulness.md, .claude/agents/audit-process.md, .claude/Claude.projitems]
+touches: [Audit/Instructions/Truthfulness.md, Audit/Instructions/Process.md, Audit/Audit.projitems, .claude/agents/audit-truthfulness.md, .claude/agents/audit-process.md, .claude/Claude.projitems, Audit/README.md, Audit/Findings/README.md]
 requirement: none
 created: 2026-12-30
 completed:
@@ -25,12 +25,15 @@ Model: Curl's `Audit/Instructions/Truthfulness.md`, `Process.md` and agents. Rul
 
 ## Acceptance criteria
 
-- [ ] `Truthfulness.md` covers names, doc comments, documents, ADRs, help text and script help.
-- [ ] `Process.md` states each measure, the command that produces it and the threshold for a finding.
-- [ ] Both agents have `tools: Read, Grep, Glob, Bash`, never edit and end with the report block.
-- [ ] No file added here names a fixed machine path.
+- [x] `Truthfulness.md` covers names, doc comments, documents, ADRs, help text and script help.
+- [x] `Process.md` states each measure, the command that produces it and the threshold for a finding.
+- [x] Both agents have `tools: Read, Grep, Glob, Bash`, never edit and end with the report block.
+- [x] No file added here names a fixed machine path.
 
 ## Notes
+
+- Audit.projitems and Claude.projitems needed no edit: their globs already take the new files.
+- Surl has no scanner or measuring scripts for these two methods, so both give their commands inline; the sampling and measure blocks were run on this tree.
 
 ## Log
 
