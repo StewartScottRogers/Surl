@@ -23,12 +23,17 @@ Model: step 5 of Curl's `Audit/Triage.md` and its script. The re-audit line form
 
 ## Acceptance criteria
 
-- [ ] An accepted finding with every task Done and a later re-audit that still reproduces it gets one `Re-fix AF-####: <title>` task, added to `tasks`.
-- [ ] A finding with any open task, or no re-audit dated after its last task, gets nothing.
-- [ ] `Audit/Triage.md` states the rule.
-- [ ] The self-test covers both cases and exits 0.
+- [x] An accepted finding with every task Done and a later re-audit that still reproduces it gets one `Re-fix AF-####: <title>` task, added to `tasks`.
+- [x] A finding with any open task, or no re-audit dated after its last task, gets nothing.
+- [x] `Audit/Triage.md` states the rule.
+- [x] The self-test covers both cases and exits 0.
 
 ## Notes
+
+- A finding's tasks are its `task`, its `tasks` and every board task titled `Fix`/`Re-fix` naming its ID before the colon; unlisted ones are recorded.
+- Only the latest `## Re-audits` line counts, and it must be dated strictly after the last task's `completed` day.
+- Self-test passes on Windows PowerShell and pwsh.
+- Filed BL-3170: the release workflow's renumber rewrite misses an ID that is not first in `tasks`.
 
 ## Log
 

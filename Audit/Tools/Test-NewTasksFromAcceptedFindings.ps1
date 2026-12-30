@@ -20,7 +20,7 @@ $board = Join-Path $work 'board'
 $findings = Join-Path $work 'findings'
 # Parents before children; removed in reverse, each only when empty.
 $folders = @($work, $findings, $board) + @(
-    'Tasks', 'Tasks/Backlog', 'Tasks/Doing', 'Tasks/Done', '.claude', '.claude/skills', '.claude/skills/task-board',
+    'Tasks', 'Tasks/Backlog', 'Tasks/Doing', 'Tasks/Done', 'Tasks/Done/2026-01-31_0000', '.claude', '.claude/skills', '.claude/skills/task-board',
     'Protocols', 'Protocols/Surl.Sample.UnitLibrary' | ForEach-Object { Join-Path $board $_ })
 $made = New-Object System.Collections.Generic.List[string]
 $failed = 0
@@ -50,6 +50,24 @@ function Add-Finding([string] $FindingId, [string] $Status, [string] $Task, [str
     New-TestFile (Join-Path $findings "$FindingId-sample.md") $text
 }
 
+function Add-BoardTask([string] $Folder, [string] $TaskId, [string] $Title, [string] $Completed = '') {
+    New-TestFile (Join-Path $board "Tasks/$Folder/$TaskId-sample.md") "---`nid: $TaskId`ntitle: $Title`ncompleted: $Completed`n---`n"
+}
+
+# An accepted finding whose `tasks` are those given, with one Re-audits line for each "date verdict".
+function Add-ReauditedFinding([string] $FindingId, [string[]] $TaskIds, [string[]] $Reaudits = @()) {
+    Add-Finding $FindingId 'accepted' $TaskIds[-1]
+    $path = Join-Path $findings "$FindingId-sample.md"
+    $lines = @($Reaudits | ForEach-Object {
+            $date, $verdict = $_ -split ' ', 2
+            "- $date | ${date}_0000.md | reproduces: $verdict | seen on $date"
+        }) -join "`n"
+    $text = [IO.File]::ReadAllText($path)
+    $text = [regex]::Replace($text, '(?m)^tasks:[^\r\n]*', "tasks: $($TaskIds -join ', ')")
+    $text = [regex]::Replace($text, '(?m)^## Re-audits[ \t]*\r?$', "## Re-audits`n`n$lines")
+    [IO.File]::WriteAllText($path, $text, $Utf8NoBom)
+}
+
 function Read-FindingText([string] $FindingId) {
     return [IO.File]::ReadAllText((Join-Path $findings "$FindingId-sample.md"))
 }
@@ -58,8 +76,8 @@ function Get-TaskFiles {
     return @([IO.Directory]::GetFiles((Join-Path $board 'Tasks/Backlog')))
 }
 
-function Get-TaskText([string] $FindingId) {
-    $hits = @(Get-TaskFiles | ForEach-Object { [IO.File]::ReadAllText($_) } | Where-Object { $_ -match "(?m)^title: Fix ${FindingId}:" })
+function Get-TaskText([string] $FindingId, [string] $Verb = 'Fix') {
+    $hits = @(Get-TaskFiles | ForEach-Object { [IO.File]::ReadAllText($_) } | Where-Object { $_ -match "(?m)^title: $Verb ${FindingId}:" })
     if ($hits.Count -eq 1) { return $hits[0] }
     return ''
 }
@@ -132,6 +150,46 @@ try {
     $before = Get-Snapshot
     $run = Invoke-Script @()
     Test-Check 'a second run files nothing and changes nothing' ($run.Exit -eq 0 -and $run.Output -match 'tasks filed: 0' -and (Get-Snapshot) -ceq $before) $run.Output
+
+    # Re-fix. AF-0011 and AF-0012 are due one; the others are not.
+    Add-BoardTask 'Done/2026-01-31_0000' 'BL-101' 'Fix AF-0011: sample' '2026-01-10'
+    Add-BoardTask 'Done' 'BL-102' 'Re-fix AF-0011: sample' '2026-02-01'
+    Add-ReauditedFinding 'AF-0011' @('BL-101', 'BL-102') @('2026-01-20 yes', '2026-02-02 yes')
+    Add-BoardTask 'Done' 'BL-103' 'Fix AF-0012: sample' '2026-02-01'
+    Add-ReauditedFinding 'AF-0012' @('BL-103') @('2026-02-02 yes')
+    Add-BoardTask 'Done' 'BL-104' 'Fix AF-0013: sample' '2026-02-01'
+    Add-BoardTask 'Doing' 'BL-105' 'Re-fix AF-0013: by hand'
+    Add-ReauditedFinding 'AF-0013' @('BL-104') @('2026-02-02 yes')
+    Add-BoardTask 'Backlog' 'BL-106' 'Fix AF-0014: sample'
+    Add-ReauditedFinding 'AF-0014' @('BL-106') @('2026-02-02 yes')
+    Add-BoardTask 'Done' 'BL-107' 'Fix AF-0015: sample' '2026-02-01'
+    Add-ReauditedFinding 'AF-0015' @('BL-107') @('2026-01-20 yes', '2026-02-01 yes')
+    Add-BoardTask 'Done' 'BL-108' 'Fix AF-0016: sample' '2026-02-01'
+    Add-ReauditedFinding 'AF-0016' @('BL-108')
+    Add-BoardTask 'Done' 'BL-109' 'Fix AF-0017: sample' '2026-02-01'
+    Add-ReauditedFinding 'AF-0017' @('BL-109') @('2026-02-02 yes', '2026-02-03 could not tell')
+
+    $refixIds = 'AF-0011,AF-0012,AF-0013,AF-0014,AF-0015,AF-0016,AF-0017'
+    $before = Get-Snapshot
+    $run = Invoke-Script @('-Id', $refixIds, '-WhatIf')
+    Test-Check '-WhatIf lists the Re-fix tasks and changes no file' ($run.Exit -eq 0 -and $run.Output -match 'would file: Re-fix AF-0011:' -and $run.Output -match 'would file: Re-fix AF-0012:' -and $run.Output -notmatch 'would file: \S+ AF-001[3-7]' -and (Get-Snapshot) -ceq $before) $run.Output
+
+    $unchanged = @{}
+    foreach ($id in 'AF-0014', 'AF-0015', 'AF-0016', 'AF-0017') { $unchanged[$id] = Read-FindingText $id }
+    $run = Invoke-Script @('-Id', $refixIds)
+    Test-Check 'the Re-fix run files two tasks' ($run.Exit -eq 0 -and $run.Output -match 'tasks filed: 2') $run.Output
+    $refix = Get-TaskText 'AF-0011' 'Re-fix'
+    $refixId = [regex]::Match($refix, '(?m)^id: (BL-\d+)').Groups[1].Value
+    Test-Check 'a re-audit after every task is Done files "Re-fix AF-####: <title>"' ($refixId -ne '') $run.Output
+    Test-Check 'the Re-fix task is added to tasks and named by task' ($refixId -and (Read-FindingText 'AF-0011') -match "(?m)^task: $refixId\r?\ntasks: BL-101, BL-102, $refixId\r?$") (Read-FindingText 'AF-0011')
+    Test-Check 'the Re-fix task carries the re-audit line and the earlier tasks' ($refix -match 'BL-101, BL-102 reached Done' -and $refix -match '- 2026-02-02 \| 2026-02-02_0000\.md \| reproduces: yes \| seen on 2026-02-02') $refix
+    $changed = @($unchanged.Keys | Where-Object { (Read-FindingText $_) -cne $unchanged[$_] -or (Get-TaskText $_ 'Re-fix') })
+    Test-Check 'an open task, or no re-audit after the last task, gets nothing' ($changed.Count -eq 0) ($changed -join ', ')
+    Test-Check 'an open Re-fix filed by hand is recorded, and nothing is filed' ((Read-FindingText 'AF-0013') -match '(?m)^task: BL-105\r?\ntasks: BL-104, BL-105\r?$' -and -not (Get-TaskText 'AF-0013' 'Re-fix')) (Read-FindingText 'AF-0013')
+
+    $before = Get-Snapshot
+    $run = Invoke-Script @()
+    Test-Check 'a run after the Re-fix files nothing and changes nothing' ($run.Exit -eq 0 -and $run.Output -match 'tasks filed: 0' -and (Get-Snapshot) -ceq $before) $run.Output
 }
 finally {
     foreach ($file in $made) { if ([IO.File]::Exists($file)) { [IO.File]::Delete($file) } }
