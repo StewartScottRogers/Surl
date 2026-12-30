@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Wiki/Glossary.md, Protocols/Messaging/Surl.Extended.Protocol.Stomp.UnitLibrary/CLAUDE.md, Protocols/Lookup/Surl.Extended.Protocol.DnsQuery.UnitLibrary/CLAUDE.md, Protocols/DataStore/Surl.Extended.Protocol.Memcached.UnitLibrary/CLAUDE.md, Protocols/Http/Surl.WebSocketSubprotocol.Wamp.UnitLibrary/CLAUDE.md, Protocols/Http/Surl.WebSocketSubprotocol.GraphqlTransportWs.UnitLibrary/CLAUDE.md]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3080 — Correct five documents that say a composed server or option is not wired up
 
@@ -49,3 +49,4 @@ now says so. `BusConnection.Subscribe`'s `includeRetained` comment still says no
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. The glossary and five library CLAUDE.md files say what surl composes
