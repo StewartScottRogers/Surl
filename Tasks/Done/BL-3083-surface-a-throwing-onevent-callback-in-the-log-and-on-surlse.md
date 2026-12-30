@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Api, Application/Surl.Api.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3083 — Surface a throwing OnEvent callback in the log and on SurlServer
 
@@ -39,3 +39,4 @@ failed assertion inside a callback leaves the test passing. Record the choice as
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. A throwing OnEvent callback now writes a warning to the log and is listed in SurlServer.CallbackFailures
