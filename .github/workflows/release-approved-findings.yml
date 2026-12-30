@@ -1,5 +1,6 @@
 # Release approved findings (BL-3144): files a board task for each accepted audit finding that
-# has none (Audit/Triage.md, ADR-0243). The findings are on the audit branch, the board and the
+# has none, and a Re-fix task for one a re-audit still reproduces after its tasks were Done
+# (Audit/Triage.md, ADR-0243). The findings are on the audit branch, the board and the
 # filing script on factory/phase-1. This workflow only previews the script
 # (Audit/Tools/New-TasksFromAcceptedFindings.ps1 -WhatIf, into the job summary), runs it, and
 # lands its two halves:
@@ -20,7 +21,7 @@ on:
   workflow_dispatch:
     inputs:
       findings:
-        description: Comma-separated finding IDs (AF-####) to release; empty releases every accepted finding without a task
+        description: Comma-separated finding IDs (AF-####) to release; empty releases every accepted finding that needs a fix or Re-fix task
         required: false
         default: ''
 
@@ -74,7 +75,7 @@ jobs:
           if ($ids.Count -gt 0) { $arguments.Id = $ids }
           $preview = & .\factory\Audit\Tools\New-TasksFromAcceptedFindings.ps1 @arguments | Out-String
           Write-Output $preview
-          $scope = if ($ids.Count -gt 0) { "Only the findings named: $($ids -join ', ')." } else { 'Every accepted finding without a task.' }
+          $scope = if ($ids.Count -gt 0) { "Only the findings named: $($ids -join ', ')." } else { 'Every accepted finding that needs a fix or Re-fix task.' }
           $summary = @('## What the script will file', '', $scope, '', '```', $preview.TrimEnd(), '```', '')
           [IO.File]::AppendAllText($env:GITHUB_STEP_SUMMARY, ($summary -join "`n") + "`n", (New-Object Text.UTF8Encoding($false)))
 
@@ -119,7 +120,7 @@ jobs:
           Invoke-Git factory add -A -- Tasks
           $added = Get-AddedTasks $factoryStart
           if ($pairs.Count -eq 0 -and $added.ById.Count -eq 0) {
-            [IO.File]::AppendAllText($env:GITHUB_STEP_SUMMARY, "## Released`n`nNothing: no accepted finding was without a task.`n", $utf8)
+            [IO.File]::AppendAllText($env:GITHUB_STEP_SUMMARY, "## Released`n`nNothing: no accepted finding needed a fix or Re-fix task filed or recorded.`n", $utf8)
             exit 0
           }
           $slugById = @{}
@@ -164,7 +165,7 @@ jobs:
             if ($finalIds[$finding] -eq $pairs[$finding]) { continue }
             $file = (Get-ChildItem -LiteralPath 'office\Audit\Findings' -Filter "$finding-*.md" | Select-Object -First 1).FullName
             $text = [IO.File]::ReadAllText($file)
-            $text = [regex]::Replace($text, "(?m)^(tasks?:[ \t]*)$($pairs[$finding])\b", "`${1}$($finalIds[$finding])")
+            $text = [regex]::Replace($text, "(?m)(?<=^tasks?:[^\r\n]*)\b$($pairs[$finding])\b", $finalIds[$finding])
             [IO.File]::WriteAllText($file, $text, $utf8)
           }
           $taskList = @($pairs.Keys | ForEach-Object { $finalIds[$_] }) -join ', '

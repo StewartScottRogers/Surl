@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: direct
 depends-on: []
-touches: [.github/workflows/release-approved-findings.yml]
+touches: [.github/workflows/release-approved-findings.yml, .github/workflows/gource.yml]
 requirement: none
 created: 2026-12-30
 completed:
@@ -26,10 +26,16 @@ line also describe only first fixes.
 
 ## Acceptance criteria
 
-- [ ] The rewrite replaces a renumbered ID wherever it stands in `tasks`, checked on a finding with `tasks: BL-001, BL-002`.
-- [ ] The workflow's header and summary text are true of Re-fix tasks too.
+- [x] The rewrite replaces a renumbered ID wherever it stands in `tasks`, checked on a finding with `tasks: BL-001, BL-002`.
+- [x] The workflow's header and summary text are true of Re-fix tasks too.
 
 ## Notes
+
+- The rewrite now replaces the old ID (whole word) anywhere on the `task:` and `tasks:` lines. Checked by running the
+  workflow's own rewrite line on made-up findings, LF and CRLF, in Windows PowerShell; no workflow was dispatched.
+- Also added `Gap/Scorecards/history.json` and `Gap/Findings` to the data.json inputs in gource.yml's header.
+- Not changed (outside touches): the comment above `releaseFindings` in `.github/board/site/index.html` still says an
+  empty input means every accepted finding without a task.
 
 ## Log
 
