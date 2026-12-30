@@ -8,7 +8,7 @@ depends-on: [BL-3153]
 touches: [Audit/Instructions/Truthfulness.md, Audit/Instructions/Process.md, Audit/Audit.projitems, .claude/agents/audit-truthfulness.md, .claude/agents/audit-process.md, .claude/Claude.projitems, Audit/README.md, Audit/Findings/README.md]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3154 — Add the truthfulness and process auditors
 
@@ -39,3 +39,4 @@ Model: Curl's `Audit/Instructions/Truthfulness.md`, `Process.md` and agents. Rul
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. The truthfulness and process auditors and their methods exist.
