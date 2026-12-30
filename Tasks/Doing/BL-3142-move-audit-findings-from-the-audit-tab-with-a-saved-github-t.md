@@ -5,7 +5,7 @@ priority: High
 assignee: Claude
 pipeline: direct
 depends-on: [BL-3141]
-touches: [.github/board/site/index.html, .github/board/fixtures/findings]
+touches: [.github/board/site/index.html, .github/board/fixtures/findings, Audit/Findings/README.md]
 requirement: none
 created: 2026-12-30
 completed:
@@ -25,13 +25,18 @@ override is honoured only on the page's own origin. Test moves against a local s
 
 ## Acceptance criteria
 
-- [ ] Each status offers exactly the moves `Audit/Findings/README.md` allows, except Stewart's close of an `accepted` finding, which has no button (ADR-0243 decision 7); defer, block and reject require a reason.
-- [ ] A move writes `status`, `reason` and one `## Log` line in one commit to `audit`, message `chore(audit): <old> -> <new> <AF-id>`.
-- [ ] A 409 reloads the finding and overwrites nothing.
-- [ ] Without a token the tab is read-only; "Forget token" removes both stored keys.
-- [ ] The token goes only into the `Authorization` header of GitHub API requests; the page source holds no other use of it.
+- [x] Each status offers exactly the moves `Audit/Findings/README.md` allows, except Stewart's close of an `accepted` finding, which has no button (ADR-0243 decision 7); defer, block and reject require a reason.
+- [x] A move writes `status`, `reason` and one `## Log` line in one commit to `audit`, message `chore(audit): <old> -> <new> <AF-id>`.
+- [x] A 409 reloads the finding and overwrites nothing.
+- [x] Without a token the tab is read-only; "Forget token" removes both stored keys.
+- [x] The token goes only into the `Authorization` header of GitHub API requests; the page source holds no other use of it.
 
 ## Notes
+
+- Moves write to `StewartScottRogers/Surl`, branch `audit`, whatever `?repo` and `?auditBranch` say; they are off when the query changes which findings are shown, unless the preview `?contents=` is in effect.
+- A token not made of letters, digits and underscores is not saved: a browser quotes an unusable header value in its error message.
+- Verified in headless Chrome against a local stub with a made-up token; the fixtures needed no change.
+- `Audit/README.md` does not mention the tab, so only `Audit/Findings/README.md` changed.
 
 ## Log
 

@@ -96,9 +96,10 @@ line:
 - <yyyy-MM-dd>: <old> -> <new>. <reason>
 ```
 
-Stewart moves a finding with the board page's Audit tab (not yet built), whose buttons
-commit with his own token, or by telling a session which status to set. Claude never makes
-his moves on its own judgement.
+Stewart moves a finding with the board page's Audit tab, whose buttons commit to the
+`audit` branch with his own token (the tab offers no button to close an `accepted`
+finding), or by telling a session which status to set. Claude never makes his moves on its
+own judgement.
 
 ## How a finding closes
 
