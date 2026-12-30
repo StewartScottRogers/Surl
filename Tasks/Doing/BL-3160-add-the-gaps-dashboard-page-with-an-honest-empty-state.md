@@ -27,11 +27,11 @@ or stylesheet) and keep Curl's rule that `?data=` is honoured only on the page's
 
 ## Acceptance criteria
 
-- [ ] With no `data.json` (404) the page shows "No gap analysis has been published yet." and no score, chart or zero.
-- [ ] With `.github/gaps/fixtures/data.json` it shows the lowest platform's score as headline and each area per platform with match, gap, unmeasured and excluded counts.
-- [ ] With an empty `history` it shows no trend chart, and with an empty `open` it says "No gap findings have been recorded yet.", not "No gaps".
-- [ ] A link to `../coverage/` is labelled as Surl's own quality gates, not a comparison with curl.
-- [ ] A `schema` other than 1 shows a message saying the page cannot read it.
+- [x] With no `data.json` (404) the page shows "No gap analysis has been published yet." and no score, chart or zero.
+- [x] With `.github/gaps/fixtures/data.json` it shows the lowest platform's score as headline and each area per platform with match, gap, unmeasured and excluded counts.
+- [x] With an empty `history` it shows no trend chart, and with an empty `open` it says "No gap findings have been recorded yet.", not "No gaps".
+- [x] A link to `../coverage/` is labelled as Surl's own quality gates, not a comparison with curl.
+- [x] A `schema` other than 1 shows a message saying the page cannot read it.
 
 ## Notes
 

@@ -1,0 +1,17 @@
+{
+  "comment": "MADE-UP NUMBERS for previewing .github/gaps/site/index.html with no runs and no findings. Not a measurement of Surl.",
+  "schema": 1,
+  "generated": "2000-01-03T12:00:00Z",
+  "release": "8.21.0",
+  "lowest": { "platform": "win-x64", "match": 26, "gap": 2, "unmeasured": 0, "excluded": 3, "areas": ["protocols"] },
+  "areas": {
+    "behaviour": { "platforms": { "win-x64": null } },
+    "protocols": {
+      "platforms": {
+        "win-x64": { "match": 26, "gap": 2, "unmeasured": 0, "excluded": 3, "commit": "0000000000000000000000000000000000000003", "date": "2000-01-03" }
+      }
+    }
+  },
+  "history": [],
+  "open": []
+}
