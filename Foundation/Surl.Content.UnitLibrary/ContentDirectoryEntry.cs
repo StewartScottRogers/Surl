@@ -20,4 +20,13 @@ public sealed record ContentDirectoryEntry(string Name, ContentEntryKind Kind, l
     /// writable file and for every directory.
     /// </summary>
     public bool IsReadOnly { get; init; }
+
+    /// <summary>
+    /// The entry's owner ID, a record of the content store's own and never the host's; 0 until set
+    /// (ADR-0241 decision 2).
+    /// </summary>
+    public uint OwnerId { get; init; }
+
+    /// <summary>The entry's group ID, as <see cref="OwnerId"/> is its owner's.</summary>
+    public uint GroupId { get; init; }
 }

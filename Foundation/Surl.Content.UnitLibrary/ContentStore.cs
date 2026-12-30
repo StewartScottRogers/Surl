@@ -462,11 +462,14 @@ public sealed partial class ContentStore
         }
 
         IContentFileSystem fileSystem = FileSystemOf(mapping);
+        Ownership ownership = OwnershipAt(mapping.Container!, location);
         return new ContentFileStatus(
             fileSystem.GetFileLength(location),
             fileSystem.GetLastWriteTimeUtc(location).ToUniversalTime())
         {
             IsReadOnly = fileSystem.IsReadOnlyFile(location),
+            OwnerId = ownership.OwnerId,
+            GroupId = ownership.GroupId,
         };
     }
 
@@ -483,7 +486,7 @@ public sealed partial class ContentStore
     {
         string location = RequireLocation(mapping);
         IContentFileSystem fileSystem = FileSystemOf(mapping);
-        return CurrentEntryKind(mapping, location) switch
+        ContentEntryStatus? status = CurrentEntryKind(mapping, location) switch
         {
             ContentEntryKind.File => new ContentEntryStatus(
                 ContentEntryKind.File,
@@ -498,6 +501,13 @@ public sealed partial class ContentStore
                 fileSystem.GetLastWriteTimeUtc(location).ToUniversalTime()),
             _ => null,
         };
+        if (status is null)
+        {
+            return null;
+        }
+
+        Ownership ownership = OwnershipAt(mapping.Container!, location);
+        return status with { OwnerId = ownership.OwnerId, GroupId = ownership.GroupId };
     }
 
     /// <summary>
@@ -640,7 +650,7 @@ public sealed partial class ContentStore
         foreach (string name in container.FileSystem.EnumerateDirectoryEntryNames(location))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            ContentDirectoryEntry? entry = DescribeDirectoryEntry(container.FileSystem, location, name, resolvedRoot);
+            ContentDirectoryEntry? entry = DescribeDirectoryEntry(container, location, name, resolvedRoot);
             if (entry is not null)
             {
                 entries.Add(entry);
@@ -666,8 +676,8 @@ public sealed partial class ContentStore
         foreach ((ContentShare share, ContentContainer container) in sharesByName.Values)
         {
             ContentDirectoryEntry? entry = AccessOf(share, caller) is not null
-                ? DescribeShareDirectory(share.Name, container)
-                : DescribeDirectoryEntry(hiddenShareNames.FileSystem, hiddenShareNames.ResolvedRoot, share.Name, hiddenShareNames.ResolvedRoot);
+                ? WithOwnershipAt(DescribeShareDirectory(share.Name, container), container, container.Root)
+                : DescribeDirectoryEntry(hiddenShareNames, hiddenShareNames.ResolvedRoot, share.Name, hiddenShareNames.ResolvedRoot);
             if (entry is not null)
             {
                 entries.Add(entry);
@@ -853,6 +863,7 @@ public sealed partial class ContentStore
 
         DateTimeOffset? folderTime = HiddenFolderTimeBeforeAChangeAt(mapping, location);
         FileSystemOf(mapping).DeleteFile(location);
+        ForgetOwners(OwnerKeyAt(mapping, location));
         hiddenFolderWatch.TouchRootIfChangedFrom(folderTime);
         eventsAndFaults.PublishChange(StoreChange.Deleted, PublishedNameOf(mapping, location), null, exchangeId: mapping.Caller!.ExchangeId);
         return ContentChangeResult.Done;
@@ -1065,6 +1076,7 @@ public sealed partial class ContentStore
 
         DateTimeOffset? folderTime = HiddenFolderTimeBeforeAChangeAt(mapping, location);
         fileSystem.RemoveEmptyDirectory(location);
+        ForgetOwners(OwnerKeyAt(mapping, location));
         hiddenFolderWatch.TouchRootIfChangedFrom(folderTime);
         eventsAndFaults.PublishChange(StoreChange.Deleted, PublishedNameOf(mapping, location), null, exchangeId: mapping.Caller!.ExchangeId);
         return ContentChangeResult.Done;
@@ -1094,6 +1106,7 @@ public sealed partial class ContentStore
 
         DateTimeOffset? folderTime = HiddenFolderTimeBeforeAChangeAt(destination, to);
         MoveEntry(FileSystemOf(source), sourceKind, from, to, replacingAFile);
+        MoveOwners(OwnerKeyAt(source, from), OwnerKeyAt(destination, to));
         hiddenFolderWatch.TouchRootIfChangedFrom(folderTime);
         eventsAndFaults.PublishChange(StoreChange.Renamed, PublishedNameOf(destination, to), null, PublishedNameOf(source, from), source.Caller!.ExchangeId);
         return ContentChangeResult.Done;
@@ -1234,9 +1247,11 @@ public sealed partial class ContentStore
 
     // The name a change is published under: the request path that reaches the location, '/'
     // separated, a share's name first (ADR-0129). Never a full path on the host.
-    private static string PublishedNameOf(ContentPathMapping mapping, string location)
+    private static string PublishedNameOf(ContentPathMapping mapping, string location) =>
+        PublishedNameOf(mapping.Container!, location);
+
+    private static string PublishedNameOf(ContentContainer container, string location)
     {
-        ContentContainer container = mapping.Container!;
         string relative = Path.GetRelativePath(container.ResolvedRoot, location)
             .Replace(Path.DirectorySeparatorChar, '/')
             .Replace(Path.AltDirectorySeparatorChar, '/');
@@ -1393,7 +1408,18 @@ public sealed partial class ContentStore
     private static bool IsSamePath(string left, string right) =>
         string.Equals(Path.TrimEndingDirectorySeparator(left), Path.TrimEndingDirectorySeparator(right), StringComparison.Ordinal);
 
-    private ContentDirectoryEntry? DescribeDirectoryEntry(IContentFileSystem fileSystem, string directory, string name, string resolvedRoot)
+    private ContentDirectoryEntry? WithOwnershipAt(ContentDirectoryEntry? entry, ContentContainer container, string location)
+    {
+        if (entry is null)
+        {
+            return null;
+        }
+
+        Ownership ownership = OwnershipAt(container, location);
+        return entry with { OwnerId = ownership.OwnerId, GroupId = ownership.GroupId };
+    }
+
+    private ContentDirectoryEntry? DescribeDirectoryEntry(ContentContainer container, string directory, string name, string resolvedRoot)
     {
         if (RequestPathSegments.CheckSegment(name) != ContentPathRefusal.None)
         {
@@ -1401,8 +1427,10 @@ public sealed partial class ContentStore
         }
 
         string unresolved = Path.Join(directory, name);
-        string resolved = fileSystem.ResolveFinalPath(unresolved);
-        return IsEntryListed(name, resolved, unresolved, resolvedRoot) ? DescribeListedEntry(fileSystem, name, resolved) : null;
+        string resolved = container.FileSystem.ResolveFinalPath(unresolved);
+        return IsEntryListed(name, resolved, unresolved, resolvedRoot)
+            ? WithOwnershipAt(DescribeListedEntry(container.FileSystem, name, resolved), container, resolved)
+            : null;
     }
 
     private bool IsEntryListed(string name, string resolved, string unresolved, string resolvedRoot) =>

@@ -101,4 +101,9 @@ public enum StoreChange
     /// A test made a file writable again (ADR-0198 decision 6).
     /// </summary>
     MadeWritable,
+
+    /// <summary>
+    /// The owner or group ID recorded for a file or folder was set (ADR-0241 decision 2).
+    /// </summary>
+    OwnerChanged,
 }

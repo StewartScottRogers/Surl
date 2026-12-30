@@ -153,6 +153,7 @@ public sealed partial class ContentStore
         }
 
         fileSystem.DeleteFile(location);
+        ForgetOwners(OwnerKeyAt(mapping, location));
         eventsAndFaults.PublishChange(StoreChange.Deleted, PublishedNameOf(mapping, location), null);
         return ContentChangeResult.Done;
     }
@@ -197,8 +198,8 @@ public sealed partial class ContentStore
     /// <summary>
     /// Returns the store to its configured state (ADR-0124 decision 3): what the in-memory file
     /// systems held when the store was made - the files a host supplied at start - with every
-    /// share's folder and every bucket's content path there as a folder, and no object metadata.
-    /// Each file is read-only or writable as it was in that state.
+    /// share's folder and every bucket's content path there as a folder, no object metadata and no
+    /// owner or group (ADR-0241 decision 2). Each file is read-only or writable as it was in that state.
     /// </summary>
     /// <remarks>
     /// Waits for no one: open sessions keep their connections and see the configured state on
@@ -226,14 +227,15 @@ public sealed partial class ContentStore
             fileSystem.ReplaceContents(contents);
         }
 
+        ReplaceOwners(new Dictionary<string, Ownership>());
         CreateConfiguredFolders();
         eventsAndFaults.PublishChange(StoreChange.Reset, "/", null);
     }
 
     /// <summary>
     /// Takes an in-memory snapshot of the store's files and folders, its root's and every
-    /// share's, each file's read-only mark with it, and of <paramref name="metadataIndex"/>'s
-    /// entries (ADR-0124 decision 3). Changes nothing, so publishes nothing. A file still being written is left out.
+    /// share's, each file's read-only mark and each entry's owner and group with it, and of
+    /// <paramref name="metadataIndex"/>'s entries (ADR-0124 decision 3). Changes nothing, so publishes nothing. A file still being written is left out.
     /// </summary>
     /// <param name="metadataIndex">The store's object metadata index, copied too; null when the
     /// store has none.</param>
@@ -249,7 +251,8 @@ public sealed partial class ContentStore
             this,
             [.. configured.Select(saved => (saved.FileSystem, saved.FileSystem.CaptureContents()))],
             metadataIndex,
-            metadataContents);
+            metadataContents,
+            CaptureOwners());
     }
 
     /// <summary>
@@ -283,6 +286,7 @@ public sealed partial class ContentStore
             fileSystem.ReplaceContents(contents);
         }
 
+        ReplaceOwners(snapshot.Owners);
         eventsAndFaults.PublishChange(StoreChange.Restored, "/", null);
     }
 
