@@ -55,7 +55,8 @@
 # room to spare for a 4K render of a long history.
 #
 # When it renders:
-#   * hourly (from master, once this file is merged), if any branch has new commits;
+#   * hourly (from master, once this file is merged), if any branch but `gource`, `board` and
+#     `audit` has new commits;
 #   * on a push to any branch but `gource`, `board` and `audit`, if any branch has new
 #     commits, the last render is at least 30 minutes old and no other run's coverage or
 #     render job is queued or running;
@@ -64,7 +65,7 @@
 #   * never for a push to `board`: that branch holds only the dark factory's lane
 #     heartbeats, so it starts no run and its commits do not count as new commits.
 #   * never for a push to `audit`, the audit office's records (ADR-0243): it starts no
-#     run, but its commits do count as new commits when another run decides.
+#     run and its commits do not count as new commits.
 #
 # The `gource` branch holds one commit - the latest render - and is force-pushed on each
 # render so old videos never accumulate in the repository. That force push, to that
@@ -100,7 +101,7 @@ jobs:
         run: |
           git fetch --quiet origin '+refs/heads/*:refs/remotes/origin/*'
           fp=$(git for-each-ref --format='%(refname) %(objectname)' refs/remotes/origin \
-                 | grep -v -E '^refs/remotes/origin/(gource|board|HEAD) ' | sha1sum | cut -c1-40)
+                 | grep -v -E '^refs/remotes/origin/(audit|gource|board|HEAD) ' | sha1sum | cut -c1-40)
           prev_fp=$(git show origin/gource:fingerprint.txt 2>/dev/null || true)
           prev_at=$(git show origin/gource:rendered-at.txt 2>/dev/null || echo 0)
           age=$(( $(date +%s) - prev_at ))

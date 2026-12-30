@@ -23,10 +23,12 @@ commits, so the next hourly run may render only because a finding was moved.
 
 ## Acceptance criteria
 
-- [ ] The `decide` job of `.github/workflows/gource.yml` leaves the `audit` branch's commits out of its fingerprint, as it leaves out `gource` and `board`.
-- [ ] The file parses as YAML and its header comment is true.
+- [x] The `decide` job of `.github/workflows/gource.yml` leaves the `audit` branch's commits out of its fingerprint, as it leaves out `gource` and `board`.
+- [x] The file parses as YAML and its header comment is true.
 
 ## Notes
+
+- `audit` joined the refs the `decide` job drops from the fingerprint. The file was parsed with a locally installed js-yaml. The fingerprint format changes once, so the first hourly run after the merge to `master` may render.
 
 ## Log
 
