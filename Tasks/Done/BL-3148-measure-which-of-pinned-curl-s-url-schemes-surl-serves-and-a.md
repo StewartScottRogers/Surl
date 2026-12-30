@@ -8,7 +8,7 @@ depends-on: [BL-3146]
 touches: [Gap/Tools/Measure-SchemeGap.ps1, Gap/Measurements/protocols.json, Gap/Baselines/scheme-exclusions.json, Gap/Tools/Export-GapDashboardData.ps1, Gap/Tools/Test-ExportGapDashboardData.ps1, Gap/Tools/Fixtures, Gap/README.md, Gap/Gap.projitems]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3148 — Measure which of pinned curl's URL schemes surl serves and add them to the gap data
 
@@ -41,3 +41,4 @@ scheme; it is not proof of behaviour, and the dashboard data and README say so.
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. the dashboard has a protocols area: surl listens for all 26 servable schemes of pinned curl on win-x64, 3 excluded
