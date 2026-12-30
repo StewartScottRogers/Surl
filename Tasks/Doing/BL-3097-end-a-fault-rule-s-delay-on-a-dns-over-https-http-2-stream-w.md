@@ -32,3 +32,4 @@ End a fault rule's delay on a DNS over HTTPS HTTP/2 stream when the client reset
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
