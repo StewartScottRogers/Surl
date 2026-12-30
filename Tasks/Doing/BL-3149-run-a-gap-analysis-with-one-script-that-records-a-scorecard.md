@@ -34,3 +34,4 @@ requests. It runs BL-3148's measurement, appends `Gap/Scorecards/history.json`, 
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
