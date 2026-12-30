@@ -18,7 +18,8 @@ namespace Surl.Protocol.Ws;
 /// Streams of the connection are independent: each runs on its own task of <see cref="Http2ConnectionServer"/>, so two
 /// WebSockets are served at once. An orderly end of the session ends the stream with <c>END_STREAM</c>; an abortive
 /// one, a session given up on or a fault rule's drop, is <c>RST_STREAM</c> <c>CANCEL</c>. A client's <c>END_STREAM</c>
-/// ends the session, and its <c>RST_STREAM</c> ends it with no <c>CLOSE</c>.
+/// ends the session, and its <c>RST_STREAM</c> ends it with no <c>CLOSE</c>. A fault rule's delay ends with the stream; a
+/// login being judged ends only with the exchange, so resetting a stream never cuts a refusal delay short.
 /// </remarks>
 internal sealed class WebSocketHttp2Connection : IHttp2StreamHandler, IHttp2ExtendedConnectHandler
 {
@@ -121,11 +122,12 @@ internal sealed class WebSocketHttp2Connection : IHttp2StreamHandler, IHttp2Exte
         loginJudge.JudgeAsync("GET", head.Target, head.Fields);
 
     // The fault plan, then 200 and the session; a drop is an abortive end, a chosen close the 200 and a CLOSE.
+    // A delay's hold ends with the stream; the login before it ends only with the exchange.
     private async Task OpenAsync(Opening opening, CancellationToken cancellationToken)
     {
         var stream = opening.Stream;
         var account = opening.Verdict.AccountName;
-        var rule = await HttpCommandFaults.FindAndApplyAsync(context, "GET", opening.Path, account);
+        var rule = await HttpCommandFaults.FindAndApplyAsync(context with { CancellationToken = cancellationToken }, "GET", opening.Path, account);
         if (rule is { Kind: FaultKind.Drop })
         {
             await stream.ResetAsync(Http2ErrorCode.Cancel, "a fault rule dropped the exchange");

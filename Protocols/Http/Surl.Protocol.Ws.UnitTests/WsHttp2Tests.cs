@@ -377,6 +377,31 @@ public sealed class WsHttp2Tests
         Assert.IsEmpty(response.HeaderBlocks);
     }
 
+    // The hold is on a clock nobody advances, so only the reset can end it.
+    [TestMethod]
+    public async Task ClientResetsAStreamHeldByAFaultDelay_EndsTheHoldWithNothingWrittenOnTheStream()
+    {
+        var rule = new FaultRule("f1", FaultKind.Delay) { Stage = FaultStage.Command, DelayMilliseconds = 500 };
+        var idleClock = new RecordingIdleClock();
+        var client = new Http2TestClient();
+        var connection = new ControlledClientConnection(int.MaxValue);
+        var context = Context(new RecordingExchangeLog(), new ManualTimeProvider(Now), TestContext.CancellationToken) with
+        {
+            Faults = new ScriptedFaultPlan(rule),
+            IdleClock = idleClock,
+        };
+        var serving = Server().ServeAsync(connection, context);
+        connection.Send(Http2TestClient.Concat(Http2TestClient.Start(), client.Headers(1, Connect(), endStream: false)));
+        await WithinTimeout(idleClock.FirstPause);
+
+        connection.Send(Http2TestClient.Frame(new Http2RstStreamFrame(1, Http2ErrorCode.Cancel)));
+        connection.Send([]);
+        await WithinTimeout(serving);
+
+        Assert.IsFalse(idleClock.IsPaused);
+        Assert.IsFalse(Http2TestClient.Responses(connection.WrittenBytes).ContainsKey(1));
+    }
+
     [TestMethod]
     public async Task ClientResetCancel_WhileTheEchoWaitsForWindow_EndsTheSessionWithNoCloseAndNoEndStream()
     {
