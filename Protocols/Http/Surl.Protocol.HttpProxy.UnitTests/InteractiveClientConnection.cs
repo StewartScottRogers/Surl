@@ -44,6 +44,9 @@ internal sealed class InteractiveClientConnection(TlsSession tlsSession) : IConn
 
     public void HalfClose() => inbound.Writer.TryComplete();
 
+    /// <summary>The connection fails: a read past the bytes already sent throws <see cref="IOException"/>.</summary>
+    public void Fail() => inbound.Writer.TryComplete(new IOException("The connection was reset."));
+
     public async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken)
     {
         if (pending.Length == 0)

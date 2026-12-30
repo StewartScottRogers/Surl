@@ -190,6 +190,58 @@ public sealed class HttpProxyProtocolServerHttp2Tests
         Assert.AreEqual("The 6 bytes read are not the HTTP/2 connection preface ALPN h2 promised; the connection closes.", log.Notes.Last());
     }
 
+    [TestMethod]
+    public async Task ServeAsync_ClientFailsWhileAForwardedStreamWaitsForTheOriginsHead_EndsTheExchangeAndClosesTheOrigin()
+    {
+        var origin = HeldOpenConnection();
+        var (client, serving) = ServeCurlsForwardedGet(new InMemoryOriginConnector().ScriptConnection("origin.test", 80, origin));
+        await Http2TestClient.WaitUntilAsync(() => origin.WrittenBytes.Length > 0);
+
+        client.Fail();
+
+        await serving.WaitAsync(TimeSpan.FromSeconds(10), TestContext.CancellationToken);
+        Assert.IsTrue(origin.Disposed);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ClientResetsAForwardedStreamWaitingForTheOriginsHead_ClosesTheOriginAndAnswersNothing()
+    {
+        var origin = HeldOpenConnection();
+        var (client, serving) = ServeCurlsForwardedGet(new InMemoryOriginConnector().ScriptConnection("origin.test", 80, origin));
+        await Http2TestClient.WaitUntilAsync(() => origin.WrittenBytes.Length > 0);
+
+        client.Send(Http2TestClient.Frame(new Http2RstStreamFrame(1, Http2ErrorCode.Cancel)));
+        await Http2TestClient.WaitUntilAsync(() => origin.Disposed);
+        client.HalfClose();
+        await serving.WaitAsync(TimeSpan.FromSeconds(10), TestContext.CancellationToken);
+
+        Assert.IsNull(Response(client));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ClientResetsAStreamWaitingToConnectToTheOrigin_GivesTheConnectUp()
+    {
+        var origins = new NeverConnectingOriginConnector();
+        var (client, serving) = ServeCurlsForwardedGet(origins);
+        await origins.Connecting.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.CancellationToken);
+
+        client.Send(Http2TestClient.Frame(new Http2RstStreamFrame(1, Http2ErrorCode.Cancel)));
+        await origins.GivenUp.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.CancellationToken);
+        client.HalfClose();
+        await serving.WaitAsync(TimeSpan.FromSeconds(10), TestContext.CancellationToken);
+
+        Assert.IsNull(Response(client));
+    }
+
+    private (InteractiveClientConnection Client, Task Serving) ServeCurlsForwardedGet(IOriginConnector origins)
+    {
+        var client = new InteractiveClientConnection(H2Session);
+        var serving = new HttpProxyProtocolServer(origins).ServeAsync(client, Context(new RecordingExchangeLog(), cancellationToken: TestContext.CancellationToken));
+        client.Send(Fixture("https-proxy-h2-forward", "request.bin")[..ForwardFirstBurstEnd]);
+
+        return (client, serving);
+    }
+
     private static InMemoryConnection IncompletePreface() =>
         new([(ReadOnlyMemory<byte>)"PRI * "u8.ToArray()], peerHalfClosesWhenExhausted: false, initialTlsSession: H2Session);
 
@@ -198,4 +250,27 @@ public sealed class HttpProxyProtocolServerHttp2Tests
 
     private static InMemoryConnection Secured(byte[] bytes) =>
         new([bytes], new IPEndPoint(IPAddress.Loopback, 3129), initialTlsSession: H2Session);
+
+    // An origin that never answers the connection attempt, and says when the proxy gives it up.
+    private sealed class NeverConnectingOriginConnector : IOriginConnector
+    {
+        public TaskCompletionSource Connecting { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource GivenUp { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public async ValueTask<IConnection> ConnectAsync(string host, int port, TimeSpan timeout, CancellationToken cancellationToken)
+        {
+            Connecting.TrySetResult();
+            try
+            {
+                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            }
+            finally
+            {
+                GivenUp.TrySetResult();
+            }
+
+            throw new InvalidOperationException("An infinite delay ends only by being cancelled.");
+        }
+    }
 }
