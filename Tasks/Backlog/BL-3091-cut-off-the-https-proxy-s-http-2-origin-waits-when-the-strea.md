@@ -1,0 +1,33 @@
+---
+id: BL-3091
+title: Cut off the HTTPS proxy's HTTP/2 origin waits when the stream or connection ends
+priority: Normal
+assignee: Claude
+pipeline: direct
+depends-on: []
+touches: [Protocols/Http/Surl.Protocol.HttpProxy.UnitLibrary, Protocols/Http/Surl.Protocol.HttpProxy.UnitTests]
+requirement: none
+created: 2026-12-30
+completed:
+---
+# BL-3091 — Cut off the HTTPS proxy's HTTP/2 origin waits when the stream or connection ends
+
+## Goal
+
+A forwarded or tunnelled HTTP/2 stream of the HTTPS proxy stops waiting on its origin as soon as the stream or the connection ends.
+
+## Context
+
+Found while doing BL-3081. `Http2ProxyStreamHandler` waits on the origin (`ConnectAsync`, `ReadResponseHeadAsync`) and on the login gate with `context.CancellationToken`, not the stream token, so a client that resets the stream or connection leaves the handler waiting until the head timeout (without end when that is 0). Since BL-3081 `Http2ConnectionServer` awaits its handlers when the connection fails, so the exchange and its `--max-connections` slot last that long too.
+
+## Acceptance criteria
+
+- [ ] A test whose client connection fails with an `IOException` while a forwarded stream waits for the origin response head sees the exchange end and the origin connection closed, with no time advanced.
+- [ ] A test covers the same for a client `RST_STREAM`.
+- [ ] `Measure-CodeQuality.ps1 -Library Surl.Protocol.HttpProxy.UnitLibrary` reports no failing member and the fast tests pass.
+
+## Notes
+
+## Log
+
+- 2026-12-30: Created.

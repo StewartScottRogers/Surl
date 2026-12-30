@@ -6,10 +6,10 @@ namespace Surl.Http2;
 /// <summary>
 /// A hand-written <see cref="IConnection"/> that reads its request from an
 /// <see cref="InMemoryConnection"/>, completes its first <paramref name="writesThatComplete"/>
-/// writes and throws <see cref="IOException"/> on a later one, as when the client resets as the
-/// server writes its <c>GOAWAY</c>.
+/// writes and throws <see cref="IOException"/> on a later one, as when the client resets the
+/// connection as the server writes a frame.
 /// </summary>
-internal sealed class ResetOnTheGoAwayConnection(byte[] request, int writesThatComplete) : IConnection
+internal sealed class ResetAfterWritesConnection(byte[] request, int writesThatComplete) : IConnection
 {
     private readonly InMemoryConnection inner = new([request]);
     private int writeCount;

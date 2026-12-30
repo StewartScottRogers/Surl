@@ -27,12 +27,17 @@ Check the other hosts of `Http2ConnectionServer`, the proxy's origin tunnels inc
 
 ## Acceptance criteria
 
-- [ ] A test whose fake connection's read throws `IOException` half way through an upload sees the handler end and the body abandoned.
-- [ ] A test covers an `IOException` from writing a reply frame.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Http2.UnitLibrary` reports no failing member.
-- [ ] The fast tests pass.
+- [x] A test whose fake connection's read throws `IOException` half way through an upload sees the handler end and the body abandoned.
+- [x] A test covers an `IOException` from writing a reply frame.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Http2.UnitLibrary` reports no failing member.
+- [x] The fast tests pass.
 
 ## Notes
+
+`ServeAsync` now cuts every stream off on an `IOException` (`Stream.Reset`, `connectionEnd` cancelled, `answering` awaited) and rethrows.
+Other hosts need no change, except that the HTTPS proxy's handler waits on its origin with the exchange token: filed as BL-3091.
+The test connection `ResetOnTheGoAwayConnection` is renamed `ResetAfterWritesConnection`.
+Surl.Http2.UnitLibrary measured 100% line and branch, 0 failing members.
 
 ## Log
 

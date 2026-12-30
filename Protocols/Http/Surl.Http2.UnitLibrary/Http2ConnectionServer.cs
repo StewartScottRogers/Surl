@@ -64,6 +64,11 @@ namespace Surl.Http2;
 /// limit.
 /// </para>
 /// <para>
+/// When the connection fails with an <see cref="IOException"/>, reading or writing, the streams are
+/// cut off as a cancellation cuts them off, each request body still arriving ended early; every
+/// handler is awaited, nothing more is written by the server, and the exception then escapes.
+/// </para>
+/// <para>
 /// A connection error that is a limit of ADR-0081 decision 5 - the head timeout on a header
 /// block, a header block or list past <c>--max-message</c>, a frame past 16384 bytes, <c>DATA</c>
 /// past a stream's window - has <see cref="FarewellWriteDeadline"/> from the violation for the
@@ -155,6 +160,7 @@ public sealed class Http2ConnectionServer
     /// </summary>
     /// <returns>A task that completes when the exchange is over.</returns>
     /// <exception cref="OperationCanceledException">The exchange was cancelled at shutdown.</exception>
+    /// <exception cref="IOException">The connection failed; every stream handler has ended.</exception>
     public Task ServeAsync() => ServeAsync(ReadFramesAsync);
 
     /// <summary>
@@ -170,44 +176,71 @@ public sealed class Http2ConnectionServer
     /// <param name="clientSettings">The settings its <c>HTTP2-Settings</c> field carried (<see cref="Http2SettingsPayload"/>).</param>
     /// <returns>A task that completes when the exchange is over.</returns>
     /// <exception cref="OperationCanceledException">The exchange was cancelled at shutdown.</exception>
+    /// <exception cref="IOException">The connection failed; every stream handler has ended.</exception>
     public Task ServeUpgradedAsync(Http2RequestHead upgradedRequest, IReadOnlyList<Http2Setting> clientSettings) =>
         ServeAsync(() => ServeUpgradedStreamThenReadFramesAsync(upgradedRequest, clientSettings));
 
     private async Task ServeAsync(Func<Task<Http2ConnectionError?>> readFramesAsync)
     {
-        ExceptionDispatchInfo? cancellation = null;
+        // A cancellation or a failure of the connection, either of which cuts the streams off.
+        ExceptionDispatchInfo? interruption = null;
         try
         {
             await frames.WriteAsync(ServerSettings(), ConnectionToken);
             await EndAsync(await readFramesAsync());
         }
-        catch (OperationCanceledException exception)
+        catch (Exception exception) when (exception is OperationCanceledException or IOException)
         {
-            cancellation = ExceptionDispatchInfo.Capture(exception);
+            interruption = ExceptionDispatchInfo.Capture(exception);
         }
         finally
         {
             headerBlockTimeout?.Dispose();
         }
 
-        if (cancellation is null)
+        if (interruption is null)
         {
             return;
         }
 
+        if (interruption.SourceException is IOException)
+        {
+            await CutOffStreamsAsync();
+        }
+        else if (await EndCancelledExchangeAsync())
+        {
+            return;
+        }
+
+        interruption.Throw();
+    }
+
+    // True when the cancellation goes no further: the connection was abandoned, or a limit
+    // cancelled the exchange. At shutdown it escapes, after the farewell.
+    private async Task<bool> EndCancelledExchangeAsync()
+    {
         await Task.WhenAll(answering);
         if (isAbandoned)
         {
-            return;
+            return true;
         }
 
         await WriteFarewellAsync();
-        if (context.IsCancelledForALimit)
+
+        return context.IsCancelledForALimit;
+    }
+
+    // The connection failed: every stream is ended as a cancellation ends it, and its handler
+    // awaited, so none is left waiting on a connection that can bring it nothing more.
+    private async Task CutOffStreamsAsync()
+    {
+        foreach (var stream in streams.Values)
         {
-            return;
+            stream.Reset();
         }
 
-        cancellation.Throw();
+        await connectionEnd.CancelAsync();
+        await Task.WhenAll(answering);
     }
 
     private static long NoLimitAsMax(long limit) => limit == 0 ? long.MaxValue : limit;
