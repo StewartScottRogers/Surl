@@ -8,7 +8,7 @@ depends-on: [BL-3154, BL-3155]
 touches: [Audit/PlantedDefects, Audit/Audit.projitems, .claude/agents/audit-seeder.md, .claude/Claude.projitems, Audit/Tools/Write-AuditFindings.ps1, Audit/Tools/Test-WriteAuditFindings.ps1]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3157 — Plant known defects before an audit to measure each auditor's catch rate
 
@@ -47,3 +47,4 @@ the worktree and manifest path it is given.
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. An audit-seeder agent plants catalogued defects uncommitted in a throwaway worktree, and the findings writer states each auditor's caught of planted
