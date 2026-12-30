@@ -113,6 +113,18 @@ TLS connection over TCP (QUIC has its own packet protection and does not use it)
   A compatibility change_cipher_spec record is not protected: the caller skips it before `Unprotect`.
 - Tests replay the protected records of RFC 8448 section 3 byte for byte (`Rfc8448Records`).
 
+And Encrypted Client Hello parsing (RFC 9849, ADR-0240, BL-3101). No cryptography, and the handshake
+does not use it yet:
+
+- `EchConfigList.Read` and `Write`, and `EchConfig` (`Encoded` is the whole structure, HPKE's `info`;
+  `Contents` is read for version `0xfe0d` only, other versions are kept as their bytes).
+- `EchClientHelloExtension.Read` reads `encrypted_client_hello`: an `EchOuterClientHello` (suite,
+  `config_id`, `enc`, payload), or none for the inner variant; another type is `illegal_parameter`.
+- `EncodedClientHelloInner.Rebuild(encoded, outer)` gives the inner ClientHello and its handshake message
+  (section 5.1): the outer session ID, `ech_outer_extensions` expanded in one pass, zero padding
+  checked, then section 7.1's checks (a well-formed inner extension, nothing at TLS 1.2 or below).
+  Every fault the specification names is `illegal_parameter`, a wrong length `decode_error`.
+
 Malformed input throws `TlsAlertException` carrying the RFC 8446 section 6 alert. This library
 sends nothing on the wire; its caller reports the alert:
 
