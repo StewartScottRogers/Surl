@@ -37,3 +37,4 @@ link could alias paths the operator's exposure options were set against, and a l
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
