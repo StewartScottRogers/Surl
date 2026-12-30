@@ -5,9 +5,11 @@
   script, stylesheet or font. The contract it follows is ADR-0029; its tabs are ADR-0243's.
 
   Tabs: #tasks (also no hash) shows the two charts, the lane cards and the kanban; #audit
-  shows the audit office's panel, which for now only says that no findings have been
-  raised; #gaps shows the gap dashboard (../gaps/) in a frame, loaded the first time the
-  tab is opened, without the dashboard's own site links, and links to it full page.
+  shows the audit office's findings as a read-only kanban, read from the audit branch
+  (format: Audit/Findings/README.md), with an accepted finding whose every task is Done
+  under "Fixed, awaiting re-audit"; #gaps shows the gap dashboard (../gaps/) in a frame,
+  loaded the first time the tab is opened, without the dashboard's own site links, and
+  links to it full page.
 
   Query overrides (all optional):
     ?repo=owner/name   repository to read (default StewartScottRogers/Surl); also
@@ -24,6 +26,13 @@
                        heartbeat ages and staleness)
     ?completed=url     fetch this URL instead of completed.json beside the page
     ?packages=url      fetch this URL instead of packages.json beside the page
+    ?auditBranch=name  branch the Audit tab reads findings from (default audit); also
+                       changes the finding links
+    ?audit=url         fetch this URL instead of the audit branch's recursive tree call,
+                       e.g. ?audit=../fixtures/audit-tree.json
+    ?findings=url      read each finding's text from this folder (url + file name)
+                       instead of raw.githubusercontent.com, e.g.
+                       ?findings=../fixtures/findings/
 
   Adding a data source: append one { name, url, fetch, render } object to `sources`
   below. `fetch(source)` returns the parsed data (use fetchJson, which records the
@@ -102,6 +111,21 @@
   nav.tabs a { padding: 6px 12px; border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; color: inherit; text-decoration: none; margin-bottom: -1px; }
   nav.tabs a[aria-selected="true"] { border-color: var(--line); background: Canvas; font-weight: 600; }
   #gaps-frame { width: 100%; height: 80vh; border: 0; }
+  #audit-board { display: grid; grid-template-columns: repeat(5, minmax(160px, 1fr)); gap: 12px; margin-top: 12px; }
+  #audit-board[hidden] { display: none; }
+  #audit-folded { margin-top: 12px; }
+  #audit-folded > details { border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; margin-bottom: 8px; }
+  details.finding { border-top: none; padding: 0; margin-bottom: 6px; border-radius: 4px; background: var(--card); }
+  details.finding > summary { padding: 6px 8px; list-style: none; overflow-wrap: anywhere; }
+  details.finding > summary::-webkit-details-marker { display: none; }
+  details.finding .id { font-weight: 600; margin-right: 6px; }
+  details.finding .facts { display: block; font-size: 12px; }
+  details.finding .body { padding: 0 8px 8px; overflow-wrap: anywhere; }
+  details.finding h3 { font-size: 13px; margin: 8px 0 2px; }
+  details.finding pre { white-space: pre-wrap; font: 12px/1.4 ui-monospace, monospace; margin: 0; }
+  details.finding p { margin: 0; }
+  details.finding .body a { color: inherit; }
+  details.finding .tasks a { margin-right: 8px; }
 </style>
 </head>
 <body>
@@ -124,7 +148,9 @@
 <main id="board"></main>
 </div>
 <div id="panel-audit" role="tabpanel" aria-labelledby="tab-audit" hidden>
-<p class="muted">The audit office has raised no findings yet: it is still being set up.</p>
+<p id="audit-note" class="muted">Reading the audit findings…</p>
+<main id="audit-board" hidden></main>
+<section id="audit-folded"></section>
 </div>
 <div id="panel-gaps" role="tabpanel" aria-labelledby="tab-gaps" hidden>
 <p class="muted">The gap analysis dashboard: Surl measured against upstream curl (ADR-0243). <a href="../gaps/">Open it full page</a>.</p>
@@ -144,6 +170,13 @@ const taskFile = /^(BL-\d+)(?:-(.*))?\.md$/;
 const secondsPerCall = 60;
 const staleMs = 10 * 60 * 1000;
 const dayMs = 24 * 60 * 60 * 1000;
+const auditBranch = params.get('auditBranch') || 'audit';
+const findingsFolder = params.get('findings') ? new URL(params.get('findings'), location.href).href : null;
+const findingFile = /^Audit\/Findings\/(AF-\d+)(?:-(.*))?\.md$/;
+// 'reaudit' is not a status: it is an accepted finding whose tasks are all Done.
+const findingColumns = [['proposed', 'Waiting for you'], ['accepted', 'Approved'], ['reaudit', 'Fixed, awaiting re-audit'], ['deferred', 'Deferred'], ['blocked', 'Blocked']];
+const findingFolds = [['rejected', 'Rejected'], ['closed', 'Closed']];
+const findingSections = ['Summary', 'Evidence', 'Reproduction', 'Re-audits', 'Log'];
 
 // The tree most recently read, so lane cards can link their task to its file.
 let latestTree = null;
@@ -391,6 +424,16 @@ const sources = [
     fetch: source => fetchJson(source.url, { Accept: 'application/vnd.github.raw+json' }, [404]),
     render: status => renderLanes(status),
   },
+  {
+    // The audit branch's tree is the one API call; finding texts come from
+    // raw.githubusercontent.com, which has no API rate limit. It follows the task tree,
+    // which says which of a finding's tasks are Done.
+    name: 'audit findings',
+    url: resolveOverride('audit',
+      `https://api.github.com/repos/${repo}/git/trees/${encodeURIComponent(auditBranch)}?recursive=1`),
+    fetch: async source => readFindings(await fetchJson(source.url, {}, [404])),
+    render: audit => renderAudit(audit),
+  },
 ];
 
 const minimumSeconds = secondsPerCall * sources.length;
@@ -590,6 +633,203 @@ function renderLanes(status) {
     cards.append(laneCardElement(lane, status.state !== 'ended' && (notLive || heartbeatOld)));
   }
   section.append(cards);
+}
+
+// Finding texts already read, by blob SHA, so a refresh re-reads only changed findings.
+const findingTexts = new Map();
+// Findings and folded lists the viewer has opened, kept open across refreshes.
+const openFindings = new Set();
+
+function encodePath(path) {
+  return path.split('/').map(encodeURIComponent).join('/');
+}
+
+// Git's name for these bytes as a blob, or null where the page has no crypto.subtle.
+async function blobSha(bytes) {
+  if (!crypto.subtle) return null;
+  const header = new TextEncoder().encode(`blob ${bytes.byteLength}\0`);
+  const blob = new Uint8Array(header.length + bytes.byteLength);
+  blob.set(header);
+  blob.set(new Uint8Array(bytes), header.length);
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-1', blob));
+  return [...digest].map(byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function findingText(path, sha) {
+  if (findingTexts.has(sha)) return findingTexts.get(sha);
+  const url = findingsFolder
+    ? new URL(encodeURIComponent(path.split('/').pop()), findingsFolder).href
+    : `https://raw.githubusercontent.com/${repo}/refs/heads/${encodePath(auditBranch)}/${encodePath(path)}`;
+  const response = await fetch(url, { cache: 'no-store' });
+  if (!response.ok) throw new Error(`${path} answered ${response.status} ${response.statusText}`);
+  const bytes = await response.arrayBuffer();
+  const text = new TextDecoder().decode(bytes);
+  // GitHub may still serve the previous text for a few minutes after a push; keeping it under
+  // the new blob's SHA would show it until the page is reloaded.
+  if (await blobSha(bytes) === sha) findingTexts.set(sha, text);
+  return text;
+}
+
+// The front matter as a map of keys, and each `## ` section's text by its heading. A `## `
+// line inside a fenced block belongs to the block, not the finding.
+function parseFinding(text) {
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  const fields = {};
+  const sections = {};
+  let bodyStart = 0;
+  const end = lines[0] === '---' ? lines.indexOf('---', 1) : -1;
+  if (end > 0) {
+    for (const line of lines.slice(1, end)) {
+      const match = /^([A-Za-z][\w-]*):\s*(.*)$/.exec(line);
+      if (match) fields[match[1]] = match[2].trim();
+    }
+    bodyStart = end + 1;
+  }
+  let section = null;
+  let fenced = false;
+  for (const line of lines.slice(bodyStart)) {
+    if (line.startsWith('```')) fenced = !fenced;
+    if (!fenced && line.startsWith('## ')) {
+      section = line.slice(3).trim();
+      sections[section] = [];
+    } else if (section) {
+      sections[section].push(line);
+    }
+  }
+  for (const name of Object.keys(sections)) sections[name] = sections[name].join('\n').trim();
+  return { fields, sections };
+}
+
+// The findings on the audit branch; `tree` is null when there is no such branch.
+async function readFindings(tree) {
+  const files = ((tree && tree.tree) || [])
+    .map(entry => ({ entry, match: entry.type === 'blob' && findingFile.exec(entry.path) }))
+    .filter(file => file.match);
+  const findings = await Promise.all(files.map(async ({ entry, match }) => {
+    const finding = { id: match[1], title: titleFromSlug(match[2]), path: entry.path };
+    try {
+      const { fields, sections } = parseFinding(await findingText(entry.path, entry.sha));
+      return {
+        ...finding,
+        title: fields.title || finding.title,
+        status: fields.status || '',
+        auditor: fields.auditor || '',
+        severity: fields.severity || '',
+        reason: fields.reason || '',
+        tasks: [...new Set(`${fields.tasks || ''} ${fields.task || ''}`.match(/BL-\d+/g) || [])],
+        sections,
+      };
+    } catch (error) {
+      return { ...finding, error: error.message };
+    }
+  }));
+  findings.sort((a, b) => parseInt(a.id.slice(3), 10) - parseInt(b.id.slice(3), 10));
+  return { findings, branchFound: tree !== null, truncated: Boolean(tree && tree.truncated) };
+}
+
+// The IDs of the tasks in Tasks/Done or one of its archive folders, from the task branch's tree.
+function doneTaskIds() {
+  if (!latestTree) return new Set();
+  const { columns, archives } = readBoard(latestTree);
+  return new Set([columns.Done, ...archives.map(([, cards]) => cards)].flat().map(card => card.id));
+}
+
+// A finding's text reaches the page only through element()'s textContent, never as HTML.
+function textSection(parent, title, text, tag) {
+  parent.append(element('h3', null, title), element(tag, null, text));
+}
+
+function taskLinks(ids) {
+  const line = element('p', 'tasks');
+  if (!ids.length) line.textContent = 'None filed.';
+  for (const id of ids) {
+    const path = taskPath(id);
+    const task = element(path ? 'a' : 'span', null, id);
+    if (path) {
+      task.href = `https://github.com/${repo}/blob/${branch}/${encodePath(path)}`;
+      task.title = path;
+    }
+    line.append(task, ' ');
+  }
+  return line;
+}
+
+// Keeps a details element open across refreshes.
+function rememberOpen(details, key) {
+  details.open = openFindings.has(key);
+  details.addEventListener('toggle', () => {
+    if (details.open) openFindings.add(key); else openFindings.delete(key);
+  });
+}
+
+function findingElement(finding) {
+  const details = element('details', 'finding');
+  details.dataset.id = finding.id;
+  rememberOpen(details, finding.id);
+  const summary = element('summary');
+  const facts = [finding.auditor, finding.severity].filter(Boolean).join(' · ');
+  summary.append(element('span', 'id', finding.id), element('span', 'title', finding.title),
+    element('span', 'facts muted', facts || 'auditor and severity not read'));
+  const body = element('div', 'body');
+  const link = element('a', null, `${finding.path} on ${auditBranch}`);
+  link.href = `https://github.com/${repo}/blob/${encodePath(auditBranch)}/${encodePath(finding.path)}`;
+  body.append(link);
+  if (finding.error) {
+    textSection(body, 'Could not read the finding', finding.error, 'p');
+  } else {
+    textSection(body, 'Status', finding.status || 'None given.', 'p');
+    if (finding.reason) textSection(body, 'Reason', finding.reason, 'p');
+    body.append(element('h3', null, 'Tasks'), taskLinks(finding.tasks));
+    for (const name of findingSections) {
+      if (finding.sections[name]) textSection(body, name, finding.sections[name], 'pre');
+    }
+  }
+  details.append(summary, body);
+  return details;
+}
+
+function foldedList(key, label, findings) {
+  const details = element('details', 'fold');
+  rememberOpen(details, key);
+  details.append(element('summary', null, `${label} · ${findings.length}`), ...findings.map(findingElement));
+  return details;
+}
+
+function renderAudit({ findings, branchFound, truncated }) {
+  const note = document.getElementById('audit-note');
+  const board = document.getElementById('audit-board');
+  const folded = document.getElementById('audit-folded');
+  board.replaceChildren();
+  folded.replaceChildren();
+  board.hidden = !findings.length;
+  if (!branchFound) note.textContent = `The ${auditBranch} branch does not exist.`;
+  else if (!findings.length) note.textContent = 'No findings yet.';
+  else note.textContent = `Findings from the ${auditBranch} branch.`;
+  if (truncated) {
+    showMessage('warning', `GitHub truncated the ${auditBranch} branch's tree, so the Audit tab may be missing findings.`);
+  }
+  if (!findings.length) return;
+
+  const done = doneTaskIds();
+  const columnOf = finding => {
+    const fixed = finding.status === 'accepted' && finding.tasks.length > 0 && finding.tasks.every(id => done.has(id));
+    return fixed ? 'reaudit' : finding.status;
+  };
+  const withStatus = status => findings.filter(finding => !finding.error && columnOf(finding) === status);
+  for (const [status, label] of findingColumns) {
+    const cards = withStatus(status);
+    const column = element('section', 'column');
+    column.dataset.status = status;
+    const heading = element('h2');
+    heading.append(element('span', 'name', label), element('span', 'count muted', String(cards.length)));
+    column.append(heading, ...cards.map(findingElement));
+    board.append(column);
+  }
+  for (const [status, label] of findingFolds) folded.append(foldedList(`fold:${status}`, label, withStatus(status)));
+  // A finding that fits no column or fold is still shown, so that none disappears.
+  const known = [...findingColumns, ...findingFolds].map(([status]) => status);
+  const others = findings.filter(finding => finding.error || !known.includes(columnOf(finding)));
+  if (others.length) folded.append(foldedList('fold:other', 'Unreadable or unknown status', others));
 }
 
 // Shows the panel the hash names, and the Tasks panel for any other hash or none. The charts and

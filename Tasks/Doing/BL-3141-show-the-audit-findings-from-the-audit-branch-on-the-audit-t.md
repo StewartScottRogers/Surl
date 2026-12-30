@@ -25,11 +25,11 @@ never copy its findings). The format is `Audit/Findings/README.md`. The page's r
 
 ## Acceptance criteria
 
-- [ ] Columns Waiting for you, Approved, Fixed awaiting re-audit, Deferred and Blocked, and folds Rejected and Closed, each hold the fixture findings their status says.
-- [ ] An `accepted` finding whose every task is in `Tasks/Done` or its archives shows under Fixed, awaiting re-audit.
-- [ ] Opening a card shows the finding's evidence, reproduction and task links; finding text is inserted as text, never as HTML.
-- [ ] With no finding files the tab says "No findings yet."; with no `audit` branch (404) it says the branch does not exist. Neither shows an error banner.
-- [ ] The Tasks tab draws the same as before with the existing fixtures.
+- [x] Columns Waiting for you, Approved, Fixed awaiting re-audit, Deferred and Blocked, and folds Rejected and Closed, each hold the fixture findings their status says.
+- [x] An `accepted` finding whose every task is in `Tasks/Done` or its archives shows under Fixed, awaiting re-audit.
+- [x] Opening a card shows the finding's evidence, reproduction and task links; finding text is inserted as text, never as HTML.
+- [x] With no finding files the tab says "No findings yet."; with no `audit` branch (404) it says the branch does not exist. Neither shows an error banner.
+- [x] The Tasks tab draws the same as before with the existing fixtures.
 
 ## Notes
 
