@@ -1,26 +1,32 @@
 # Keeps the README's showcase on the `gource` branch, served by GitHub Pages at
 # https://stewartscottrogers.github.io/Surl/: a Gource video of Surl's history (a 4K
 # adaptive stream with a full-screen viewer page, and the GIF the README shows) and the
-# code coverage report (coverage/index.html, and coverage/badge.svg for the README), and
-# the live task board page (board/index.html, served at .../Surl/board/; ADR-0029).
+# code coverage report (coverage/index.html, and coverage/badge.svg for the README), the
+# live task board page (board/index.html, served at .../Surl/board/; ADR-0029) and the gap
+# dashboard (gaps/index.html and gaps/data.json, served at .../Surl/gaps/; ADR-0243).
 #
-# Four jobs:
+# Five jobs:
 #   * decide     - whether this run renders (below);
 #   * coverage   - on Windows, where the quality gates are measured: Measure-CodeQuality.ps1
 #                  measures, .github/coverage/make-coverage-report.cs renders the page and
 #                  the badge, and the result is committed onto the gource branch;
 #   * render     - the video. It waits for coverage, then force-pushes a new single-commit
-#                  gource branch that carries the coverage/ and board/ folders over. The
-#                  force push is leased on the branch commit those folders were read from,
-#                  so a coverage or board commit that lands meanwhile is never dropped: the
-#                  push is refused, and the job reads the folders again and retries;
+#                  gource branch that carries the coverage/, board/ and gaps/ folders over
+#                  (gaps/index.html comes from this commit when it has one, as board/ does,
+#                  and gaps/data.json always from the branch). The force push is leased on
+#                  the branch commit those folders were read from, so a coverage, board or
+#                  gaps commit that lands meanwhile is never dropped: the push is refused,
+#                  and the job reads the folders again and retries;
 #   * board-page - on every run on factory/phase-1, never gated on decide (other branches
 #                  carry older copies of the page and its counts and would put them back):
 #                  it commits .github/board/site/index.html to the gource branch as
 #                  board/index.html, with the counts behind its two charts
 #                  (board/completed.json from Tasks/Done, board/packages.json from
 #                  nuget.org), without force and only when one of them changed. The page
-#                  fetches the task tree and the board branch's status.json itself.
+#                  fetches the task tree and the board branch's status.json itself;
+#   * gaps-page  - the gap dashboard, beside board-page and never gated on decide either.
+#                  On factory/phase-1 it commits .github/gaps/site/index.html to the gource
+#                  branch as gaps/index.html, without force and only when it differs.
 #
 # Concurrency. GitHub keeps at most one running and one pending job per concurrency group,
 # and a newly queued job cancels the pending one. So each writer has a group of its own,
@@ -30,11 +36,11 @@
 #     renders (otherwise in a group of the run's own). One coverage and one render run at
 #     a time; a pending render is replaced only by a newer render, which renders instead,
 #     so a stream of pushes can never starve one;
-#   * board-page is in gource-board, so the page goes up within minutes instead of
-#     waiting behind a render.
-# The writers that can overlap - coverage, render and board-page - never lose each
-# other's commits: coverage and board-page push without force and retry on refusal, and
-# render's force push is leased (above).
+#   * board-page is in gource-board and gaps-page in gource-gaps, so each page goes up
+#     within minutes instead of waiting behind a render.
+# The writers that can overlap - coverage, render, board-page and gaps-page - never lose
+# each other's commits: coverage, board-page and gaps-page push without force and retry on
+# refusal, and render's force push is leased (above).
 #
 # A push run also does not render while another run's coverage or render job is queued
 # or running: that run is about to render, and commits it misses are rendered by the next
@@ -275,15 +281,17 @@ jobs:
           echo "$FINGERPRINT" > fingerprint.txt
           date +%s > rendered-at.txt
           printf '%s\n' '# gource' '' \
-            'The README showcase of Surl: the 4K Gource viewer, the code coverage report and' \
-            'the live task board page (board/), served by GitHub Pages at' \
-            'https://stewartscottrogers.github.io/Surl/ (the board at .../Surl/board/), and' \
-            'the GIF and coverage badge the README shows.' \
+            'The README showcase of Surl: the 4K Gource viewer, the code coverage report,' \
+            'the live task board page (board/) and the gap dashboard (gaps/), served by' \
+            'GitHub Pages at https://stewartscottrogers.github.io/Surl/ (the board at' \
+            '.../Surl/board/, the gap dashboard at .../Surl/gaps/), and the GIF and coverage' \
+            'badge the README shows. The gaps-page job publishes gaps/index.html.' \
             'Generated by .github/workflows/gource.yml and replaced on every render; do not edit.' > README.md
           cp "$GITHUB_WORKSPACE/.github/gource/site/index.html" index.html
           touch .nojekyll
           url="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          # The coverage job and board-page may commit onto the branch while this job runs.
+          # The coverage job, board-page and gaps-page may commit onto the branch while this
+          # job runs.
           # So the folders they own are read from one branch commit, and the force push is
           # leased on that commit: if the branch has moved since, the push is refused and
           # the next try reads the folders again from the new commit.
@@ -292,8 +300,8 @@ jobs:
             # Keep the coverage report the coverage job committed onto the branch: its three
             # files, fetched one by one rather than the whole branch and its video. Through
             # the contents API, which serves a private repository to GITHUB_TOKEN.
-            rm -rf coverage board .git
-            mkdir -p coverage board
+            rm -rf coverage board gaps .git
+            mkdir -p coverage board gaps
             for f in index.html badge.svg coverage.json; do
               [ -n "$base" ] && GH_TOKEN="$GITHUB_TOKEN" gh api -H 'Accept: application/vnd.github.raw' \
                 "repos/${GITHUB_REPOSITORY}/contents/coverage/$f?ref=$base" > "coverage/$f" || rm -f "coverage/$f"
@@ -311,8 +319,20 @@ jobs:
               [ -n "$base" ] && GH_TOKEN="$GITHUB_TOKEN" gh api -H 'Accept: application/vnd.github.raw' \
                 "repos/${GITHUB_REPOSITORY}/contents/board/$f?ref=$base" > "board/$f" || rm -f "board/$f"
             done
+            # The gap dashboard: the page as for board/, and the data.json as it is on the
+            # branch.
+            if [ -f "$GITHUB_WORKSPACE/.github/gaps/site/index.html" ]; then
+              cp "$GITHUB_WORKSPACE/.github/gaps/site/index.html" gaps/index.html
+            else
+              [ -n "$base" ] && GH_TOKEN="$GITHUB_TOKEN" gh api -H 'Accept: application/vnd.github.raw' \
+                "repos/${GITHUB_REPOSITORY}/contents/gaps/index.html?ref=$base" > gaps/index.html || rm -f gaps/index.html
+            fi
+            [ -n "$base" ] && GH_TOKEN="$GITHUB_TOKEN" gh api -H 'Accept: application/vnd.github.raw' \
+              "repos/${GITHUB_REPOSITORY}/contents/gaps/data.json?ref=$base" > gaps/data.json || rm -f gaps/data.json
             extra=$( [ -f coverage/index.html ] && echo coverage || true )
             [ -f board/index.html ] && extra="$extra board"
+            # git does not add an empty folder, so gaps is named only when it holds a file.
+            if [ -f gaps/index.html ] || [ -f gaps/data.json ]; then extra="$extra gaps"; fi
             git init -q -b gource
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -420,6 +440,84 @@ jobs:
             fi
           done
           echo 'push to gource kept being refused'
+          exit 1
+
+      # A push made with GITHUB_TOKEN does not start a Pages build by itself; ask for one.
+      # As in the coverage job, a repository without a Pages site gets a warning, not a failure.
+      - name: Rebuild GitHub Pages
+        if: steps.publish.outputs.published == 'yes'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! gh api "repos/${GITHUB_REPOSITORY}/pages" --silent 2> /dev/null; then
+            echo '::warning::GitHub Pages is not enabled for this repository (Settings > Pages, source: the gource branch); the gource branch is published but not served.'
+            exit 0
+          fi
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" --silent
+
+  # The gap dashboard (ADR-0243), served at .../Surl/gaps/: the page only. Like board-page it
+  # is never gated on `decide`, commits onto the gource branch without force and only when the
+  # page changed, and starts the branch as an orphan when there is none. gaps/data.json is not
+  # written here.
+  gaps-page:
+    # Only the branch the page's source lives on publishes it; other branches carry older
+    # copies and would put them back.
+    if: github.ref == 'refs/heads/factory/phase-1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: gource-gaps
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            .github/gaps/site
+
+      - name: Publish to the gource branch
+        id: publish
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          source="$GITHUB_WORKSPACE/.github/gaps/site/index.html"
+          if [ ! -f "$source" ]; then
+            echo "no $source in this commit; nothing to publish"
+            exit 0
+          fi
+          url="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          for try in 1 2 3; do
+            dir="$RUNNER_TEMP/gaps-$try"
+            status=0
+            git ls-remote --exit-code --heads "$url" gource > /dev/null || status=$?
+            if [ "$status" -eq 0 ]; then
+              # Sparse and blob-less: the branch also holds ~900 MB of video this job never needs.
+              git clone -q --depth 1 --filter=blob:none --sparse --branch gource "$url" "$dir" \
+                || { echo "::warning::clone of the gource branch failed (attempt $try)"; continue; }
+              git -C "$dir" sparse-checkout set gaps
+            elif [ "$status" -eq 2 ]; then
+              echo 'no gource branch yet: starting it as an orphan branch'
+              git init -q -b gource "$dir"
+              git -C "$dir" remote add origin "$url"
+            else
+              echo "::warning::could not list the branches of origin (attempt $try)"
+              continue
+            fi
+            if cmp -s "$source" "$dir/gaps/index.html"; then
+              echo 'the page on gource is already this file; nothing to publish'
+              exit 0
+            fi
+            mkdir -p "$dir/gaps"
+            cp "$source" "$dir/gaps/index.html"
+            git -C "$dir" config user.name 'github-actions[bot]'
+            git -C "$dir" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git -C "$dir" add gaps/index.html
+            git -C "$dir" commit -q -m "chore(gaps): page $(date -u +%Y-%m-%dT%H:%MZ)"
+            if git -C "$dir" push -q origin gource; then
+              echo "published=yes" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo 'cloning or pushing to gource kept failing'
           exit 1
 
       # A push made with GITHUB_TOKEN does not start a Pages build by itself; ask for one.

@@ -26,13 +26,20 @@ so the carry-over holds for them only once this is merged to `master` by the coo
 
 ## Acceptance criteria
 
-- [ ] A `gaps-page` job runs only on `refs/heads/factory/phase-1`, in concurrency group `gource-gaps`, not gated on `decide`.
-- [ ] It commits `gaps/index.html` to `gource` without force, only when changed, retries a refused push, and asks for a Pages build.
-- [ ] The `render` job carries `gaps/index.html` and `gaps/data.json` over and adds `gaps` to its commit when present; a missing file does not fail the job.
-- [ ] The workflow's header comment and the generated branch `README.md` text name the job and `gaps/`.
-- [ ] The YAML parses and the Notes hold the `gh run view` URL of a run on `factory/phase-1` where `gaps-page` succeeded, or say it was not yet observed and why.
+- [x] A `gaps-page` job runs only on `refs/heads/factory/phase-1`, in concurrency group `gource-gaps`, not gated on `decide`.
+- [x] It commits `gaps/index.html` to `gource` without force, only when changed, retries a refused push, and asks for a Pages build.
+- [x] The `render` job carries `gaps/index.html` and `gaps/data.json` over and adds `gaps` to its commit when present; a missing file does not fail the job.
+- [x] The workflow's header comment and the generated branch `README.md` text name the job and `gaps/`.
+- [x] The YAML parses and the Notes hold the `gh run view` URL of a run on `factory/phase-1` where `gaps-page` succeeded, or say it was not yet observed and why.
 
 ## Notes
+
+- `gaps-page` follows Curl's job and Surl's `board-page`: it starts `gource` as an orphan branch when there is none. It
+  publishes the page only; `gaps/data.json` is carried over by `render` and written by nothing yet.
+- Checked locally: `bash -n` on the run blocks, and the `gaps-page` script run twice against a throwaway bare
+  repository (publishes once, then finds nothing to publish). No YAML parser is installed here, so the parse is
+  shown by GitHub accepting the run.
+- Run URL: not yet observed, since the run starts with the push that lands this change.
 
 ## Log
 
