@@ -37,3 +37,4 @@ The self-test works on a throwaway board and findings folder, on Windows PowerSh
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
