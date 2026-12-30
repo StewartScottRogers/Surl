@@ -34,3 +34,4 @@ limits in root `CLAUDE.md`, runs `Write-AuditFindings.ps1`, and commits and push
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
