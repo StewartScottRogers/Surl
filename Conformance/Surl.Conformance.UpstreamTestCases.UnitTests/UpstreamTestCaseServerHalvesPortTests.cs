@@ -52,10 +52,10 @@ public sealed class UpstreamTestCaseServerHalvesPortTests
     public async Task StartAsync_ANumberHeldExclusivelyOnTheWildcardAddress_DrawsAgain()
     {
         var tls = SelfSignedSettings();
-        using var occupant = new TcpListener(IPAddress.Any, 0);
-        occupant.ExclusiveAddressUse = true;
-        occupant.Start();
-        var registry = new RecordingRegistry(((IPEndPoint)occupant.LocalEndpoint).Port);
+        // Bound but never listening: the number is held, and Windows Firewall has nothing to ask about.
+        using var occupant = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp) { ExclusiveAddressUse = true };
+        occupant.Bind(new IPEndPoint(IPAddress.Any, 0));
+        var registry = new RecordingRegistry(((IPEndPoint)occupant.LocalEndPoint!).Port);
 
         await using var halves = await UpstreamTestCaseServerHalves.StartAsync(tls, tls, null, null, registry, CancellationToken.None);
 

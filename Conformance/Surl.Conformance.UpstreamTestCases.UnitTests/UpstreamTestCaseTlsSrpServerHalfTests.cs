@@ -46,10 +46,10 @@ public sealed class UpstreamTestCaseTlsSrpServerHalfTests
     [OSCondition(OperatingSystems.Windows)]
     public async Task Start_ANumberHeldExclusivelyOnTheWildcardAddress_DrawsAgain()
     {
-        using var occupant = new TcpListener(IPAddress.Any, 0);
-        occupant.ExclusiveAddressUse = true;
-        occupant.Start();
-        var registry = new OccupiedFirstRegistry(((IPEndPoint)occupant.LocalEndpoint).Port, occupiedDraws: 1);
+        // Bound but never listening: the number is held, and Windows Firewall has nothing to ask about.
+        using var occupant = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp) { ExclusiveAddressUse = true };
+        occupant.Bind(new IPEndPoint(IPAddress.Any, 0));
+        var registry = new OccupiedFirstRegistry(((IPEndPoint)occupant.LocalEndPoint!).Port, occupiedDraws: 1);
 
         await using var half = UpstreamTestCaseTlsSrpServerHalf.Start(NoAccounts(), registry, CancellationToken.None);
 
