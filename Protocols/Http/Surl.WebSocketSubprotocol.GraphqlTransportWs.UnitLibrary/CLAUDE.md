@@ -4,7 +4,8 @@ The `graphql-transport-ws` WebSocket subprotocol, server end, as
 [ADR-0225](../../../Documentation/Planning/Decisions/ADR-0225-the-websocket-server-speaks-a-subprotocol.md)
 decides it (decision 4, and its Log entry for BL-2765, which says where it follows graphql-ws's
 `PROTOCOL.md` over the ADR's first text). It plugs into the WebSocket server through the seam in
-`Surl.WebSocket` (`IWebSocketSubprotocol`); it is not registered anywhere yet (BL-2768).
+`Surl.WebSocket` (`IWebSocketSubprotocol`); `Surl.Composition`'s `WebSocketSubprotocolComposition` composes it
+when `--ws-subprotocol graphql-transport-ws` is given.
 
 - `GraphqlTransportWsSubprotocol` - the one public type; its name is `graphql-transport-ws`, it holds
   the shared `MessageBus` and the `connection_init` wait (5 seconds on the injected clock unless given).
