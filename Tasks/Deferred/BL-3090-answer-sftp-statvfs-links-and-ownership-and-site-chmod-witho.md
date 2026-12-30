@@ -31,3 +31,4 @@ Too large for one run: split it with `task-planner` before claiming.
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Deferred. Split into BL-3108, BL-3109, BL-3110, BL-3111, BL-3112, BL-3113, BL-3114, BL-3115, BL-3116, BL-3117, BL-3118; close with close-split when all are Done.
