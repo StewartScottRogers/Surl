@@ -26,13 +26,18 @@ No speed or size comparison with curl.
 
 ## Acceptance criteria
 
-- [ ] `Auditor-Rules.md` requires evidence and a reproduction for every finding, forbids edits, and forbids reading `Audit/Findings`, `Audit/Scorecards` and `Audit/PlantedDefects`.
-- [ ] `Report-Format.md` defines the one JSON report block field by field.
-- [ ] Each of the three methods names only commands and files that exist.
-- [ ] Each agent has `tools: Read, Grep, Glob, Bash` and points at the rules and its method.
-- [ ] `Audit/README.md` lists what now exists.
+- [x] `Auditor-Rules.md` requires evidence and a reproduction for every finding, forbids edits, and forbids reading `Audit/Findings`, `Audit/Scorecards` and `Audit/PlantedDefects`.
+- [x] `Report-Format.md` defines the one JSON report block field by field.
+- [x] Each of the three methods names only commands and files that exist.
+- [x] Each agent has `tools: Read, Grep, Glob, Bash` and points at the rules and its method.
+- [x] `Audit/README.md` lists what now exists.
 
 ## Notes
+
+- `.claude/Claude.projitems` and `Audit/Audit.projitems` take files by glob, so neither needed a change.
+- The method's live-server steps were checked: a published surl answered the pinned curl through
+  `Record-CurlExchange.ps1 -NoServer`.
+- `Audit/Findings/README.md` still says the auditors it names are not built; it is outside this task's `touches`.
 
 ## Log
 

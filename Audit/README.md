@@ -13,8 +13,12 @@ This folder is a shared project, `Audit.shproj`, in `Surl.slnx`.
 | Triage of accepted findings into tasks | [Triage.md](Triage.md) |
 | The script that files their tasks, and its self-test | [Tools/](Tools/) |
 | The `audit` branch on `origin`, where findings and scorecards are to be kept | branch `audit`; it holds no finding yet |
+| The rules every auditor follows | [Instructions/Auditor-Rules.md](Instructions/Auditor-Rules.md) |
+| The report block an auditor ends with | [Instructions/Report-Format.md](Instructions/Report-Format.md) |
+| The quality, security and conformance methods | [Instructions/Quality.md](Instructions/Quality.md), [Instructions/Security.md](Instructions/Security.md), [Instructions/Conformance.md](Instructions/Conformance.md) |
+| The quality, security and conformance auditors | `.claude/agents/audit-quality.md`, `audit-security.md`, `audit-conformance.md` |
 
-No audit has run and there is no finding.
+No audit has run and there is no finding. Nothing yet starts these auditors: the skill that runs an audit is not built.
 
 ## Not yet built
 
@@ -22,9 +26,9 @@ None of the following exists yet. Each is what ADR-0243 decides it will be.
 
 | What | Where it goes |
 | --- | --- |
-| The auditors (`audit-quality`, `audit-security`, `audit-conformance`, `audit-truthfulness`, `audit-process`) and `audit-seeder` | `.claude/agents/audit-*.md` |
+| The `audit-truthfulness` and `audit-process` auditors and `audit-seeder` | `.claude/agents/audit-*.md` |
 | The skill that runs an audit | `.claude/skills/audit-office/` |
-| The auditors' instructions | `Audit/Instructions/` |
+| The truthfulness and process methods | `Audit/Instructions/` |
 | The script that writes findings from the auditors' reports and closes them on re-audit | `Audit/Tools/` |
 | The planted-defect catalogue | `Audit/PlantedDefects/` |
 | Scorecards, one per audit | `Audit/Scorecards/` on the `audit` branch only |
