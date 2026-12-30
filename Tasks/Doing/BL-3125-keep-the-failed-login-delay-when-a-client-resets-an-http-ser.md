@@ -22,12 +22,16 @@ Security fault: passwords can be guessed faster. `Http2StreamAnswerWriter` passe
 
 ## Acceptance criteria
 
-- [ ] A test resets a stream whose login is being refused and shows the delay still runs, with a test-side timeout.
-- [ ] The same holds for a login checked against the request body.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Protocol.Http.UnitLibrary` reports no failing member.
-- [ ] The fast tests pass.
+- [x] A test resets a stream whose login is being refused and shows the delay still runs, with a test-side timeout.
+- [x] The same holds for a login checked against the request body.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Protocol.Http.UnitLibrary` reports no failing member.
+- [x] The fast tests pass.
 
 ## Notes
+
+- `HttpRequestAnswerer` judges every login, body-bound ones included, with the exchange's token; a reset stream then goes unanswered. Tests: Http2LoginRefusalDelayTests (7 failed before the fix). This also covers the HTTP server's part of BL-3127 (HTTP/3), untested there.
+- A connection error now sends GOAWAY once a pending login is judged. Six Http2ConnectionServerTests that relied on a reset ending a stalled login now stall in a test stream handler.
+- Command-stage fault delays are unchanged. Coverage: 0 failing members. Fast suite: 41826 passed, 0 failed, 13 skipped (109 projects).
 
 ## Log
 
