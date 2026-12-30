@@ -8,7 +8,7 @@ depends-on: [BL-3156, BL-3157]
 touches: [.claude/skills/audit-office/SKILL.md, Audit/README.md, .claude/Claude.projitems]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3158 — Add the audit office skill that runs an audit and triages its findings
 
@@ -38,3 +38,4 @@ limits in root `CLAUDE.md`, runs `Write-AuditFindings.ps1`, and commits and push
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. The audit-office skill runs an audit end to end and Audit/README.md maps the folder
