@@ -8,7 +8,7 @@ depends-on: [BL-3160]
 touches: [.github/workflows/gource.yml]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3161 — Publish the Gaps dashboard page from gource.yml and carry it over on every render
 
@@ -45,3 +45,4 @@ so the carry-over holds for them only once this is merged to `master` by the coo
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. gource.yml publishes the Gaps dashboard to gaps/ on the gource branch and every render carries it over
