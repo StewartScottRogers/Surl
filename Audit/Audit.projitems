@@ -1,0 +1,29 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+
+  <!--
+    Shared-items manifest for the Audit shared project.
+
+    SharedGUID must match the ProjectGuid in Audit.shproj; Visual Studio pairs the
+    two files by that value.
+
+    The glob is recursive and takes every file, so that a file added outside Visual
+    Studio shows up on the next project reload. If Visual Studio ever rewrites it
+    into a list of individual files, restore the single wildcard line.
+  -->
+
+  <PropertyGroup>
+    <MSBuildAllProjects>$(MSBuildAllProjects);$(MSBuildThisFileFullPath)</MSBuildAllProjects>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>{C2C7BCDB-A495-49CE-9751-90621EA59A4F}</SharedGUID>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Configuration">
+    <Import_RootNamespace>Audit</Import_RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)**\*"
+          Exclude="$(MSBuildThisFileDirectory)*.shproj;$(MSBuildThisFileDirectory)*.projitems" />
+  </ItemGroup>
+
+</Project>

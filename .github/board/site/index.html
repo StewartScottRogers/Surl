@@ -2,7 +2,14 @@
 <!--
   Surl task board: a live kanban of Tasks/ drawn in the viewer's browser from the
   GitHub REST API. One self-contained file: no build step, no framework, no external
-  script, stylesheet or font. The contract it follows is ADR-0029.
+  script, stylesheet or font. The contract it follows is ADR-0029; its tabs are ADR-0243's.
+
+  Tabs: #tasks (also no hash) shows the two charts, the lane cards and the kanban; #audit
+  shows the audit office's findings as a kanban, read from the audit branch
+  (format: Audit/Findings/README.md), with an accepted finding whose every task is Done
+  under "Fixed, awaiting re-audit"; #gaps shows the gap dashboard (../gaps/) in a frame,
+  loaded the first time the tab is opened, without the dashboard's own site links, and
+  links to it full page.
 
   Query overrides (all optional):
     ?repo=owner/name   repository to read (default StewartScottRogers/Surl); also
@@ -19,6 +26,42 @@
                        heartbeat ages and staleness)
     ?completed=url     fetch this URL instead of completed.json beside the page
     ?packages=url      fetch this URL instead of packages.json beside the page
+    ?auditBranch=name  branch the Audit tab reads findings from (default audit); also
+                       changes the finding links
+    ?audit=url         fetch this URL instead of the audit branch's recursive tree call,
+                       e.g. ?audit=../fixtures/audit-tree.json
+    ?findings=url      read each finding's text from this folder (url + file name)
+                       instead of raw.githubusercontent.com, e.g.
+                       ?findings=../fixtures/findings/
+    ?contents=url      send finding moves to this contents API base (url + path) instead
+                       of https://api.github.com/repos/StewartScottRogers/Surl/contents/;
+                       honoured only when the page itself is served from localhost and the
+                       url is on the page's own origin, so a crafted link cannot send the
+                       token anywhere else
+
+  Moving findings (ADR-0243): with a GitHub token saved on the Audit tab (a fine-grained
+  personal access token, the Surl repository only, Contents: read and write), each card
+  offers the moves its status allows (Audit/Findings/README.md): proposed: Approve, Defer,
+  Block; deferred: Back to waiting, Reject; blocked: Back to waiting. Defer, Block and
+  Reject need a reason. Closing an accepted finding has no button. A move reads the finding
+  from the audit branch through the contents API, changes its status: and reason: lines,
+  appends one line to its ## Log, and writes it back as one commit to the audit branch,
+  "chore(audit): <old> -> <new> <AF-id>". A 409 (the file changed since it was read) reloads
+  the finding and overwrites nothing. Without a token the tab is read-only, and so it is when
+  ?repo, ?auditBranch, ?audit or ?findings changes what is shown (unless ?contents is in
+  effect), so that a link cannot choose what the token acts on.
+
+  The token is kept in this browser's localStorage, under keys of Surl's own (the Curl
+  port's board is on the same origin). It goes only into the Authorization header of GitHub
+  API requests: it is never put in a URL, a message or the page. "Forget token" removes it.
+
+  Token expiry: the tab shows "Token expires <date> (in N days)". GitHub's CORS answer does
+  not expose GitHub-Authentication-Token-Expiration to scripts, so the date is the day the
+  token was saved plus 30 days, labelled as an estimate; the header is used instead if
+  GitHub ever exposes it. From 7 days before, the line is a warning and the renewal steps
+  open under it. A 401, or a 403 whose message names the token, shows that the token was
+  refused and hides the move buttons until a new one is saved. Saving a token, and each page
+  load with one saved, costs one GET of the repository to learn this.
 
   Adding a data source: append one { name, url, fetch, render } object to `sources`
   below. `fetch(source)` returns the parsed data (use fetchJson, which records the
@@ -92,6 +135,39 @@
   summary { cursor: pointer; }
   details .card { margin-top: 6px; }
   footer { margin-top: 16px; font-size: 12px; }
+  header a { color: inherit; }
+  nav.tabs { display: flex; gap: 4px; margin-top: 10px; border-bottom: 1px solid var(--line); }
+  nav.tabs a { padding: 6px 12px; border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; color: inherit; text-decoration: none; margin-bottom: -1px; }
+  nav.tabs a[aria-selected="true"] { border-color: var(--line); background: Canvas; font-weight: 600; }
+  #gaps-frame { width: 100%; height: 80vh; border: 0; }
+  #audit-board { display: grid; grid-template-columns: repeat(5, minmax(160px, 1fr)); gap: 12px; margin-top: 12px; }
+  #audit-board[hidden] { display: none; }
+  #audit-folded { margin-top: 12px; }
+  #audit-folded > details { border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; margin-bottom: 8px; }
+  details.finding { border-top: none; padding: 0; margin-bottom: 6px; border-radius: 4px; background: var(--card); }
+  details.finding > summary { padding: 6px 8px; list-style: none; overflow-wrap: anywhere; }
+  details.finding > summary::-webkit-details-marker { display: none; }
+  details.finding .id { font-weight: 600; margin-right: 6px; }
+  details.finding .facts { display: block; font-size: 12px; }
+  details.finding .body { padding: 0 8px 8px; overflow-wrap: anywhere; }
+  details.finding h3 { font-size: 13px; margin: 8px 0 2px; }
+  details.finding pre { white-space: pre-wrap; font: 12px/1.4 ui-monospace, monospace; margin: 0; }
+  details.finding p { margin: 0; }
+  details.finding .body a { color: inherit; }
+  details.finding .tasks a { margin-right: 8px; }
+  details.finding .moves { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  details.finding .moves input { flex: 1 1 100%; min-width: 0; }
+  details.finding p.move-message { margin-top: 6px; }
+  details.finding p.move-message.error { color: var(--bad); }
+  #audit-token { margin-top: 10px; }
+  #audit-token form, #audit-token p { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0; }
+  #audit-token [hidden] { display: none; }
+  #audit-token .token-alert { display: block; padding: 6px 10px; border-radius: 4px; border: 1px solid var(--warn); }
+  #audit-token .token-alert.error { border-color: var(--bad); }
+  #token-help { border-top: none; padding: 0; margin: 4px 0; }
+  #token-help ol { margin: 4px 0; padding-left: 24px; }
+  #token-help li { margin: 2px 0; overflow-wrap: anywhere; }
+  #token-help a { color: inherit; }
 </style>
 </head>
 <body>
@@ -99,12 +175,48 @@
   <h1>Surl task board</h1>
   <span id="source" class="muted"></span>
   <span id="refreshed" class="muted">Loading…</span>
+  <span class="site-links"><a href="../">Gource</a> · <a href="../coverage/" title="Surl's own quality gates, not a comparison with curl">Coverage</a> · <a href="../gaps/">Gaps</a></span>
 </header>
+<nav class="tabs" role="tablist">
+  <a id="tab-tasks" href="#tasks" role="tab" aria-controls="panel-tasks">Tasks</a>
+  <a id="tab-audit" href="#audit" role="tab" aria-controls="panel-audit">Audit</a>
+  <a id="tab-gaps" href="#gaps" role="tab" aria-controls="panel-gaps">Gaps</a>
+</nav>
 <div id="messages"></div>
+<div id="panel-tasks" role="tabpanel" aria-labelledby="tab-tasks">
 <section id="completed" class="chart" aria-label="Tasks completed per day" hidden></section>
 <section id="shipped" class="chart" aria-label="NuGet packages shipped per day" hidden></section>
 <section id="lanes"></section>
 <main id="board"></main>
+</div>
+<div id="panel-audit" role="tabpanel" aria-labelledby="tab-audit" hidden>
+<p id="audit-note" class="muted">Reading the audit findings…</p>
+<section id="audit-token">
+  <form id="token-form" hidden>
+    <label for="token-input">GitHub token</label>
+    <input id="token-input" type="password" autocomplete="off" spellcheck="false" size="40">
+    <button type="submit">Save token</button>
+  </form>
+  <p id="token-note" class="muted" hidden></p>
+  <p id="token-invalid" class="token-alert error" hidden>That is not a GitHub token: a token holds only letters, digits and underscores. Nothing was saved.</p>
+  <p id="token-saved" hidden>
+    <span id="token-saved-text"></span>
+    <button id="token-forget" type="button">Forget token</button>
+  </p>
+  <p id="token-refused" class="token-alert error" hidden>Your token has expired or was refused. Make a new one with the steps below; moves stay off until it is saved.</p>
+  <p id="token-expiry" hidden></p>
+  <details id="token-help">
+    <summary>How do I make a token?</summary>
+    <ol id="token-steps"></ol>
+  </details>
+</section>
+<main id="audit-board" hidden></main>
+<section id="audit-folded"></section>
+</div>
+<div id="panel-gaps" role="tabpanel" aria-labelledby="tab-gaps" hidden>
+<p class="muted">The gap analysis dashboard: Surl measured against upstream curl (ADR-0243). <a href="../gaps/">Open it full page</a>.</p>
+<iframe id="gaps-frame" title="Gap analysis dashboard" data-src="../gaps/"></iframe>
+</div>
 <footer class="muted"><span id="cadence"></span></footer>
 <script>
 'use strict';
@@ -119,9 +231,66 @@ const taskFile = /^(BL-\d+)(?:-(.*))?\.md$/;
 const secondsPerCall = 60;
 const staleMs = 10 * 60 * 1000;
 const dayMs = 24 * 60 * 60 * 1000;
+const auditBranch = params.get('auditBranch') || 'audit';
+const findingsFolder = params.get('findings') ? new URL(params.get('findings'), location.href).href : null;
+const findingFile = /^Audit\/Findings\/(AF-\d+)(?:-([^/]*))?\.md$/;
+// 'reaudit' is not a status: it is an accepted finding whose tasks are all Done.
+const findingColumns = [['proposed', 'Waiting for you'], ['accepted', 'Approved'], ['reaudit', 'Fixed, awaiting re-audit'], ['deferred', 'Deferred'], ['blocked', 'Blocked']];
+const findingFolds = [['rejected', 'Rejected'], ['closed', 'Closed']];
+const findingSections = ['Summary', 'Evidence', 'Reproduction', 'Re-audits', 'Log'];
+// Stewart's moves of each status (Audit/Findings/README.md): [button label, new status, reason required].
+const findingMoves = {
+  proposed: [['Approve', 'accepted', false], ['Defer', 'deferred', true], ['Block', 'blocked', true]],
+  deferred: [['Back to waiting', 'proposed', false], ['Reject', 'rejected', true]],
+  blocked: [['Back to waiting', 'proposed', false]],
+};
+// The only repository and branch a move writes to, whatever ?repo and ?auditBranch say.
+const movesRepo = 'StewartScottRogers/Surl';
+const movesBranch = 'audit';
+const tokenKey = 'surl-board-github-token';
+const tokenSavedAtKey = 'surl-board-github-token-saved-at';
+const previewContents = previewContentsBase();
+const contentsBase = previewContents || `https://api.github.com/repos/${movesRepo}/contents/`;
+// The repository's own API URL (or the preview folder above ?contents=), read once when a
+// token is saved and once per page load with one saved, to learn whether it still works.
+const tokenCheckUrl = new URL('..', contentsBase).href.replace(/\/$/, '');
+// False when the query changes which findings are shown: the token then acts on nothing.
+const movesOffered = previewContents !== null || (repo === movesRepo && auditBranch === movesBranch
+  && !params.has('audit') && findingsFolder === null);
+const tokenShape = /^[A-Za-z0-9_]+$/;
+const tokenLifetimeDays = 30;
+const tokenWarningDays = 7;
+// The steps to make a token; a part is [text] or [text, link].
+const tokenSteps = [
+  [['Open '], ['https://github.com/settings/personal-access-tokens/new', 'https://github.com/settings/personal-access-tokens/new']],
+  [['Name: Surl board audit tab']],
+  [['Expiration: 30 days']],
+  [['Resource owner: StewartScottRogers']],
+  [['Repository access: Only select repositories, then Surl']],
+  [['Permissions, Repository permissions, Contents: Read and write (Metadata read-only is added by itself; everything else No access)']],
+  [['Generate token and copy it']],
+  [['Here: press Forget token if one is saved, paste the new token, save']],
+  [['Optional: delete an expired token at '], ['https://github.com/settings/personal-access-tokens', 'https://github.com/settings/personal-access-tokens']],
+];
+// What the last request made with the token said about it: refused (401, or a 403 naming
+// the token) and the expiry GitHub sent, when the browser lets the page read it.
+let tokenRefused = false;
+let tokenExpiresAt = null;
+let tokenHelpForcedFor = '';
+
+// ?contents= is a local-preview override only: the page must be on localhost and the
+// override on the page's own origin, so a crafted link cannot send the token elsewhere.
+function previewContentsBase() {
+  const value = params.get('contents');
+  if (!value || !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) return null;
+  const url = new URL(value, location.href);
+  return url.origin === location.origin ? url.href : null;
+}
 
 // The tree most recently read, so lane cards can link their task to its file.
 let latestTree = null;
+// The findings most recently read, redrawn in place after a move.
+let latestAudit = null;
 
 function now() { return pinnedNow || new Date(); }
 
@@ -366,6 +535,22 @@ const sources = [
     fetch: source => fetchJson(source.url, { Accept: 'application/vnd.github.raw+json' }, [404]),
     render: status => renderLanes(status),
   },
+  {
+    // The audit branch's tree is the one API call; finding texts come from
+    // raw.githubusercontent.com, which has no API rate limit. It follows the task tree,
+    // which says which of a finding's tasks are Done.
+    name: 'audit findings',
+    url: resolveOverride('audit',
+      `https://api.github.com/repos/${repo}/git/trees/${encodeURIComponent(auditBranch)}?recursive=1`),
+    fetch: async source => readFindings(await fetchJson(source.url, {}, [404])),
+    render: audit => {
+      latestAudit = audit;
+      if (audit.truncated) {
+        showMessage('warning', `GitHub truncated the ${auditBranch} branch's tree, so the Audit tab may be missing findings.`);
+      }
+      renderAudit();
+    },
+  },
 ];
 
 const minimumSeconds = secondsPerCall * sources.length;
@@ -567,6 +752,545 @@ function renderLanes(status) {
   section.append(cards);
 }
 
+// Finding texts already read, by blob SHA, so a refresh re-reads only changed findings.
+const findingTexts = new Map();
+// Findings and folded lists the viewer has opened, kept open across refreshes.
+const openFindings = new Set();
+
+function encodePath(path) {
+  return path.split('/').map(encodeURIComponent).join('/');
+}
+
+// Git's name for these bytes as a blob, or null where the page has no crypto.subtle.
+async function blobSha(bytes) {
+  if (!crypto.subtle) return null;
+  const header = new TextEncoder().encode(`blob ${bytes.byteLength}\0`);
+  const blob = new Uint8Array(header.length + bytes.byteLength);
+  blob.set(header);
+  blob.set(new Uint8Array(bytes), header.length);
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-1', blob));
+  return [...digest].map(byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function findingText(path, sha) {
+  if (findingTexts.has(sha)) return findingTexts.get(sha);
+  const url = findingsFolder
+    ? new URL(encodeURIComponent(path.split('/').pop()), findingsFolder).href
+    : `https://raw.githubusercontent.com/${repo}/refs/heads/${encodePath(auditBranch)}/${encodePath(path)}`;
+  const response = await fetch(url, { cache: 'no-store' });
+  if (!response.ok) throw new Error(`${path} answered ${response.status} ${response.statusText}`);
+  const bytes = await response.arrayBuffer();
+  const text = new TextDecoder().decode(bytes);
+  // GitHub may still serve the previous text for a few minutes after a push; keeping it under
+  // the new blob's SHA would show it until the page is reloaded.
+  if (await blobSha(bytes) === sha) findingTexts.set(sha, text);
+  return text;
+}
+
+// The front matter as a map of keys, and each `## ` section's text by its heading. A `## `
+// line inside a fenced block belongs to the block, not the finding.
+function parseFinding(text) {
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  const fields = {};
+  const sections = {};
+  let bodyStart = 0;
+  const end = lines[0] === '---' ? lines.indexOf('---', 1) : -1;
+  if (end > 0) {
+    for (const line of lines.slice(1, end)) {
+      const match = /^([A-Za-z][\w-]*):\s*(.*)$/.exec(line);
+      if (match) fields[match[1]] = match[2].trim();
+    }
+    bodyStart = end + 1;
+  }
+  let section = null;
+  let fenced = false;
+  for (const line of lines.slice(bodyStart)) {
+    if (line.startsWith('```')) fenced = !fenced;
+    if (!fenced && line.startsWith('## ')) {
+      section = line.slice(3).trim();
+      sections[section] = [];
+    } else if (section) {
+      sections[section].push(line);
+    }
+  }
+  for (const name of Object.keys(sections)) sections[name] = sections[name].join('\n').trim();
+  return { fields, sections };
+}
+
+// The findings on the audit branch; `tree` is null when there is no such branch.
+async function readFindings(tree) {
+  const files = ((tree && tree.tree) || [])
+    .map(entry => ({ entry, match: entry.type === 'blob' && findingFile.exec(entry.path) }))
+    .filter(file => file.match);
+  const findings = await Promise.all(files.map(async ({ entry, match }) => {
+    const finding = { id: match[1], title: titleFromSlug(match[2]), path: entry.path };
+    try {
+      const { fields, sections } = parseFinding(await findingText(entry.path, entry.sha));
+      return {
+        ...finding,
+        title: fields.title || finding.title,
+        status: fields.status || '',
+        auditor: fields.auditor || '',
+        severity: fields.severity || '',
+        reason: fields.reason || '',
+        tasks: [...new Set(`${fields.tasks || ''} ${fields.task || ''}`.match(/BL-\d+/g) || [])],
+        sections,
+      };
+    } catch (error) {
+      return { ...finding, error: error.message };
+    }
+  }));
+  findings.sort((a, b) => parseInt(a.id.slice(3), 10) - parseInt(b.id.slice(3), 10));
+  return { findings, branchFound: tree !== null, truncated: Boolean(tree && tree.truncated) };
+}
+
+// The IDs of the tasks in Tasks/Done or one of its archive folders, from the task branch's tree.
+function doneTaskIds() {
+  if (!latestTree) return new Set();
+  const { columns, archives } = readBoard(latestTree);
+  return new Set([columns.Done, ...archives.map(([, cards]) => cards)].flat().map(card => card.id));
+}
+
+// A finding's text reaches the page only through element()'s textContent, never as HTML.
+function textSection(parent, title, text, tag) {
+  parent.append(element('h3', null, title), element(tag, null, text));
+}
+
+function taskLinks(ids) {
+  const line = element('p', 'tasks');
+  if (!ids.length) line.textContent = 'None filed.';
+  for (const id of ids) {
+    const path = taskPath(id);
+    const task = element(path ? 'a' : 'span', null, id);
+    if (path) {
+      task.href = `https://github.com/${repo}/blob/${branch}/${encodePath(path)}`;
+      task.title = path;
+    }
+    line.append(task, ' ');
+  }
+  return line;
+}
+
+// Keeps a details element open across refreshes.
+function rememberOpen(details, key) {
+  details.open = openFindings.has(key);
+  details.addEventListener('toggle', () => {
+    if (details.open) openFindings.add(key); else openFindings.delete(key);
+  });
+}
+
+function findingElement(finding) {
+  const details = element('details', 'finding');
+  details.dataset.id = finding.id;
+  rememberOpen(details, finding.id);
+  const summary = element('summary');
+  const facts = [finding.auditor, finding.severity].filter(Boolean).join(' · ');
+  summary.append(element('span', 'id', finding.id), element('span', 'title', finding.title),
+    element('span', 'facts muted', facts || 'auditor and severity not read'));
+  const body = element('div', 'body');
+  const link = element('a', null, `${finding.path} on ${auditBranch}`);
+  link.href = `https://github.com/${repo}/blob/${encodePath(auditBranch)}/${encodePath(finding.path)}`;
+  body.append(link);
+  if (!finding.error && Object.hasOwn(findingMoves, finding.status) && movesOffered && savedToken() && !tokenRefused) {
+    body.append(movesElement(finding));
+  }
+  const message = moveMessages.get(finding.id);
+  if (message) body.append(element('p', `move-message ${message.kind}`, message.text));
+  if (finding.error) {
+    textSection(body, 'Could not read the finding', finding.error, 'p');
+  } else {
+    textSection(body, 'Status', finding.status || 'None given.', 'p');
+    if (finding.reason) textSection(body, 'Reason', finding.reason, 'p');
+    body.append(element('h3', null, 'Tasks'), taskLinks(finding.tasks));
+    for (const name of findingSections) {
+      if (finding.sections[name]) textSection(body, name, finding.sections[name], 'pre');
+    }
+  }
+  details.append(summary, body);
+  return details;
+}
+
+function foldedList(key, label, findings) {
+  const details = element('details', 'fold');
+  rememberOpen(details, key);
+  details.append(element('summary', null, `${label} · ${findings.length}`), ...findings.map(findingElement));
+  return details;
+}
+
+function renderAudit() {
+  renderTokenControls();
+  if (!latestAudit) return;
+  const { findings, branchFound } = latestAudit;
+  // A redraw replaces the reason fields; the one being typed in keeps focus and caret.
+  const active = document.activeElement;
+  const typing = active && active.dataset.reasonFor
+    ? { id: active.dataset.reasonFor, start: active.selectionStart, end: active.selectionEnd } : null;
+  const note = document.getElementById('audit-note');
+  const board = document.getElementById('audit-board');
+  const folded = document.getElementById('audit-folded');
+  board.replaceChildren();
+  folded.replaceChildren();
+  board.hidden = !findings.length;
+  if (!branchFound) note.textContent = `The ${auditBranch} branch does not exist.`;
+  else if (!findings.length) note.textContent = 'No findings yet.';
+  else note.textContent = `Findings from the ${auditBranch} branch.`;
+  if (!findings.length) return;
+
+  const done = doneTaskIds();
+  const columnOf = finding => {
+    const fixed = finding.status === 'accepted' && finding.tasks.length > 0 && finding.tasks.every(id => done.has(id));
+    return fixed ? 'reaudit' : finding.status;
+  };
+  const withStatus = status => findings.filter(finding => !finding.error && columnOf(finding) === status);
+  for (const [status, label] of findingColumns) {
+    const cards = withStatus(status);
+    const column = element('section', 'column');
+    column.dataset.status = status;
+    const heading = element('h2');
+    heading.append(element('span', 'name', label), element('span', 'count muted', String(cards.length)));
+    column.append(heading, ...cards.map(findingElement));
+    board.append(column);
+  }
+  for (const [status, label] of findingFolds) folded.append(foldedList(`fold:${status}`, label, withStatus(status)));
+  // A finding that fits no column or fold is still shown, so that none disappears.
+  const known = [...findingColumns, ...findingFolds].map(([status]) => status);
+  const others = findings.filter(finding => finding.error || !known.includes(columnOf(finding)));
+  if (others.length) folded.append(foldedList('fold:other', 'Unreadable or unknown status', others));
+  const field = typing && [...document.querySelectorAll('input[data-reason-for]')]
+    .find(input => input.dataset.reasonFor === typing.id);
+  if (field) {
+    field.focus();
+    field.setSelectionRange(typing.start, typing.end);
+  }
+}
+
+// The saved token, or '' for none. Anything not shaped like a token counts as none: a
+// browser quotes an unusable header value in its error message.
+function savedToken() {
+  try {
+    const token = localStorage.getItem(tokenKey) || '';
+    return tokenShape.test(token) ? token : '';
+  } catch { return ''; }
+}
+
+function savedAt() {
+  try {
+    const value = new Date(localStorage.getItem(tokenSavedAtKey) || '');
+    return Number.isNaN(value.getTime()) ? null : value;
+  } catch { return null; }
+}
+
+// The token is never written back into the page: the field is emptied once it is saved.
+function renderTokenControls() {
+  const saved = savedToken() !== '';
+  document.getElementById('token-form').hidden = saved;
+  document.getElementById('token-note').hidden = saved;
+  document.getElementById('token-saved').hidden = !saved;
+  document.getElementById('token-note').textContent =
+    `Read-only. To approve, defer, block or reject findings here, paste a fine-grained GitHub personal ` +
+    `access token for ${movesRepo} only, with Contents: read and write. It is kept in this browser's ` +
+    `local storage and sent only to the GitHub API.`;
+  let state = `Moves commit to the ${movesBranch} branch with the token saved in this browser.`;
+  if (!movesOffered) state = 'A token is saved. Moves are off while the address changes which findings are shown.';
+  else if (tokenRefused) state = 'The saved token was refused; moves are off.';
+  document.getElementById('token-saved-text').textContent = state;
+  document.getElementById('token-refused').hidden = !(saved && tokenRefused);
+  const expiry = saved && !tokenRefused ? tokenExpiry() : null;
+  const line = document.getElementById('token-expiry');
+  line.hidden = !expiry;
+  if (expiry) {
+    line.className = expiry.warn ? 'token-alert' : 'muted';
+    line.textContent = expiry.text;
+  }
+  // The steps open by themselves once per warning or refusal; the viewer may close them.
+  const help = document.getElementById('token-help');
+  const forcedFor = saved && tokenRefused ? 'refused' : expiry && expiry.warn ? 'warning' : '';
+  if (forcedFor && forcedFor !== tokenHelpForcedFor) help.open = true;
+  tokenHelpForcedFor = forcedFor;
+}
+
+function renderTokenSteps() {
+  const list = document.getElementById('token-steps');
+  for (const parts of tokenSteps) {
+    const item = element('li');
+    for (const [text, href] of parts) {
+      if (!href) { item.append(text); continue; }
+      const link = element('a', null, text);
+      link.href = href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      item.append(link);
+    }
+    list.append(item);
+  }
+}
+
+function isoDate(date) {
+  const pad = n => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+// "Token expires <date> (in N days)" from GitHub's header, else the saved date plus 30
+// days, labelled as an estimate.
+function tokenExpiry() {
+  let expiresAt = tokenExpiresAt;
+  const estimated = !expiresAt;
+  if (estimated) {
+    const saved = savedAt();
+    if (!saved) return null;
+    expiresAt = new Date(saved.getTime() + tokenLifetimeDays * dayMs);
+  }
+  const days = Math.ceil((expiresAt - now()) / dayMs);
+  let when = `in ${days} days`;
+  if (days === 1) when = 'in 1 day';
+  if (days === 0) when = 'today';
+  if (days < 0) when = `${-days} ${days === -1 ? 'day' : 'days'} ago`;
+  const verb = days < 0 ? 'expired' : 'expires';
+  const label = estimated
+    ? `; an estimate, saved ${isoDate(savedAt())} plus ${tokenLifetimeDays} days, as GitHub does not let this page read the real date`
+    : '';
+  const advice = days <= tokenWarningDays ? ' Make a new one with the steps below.' : '';
+  return { warn: days <= tokenWarningDays, text: `Token ${verb} ${isoDate(expiresAt)} (${when}${label}).${advice}` };
+}
+
+// GitHub sends "2026-11-01 12:00:00 -0700"; null when absent or unreadable.
+function parseTokenExpiration(value) {
+  const match = value && /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}) ([+-]\d{2})(\d{2})$/.exec(value.trim());
+  if (!match) return null;
+  const date = new Date(`${match[1]}T${match[2]}${match[3]}:${match[4]}`);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+// The one place the token is sent: in the Authorization header, never in a URL. A redirect
+// is refused, so the header cannot follow one. The answer's message has the token removed,
+// and the answer says whether GitHub refused the token and, when readable, when it expires.
+async function sendWithToken(url, token, { method = 'GET', body } = {}) {
+  const headers = { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}` };
+  if (body) headers['Content-Type'] = 'application/json';
+  const response = await fetch(url, {
+    method, cache: 'no-store', redirect: 'error', headers, body: body ? JSON.stringify(body) : undefined,
+  });
+  const answer = await response.json().catch(() => ({}));
+  const message = String(answer.message || '').split(token).join('[token]');
+  const refused = response.status === 401 || (response.status === 403 && /token/i.test(message));
+  // An answer about a token forgotten or replaced meanwhile says nothing about the saved one.
+  if (token === savedToken()) {
+    const expiresAt = parseTokenExpiration(response.headers.get('GitHub-Authentication-Token-Expiration'));
+    if (expiresAt) tokenExpiresAt = expiresAt;
+    if (refused) tokenRefused = true;
+  }
+  return { response, answer, message, refused };
+}
+
+// The one request a saved token costs per page load, and the one saving a token costs.
+async function checkToken() {
+  const token = savedToken();
+  if (!token || !movesOffered) return;
+  try {
+    await sendWithToken(tokenCheckUrl, token);
+  } catch {
+    // A network failure says nothing about the token; the next move or page load asks again.
+  }
+  renderAudit();
+}
+
+// Per finding ID: the reason being typed, the last move's message, and moves in flight.
+// Kept outside the cards so a refresh's redraw loses none of them.
+const draftReasons = new Map();
+const moveMessages = new Map();
+const movesInFlight = new Set();
+
+function movesElement(finding) {
+  const box = element('div', 'moves');
+  const reason = element('input');
+  reason.type = 'text';
+  reason.placeholder = 'One-line reason';
+  reason.setAttribute('aria-label', `Reason for moving ${finding.id}`);
+  reason.dataset.reasonFor = finding.id;
+  reason.value = draftReasons.get(finding.id) || '';
+  reason.addEventListener('input', () => draftReasons.set(finding.id, reason.value));
+  box.append(reason);
+  for (const [label, to, reasonRequired] of findingMoves[finding.status]) {
+    const button = element('button', null, label);
+    button.type = 'button';
+    button.dataset.to = to;
+    button.disabled = movesInFlight.has(finding.id);
+    button.addEventListener('click', () => moveFinding(finding.id, label, to, reasonRequired));
+    box.append(button);
+  }
+  return box;
+}
+
+function setMoveMessage(id, kind, text) {
+  moveMessages.set(id, { kind, text });
+  renderAudit();
+}
+
+class ConflictError extends Error {}
+
+async function contentsRequest(method, path, token, body) {
+  const file = new URL(encodePath(path), contentsBase).href;
+  const url = method === 'GET' ? `${file}?ref=${movesBranch}` : file;
+  const { response, answer, message, refused } = await sendWithToken(url, token, { method, body });
+  if (response.ok) return answer;
+  const said = message ? `: ${message}` : '';
+  if (response.status === 409) throw new ConflictError(`GitHub answered 409${said}`);
+  if (refused) throw new Error(`GitHub refused the token (${response.status}${said}); make a new one with the steps above`);
+  if (method === 'GET' && response.status === 404) {
+    throw new Error(`${path} is not on the ${movesBranch} branch, or the token cannot read it (404)`);
+  }
+  throw new Error(`GitHub answered ${response.status}${said}`);
+}
+
+// The contents API sends base64 of the file's bytes; a BOM, if any, is kept.
+function fromBase64(text) {
+  const bytes = Uint8Array.from(atob(text.replace(/\s/g, '')), character => character.charCodeAt(0));
+  return new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes);
+}
+
+function toBase64(text) {
+  let binary = '';
+  for (const byte of new TextEncoder().encode(text)) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+// The finding's text with only its status: and reason: lines changed and one line
+// appended to its ## Log section; line endings are kept.
+function movedFindingText(text, from, to, reason, date) {
+  const newline = text.includes('\r\n') ? '\r\n' : '\n';
+  const lines = text.split(newline);
+  const end = lines[0] === '---' ? lines.indexOf('---', 1) : -1;
+  if (end < 0) throw new Error('the finding has no front matter');
+  const fieldIndex = key => lines.findIndex((line, index) => index < end && line.startsWith(`${key}:`));
+  const statusIndex = fieldIndex('status');
+  const reasonIndex = fieldIndex('reason');
+  if (statusIndex < 0 || reasonIndex < 0) throw new Error('the finding lacks a status: or reason: line');
+  lines[statusIndex] = `status: ${to}`;
+  lines[reasonIndex] = reason ? `reason: ${reason}` : 'reason:';
+  const logIndex = lines.findIndex((line, index) => index > end && /^## Log\s*$/.test(line));
+  if (logIndex < 0) throw new Error('the finding has no ## Log section');
+  const next = lines.findIndex((line, index) => index > logIndex && line.startsWith('## '));
+  let last = (next < 0 ? lines.length : next) - 1;
+  while (last > logIndex && lines[last].trim() === '') last--;
+  const entry = `- ${isoDate(date)}: ${from} -> ${to}.${reason ? ` ${reason}` : ''}`;
+  lines.splice(last + 1, 0, ...(last === logIndex ? ['', entry] : [entry]));
+  return lines.join(newline);
+}
+
+function currentFinding(id) {
+  return ((latestAudit && latestAudit.findings) || []).find(finding => finding.id === id);
+}
+
+// Points the finding at its text on the audit branch, so the card redraws in its new
+// column and the next refresh finds the new blob's text already read.
+function adoptFindingText(id, sha, text) {
+  findingTexts.set(sha, text);
+  const finding = currentFinding(id);
+  if (!finding) return;
+  const { fields, sections } = parseFinding(text);
+  Object.assign(finding, { status: fields.status || '', reason: fields.reason || '', sections, error: undefined });
+}
+
+async function moveFinding(id, label, to, reasonRequired) {
+  const token = savedToken();
+  const finding = currentFinding(id);
+  if (!token || !movesOffered || !finding || movesInFlight.has(id)) return;
+  const reason = (draftReasons.get(id) || '').replace(/\s+/g, ' ').trim();
+  if (reasonRequired && !reason) {
+    setMoveMessage(id, 'error', `${label} needs a one-line reason.`);
+    return;
+  }
+  if (reason.includes(token)) {
+    setMoveMessage(id, 'error', `${label}: the reason holds your token; nothing was sent.`);
+    return;
+  }
+  const from = finding.status;
+  const path = finding.path;
+  movesInFlight.add(id);
+  setMoveMessage(id, 'info', `${label}: committing to ${movesBranch}…`);
+  try {
+    const read = await contentsRequest('GET', path, token);
+    const text = fromBase64(read.content);
+    const readStatus = parseFinding(text).fields.status || '';
+    if (readStatus !== from) {
+      adoptFindingText(id, read.sha, text);
+      throw new Error(`the finding is ${readStatus || 'without a status'} on ${movesBranch}, not ${from}; reloaded it, nothing was changed`);
+    }
+    const moved = movedFindingText(text, from, to, reason, now());
+    const written = await contentsRequest('PUT', path, token, {
+      message: `chore(audit): ${from} -> ${to} ${id}`,
+      content: toBase64(moved),
+      sha: read.sha,
+      branch: movesBranch,
+    });
+    adoptFindingText(id, written.content.sha, moved);
+    draftReasons.delete(id);
+    const commit = written.commit && written.commit.sha ? ` in ${written.commit.sha.slice(0, 7)}` : '';
+    movesInFlight.delete(id);
+    setMoveMessage(id, 'info', `Moved ${from} -> ${to}${commit}.`);
+  } catch (error) {
+    let text = `${label} failed: ${error.message}.`;
+    if (error instanceof ConflictError) {
+      text = `${label} failed: the finding changed on ${movesBranch} since it was read (409). ` +
+        'Reloaded it; nothing was overwritten.';
+      try {
+        const reread = await contentsRequest('GET', path, token);
+        adoptFindingText(id, reread.sha, fromBase64(reread.content));
+      } catch (reloadError) {
+        text += ` The reload failed too: ${reloadError.message}.`;
+      }
+    }
+    movesInFlight.delete(id);
+    setMoveMessage(id, 'error', text);
+  }
+}
+
+document.getElementById('token-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const input = document.getElementById('token-input');
+  const token = input.value.trim();
+  input.value = '';
+  const usable = tokenShape.test(token);
+  document.getElementById('token-invalid').hidden = usable || token === '';
+  if (usable) {
+    localStorage.setItem(tokenKey, token);
+    localStorage.setItem(tokenSavedAtKey, now().toISOString());
+    tokenRefused = false;
+    tokenExpiresAt = null;
+    checkToken();
+  }
+  renderAudit();
+});
+
+document.getElementById('token-forget').addEventListener('click', () => {
+  localStorage.removeItem(tokenKey);
+  localStorage.removeItem(tokenSavedAtKey);
+  tokenRefused = false;
+  tokenExpiresAt = null;
+  moveMessages.clear();
+  renderAudit();
+});
+
+// Shows the panel the hash names, and the Tasks panel for any other hash or none. The charts and
+// the kanban are sized in percentages, so they may be drawn while their panel is hidden.
+function showTab() {
+  const shown = ['#audit', '#gaps'].includes(location.hash) ? location.hash.slice(1) : 'tasks';
+  for (const name of ['tasks', 'audit', 'gaps']) {
+    document.getElementById(`panel-${name}`).hidden = name !== shown;
+    document.getElementById(`tab-${name}`).setAttribute('aria-selected', String(name === shown));
+  }
+  // The gap dashboard loads only when its tab is first opened.
+  const frame = document.getElementById('gaps-frame');
+  if (shown === 'gaps' && !frame.getAttribute('src')) {
+    // The dashboard's own site links would be a second row of tabs here; the board's are enough.
+    frame.addEventListener('load', () => {
+      const siteLinks = frame.contentDocument?.querySelector('nav');
+      if (siteLinks) siteLinks.style.display = 'none';
+    });
+    frame.src = frame.dataset.src;
+  }
+}
+
 function clockTime(date, withSeconds) {
   const pad = n => String(n).padStart(2, '0');
   const time = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
@@ -612,6 +1336,11 @@ document.getElementById('source').textContent = `${repo} · ${branch}`;
 document.getElementById('cadence').textContent =
   `Refreshes every ${refreshSeconds} s (minimum ${minimumSeconds} s: ${secondsPerCall} s per API call, ` +
   `${sources.length} call${sources.length === 1 ? '' : 's'} per refresh; set ?refresh= to slow it down).`;
+window.addEventListener('hashchange', showTab);
+showTab();
+renderTokenSteps();
+renderTokenControls();
+checkToken();
 refresh();
 </script>
 </body>

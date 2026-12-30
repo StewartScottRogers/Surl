@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "generated": "2000-01-03T00:00:00Z",
+  "release": "8.21.0",
+  "lowest": {
+    "platform": "linux-x64",
+    "match": 1000,
+    "gap": 100,
+    "unmeasured": 850,
+    "excluded": 50,
+    "areas": [
+      "behaviour"
+    ]
+  },
+  "areas": {
+    "behaviour": {
+      "platforms": {
+        "win-x64": {
+          "match": 60,
+          "gap": 0,
+          "unmeasured": 35,
+          "excluded": 5,
+          "commit": "aaaaaaaa",
+          "date": "2000-01-01"
+        },
+        "linux-x64": {
+          "match": 1000,
+          "gap": 100,
+          "unmeasured": 850,
+          "excluded": 50,
+          "commit": "bbbbbbbb",
+          "date": "2000-01-02"
+        },
+        "osx-arm64": null
+      }
+    },
+    "protocols": {
+      "platforms": {
+        "win-x64": {
+          "match": 1,
+          "gap": 1,
+          "unmeasured": 1,
+          "excluded": 1,
+          "commit": "cccccccc",
+          "date": "2000-01-03"
+        },
+        "linux-x64": null,
+        "osx-arm64": null
+      }
+    }
+  },
+  "history": [
+    {
+      "stamp": "2000-01-01_1200",
+      "platform": "win-x64",
+      "commit": "aaaaaaaa",
+      "areas": {
+        "behaviour": {
+          "match": 10,
+          "gap": 1,
+          "unmeasured": 2,
+          "excluded": 3
+        }
+      }
+    },
+    {
+      "stamp": "2000-01-02_1200",
+      "platform": "win-x64",
+      "commit": "bbbbbbbb",
+      "areas": {
+        "behaviour": {
+          "match": 20,
+          "gap": 1,
+          "unmeasured": 2,
+          "excluded": 3
+        }
+      }
+    },
+    {
+      "stamp": "2000-01-02_1200",
+      "platform": "linux-x64",
+      "commit": "bbbbbbbb",
+      "areas": {
+        "behaviour": {
+          "match": 30,
+          "gap": 1,
+          "unmeasured": 2,
+          "excluded": 3
+        }
+      }
+    }
+  ],
+  "open": []
+}

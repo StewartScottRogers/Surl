@@ -268,6 +268,7 @@ Surl/
 ├── Surl.slnx
 ├── Application/           ← the three hosts Surl.Console, Surl.Api, Surl.Mcp (ADR-0098); Surl.Cli, Surl.Cli.Help,
 │                            Surl.Composition, Surl.Composition.Stores, Surl.Mcp.UnitLibrary, Surl.Control
+├── Audit/                 ← shared project (the audit office's rules and finding format; ADR-0243)
 ├── Conformance/           ← Surl.Conformance, Surl.Conformance.UpstreamTestCases, Surl.Conformance.CurlPort
 ├── Cryptography/          ← Surl.Cryptography and its hand-built primitives (Surl.Cryptography.*), Surl.Tls13,
 │                            Surl.Tls13Stream, Surl.TlsSrp, Surl.Dtls, Surl.Kerberos, Surl.Kerberos.TestKdc
@@ -287,6 +288,7 @@ Surl/
 │   ├── Proxy/             ← Socks
 │   └── Terminal/          ← Telnet
 ├── Documentation/         ← shared project (docs and planning)
+├── Gap/                   ← shared project (the gap analysis office's measuring tools; ADR-0243)
 ├── Messages/              ← shared project (messages to and from the other repositories)
 ├── Tasks/                 ← shared project (task board)
 ├── data/                  ← local runtime data (gitignored, never read or modify). Only this root folder:

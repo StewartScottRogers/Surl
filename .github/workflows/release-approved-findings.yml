@@ -1,0 +1,186 @@
+# Release approved findings (BL-3144): files a board task for each accepted audit finding that
+# has none (Audit/Triage.md, ADR-0243). The findings are on the audit branch, the board and the
+# filing script on factory/phase-1. This workflow only previews the script
+# (Audit/Tools/New-TasksFromAcceptedFindings.ps1 -WhatIf, into the job summary), runs it, and
+# lands its two halves:
+#   - the new task files on factory/phase-1, rebased onto the branch as it is and run through
+#     task-board.ps1 dedupe against that upstream commit, with three tries;
+#   - then the findings' task: and tasks: lines on audit, with any ID dedupe renumbered
+#     rewritten first.
+# If the tasks are not pushed, no finding changes. If only the findings are not pushed, run it
+# again: the script finds the tasks already on the board and records their IDs.
+# It opens no pull request (audit is never merged) and never force pushes. A push made with
+# GITHUB_TOKEN starts no other workflow.
+#
+# GitHub dispatches only a workflow that is on the default branch, so it can be started only
+# once this file reaches master.
+name: Release approved findings
+
+on:
+  workflow_dispatch:
+    inputs:
+      findings:
+        description: Comma-separated finding IDs (AF-####) to release; empty releases every accepted finding without a task
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-findings
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      FINDINGS_INPUT: ${{ inputs.findings }}
+    steps:
+      - name: Refuse an input that is not finding IDs
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ids = @()
+          if ($env:FINDINGS_INPUT.Trim()) {
+            $ids = @($env:FINDINGS_INPUT -split ',' | ForEach-Object { $_.Trim() })
+            foreach ($id in $ids) {
+              if ($id -cnotmatch '^AF-[0-9]{4}$') { throw "'$id' is not a finding ID (AF-####); nothing was released." }
+            }
+          }
+          # Windows PowerShell's Out-File -Encoding utf8 writes a BOM, which GitHub would read as part of the name.
+          [IO.File]::AppendAllText($env:GITHUB_ENV, "FINDING_IDS=$($ids -join ',')`n", (New-Object Text.UTF8Encoding($false)))
+
+      - name: Check out factory/phase-1
+        uses: actions/checkout@v7
+        with:
+          ref: factory/phase-1
+          path: factory
+          fetch-depth: 0
+
+      - name: Check out audit
+        uses: actions/checkout@v7
+        with:
+          ref: audit
+          path: office
+          fetch-depth: 0
+
+      - name: Preview what the script will file (-WhatIf)
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $arguments = @{ WhatIf = $true; FindingsFolder = 'office\Audit\Findings'; BoardRoot = 'factory' }
+          $ids = @($env:FINDING_IDS -split ',' | Where-Object { $_ })
+          if ($ids.Count -gt 0) { $arguments.Id = $ids }
+          $preview = & .\factory\Audit\Tools\New-TasksFromAcceptedFindings.ps1 @arguments | Out-String
+          Write-Output $preview
+          $scope = if ($ids.Count -gt 0) { "Only the findings named: $($ids -join ', ')." } else { 'Every accepted finding without a task.' }
+          $summary = @('## What the script will file', '', $scope, '', '```', $preview.TrimEnd(), '```', '')
+          [IO.File]::AppendAllText($env:GITHUB_STEP_SUMMARY, ($summary -join "`n") + "`n", (New-Object Text.UTF8Encoding($false)))
+
+      - name: File the tasks and land them on factory/phase-1 and audit
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $utf8 = New-Object Text.UTF8Encoding($false)
+          function Invoke-Git([string] $Checkout) {
+            git -C $Checkout @args
+            if ($LASTEXITCODE -ne 0) { throw "git -C $Checkout $args failed with exit code $LASTEXITCODE." }
+          }
+          # Task files added since a commit, as ID -> path and slug -> ID.
+          function Get-AddedTasks([string] $Since) {
+            $byId = @{}; $bySlug = @{}
+            foreach ($path in @(git -C factory diff --cached --name-only --diff-filter=A $Since -- Tasks)) {
+              if ((Split-Path $path -Leaf) -match '^(BL-\d+)-(.+)\.md$') { $byId[$Matches[1]] = $path; $bySlug[$Matches[2]] = $Matches[1] }
+            }
+            @{ ById = $byId; BySlug = $bySlug }
+          }
+          foreach ($checkout in 'factory', 'office') {
+            Invoke-Git $checkout config user.name 'github-actions[bot]'
+            Invoke-Git $checkout config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          }
+          $factoryStart = (git -C factory rev-parse HEAD)
+          $officeStart = (git -C office rev-parse HEAD)
+
+          # 1. Run the script, as the preview step did but for real.
+          $arguments = @{ FindingsFolder = 'office\Audit\Findings'; BoardRoot = 'factory' }
+          $ids = @($env:FINDING_IDS -split ',' | Where-Object { $_ })
+          if ($ids.Count -gt 0) { $arguments.Id = $ids }
+          & .\factory\Audit\Tools\New-TasksFromAcceptedFindings.ps1 @arguments
+
+          # 2. Pair each finding the script changed with the task its task: line names.
+          $pairs = [ordered]@{}
+          foreach ($path in @(git -C office diff --name-only $officeStart -- Audit/Findings)) {
+            if ((Split-Path $path -Leaf) -notmatch '^(AF-\d+)') { continue }
+            $finding = $Matches[1]
+            $taskLine = Select-String -LiteralPath (Join-Path 'office' $path) -Pattern '^task:\s*(BL-\d+)\s*$' | Select-Object -First 1
+            if ($taskLine) { $pairs[$finding] = $taskLine.Matches[0].Groups[1].Value }
+          }
+          Invoke-Git factory add -A -- Tasks
+          $added = Get-AddedTasks $factoryStart
+          if ($pairs.Count -eq 0 -and $added.ById.Count -eq 0) {
+            [IO.File]::AppendAllText($env:GITHUB_STEP_SUMMARY, "## Released`n`nNothing: no accepted finding was without a task.`n", $utf8)
+            exit 0
+          }
+          $slugById = @{}
+          foreach ($slug in $added.BySlug.Keys) { $slugById[$added.BySlug[$slug]] = $slug }
+          $findingList = ($pairs.Keys -join ', ')
+
+          # 3. Commit the tasks, rebase onto factory/phase-1, dedupe against the commit rebased
+          #    onto, and push; three tries. A finding whose task was already on the board adds
+          #    no file, so then there may be nothing to push.
+          if (git -C factory diff --cached --name-only) {
+            Invoke-Git factory commit -m "chore(tasks): release audit findings $findingList as $(@($pairs.Values) -join ', ')"
+          }
+          $finalIds = @{}
+          $pushed = $false
+          foreach ($attempt in 1..3) {
+            Invoke-Git factory fetch origin factory/phase-1
+            $upstream = (git -C factory rev-parse origin/factory/phase-1)
+            git -C factory rebase $upstream
+            if ($LASTEXITCODE -ne 0) { git -C factory rebase --abort; throw "Rebasing the released tasks onto $upstream conflicted; nothing was pushed and no finding was changed on audit." }
+            Push-Location factory
+            try {
+              & powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/task-board/task-board.ps1 dedupe -Since $upstream
+              if ($LASTEXITCODE -ne 0) { throw "task-board.ps1 dedupe failed with exit code $LASTEXITCODE." }
+            } finally { Pop-Location }
+            Invoke-Git factory add -A -- Tasks
+            $current = Get-AddedTasks $upstream
+            foreach ($finding in $pairs.Keys) {
+              $slug = $slugById[$pairs[$finding]]
+              $finalIds[$finding] = if ($slug -and $current.BySlug[$slug]) { $current.BySlug[$slug] } else { $pairs[$finding] }
+            }
+            if ((git -C factory rev-parse HEAD) -eq $upstream) { $pushed = $true; break }
+            Invoke-Git factory commit --amend --allow-empty -m "chore(tasks): release audit findings $findingList as $(@($pairs.Keys | ForEach-Object { $finalIds[$_] }) -join ', ')"
+            git -C factory push origin HEAD:factory/phase-1
+            if ($LASTEXITCODE -eq 0) { $pushed = $true; break }
+            Write-Output "::warning::Push to factory/phase-1 refused on try $attempt."
+          }
+          if (-not $pushed) { throw 'The tasks were not pushed to factory/phase-1 in three tries; no finding was changed on audit.' }
+
+          # 4. Rewrite any renumbered ID in its finding's task: and tasks: lines, then commit
+          #    and push the findings.
+          foreach ($finding in $pairs.Keys) {
+            if ($finalIds[$finding] -eq $pairs[$finding]) { continue }
+            $file = (Get-ChildItem -LiteralPath 'office\Audit\Findings' -Filter "$finding-*.md" | Select-Object -First 1).FullName
+            $text = [IO.File]::ReadAllText($file)
+            $text = [regex]::Replace($text, "(?m)^(tasks?:[ \t]*)$($pairs[$finding])\b", "`${1}$($finalIds[$finding])")
+            [IO.File]::WriteAllText($file, $text, $utf8)
+          }
+          $taskList = @($pairs.Keys | ForEach-Object { $finalIds[$_] }) -join ', '
+          Invoke-Git office add -A -- Audit/Findings
+          if (git -C office diff --cached --name-only) {
+            Invoke-Git office commit -m "audit: findings $findingList become $taskList"
+          }
+          $pushed = $false
+          foreach ($attempt in 1..3) {
+            git -C office pull --rebase origin audit
+            if ($LASTEXITCODE -ne 0) { git -C office rebase --abort; throw 'Rebasing the findings onto audit conflicted; the tasks are on factory/phase-1, the findings were not pushed.' }
+            git -C office push origin HEAD:audit
+            if ($LASTEXITCODE -eq 0) { $pushed = $true; break }
+          }
+          if (-not $pushed) { throw 'The findings were not pushed to audit in three tries; the tasks are on factory/phase-1.' }
+
+          # 5. The released pairs, in the job summary.
+          $released = @('## Released', '', '| Finding | Task |', '| --- | --- |') + @($pairs.Keys | ForEach-Object { "| $_ | $($finalIds[$_]) |" })
+          [IO.File]::AppendAllText($env:GITHUB_STEP_SUMMARY, ($released -join "`n") + "`n", $utf8)

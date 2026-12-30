@@ -1,0 +1,69 @@
+# Gap
+
+The gap analysis office: what Surl measures against upstream curl, decided by
+[ADR-0243](../Documentation/Planning/Decisions/ADR-0243-surls-audit-and-gap-offices.md).
+This folder is a shared project, `Gap.shproj`, in `Surl.slnx`.
+
+## Run a gap analysis
+
+```
+pwsh -NoProfile -File Gap/RunGapAnalysis.ps1
+```
+
+It builds `surl`, measures this platform's schemes into `Measurements/protocols.json`, counts every
+area and platform, writes `Scorecards/<yyyy-MM-dd_HHmm>.md` and appends to `Scorecards/history.json`
+one entry per measured platform and stamp. A run with a stamp already there adds no entry. `-DryRun`
+prints the scorecard and leaves the repository's files as they were; `-SurlPath` measures a `surl`
+already built; `-SkipMeasurement` scores the measurements already committed. It commits and pushes
+nothing: commit what it wrote.
+
+## What is measured now
+
+Two areas, `behaviour` and `protocols`.
+
+`behaviour`: upstream curl's test cases, per platform, taken from the "Current" table of
+[Upstream-Test-Case-Pass-Rate.md](../Documentation/Conformance/Upstream-Test-Case-Pass-Rate.md).
+The office runs no test case to get it; the rows are only as new as the commit and date each one states.
+
+| Count | From the table |
+| --- | --- |
+| `match` | Passed |
+| `gap` | Failed |
+| `unmeasured` | Skipped less test-server-choice |
+| `excluded` | test-server-choice |
+
+A platform's score is `match` out of `match + gap + unmeasured`, so it is lower than the pass
+rate, which leaves every skipped case out.
+
+`protocols`: the URL schemes the pinned `curl` builds of `UpstreamCurlBuilds.json` list, each
+tried by starting a built `surl` on `<scheme>://127.0.0.1:0`, with `--self-signed` or
+`--throwaway-hostkey` where the scheme needs one. `match` says `surl` reported listening for the
+scheme; it is not proof of how it behaves. `gap` keeps `surl`'s exit code and message, `unmeasured`
+is a scheme `surl` could not be started for, and `excluded` is one no server answers, each with
+its reason in [Baselines/scheme-exclusions.json](Baselines/scheme-exclusions.json). The result is
+committed in [Measurements/protocols.json](Measurements/protocols.json), one entry per platform
+with the commit and date measured; a platform with no entry is not measured. Measure again with:
+
+```
+dotnet build Application/Surl.Console -o <folder>
+pwsh -NoProfile -File Gap/Tools/Measure-SchemeGap.ps1 -SurlPath <folder>/surl.exe
+```
+
+```
+pwsh -NoProfile -File Gap/Tools/Export-GapDashboardData.ps1 -OutputPath <file>
+pwsh -NoProfile -File Gap/Tools/Test-ExportGapDashboardData.ps1
+```
+
+The first writes ADR-0243's `data.json`, with `history` from `Scorecards/history.json`; the second checks it and `RunGapAnalysis.ps1`'s records against made-up fixtures in
+`Gap/Tools/Fixtures/`. Both also run under Windows PowerShell.
+
+## What is not measured
+
+- How Surl behaves in a scheme it listens for, beyond what `behaviour`'s test cases run.
+- Anything else about upstream curl, such as speed or size.
+
+## Not yet built
+
+There is no gap finding (`open` is written empty), and there are no gap analysts or skill.
+
+A lane changes this folder only when its task's `touches` names it.

@@ -1,0 +1,17 @@
+{
+  "comment": "URL schemes of pinned upstream curl that no server answers, so that the protocols area counts them as excluded (ADR-0243). Every entry states why.",
+  "exclusions": [
+    {
+      "scheme": "file",
+      "reason": "curl reads file:// from the local disk itself and connects to no server."
+    },
+    {
+      "scheme": "ipfs",
+      "reason": "curl rewrites ipfs:// into an HTTP or HTTPS request to an IPFS gateway; no server is addressed by the scheme."
+    },
+    {
+      "scheme": "ipns",
+      "reason": "curl rewrites ipns:// into an HTTP or HTTPS request to an IPFS gateway; no server is addressed by the scheme."
+    }
+  ]
+}

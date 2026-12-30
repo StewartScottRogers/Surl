@@ -1,0 +1,5 @@
+[
+  { "stamp": "2000-01-02_1200", "platform": "linux-x64", "commit": "bbbbbbbb", "areas": { "behaviour": { "match": 30, "gap": 1, "unmeasured": 2, "excluded": 3 } } },
+  { "stamp": "2000-01-02_1200", "platform": "win-x64", "commit": "bbbbbbbb", "areas": { "behaviour": { "match": 20, "gap": 1, "unmeasured": 2, "excluded": 3 } } },
+  { "stamp": "2000-01-01_1200", "platform": "win-x64", "commit": "aaaaaaaa", "areas": { "behaviour": { "match": 10, "gap": 1, "unmeasured": 2, "excluded": 3 } } }
+]
