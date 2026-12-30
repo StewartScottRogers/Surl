@@ -25,7 +25,7 @@ override is honoured only on the page's own origin. Test moves against a local s
 
 ## Acceptance criteria
 
-- [ ] Each status offers exactly the moves `Audit/Findings/README.md` allows; rejecting requires a reason.
+- [ ] Each status offers exactly the moves `Audit/Findings/README.md` allows, except Stewart's close of an `accepted` finding, which has no button (ADR-0243 decision 7); defer, block and reject require a reason.
 - [ ] A move writes `status`, `reason` and one `## Log` line in one commit to `audit`, message `chore(audit): <old> -> <new> <AF-id>`.
 - [ ] A 409 reloads the finding and overwrites nothing.
 - [ ] Without a token the tab is read-only; "Forget token" removes both stored keys.

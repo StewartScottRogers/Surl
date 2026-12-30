@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions/ADR-0243-surls-audit-and-gap-offices.md, Documentation/Planning/Decisions/README.md]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3159 — Decide how Surl's audit and gap offices work and what their board tabs show
 
@@ -57,3 +57,4 @@ Proposed answers, to adopt unless the code shows one is wrong:
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. ADR-0243 records the design of the audit and gap offices and their board tabs

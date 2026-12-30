@@ -4,7 +4,7 @@ title: Create the Audit findings folder and the audit branch
 priority: High
 assignee: Claude
 pipeline: direct
-depends-on: [BL-3159]
+depends-on: [BL-3159, BL-3164]
 touches: [Audit/README.md, Audit/Findings, Audit/Audit.shproj, Audit/Audit.projitems, Surl.slnx, CLAUDE.md]
 requirement: none
 created: 2026-12-30
@@ -41,3 +41,4 @@ leave it and say so in the Notes.
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Waits for BL-3164 too (ADR-0243 decision 1), filed by BL-3159.
