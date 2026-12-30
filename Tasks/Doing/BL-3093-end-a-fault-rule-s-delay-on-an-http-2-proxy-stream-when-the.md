@@ -24,12 +24,15 @@ served stays with the exchange, so a reset cannot speed up password guessing (BL
 
 ## Acceptance criteria
 
-- [ ] A test resets a delayed stream and sees its handler end, with a test-side timeout.
-- [ ] The failed-login delay is unchanged.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Protocol.HttpProxy.UnitLibrary` reports no failing member.
+- [x] A test resets a delayed stream and sees its handler end, with a test-side timeout.
+- [x] The failed-login delay is unchanged.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Protocol.HttpProxy.UnitLibrary` reports no failing member.
 - [ ] The fast tests pass.
 
 ## Notes
+
+`Http2ProxyStreamHandler` now asks the fault plan with the stream's token. The login is still judged with the exchange's token (unchanged).
+Proxy coverage 100% line and branch, 0 failing members. The same defect is in the HTTP server, WebSocket, gRPC and DNS over HTTPS HTTP/2 hosts: filed BL-3094 to BL-3097.
 
 ## Log
 

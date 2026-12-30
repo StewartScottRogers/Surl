@@ -233,6 +233,32 @@ public sealed class HttpProxyProtocolServerHttp2Tests
         Assert.IsNull(Response(client));
     }
 
+    // The hold is on a clock nobody advances, so only the reset can end it.
+    [TestMethod]
+    public async Task ServeAsync_ClientResetsAForwardedStreamHeldByAFaultDelay_EndsTheHoldAndContactsNoOrigin()
+    {
+        var origins = new InMemoryOriginConnector();
+        var idleClock = new RecordingIdleClock();
+        var client = new InteractiveClientConnection(H2Session);
+        var context = Context(new RecordingExchangeLog(), cancellationToken: TestContext.CancellationToken) with
+        {
+            Faults = new ScriptedFaultPlan(new FaultRule("f1", FaultKind.Delay) { Stage = FaultStage.Command, Scheme = "http-proxy", DelayMilliseconds = 500 }),
+            TimeProvider = new ManualTimeProvider(Now),
+            IdleClock = idleClock,
+        };
+        var serving = new HttpProxyProtocolServer(origins).ServeAsync(client, context);
+        client.Send(Fixture("https-proxy-h2-forward", "request.bin")[..ForwardFirstBurstEnd]);
+        await idleClock.FirstPause.WaitAsync(TimeSpan.FromSeconds(10), TestContext.CancellationToken);
+
+        client.Send(Http2TestClient.Frame(new Http2RstStreamFrame(1, Http2ErrorCode.Cancel)));
+        client.HalfClose();
+        await serving.WaitAsync(TimeSpan.FromSeconds(10), TestContext.CancellationToken);
+
+        Assert.IsFalse(idleClock.IsPaused);
+        Assert.IsNull(Response(client));
+        Assert.IsEmpty(origins.Requests);
+    }
+
     private (InteractiveClientConnection Client, Task Serving) ServeCurlsForwardedGet(IOriginConnector origins)
     {
         var client = new InteractiveClientConnection(H2Session);

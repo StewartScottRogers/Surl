@@ -16,9 +16,9 @@ namespace Surl.Protocol.HttpProxy;
 /// <remarks>
 /// Every stream is first judged by the connection's proxy login, as on HTTP/1.1, one at a time.
 /// Each forwarded stream opens its own origin connection and closes it when the stream ends. Its
-/// waits on the origin, and for its turn at the login, end with the stream; a login once being
-/// judged ends only with the exchange, so resetting a stream never cuts a refusal delay short. A
-/// limit's answer (<c>413</c>, <c>504</c>) that misses <see cref="LimitAnswerWriteDeadline"/>
+/// waits on the origin, for its turn at the login and on a fault rule's delay end with the stream;
+/// a login once being judged ends only with the exchange, so resetting a stream never cuts a refusal
+/// delay short. A limit's answer (<c>413</c>, <c>504</c>) that misses <see cref="LimitAnswerWriteDeadline"/>
 /// abandons the whole connection.
 /// </remarks>
 internal sealed class Http2ProxyStreamHandler : IHttp2StreamHandler, IDisposable
@@ -165,10 +165,10 @@ internal sealed class Http2ProxyStreamHandler : IHttp2StreamHandler, IDisposable
     // Asks the fault plan about a stream the proxy let in (ADR-0160 decisions 1, 3 and 4): a drop resets
     // the stream with INTERNAL_ERROR and keeps the connection, a chosen error is answered on the stream,
     // a chosen 407 with every challenge the login session offers, NTLM and Negotiate included
-    // (ADR-0160 Amendment 2). True when the stream was ended here.
+    // (ADR-0160 Amendment 2). A delay's hold ends with the stream. True when the stream was ended here.
     private async Task<bool> EndsStreamForFaultAsync(Http2RequestStream stream, ProxyTarget target, string? accountName, CancellationToken cancellationToken)
     {
-        var fault = await ProxyCommandFault.FindAndApplyAsync(context, stream.Head.Method, target.FaultPath, accountName);
+        var fault = await ProxyCommandFault.FindAndApplyAsync(context with { CancellationToken = cancellationToken }, stream.Head.Method, target.FaultPath, accountName);
         if (fault.Drops)
         {
             await stream.ResetAsync(Http2ErrorCode.InternalError, "a fault rule dropped the exchange");
