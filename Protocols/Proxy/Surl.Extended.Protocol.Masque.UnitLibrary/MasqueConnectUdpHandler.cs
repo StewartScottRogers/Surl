@@ -38,7 +38,7 @@ internal sealed class MasqueConnectUdpHandler(MasqueRequestJudge judge, IUdpOrig
             return;
         }
 
-        if (await MasqueConnectFaults.FindAsync(context, session.Head.Target, verdict.AccountName) is { } fault)
+        if (await MasqueConnectFaults.FindOnStreamAsync(context, session.RequestStream, session.Head.Target, verdict.AccountName, cancellationToken) is { } fault)
         {
             await MasqueConnectFaults.AnswerAsync(context, session, fault, MasqueTunnelEvent.ConnectUdp, verdict.Path.TargetText, cancellationToken);
             return;

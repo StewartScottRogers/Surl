@@ -47,7 +47,7 @@ internal sealed class MasqueConnectIpHandler(MasqueRequestJudge judge, IUdpOrigi
             return;
         }
 
-        if (await MasqueConnectFaults.FindAsync(context, session.Head.Target, verdict.AccountName) is { } fault)
+        if (await MasqueConnectFaults.FindOnStreamAsync(context, session.RequestStream, session.Head.Target, verdict.AccountName, cancellationToken) is { } fault)
         {
             await MasqueConnectFaults.AnswerAsync(context, session, fault, MasqueTunnelEvent.ConnectIp, verdict.Path.TargetText, cancellationToken);
             return;

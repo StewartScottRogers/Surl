@@ -106,18 +106,9 @@ internal sealed class WebTransportConnectHandler(
             return true;
         }
 
-        if (await WebTransportConnectFaults.FindAsync(context, session.Head.Target, accountName) is { } chosen)
+        if (await WebTransportConnectFaults.FindOnStreamAsync(context, session.RequestStream, session.Head.Target, accountName, cancellationToken) is { } chosen)
         {
-            if (chosen.IsDrop)
-            {
-                // ADR-0141 amendment 1: a drop resets the request stream and sends no response; other streams share the connection.
-                await session.RequestStream.ResetAsync(Http3ErrorCode.InternalError, "dropped by a fault rule", cancellationToken);
-                return true;
-            }
-
-            // ADR-0124 decision 9: the chosen status, with the rule's text as a plain-text body.
-            await session.RequestStream.WriteHeadersAsync([.. AnswerFields(chosen.Status), new("content-type", "text/plain; charset=utf-8")], endStream: false, cancellationToken);
-            await session.RequestStream.WriteDataAsync(chosen.Body, endStream: true, cancellationToken);
+            await AnswerFaultAsync(session.RequestStream, chosen, cancellationToken);
             return true;
         }
 
@@ -129,6 +120,22 @@ internal sealed class WebTransportConnectHandler(
         }
 
         return false;
+    }
+
+    // Answers a CONNECT a fault rule took; a client that abandoned the stream during the rule's hold gets nothing.
+    private static async Task AnswerFaultAsync(Http3RequestStream stream, WebTransportConnectFaults.ChosenAnswer chosen, CancellationToken cancellationToken)
+    {
+        if (chosen.IsDrop)
+        {
+            // ADR-0141 amendment 1: a drop resets the request stream and sends no response; other streams share the connection.
+            await stream.ResetAsync(Http3ErrorCode.InternalError, "dropped by a fault rule", cancellationToken);
+        }
+        else if (!chosen.IsAbandoned)
+        {
+            // ADR-0124 decision 9: the chosen status, with the rule's text as a plain-text body.
+            await stream.WriteHeadersAsync([.. AnswerFields(chosen.Status), new("content-type", "text/plain; charset=utf-8")], endStream: false, cancellationToken);
+            await stream.WriteDataAsync(chosen.Body, endStream: true, cancellationToken);
+        }
     }
 
     // ADR-0117 decision 1's order: the scheme (WTH3 3.2: https only), the origin, then the login (decision 7), then the path, so an unauthenticated client learns nothing of the paths served.
