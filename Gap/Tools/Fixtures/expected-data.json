@@ -90,5 +90,21 @@
       }
     }
   ],
-  "open": []
+  "open": [
+    {
+      "id": "GF-0001",
+      "title": "A made-up open cause",
+      "area": "behaviour",
+      "severity": "Medium",
+      "platforms": [
+        "win-x64",
+        "linux-x64"
+      ],
+      "items": [
+        "made-up-reason"
+      ],
+      "task": null,
+      "regression": true
+    }
+  ]
 }

@@ -25,13 +25,18 @@ only when a later measurement shows every item `match` or `excluded` with a reas
 
 ## Acceptance criteria
 
-- [ ] `Gap/Findings/README.md` and `FINDING-TEMPLATE.md` state the format, statuses and closing rule.
-- [ ] A new cause gets the next `GF` number; a second run over the same measurement writes nothing new.
-- [ ] A finding whose items all match is closed, and one that fails again reopens with `regression: true`.
-- [ ] The exporter fills `open` from the open findings.
-- [ ] `Test-WriteGapFindings.ps1` covers these and exits 0.
+- [x] `Gap/Findings/README.md` and `FINDING-TEMPLATE.md` state the format, statuses and closing rule.
+- [x] A new cause gets the next `GF` number; a second run over the same measurement writes nothing new.
+- [x] A finding whose items all match is closed, and one that fails again reopens with `regression: true`.
+- [x] The exporter fills `open` from the open findings.
+- [x] `Test-WriteGapFindings.ps1` covers these and exits 0.
 
 ## Notes
+
+- `Write-GapFindings.ps1`: `behaviour` items are the skip reasons (and `failed`); a report block is an input by `-ReportPath`.
+- First real run filed GF-0001 to GF-0012, all `behaviour`; `protocols` has no gap. No finding for `test-server-choice`.
+- The `osx-arm64` column of the pass-rate file's skip table adds to 697, its `Current` row says 677 skipped: the column is older. The script warns.
+- `RunGapAnalysis.ps1` does not call the writer (outside `touches`).
 
 ## Log
 

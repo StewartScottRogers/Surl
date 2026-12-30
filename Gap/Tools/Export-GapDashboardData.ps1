@@ -22,7 +22,8 @@
     tie takes the first in the table's order. It is null when no platform is measured.
     history is the entries of the history file (Gap/RunGapAnalysis.ps1 appends them), oldest
     first, those of one stamp in the pass-rate table's platform order; it is empty when there
-    is no such file. open is an empty array: nothing fills it yet.
+    is no such file. open is the findings of the findings folder whose status is open, in
+    file name order (Write-GapFindings.ps1 writes them).
 
     The output is written by this script's own JSON writer, so Windows PowerShell and pwsh
     write the same bytes: UTF-8 without a byte order mark, LF line endings, two-space indents.
@@ -42,6 +43,9 @@
 .PARAMETER HistoryPath
     The trend history. Default: Gap/Scorecards/history.json.
 
+.PARAMETER FindingsPath
+    The gap findings folder. Default: Gap/Findings.
+
 .EXAMPLE
     pwsh -NoProfile -File Gap/Tools/Export-GapDashboardData.ps1 -OutputPath site/gaps/data.json
 #>
@@ -52,7 +56,8 @@ param(
     [string]$PassRatePath,
     [string]$BuildsPath,
     [string]$ProtocolsPath,
-    [string]$HistoryPath
+    [string]$HistoryPath,
+    [string]$FindingsPath
 )
 
 Set-StrictMode -Version 2.0
@@ -65,6 +70,8 @@ if (-not $BuildsPath) { $BuildsPath = Join-Path $repositoryRoot 'UpstreamCurlBui
 if (-not $ProtocolsPath) { $ProtocolsPath = Join-Path $repositoryRoot 'Gap/Measurements/protocols.json' }
 
 if (-not $HistoryPath) { $HistoryPath = Join-Path $repositoryRoot 'Gap/Scorecards/history.json' }
+
+if (-not $FindingsPath) { $FindingsPath = Join-Path $repositoryRoot 'Gap/Findings' }
 
 $CountNames = @('match', 'gap', 'unmeasured', 'excluded')
 
@@ -163,6 +170,33 @@ function Read-History([string]$Path, [string[]]$PlatformOrder) {
     }
 }
 
+# The open findings, each as ADR-0243's entry of open.
+function Read-OpenFinding([string]$Path) {
+    $folder = Resolve-FullPath $Path
+    if (-not (Test-Path -LiteralPath $folder -PathType Container)) { return }
+    foreach ($file in @(Get-ChildItem -LiteralPath $folder -Filter 'GF-*.md' | Sort-Object Name)) {
+        $front = @{}
+        $lines = [System.IO.File]::ReadAllLines($file.FullName, [System.Text.Encoding]::UTF8)
+        for ($i = 1; $i -lt $lines.Length -and $lines[$i] -cne '---'; $i++) {
+            if ($lines[$i] -match '^([a-z-]+):(.*)$') { $front[$Matches[1]] = $Matches[2].Trim() }
+        }
+        foreach ($key in 'id', 'title', 'area', 'severity', 'status', 'platforms', 'items', 'task', 'regression') {
+            if (-not $front.ContainsKey($key)) { throw "$($file.Name) has no '$key' in its front matter." }
+        }
+        if ($front['status'] -cne 'open') { continue }
+        [ordered]@{
+            id         = $front['id']
+            title      = $front['title']
+            area       = $front['area']
+            severity   = $front['severity']
+            platforms  = [string[]]@($front['platforms'].Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+            items      = [string[]]@($front['items'].Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+            task       = if ($front['task'] -cmatch '^BL-\d+$') { $front['task'] } else { $null }
+            regression = $front['regression'] -ceq 'true'
+        }
+    }
+}
+
 # The platform with the smallest score over its measured areas, or $null when none has one.
 function Select-LowestPlatform($Areas) {
     $platforms = New-Object System.Collections.Generic.List[string]
@@ -210,6 +244,7 @@ function ConvertTo-JsonText([string]$Text) {
 function ConvertTo-StableJson($Value, [string]$Indent) {
     if ($null -eq $Value) { return 'null' }
     if ($Value -is [string]) { return ConvertTo-JsonText $Value }
+    if ($Value -is [bool]) { return $Value.ToString().ToLowerInvariant() }
     if ($Value -is [int] -or $Value -is [long]) { return $Value.ToString([System.Globalization.CultureInfo]::InvariantCulture) }
     $inner = $Indent + '  '
     if ($Value -is [System.Collections.IDictionary]) {
@@ -250,7 +285,7 @@ $data = [ordered]@{
     lowest    = Select-LowestPlatform $areas
     areas     = $areas
     history   = @(Read-History $HistoryPath ([string[]]@($protocols.Keys)))
-    open      = @()
+    open      = @(Read-OpenFinding $FindingsPath)
 }
 
 $fullOutputPath = Resolve-FullPath $OutputPath

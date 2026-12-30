@@ -54,8 +54,23 @@ pwsh -NoProfile -File Gap/Tools/Export-GapDashboardData.ps1 -OutputPath <file>
 pwsh -NoProfile -File Gap/Tools/Test-ExportGapDashboardData.ps1
 ```
 
-The first writes ADR-0243's `data.json`, with `history` from `Scorecards/history.json`; the second checks it and `RunGapAnalysis.ps1`'s records against made-up fixtures in
+The first writes ADR-0243's `data.json`, with `history` from `Scorecards/history.json` and `open` from the open
+findings; the second checks it and `RunGapAnalysis.ps1`'s records against made-up fixtures in
 `Gap/Tools/Fixtures/`. Both also run under Windows PowerShell.
+
+## Findings
+
+```
+pwsh -NoProfile -File Gap/Tools/Write-GapFindings.ps1
+pwsh -NoProfile -File Gap/Tools/Test-WriteGapFindings.ps1
+```
+
+The first records every `gap` and `unmeasured` item as a finding in [`Findings/`](Findings/README.md), one per cause,
+and closes or reopens findings by what is measured; `-DryRun` writes nothing, `-ReportPath` groups by analysts'
+report blocks, and without one a cause is one area and reason. `behaviour`'s items are the skip reasons of the
+pass-rate file's second table, plus `failed`. It warns when a platform's reasons do not add to its Skipped. The
+second checks it on made-up measurements. `RunGapAnalysis.ps1` does not run it: run it after that. It commits
+nothing.
 
 ## What is not measured
 
@@ -64,6 +79,6 @@ The first writes ADR-0243's `data.json`, with `history` from `Scorecards/history
 
 ## Not yet built
 
-There is no gap finding (`open` is written empty), and there are no gap analysts or skill.
+There are no gap analysts or skill.
 
 A lane changes this folder only when its task's `touches` names it.
