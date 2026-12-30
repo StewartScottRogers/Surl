@@ -8,8 +8,8 @@ reason:
 platforms: win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64
 items: disabled-upstream
 key: behaviour:disabled-upstream
-task: none
-tasks:
+task: BL-3176
+tasks: BL-3176
 found: 2026-12-30
 found-at: a5d97d56d6078fa0eff8114dc95e3985e11677fb
 regression: false
@@ -41,3 +41,4 @@ Make these cases run and pass, then update the pass-rate rows.
 ## Log
 
 - 2026-12-30: filed open by run 2026-12-30_2240.
+- 2026-12-30: Filed BL-3176.

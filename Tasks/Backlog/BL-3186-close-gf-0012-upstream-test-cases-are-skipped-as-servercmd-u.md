@@ -1,0 +1,45 @@
+---
+id: BL-3186
+title: Close GF-0012: Upstream test cases are skipped as servercmd-unsupported:<command>
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: []
+touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests, Conformance/Surl.Conformance.UnitTests, Documentation/Conformance, Gap]
+requirement: none
+created: 2026-12-30
+completed:
+---
+# BL-3186 — Close GF-0012: Upstream test cases are skipped as servercmd-unsupported:<command>
+
+## Goal
+
+Gap finding GF-0012 is closed: a later gap analysis measures `servercmd-unsupported:<command>` as `match`, or `excluded` with a reason, on linux-x64.
+
+## Context
+
+- Finding: GF-0012, `Gap/Findings/GF-0012-upstream-test-cases-are-skipped-as-servercmd-unsupported-com.md`, filed by the gap analysis office (ADR-0243).
+- Area: behaviour. Severity: Medium.
+- Platforms: linux-x64. Lanes test only on Windows, so another platform's proof is a CI run on it.
+- Items: `servercmd-unsupported:<command>`.
+- Touches: the coordinator's estimate, since a gap finding names no files; add any other file you must change. If these cases can never run against surl, record that in an ADR and exclude the reason in the gap scripts.
+- What is measured, and how, is in `Gap/README.md`. The finding closes only when a later measurement says so (`Gap/Triage.md`), never because this task reaches Done.
+
+Evidence, copied from the finding:
+
+- linux-x64, servercmd-unsupported:<command> unmeasured (commit 48cba9ef, 2026-12-04): 27 cases skipped as servercmd-unsupported:<command>.
+
+Suggestion, copied from the finding:
+
+Make these cases run and pass, then update the pass-rate rows.
+
+## Acceptance criteria
+
+- [ ] `servercmd-unsupported:<command>` measures `match` on linux-x64, or is `excluded` with a reason recorded in an ADR.
+- [ ] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+
+## Notes
+
+## Log
+
+- 2026-12-30: Created.
