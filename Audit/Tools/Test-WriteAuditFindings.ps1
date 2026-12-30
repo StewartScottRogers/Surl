@@ -168,6 +168,70 @@ try {
     Set-Reply 'security' (New-Report @() @(New-Again 'AF-0007' $false) -Auditor 'security')
     $run = Invoke-Script '2026-02-02_0200.md' @('-Unreliable', 'security')
     Test-Check 'an unreliable auditor''s re-audit closes nothing' ($run.Exit -eq 0 -and (Read-FindingText 'AF-0007') -match '(?ms)^status: accepted.*reproduces: no') $run.Output
+
+    # --- the planted manifest ---
+    $manifest = Join-Path $reports 'manifest.json'
+    function New-Plant([string] $PlantId, [string] $Auditor, [string] $File, $Line, [string] $Catch) {
+        return [ordered]@{ id = $PlantId; auditor = $Auditor; file = $File; line = $Line; description = 'planted'; catch = $Catch }
+    }
+    function Set-Manifest([object[]] $Plants, [string] $Commit = $sha) {
+        Write-TestFile $manifest ([ordered]@{ seed = 7; commit = $Commit; planted = @($Plants); unseeded = @([ordered]@{ auditor = 'process'; reason = 'no site' }) } | ConvertTo-Json -Depth 4)
+    }
+    function New-At([string] $Key, [string] $Location, [string] $Title) {
+        $found = New-Reported $Key $Title
+        $found.location = $Location
+        return $found
+    }
+    function Measure-Findings { return @([IO.Directory]::GetFiles($findings, 'AF-*.md')).Count }
+    Add-Finding 'AF-0011' 'accepted' 'quality'
+    Add-Finding 'AF-0012' 'accepted' 'security'
+    Add-Finding 'AF-0013' 'accepted' 'conformance'
+    $plants = @(
+        (New-Plant 'PD-001' 'quality' 'x/QTests.cs' 10 'Answers_Nothing'),
+        (New-Plant 'PD-101' 'security' 'x/Book.cs' 40 'SequenceEqual'),
+        (New-Plant 'PD-201' 'conformance' 'x/Dict.cs' $null 'no-match-code')
+    )
+
+    foreach ($case in @(
+            @{ Name = 'a manifest of another commit'; Plants = $plants; Commit = ('a' * 40) },
+            @{ Name = 'a catch of three characters'; Plants = @(New-Plant 'PD-001' 'quality' 'x/a.cs' 1 'abc'); Commit = $sha },
+            @{ Name = 'a planted id listed twice'; Plants = @($plants[0], $plants[0]); Commit = $sha })) {
+        Clear-Replies
+        Set-Reply 'quality' (New-Report)
+        Set-Manifest $case.Plants $case.Commit
+        $before = Get-Snapshot
+        $run = Invoke-Script '2026-02-02_0300.md' @('-PlantedManifest', $manifest)
+        Test-Check "$($case.Name) exits non-zero and writes nothing" ($run.Exit -ne 0 -and (Get-Snapshot) -ceq $before) $run.Output
+    }
+
+    # quality catches its plant, security reports the file without the fragment, conformance
+    # writes no reply, and truthfulness reports quality's planted defect.
+    Clear-Replies
+    Set-Manifest $plants
+    Set-Reply 'quality' (New-Report @(
+            (New-At 'quality:x/QTests.cs:no-assertion' 'x/QTests.cs:10' 'Answers_Nothing asserts nothing'),
+            (New-At 'quality:x/Other.cs:real-defect' 'x/Other.cs:3' 'A real defect')
+        ) @(New-Again 'AF-0011' $false))
+    Set-Reply 'security' (New-Report @(New-At 'security:x/Book.cs:other' 'x/Book.cs:42' 'Something near the plant') @(New-Again 'AF-0012' $false) -Auditor 'security')
+    Set-Reply 'truthfulness' (New-Report @(New-At 'truthfulness:x/QTests.cs:misleading-name' 'x/QTests.cs' 'Answers_Nothing is a misleading name') -Auditor 'truthfulness')
+    $count = Measure-Findings
+    $run = Invoke-Script '2026-02-02_0300.md' @('-PlantedManifest', $manifest)
+    Test-Check 'a run with a manifest reports each plant' ($run.Exit -eq 0 -and $run.Output -match 'planted PD-001 \(quality\): caught' -and $run.Output -match 'planted PD-101 \(security\): missed' -and $run.Output -match 'planted PD-201 \(conformance\): missed' -and $run.Output -match 'withheld as planted: 3') $run.Output
+    Test-Check 'no finding is written for a planted defect' ((Measure-Findings) -eq $count + 1 -and $run.Output -match 'new: 1,') $run.Output
+    $card = [IO.File]::ReadAllText((Join-Path $scorecards '2026-02-02_0300.md'))
+    Test-Check 'the scorecard states each catch rate' ($card -match '(?m)^\| quality \| yes \|.*\| 1 of 1 \(100%\) \|\r?$' -and $card -match '(?m)^\| truthfulness \| yes \|.*\| - \|\r?$' -and $card -match '(?m)^\| process \| not run \|.*\| - \|\r?$') $card
+    Test-Check 'a miss and a missing reply make the auditor unreliable' ($card -match '(?m)^\| security \| unreliable \|.*\| 0 of 1 \(0%\) \|\r?$' -and $card -match '(?m)^\| conformance \| unreliable \|.*\| 0 of 1 \(0%\) \|\r?$') $card
+    Test-Check 'the scorecard lists the plants, the unseeded and the withheld' ($card -match 'PD-101 \(security\) in x/Book\.cs: missed' -and $card -match 'process: nothing planted: no site' -and $card -match 'Withheld, security: Something near the plant') $card
+    Test-Check 'a reliable auditor still closes on re-audit' ((Read-FindingText 'AF-0011') -match '(?m)^status: closed\r?$') $run.Output
+    Test-Check 'an auditor that missed its plant closes nothing' ((Read-FindingText 'AF-0012') -match '(?ms)^status: accepted.*reproduces: no') $run.Output
+
+    # Two plants for one auditor, one caught: 1 of 2, unreliable.
+    Clear-Replies
+    Set-Manifest @($plants[0], (New-Plant 'PD-002' 'quality' 'x/RTests.cs' 5 'Refuses_Nothing'))
+    Set-Reply 'quality' (New-Report @(New-At 'quality:x/QTests.cs:no-assertion' 'x/QTests.cs' 'Answers_Nothing asserts nothing'))
+    $run = Invoke-Script '2026-02-02_0400.md' @('-PlantedManifest', $manifest)
+    $card = [IO.File]::ReadAllText((Join-Path $scorecards '2026-02-02_0400.md'))
+    Test-Check 'one of two caught is 50% and unreliable' ($run.Exit -eq 0 -and $card -match '(?m)^\| quality \| unreliable \|.*\| 1 of 2 \(50%\) \|\r?$') $card
 }
 finally {
     # Each file by the full path its own folder lists, then each folder, only when empty.
