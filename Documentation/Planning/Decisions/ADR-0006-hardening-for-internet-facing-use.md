@@ -18,6 +18,7 @@
 - **Amended by:** [Amendment 7](#amendment-7-bl-2206-2026-11-29-section-5s-write-deadline-on-an-http2-stream) of this record (section 5 on an HTTP/2 stream: a limit's refusal has the one second, and past it the whole connection closes with nothing more written; a refusal that is no limit's has no deadline on a stream)
 - **Amended by:** [Amendment 8](#amendment-8-bl-2274-2026-11-29-a-limit-during-an-in-protocol-tls-upgrade-writes-nothing) of this record (section 5: the idle timeout or maximum duration during an in-protocol TLS upgrade writes no limit reply and resets nothing; built for SMTP)
 - **Amended by:** [Amendment 9](#amendment-9-bl-2145-2026-12-02-which-version-numbers-a-peer-may-be-sent) of this record (section 3: surl's, .NET's and the operating system's version are never sent; a constant naming the protocol or product semantics followed may be, as NATS, Redis and Azure Storage do; MCP `serverInfo.version` is the one exception)
+- **Amended by:** [Amendment 10](#amendment-10-bl-3087-2026-12-30-the-http-directory-index) of this record (section 2: what the HTTP directory index under `--list-directories` is)
 
 ## Context
 
@@ -744,3 +745,30 @@ library in the test it stands in for.
   is not surl's reveals nothing about surl.
 - **Keep the sentence as written and treat the fields as breaches to fix.** Every server above would lose a field its
   protocol requires, to defend against nothing the constants disclose.
+
+## Amendment 10 (BL-3087, 2026-12-30): the HTTP directory index
+
+Decided by Claude under Stewart's delegation. Section 2 lists an HTTP directory index among what `--list-directories`
+turns on. It is this, for the `http` and `https` servers over HTTP/1.x, HTTP/2 and HTTP/3, after the login, the fault
+rules and the routes, as a file is:
+
+1. A `GET` or `HEAD` of a directory whose path ends in `/` is answered `200` with `Date`, `Server`,
+   `Content-Type: text/html; charset=utf-8` and `Content-Length`; a `HEAD` has no body. No `ETag`, no `Last-Modified`,
+   and no condition or `Range` is read.
+2. The body is UTF-8 with LF line ends: `<!DOCTYPE html>`, a head with `<meta charset="utf-8">` and the title `Index`,
+   then one `<li><a href="…">…</a></li>` per entry in a `<ul>`, in ADR-0009's ordinal order, a directory's name ending
+   in `/`. It holds no path, size or time, and no link to the parent.
+3. A name is untrusted. The `href` is the name percent-encoded as UTF-8, every character but RFC 3986's unreserved ones,
+   so a `:` is never read as a scheme; the link text is the name with `&`, `<`, `>`, `"` and `'` as references. The path
+   the client sent is not echoed.
+4. A directory named without the slash is answered `301 Moved Permanently` with `Content-Length: 0` and a relative
+   `Location`: the last segment, decoded and encoded again, then `/`. Being relative it can never name another
+   authority, and it is what makes the index's relative links resolve. The query is dropped. Pinned upstream curl
+   8.21.0 follows it under `-L` (recorded, `Fixtures/directory-redirect-followed`).
+5. What the index holds is what the content store lists to the caller: ADR-0009's rules, hidden dot-files and links,
+   the `.surl` folder and unreadable shares included. A directory that cannot be read is the `404`.
+6. Without the option both forms are the `404` a missing path gets. A directory a `--vary` rule chose (ADR-0226) is the
+   `404` too, since the client did not name it.
+
+Rejected: sizes and times in the index (nothing a test needs from them that `HEAD` of the file does not give, and they
+make the bytes depend on the disk), and a plain-text list (a browser and `wget -r` follow links).

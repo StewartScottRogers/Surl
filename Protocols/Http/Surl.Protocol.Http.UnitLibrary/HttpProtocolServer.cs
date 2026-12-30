@@ -35,9 +35,12 @@ namespace Surl.Protocol.Http;
 /// </para>
 /// <para>
 /// <c>404 Not Found</c> answers a path the content store refuses
-/// (such as <c>/%2e%2e/x</c>), a path where nothing exists, and a directory (listing is a
-/// later task, and a refused listing is answered as absent, ADR-0006 section 2). A 404
-/// leaves the connection as the request's version and <c>Connection</c> field decide.
+/// (such as <c>/%2e%2e/x</c>), a path where nothing exists, and, unless the content store
+/// lists directories (<c>--list-directories</c>), a directory, since a refused listing is
+/// answered as absent (ADR-0006 section 2). A 404 leaves the connection as the request's
+/// version and <c>Connection</c> field decide. With the option, a directory named with its
+/// trailing slash is answered <c>200</c> with an HTML index and one named without it
+/// <c>301</c> to the name with the slash (ADR-0006, amendment 10).
 /// </para>
 /// <para>
 /// A method RFC 9110 defines that is not served (<c>POST</c>, <c>PUT</c>,

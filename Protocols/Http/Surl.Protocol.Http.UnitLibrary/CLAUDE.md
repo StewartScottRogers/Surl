@@ -37,6 +37,11 @@ the account the verdict's `AccountName` names (an empty or absent one is anonymo
 `Scheme`. A share the caller may not read answers as a missing path, the same `404` with ADR-0186's
 text body (ADR-0102 decisions 2.2, 2.3).
 
+Directory index (ADR-0006 Amendment 10): when the content store lists directories (`--list-directories`),
+`HttpRequestAnswerer.DirectoryIndex.cs` answers a `GET` or `HEAD` of a directory: `200` with
+`HttpDirectoryIndex`'s HTML when the path ends in `/`, else `301` with a relative `Location` (the last
+segment re-encoded, then `/`). Without the option a directory is the `404` a missing path is.
+
 A `GET`'s `Range` is read by `HttpRangeSelection` (ADR-0133 decision 1): one satisfiable `bytes`
 range is answered `206` with `Content-Range`, one naming no byte `416` with
 `Content-Range: bytes */<length>`, several ranges `206` as `multipart/byteranges` with the fixed

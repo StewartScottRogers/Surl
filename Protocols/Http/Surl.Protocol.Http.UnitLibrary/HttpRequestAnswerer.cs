@@ -236,7 +236,13 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
             return RefuseBody(request, bodyOutcome, challenges);
         }
 
-        var mapping = contentStore.MapRequestPathForCaller(PathToServe(request), caller);
+        var servedPath = PathToServe(request);
+        var mapping = contentStore.MapRequestPathForCaller(servedPath, caller);
+        if (NamesAListedDirectory(request, servedPath, mapping))
+        {
+            return DirectoryAnswer(request, mapping, challenges, cancellationToken);
+        }
+
         var (status, whyNotFound) = mapping.IsMapped ? LookUpFileStatus(mapping) : (null, WhyNotFound(mapping));
         if (status is null)
         {

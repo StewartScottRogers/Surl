@@ -118,8 +118,6 @@ public sealed class HttpProtocolServerTests
     [TestMethod]
     [DataRow("GET /%2e%2e/x HTTP/1.1\r\nHost: h\r\n\r\n", "404, the path was refused (DotSegment)")]
     [DataRow("GET /a%2Fb HTTP/1.1\r\nHost: h\r\n\r\n", "404, the path was refused (SeparatorInSegment)")]
-    [DataRow("GET / HTTP/1.1\r\nHost: h\r\n\r\n", "is a directory")]
-    [DataRow("GET /sub/ HTTP/1.1\r\nHost: h\r\n\r\n", "is a directory")]
     [DataRow("HEAD /nothing HTTP/1.1\r\nHost: h\r\n\r\n", "404, nothing exists at")]
     public async Task ServeAsync_PathWithNoFileToServe_Answers404AndKeepsTheConnection(string request, string note)
     {

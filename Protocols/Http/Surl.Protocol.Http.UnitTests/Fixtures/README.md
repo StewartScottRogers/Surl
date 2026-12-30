@@ -231,3 +231,12 @@ head and never after a HEAD's. `response.bin` is the decoded `-Response`. Re-rec
 Every exit code is unchanged (22 for each `--fail` run, 0 for the rest): a body changes only what curl keeps, so
 `basic-401`, `bearer-401`, `etag-compare-412` and `fault-503-then-get` now have the text on stdout where they had none.
 `digest-401-then-200`'s `request.bin` changed only in curl's fresh `cnonce`.
+
+## Directory index fixture (BL-3087)
+
+`directory-redirect-followed` was recorded from the same pinned build on 2026-12-30, from the repository root, with two
+`-Response` values: the `301` with `Location: sub/`, then the `200` index, the two responses `response.bin` holds. curl
+exited 0, sent `GET /sub` then `GET /sub/`, and wrote the index to stdout. The store it stands for holds `sub/a b.txt`
+and the empty directory `sub/inner`.
+
+`.\Record-CurlExchange.ps1 -Port 18087 -Connections 2 -OutDirectory Protocols\Http\Surl.Protocol.Http.UnitTests\Fixtures\directory-redirect-followed -Response <301>,<200> -CurlArgs '-sS','-L','http://127.0.0.1:18087/sub'`
