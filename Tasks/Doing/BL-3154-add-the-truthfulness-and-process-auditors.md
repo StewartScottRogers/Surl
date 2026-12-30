@@ -35,3 +35,4 @@ Model: Curl's `Audit/Instructions/Truthfulness.md`, `Process.md` and agents. Rul
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
