@@ -8,7 +8,7 @@ depends-on: [BL-3148]
 touches: [Gap/RunGapAnalysis.ps1, Gap/Scorecards, Gap/Tools/Export-GapDashboardData.ps1, Gap/Tools/Test-ExportGapDashboardData.ps1, Gap/Tools/Fixtures, Gap/README.md, Gap/Gap.projitems]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3149 — Run a gap analysis with one script that records a scorecard and the trend history
 
@@ -38,3 +38,4 @@ requests. It runs BL-3148's measurement, appends `Gap/Scorecards/history.json`, 
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. Gap/RunGapAnalysis.ps1 measures this platform, writes a dated scorecard and appends the dashboard history
