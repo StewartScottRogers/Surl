@@ -25,11 +25,19 @@ send the linked repositories a message with the fix.
 
 ## Acceptance criteria
 
-- [ ] A failing `read-tree` returns a failure before anything is committed or pushed.
-- [ ] `sh -n Messages/messages.sh` passes and `sh Messages/messages.sh check` still works.
-- [ ] The linked repositories are sent the fix.
+- [x] A failing `read-tree` returns a failure before anything is committed or pushed.
+- [x] `sh -n Messages/messages.sh` passes and `sh Messages/messages.sh check` still works.
+- [x] The linked repositories are sent the fix.
 
 ## Notes
+
+- Tested in a throwaway repository with a `git` wrapper that fails one command: the old script printed `Sent` and the
+  earlier message left the branch tip; the fixed one leaves the remote unchanged for a failing `read-tree`, `ls-tree`,
+  `cat-file`, `hash-object`, `update-index`, `write-tree` or `commit-tree`.
+- Also checked: the `hash-object` loop that lists the new files and the pipeline in `list()`. A commit that git cannot
+  build now returns 4, which `published` reports as such instead of blaming GitHub.
+- Sent as `bug` to Curl (`20261230T185852Z-...`, copy to Surly) and to Surly (`20261230T185912Z-...`), which is asked
+  to pass it to ohreallymedia.
 
 ## Log
 
