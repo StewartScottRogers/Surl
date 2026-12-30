@@ -35,3 +35,4 @@ failed assertion inside a callback leaves the test passing. Record the choice as
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
