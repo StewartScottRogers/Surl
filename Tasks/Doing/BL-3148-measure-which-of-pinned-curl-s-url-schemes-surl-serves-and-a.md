@@ -37,3 +37,4 @@ scheme; it is not proof of behaviour, and the dashboard data and README say so.
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
