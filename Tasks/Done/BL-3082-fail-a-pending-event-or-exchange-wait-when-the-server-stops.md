@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Api/ExchangeRecordSubscriber.cs, Application/Surl.Api.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3082 — Fail a pending event or exchange wait when the server stops
 
@@ -38,3 +38,4 @@ Found by an audit on 2026-12-30; not yet reproduced.
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. A wait on a stopped server now fails with ObjectDisposedException saying the server stopped.
