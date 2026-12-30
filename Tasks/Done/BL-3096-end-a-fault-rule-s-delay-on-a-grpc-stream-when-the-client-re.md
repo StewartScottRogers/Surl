@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Extended.Protocol.Grpc.UnitLibrary, Protocols/Http/Surl.Extended.Protocol.Grpc.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3096 — End a fault rule's delay on a gRPC stream when the client resets it
 
@@ -37,3 +37,4 @@ cuts a refusal delay short: filed as a follow-up.
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. A fault rule's delay on a gRPC stream now ends when the client resets the stream.
