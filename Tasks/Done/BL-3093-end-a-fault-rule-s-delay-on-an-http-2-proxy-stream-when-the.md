@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Protocol.HttpProxy.UnitLibrary, Protocols/Http/Surl.Protocol.HttpProxy.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3093 — End a fault rule's delay on an HTTP/2 proxy stream when the client resets it
 
@@ -38,3 +38,4 @@ Proxy coverage 100% line and branch, 0 failing members. The same defect is in th
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. A fault rule's delay on an HTTPS proxy HTTP/2 stream now ends when the client resets the stream.
