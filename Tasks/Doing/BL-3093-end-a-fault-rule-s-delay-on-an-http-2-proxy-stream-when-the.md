@@ -27,7 +27,7 @@ served stays with the exchange, so a reset cannot speed up password guessing (BL
 - [x] A test resets a delayed stream and sees its handler end, with a test-side timeout.
 - [x] The failed-login delay is unchanged.
 - [x] `Measure-CodeQuality.ps1 -Library Surl.Protocol.HttpProxy.UnitLibrary` reports no failing member.
-- [ ] The fast tests pass.
+- [x] The fast tests pass.
 
 ## Notes
 
