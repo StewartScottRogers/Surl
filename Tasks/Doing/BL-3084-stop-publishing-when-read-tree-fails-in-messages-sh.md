@@ -34,3 +34,4 @@ send the linked repositories a message with the fix.
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
