@@ -1,0 +1,31 @@
+---
+id: BL-3169
+title: Make the osx-arm64 skip reasons add up to its skipped count in the pass-rate page
+priority: Low
+assignee: Claude
+pipeline: docs
+depends-on: []
+touches: [Documentation/Conformance/Upstream-Test-Case-Pass-Rate.md]
+requirement: none
+created: 2026-12-30
+completed:
+---
+# BL-3169 — Make the osx-arm64 skip reasons add up to its skipped count in the pass-rate page
+
+## Goal
+
+The `osx-arm64` rows of the pass-rate page agree: the skip reasons add up to the Skipped count.
+
+## Context
+
+Found by BL-3150: the `osx-arm64` skip reasons add to 697, its "Current" row says 677. The Gap findings are written from these tables. The figures must come from a fresh run on that platform (the workflow that records them), never from editing a number to fit.
+
+## Acceptance criteria
+
+- [ ] Both tables agree for `osx-arm64`, with the run that produced them named on the page.
+
+## Notes
+
+## Log
+
+- 2026-12-30: Created.
