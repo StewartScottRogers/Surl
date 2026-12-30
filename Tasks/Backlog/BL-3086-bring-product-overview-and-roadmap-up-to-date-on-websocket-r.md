@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: docs
 depends-on: []
-touches: [Documentation/Product/Product-Overview.md, Documentation/Planning/Roadmap.md]
+touches: [Documentation/Product/Product-Overview.md, Documentation/Planning/Roadmap.md, Protocols/Messaging/Surl.MessageBus.UnitLibrary/BusConnection.cs]
 requirement: none
 created: 2026-12-30
 completed:
@@ -26,6 +26,7 @@ selected (ADR-0225, `--ws-subprotocol`). `Roadmap.md` about lines 150-151 names 
 ## Acceptance criteria
 
 - [ ] Each of the four statements matches the code, the tags and the pass-rate file.
+- [ ] The `includeRetained` comment in `Protocols/Messaging/Surl.MessageBus.UnitLibrary/BusConnection.cs` names every protocol that asks for retained messages (found by BL-3080).
 - [ ] The fast tests pass.
 
 ## Notes
