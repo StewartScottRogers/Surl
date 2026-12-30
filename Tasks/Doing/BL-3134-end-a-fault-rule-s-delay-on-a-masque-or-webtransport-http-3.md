@@ -30,3 +30,4 @@ A fault rule's delay on a MASQUE or WebTransport HTTP/3 stream ends when the cli
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
