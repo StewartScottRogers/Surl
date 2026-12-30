@@ -33,3 +33,4 @@ A stream reset does not end the delay over HTTP/3, because `Surl.Http3` gives a 
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
