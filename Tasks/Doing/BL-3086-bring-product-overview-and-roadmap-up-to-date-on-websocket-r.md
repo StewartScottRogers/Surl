@@ -34,3 +34,4 @@ selected (ADR-0225, `--ws-subprotocol`). `Roadmap.md` about lines 150-151 names 
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
