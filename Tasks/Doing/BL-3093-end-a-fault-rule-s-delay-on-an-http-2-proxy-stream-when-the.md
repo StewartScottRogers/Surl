@@ -34,3 +34,4 @@ served stays with the exchange, so a reset cannot speed up password guessing (BL
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
