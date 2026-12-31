@@ -31,3 +31,4 @@ ADR-0241 decision 2; BL-3111 is the store. `FtpListingFormat.cs`.
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
