@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Quic.UnitLibrary, Protocols/Http/Surl.Quic.UnitTests, Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests, Protocols/Http/Surl.Extended.Protocol.WebTransport.UnitLibrary, Protocols/Http/Surl.Extended.Protocol.WebTransport.UnitTests, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests]
 requirement: none
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-3221 — Set TlsSession.ServerName from the SNI on QUIC sessions
 
@@ -35,3 +35,4 @@ search), so no behaviour changes. Coverage measured: 0 failing members in Surl.Q
 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. HTTP/3, WebTransport and MASQUE TlsSession.ServerName is the handshake's SNI name, null when none was sent
