@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.WebDav.UnitLibrary/CopyMoveAnswerer.cs, Protocols/Http/Surl.WebDav.UnitTests/PeerLinkCopyIntoItselfTests.cs, Protocols/Http/Surl.WebDav.UnitLibrary/CLAUDE.md, Foundation/Surl.Content.UnitLibrary/ContentStore.Overlap.cs, Foundation/Surl.Content.UnitLibrary/CLAUDE.md, Foundation/Surl.Content.UnitTests/ContentStorePlacesOverlapTests.cs]
 requirement: none
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-3212 — Refuse a WebDAV COPY whose source link holds the destination
 
@@ -35,3 +35,4 @@ of Surl.WebDav and Surl.Content measured: 0 failing members.
 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. A WebDAV COPY or MOVE that goes into itself through a peer-made link is refused with 403 and nothing is made
