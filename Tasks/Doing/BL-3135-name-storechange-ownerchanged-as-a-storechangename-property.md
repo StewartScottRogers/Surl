@@ -22,9 +22,11 @@ BL-3111 added `StoreChange.OwnerChanged` (ADR-0241 decision 2) and could touch o
 
 ## Acceptance criteria
 
-- [ ] `StoreChangeName.OwnerChanged` exists, is documented, and `StoreChangeNameTests.StaticProperties_EachIsItsMember` asserts it.
+- [x] `StoreChangeName.OwnerChanged` exists, is documented, and `StoreChangeNameTests.StaticProperties_EachIsItsMember` asserts it.
 
 ## Notes
+
+Added the property and asserted it in `StaticProperties_EachIsItsMember`, replacing the text spot check that stood in for it (the text is covered by `Conversion_EveryStoreChange_IsItsSnakeCaseName_AndRoundTrips`). Build and fast tests green.
 
 ## Log
 

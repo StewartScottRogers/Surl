@@ -130,7 +130,7 @@ public sealed class StoreChangeNameTests
         Assert.AreEqual(StoreChange.Unbound, Single(StoreChangeName.Unbound));
         Assert.AreEqual(StoreChange.MadeReadOnly, Single(StoreChangeName.MadeReadOnly));
         Assert.AreEqual(StoreChange.MadeWritable, Single(StoreChangeName.MadeWritable));
-        Assert.AreEqual("owner_changed", ((StoreChangeName)StoreChange.OwnerChanged).Text);
+        Assert.AreEqual(StoreChange.OwnerChanged, Single(StoreChangeName.OwnerChanged));
         Assert.AreEqual("link_created", ((StoreChangeName)StoreChange.LinkCreated).Text);
     }
 

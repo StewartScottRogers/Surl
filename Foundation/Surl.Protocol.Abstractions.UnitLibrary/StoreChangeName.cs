@@ -98,6 +98,9 @@ public readonly struct StoreChangeName : IEquatable<StoreChangeName>, IComparabl
     /// <summary>The well-known name of <see cref="StoreChange.MadeWritable"/>.</summary>
     public static StoreChangeName MadeWritable => StoreChange.MadeWritable;
 
+    /// <summary>The well-known name of <see cref="StoreChange.OwnerChanged"/>.</summary>
+    public static StoreChangeName OwnerChanged => StoreChange.OwnerChanged;
+
     /// <summary>The name's text; empty for <c>default</c>.</summary>
     public string Text => text ?? string.Empty;
 
