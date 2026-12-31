@@ -26,13 +26,17 @@ https://www.haproxy.org/download/3.0/doc/proxy-protocol.txt. No shared store; th
 
 ## Acceptance criteria
 
-- [ ] `ProxyProtocolHeaderReaderTests` reads the version 1 bytes ADR-0239 records from curl 8.21.0, for `--haproxy-protocol` and `--haproxy-clientip`.
-- [ ] Tests cover version 1 `TCP4`, `TCP6` and `UNKNOWN`, and version 2 `PROXY` and `LOCAL` with IPv4, IPv6 and skipped TLVs, from the specification.
-- [ ] Every malformed, truncated and over-long case ADR-0239 names returns a refusal with a reason, without throwing.
-- [ ] A test with the header and more bytes in one segment shows that the next read returns exactly the following bytes.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Core.UnitLibrary` reports no failing member, `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] `ProxyProtocolHeaderReaderTests` reads the version 1 bytes ADR-0239 records from curl 8.21.0, for `--haproxy-protocol` and `--haproxy-clientip`.
+- [x] Tests cover version 1 `TCP4`, `TCP6` and `UNKNOWN`, and version 2 `PROXY` and `LOCAL` with IPv4, IPv6 and skipped TLVs, from the specification.
+- [x] Every malformed, truncated and over-long case ADR-0239 names returns a refusal with a reason, without throwing.
+- [x] A test with the header and more bytes in one segment shows that the next read returns exactly the following bytes.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Core.UnitLibrary` reports no failing member, `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
+
+Result types are one per file: `ProxyProtocolHeaderReading.cs` is a third new file beside the two named above. A reset or a
+cancelled read throws (`IOException`, `OperationCanceledException`); BL-3121 gives the latter `proxy-header-timeout`.
+Measured: `Measure-CodeQuality.ps1 -Library Surl.Core.UnitLibrary`, 0 failing members.
 
 ## Log
 

@@ -94,3 +94,7 @@ Each connection listener the engine starts is handed a report through `IConnecti
 Sent bytes are redacted too when the server's redactor is an `ISentBytesRedactor` (`RedactingExchangeLog.BytesSent`) or, for a stream's `Decrypted` bytes and `SentFramePayload` pieces, an `IStreamSentBytesRedactor` (`EventPublishingDecryptedBytesSink`, through the one stream redactor); events stay raw (ADR-0182, amendment 38; BL-2787).
 
 A transport failure's message is fixed text, so the log also says why (ADR-0207, amendment 6): `LoggedFailure.Describe` adds `Cause: <innermost message>` to an `IOException`'s message, the engine notes a failed accept outside any exchange, and `RecordingConnection` (half-close) and `RecordingDatagramFlow` (receive, send, move) note a failure over a `SocketException` before rethrowing it.
+
+`ProxyProtocolHeaderReader` (ADR-0239; BL-3120) reads a PROXY protocol header, version 1 or 2, from an
+`IConnection` and no byte after it. A bad header is a `ProxyProtocolHeaderReading` with a refusal reason, never an
+exception; a cancelled or failed read throws, so the caller times the header. The engine does not call it yet (BL-3121).
