@@ -8,7 +8,7 @@ depends-on: [BL-3109, BL-3111]
 touches: [Foundation/Surl.Content.UnitLibrary/ContentStore.cs, Foundation/Surl.Content.UnitLibrary/ContentStore.Links.cs, Foundation/Surl.Content.UnitLibrary/ContentExposureOptions.cs, Foundation/Surl.Content.UnitLibrary/ContentStore.Control.cs, Foundation/Surl.Content.UnitLibrary/ContentStoreSnapshot.cs, Foundation/Surl.Content.UnitLibrary/CLAUDE.md, Foundation/Surl.Content.UnitTests/ContentStoreLinksTests.cs, Foundation/Surl.Content.UnitLibrary/ContentDirectoryEntry.cs, Foundation/Surl.Content.UnitLibrary/ContentPathMapping.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/StoreChange.cs, Foundation/Surl.Protocol.Abstractions.UnitTests/StoreChangeNameTests.cs, Foundation/Surl.Protocol.Abstractions.UnitTests/SurlEventContractTests.cs]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3112 — Keep peer-made links inside the content store
 
@@ -42,3 +42,4 @@ changes `ContentStore.cs`, `ContentStore.Control.cs` and the snapshot.
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. The content store makes, reads, follows, lists and removes its own links when AllowPeerLinks is on (ADR-0242)
