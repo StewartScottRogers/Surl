@@ -41,6 +41,7 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
     private const string NotPermitted = "550 Not permitted";
     private const string NoSuchParentDirectory = "553 No such directory";
     private const string UsePassiveOrPortFirst = "425 Use PASV or PORT first";
+    private const string SiteChmodSucceeded = "200 SITE CHMOD command successful";
     private const string ListingOpeningReply = "150 Opening data connection for directory listing";
 
     // Answered before login as they are after it; every other command is 530 until then.
@@ -955,12 +956,55 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
         _ => NotPermitted,
     };
 
-    // The content store has no permissions, owners or times a SITE form could set, so every
-    // form is refused, naming the word the client sent.
-    private static string AnswerSite(byte[] argument)
+    // CHMOD is the one SITE word answered (ADR-0241 decision 4); every other is refused, naming
+    // the word the client sent.
+    private string AnswerSite(byte[] argument)
     {
-        var space = Array.IndexOf(argument, (byte)' ');
-        return $"504 SITE {FtpPath.ToReplyText(space < 0 ? argument : argument[..space])} is not supported";
+        var (word, rest) = SplitAtFirstSpace(argument);
+
+        return IsWord(word, "CHMOD")
+            ? AnswerSiteChmod(rest)
+            : $"504 SITE {FtpPath.ToReplyText(word)} is not supported";
+    }
+
+    // SITE CHMOD <mode> <path>: the store keeps one permission, the read-only mark, so only a
+    // mode without the owner write bit changes anything, and no mode lifts the mark.
+    private string AnswerSiteChmod(byte[] modeAndPath)
+    {
+        var (mode, path) = SplitAtFirstSpace(modeAndPath);
+        if (!IsOctalMode(mode) || path.Length == 0)
+        {
+            return SyntaxError;
+        }
+
+        if (ResolveMapped(path) is not { } target || contentStore.GetEntryKind(target.Mapping) == ContentEntryKind.None)
+        {
+            return NoSuchFile;
+        }
+
+        return KeepsOwnerWriteBit(mode) ? SiteChmodSucceeded : MarkReadOnlyReply(target.Mapping);
+    }
+
+    private string MarkReadOnlyReply(ContentPathMapping mapping) => contentStore.MarkFileReadOnly(mapping) switch
+    {
+        ContentChangeResult.Done => SiteChmodSucceeded,
+        ContentChangeResult.Absent => NoSuchFile,
+        _ => NotPermitted,
+    };
+
+    private static bool IsOctalMode(byte[] mode) =>
+        mode.Length is >= 1 and <= 4 && !mode.AsSpan().ContainsAnyExceptInRange((byte)'0', (byte)'7');
+
+    // The owner's digit is the third from the end, and its 2 is the write bit; a mode shorter
+    // than three digits has no owner bits at all.
+    private static bool KeepsOwnerWriteBit(byte[] mode) =>
+        mode.Length >= 3 && ((mode[^3] - '0') & 2) != 0;
+
+    private static (byte[] Before, byte[] After) SplitAtFirstSpace(byte[] bytes)
+    {
+        var space = Array.IndexOf(bytes, (byte)' ');
+
+        return space < 0 ? (bytes, []) : (bytes[..space], bytes[(space + 1)..]);
     }
 
     // A path that does not resolve (not UTF-8, above /) or that the content store refuses has

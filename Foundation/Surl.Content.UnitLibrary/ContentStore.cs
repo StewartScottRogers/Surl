@@ -1007,7 +1007,7 @@ public sealed partial class ContentStore
         if (!FileSystemOf(mapping).IsReadOnlyFile(location))
         {
             FileSystemOf(mapping).SetFileReadOnly(location, true);
-            eventsAndFaults.PublishChange(StoreChange.MadeReadOnly, PublishedNameOf(mapping, location), null);
+            eventsAndFaults.PublishChange(StoreChange.MadeReadOnly, PublishedNameOf(mapping, location), null, exchangeId: mapping.Caller!.ExchangeId);
         }
 
         return ContentChangeResult.Done;
