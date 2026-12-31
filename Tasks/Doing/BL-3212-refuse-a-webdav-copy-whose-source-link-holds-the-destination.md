@@ -29,3 +29,4 @@ Noticed while working BL-3188 (2026-12-31): such a `COPY` keeps copying until th
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing.
