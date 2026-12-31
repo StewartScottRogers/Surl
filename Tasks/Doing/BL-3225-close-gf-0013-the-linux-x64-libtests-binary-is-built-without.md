@@ -71,3 +71,4 @@ Then build with `-CompareTwoBuilds`, update both linux-x64 pins, record the ADR 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing.
 - 2026-12-31: Doing -> Blocked. Alpine no longer serves the pinned musl 1.2.5-r13, so the Debug curl cannot be rebuilt without downloading musl 1.2.5-r14, which the lane's brief did not allow; the coordinator can clear it by allowing that re-pin, as in ADR-0104 (see Notes)
+- 2026-12-31: Blocked -> Doing.
