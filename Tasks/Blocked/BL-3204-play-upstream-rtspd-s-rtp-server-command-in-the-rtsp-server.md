@@ -22,11 +22,15 @@ Found by BL-3199, which composed `RtspUpstreamTestCaseServer` without this comma
 
 ## Acceptance criteria
 
-- [ ] The RTSP server half implements `rtp:` as `rtspd.c` does, `UpstreamTestCaseServerCommands` lists it for `rtsp`, and unit tests pin the frame bytes.
+- [x] The RTSP server half implements `rtp:` as `rtspd.c` does, `UpstreamTestCaseServerCommands` lists it for `rtsp`, and unit tests pin the frame bytes.
 - [ ] A ci.yml run shows case 571 not skipped `servercmd-unsupported:rtp:`, and if it fails it has a task.
 
 ## Notes
 
+- Done with BL-3186 (ADR-0080, amendment of 2026-12-31). Only the ci.yml criterion is left.
+
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Blocked. Needs a ci.yml run on factory/phase-1 showing case 571 is not skipped; the code landed with BL-3186.

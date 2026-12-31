@@ -49,3 +49,4 @@ Make these cases run and pass, then update the pass-rate rows.
 
 - 2026-12-30: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Blocked. Needs a ci.yml run on factory/phase-1 (linux-x64 upstream test cases) to prove the upgrade and rtp: cases run; then update the pass-rate rows.
