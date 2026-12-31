@@ -48,6 +48,11 @@ Make these cases run and pass, then update the pass-rate rows.
 - 2026-12-31: The one case is 1286. `UpstreamTestCaseStripSortedList` applies its `<strippart>` line in C# (ADR-0080, amendment 2026-12-31); it passes on win-x64 (1,233 of 1,233, commit d852dbf0) and the win-x64 row and passing list are updated. Library coverage 100% line and branch.
 - Open: linux-x64, osx-arm64, osx-x64, linux-arm64 and win-arm64 need a ci.yml run of factory/phase-1 at d852dbf0 or later; then add 1286 to their passing lists and update their rows. GF-0009 closes only at a later gap analysis.
 
+- 2026-12-31: [CI run 52938475663](https://github.com/StewartScottRogers/Surl/actions/runs/52938475663) (commit `1bff7638`): 1286 passes on
+  `linux-x64` and `osx-arm64`; their rows and passing lists are updated, and `strippart-unsupported` is 0 on
+  `win-x64`, `linux-x64` and `osx-arm64`. The first box stays unticked: the `osx-x64`, `linux-arm64` and `win-arm64`
+  rows still count 1 and move only from the release workflow's conformance jobs.
+
 ## Log
 
 - 2026-12-30: Created.

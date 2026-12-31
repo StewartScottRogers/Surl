@@ -23,11 +23,14 @@ Found by BL-3199, which composed `RtspUpstreamTestCaseServer` without this comma
 ## Acceptance criteria
 
 - [x] The RTSP server half implements `rtp:` as `rtspd.c` does, `UpstreamTestCaseServerCommands` lists it for `rtsp`, and unit tests pin the frame bytes.
-- [ ] A ci.yml run shows case 571 not skipped `servercmd-unsupported:rtp:`, and if it fails it has a task.
+- [x] A ci.yml run shows case 571 not skipped `servercmd-unsupported:rtp:`, and if it fails it has a task.
 
 ## Notes
 
 - Done with BL-3186 (ADR-0080, amendment of 2026-12-31). Only the ci.yml criterion is left.
+
+- 2026-12-31: [CI run 52938475663](https://github.com/StewartScottRogers/Surl/actions/runs/52938475663) (commit `1bff7638`): case
+  571 passes on `linux-x64` and is listed.
 
 ## Log
 

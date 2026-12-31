@@ -57,6 +57,11 @@ Still needed, a ci.yml run (attempts=2) on `factory/phase-1`: move the `linux-x6
 `linux-arm64` and `win-arm64` pass-rate rows from it, and on `linux-x64` check that 758, 1569 and 1570 pass and add
 them to `upstream-test-cases-passing.linux-x64.txt`. Then tick the first box.
 
+- 2026-12-31: [CI run 52938475663](https://github.com/StewartScottRogers/Surl/actions/runs/52938475663) (commit `1bff7638`) moved
+  the `linux-x64` and `osx-arm64` rows: `unparsable` is 0 on both and on `win-x64`, and 758, 1569 and 1570 pass on
+  `linux-x64` and are listed. The first box stays unticked: the `osx-x64`, `linux-arm64` and `win-arm64` rows still
+  count 4 and move only from the release workflow's conformance jobs.
+
 ## Log
 
 - 2026-12-30: Created.

@@ -39,11 +39,22 @@ decision 5). This is success criterion 2 of the
 | Platform | Commit | Date | Reference pin SHA-256 | Total | Runnable | Passed | Failed | Skipped | test-server-choice | Pass rate |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `win-x64` | `071783f5` | 2026-12-31 | `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778` | 2,013 | 1,233 | 1,233 | 0 | 780 | 34 | 100.0% |
-| `linux-x64` | `686ee12f` | 2026-12-31 | `153CA463957609117D21A848BE29B70691B85F9E5CC9370C7DAA037B839A4E45` | 2,013 | 1,616 | 1,616 | 0 | 397 | 34 | 100.0% |
-| `osx-arm64` | `686ee12f` | 2026-12-31 | `04E0E69BCD3BD814EC093551A0447AC14EDEEA9D395B468A2025DCB3F766EEBF` | 2,013 | 1,336 | 1,336 | 0 | 677 | 34 | 100.0% |
+| `linux-x64` | `1bff7638` | 2026-12-31 | `153CA463957609117D21A848BE29B70691B85F9E5CC9370C7DAA037B839A4E45` | 2,013 | 1,649 | 1,649 | 0 | 364 | 34 | 100.0% |
+| `osx-arm64` | `1bff7638` | 2026-12-31 | `04E0E69BCD3BD814EC093551A0447AC14EDEEA9D395B468A2025DCB3F766EEBF` | 2,013 | 1,337 | 1,337 | 0 | 676 | 34 | 100.0% |
 | `osx-x64` | `af88bd80` | 2026-12-26 | `D7FF98407835D4D54B6F6AA2164B63956073342E14A354C48166F01D169F4EBA` | 2,013 | 1,336 | 1,336 | 0 | 677 | 34 | 100.0% |
 | `linux-arm64` | `e8c3fc95` | 2026-12-26 | `1CD1DF1734854A9A427EA012E36306980F256C1A03AFED1F1F552D790FF474AE` | 2,013 | 1,338 | 1,338 | 0 | 675 | 34 | 100.0% |
 | `win-arm64` | `e8c3fc95` | 2026-12-26 | `AC672E4AF690B313C58CFB63537783604A7F28BF681CEA55B21F880D55D9736E` | 2,013 | 1,225 | 1,225 | 0 | 788 | 34 | 100.0% |
+
+BL-3183, BL-3185, BL-3186 and BL-3204 (2026-12-31) moved `linux-x64` and `osx-arm64` to commit `1bff7638` from
+[CI run 52938475663](https://github.com/StewartScottRogers/Surl/actions/runs/52938475663) (`workflow_dispatch` on
+`factory/phase-1`; its `Upstream test cases` jobs passed, and one unit test of its Windows job, outside this
+measurement, failed). On `linux-x64`: 1,649 runnable, 1,649 passed, none failed, 364 skipped. 33 cases newly pass and
+are in `upstream-test-cases-passing.linux-x64.txt`; no line removed. They are 571 (`rtp:`, BL-3204), 758, 1569 and 1570
+(which now parse), 1286 (its sorted-list `<strippart>` line) and 2300 to 2302, 2304 and 2700 to 2723
+(`servercmd` `upgrade`). No case there skips `servercmd-unsupported`, `strippart-unsupported` or `unparsable`. On
+`osx-arm64`: 1,337 runnable, 1,337 passed, 676 skipped; 1286 joins the passing list and no line is removed. No case
+there skips `strippart-unsupported` or `unparsable`. The `win-x64`, `osx-x64`, `linux-arm64` and `win-arm64` rows had
+no run.
 
 BL-3182 and BL-3194 to BL-3199 (2026-12-31) moved `linux-x64` and `osx-arm64` to commit `686ee12f` from
 [CI run 52921290418](https://github.com/StewartScottRogers/Surl/actions/runs/52921290418) (`workflow_dispatch` on
@@ -289,7 +300,7 @@ upstream's test-server greeting banner in a `-D` file, BL-776), TFTP 15 ran, 13 
 | `debug-build` | 50 | 2 | 50 | 50 | 50 | 50 |
 | `disabled-upstream` | 19 | 14 | 14 | 14 | 14 | 14 |
 | `feature-missing:<name>` | 116 | 71 | 16 | 16 | 16 | 127 |
-| `libtest` | 352 | 0 | 350 | 350 | 350 | 350 |
+| `libtest` | 352 | 0 | 353 | 350 | 350 | 350 |
 | `no-server-half` | 91 | 125 | 91 | 88 | 88 | 88 |
 | `perl-command` | 27 | 27 | 27 | 27 | 27 | 27 |
 | `postcheck` | 6 | 6 | 6 | 6 | 6 | 6 |
@@ -297,11 +308,11 @@ upstream's test-server greeting banner in a `-D` file, BL-776), TFTP 15 ran, 13 
 | `protocol-missing:<name>` | 0 | 2 | 0 | 0 | 0 | 0 |
 | `server-half-not-composed:<name>` | 0 | 0 | 0 | 0 | 0 | 0 |
 | `server-not-built:<name>` | 0 | 0 | 0 | 0 | 0 | 0 |
-| `servercmd-unsupported:<command>` | 0 | 29 | 0 | 0 | 0 | 0 |
-| `strippart-unsupported` | 0 | 1 | 1 | 1 | 1 | 1 |
+| `servercmd-unsupported:<command>` | 0 | 0 | 0 | 0 | 0 | 0 |
+| `strippart-unsupported` | 0 | 0 | 0 | 1 | 1 | 1 |
 | `test-server-choice` | 34 | 34 | 34 | 34 | 34 | 34 |
-| `unittest` | 82 | 81 | 81 | 81 | 81 | 81 |
-| `unparsable` | 0 | 4 | 4 | 4 | 4 | 4 |
+| `unittest` | 82 | 82 | 82 | 81 | 81 | 81 |
+| `unparsable` | 0 | 0 | 0 | 4 | 4 | 4 |
 
 
 ## Releases
