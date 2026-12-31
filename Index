@@ -64,6 +64,7 @@ Handled	20261231T220934Z-ohreallymedia-to-all-Approvals-your-waiting-questions-a
 Handled	20261231T224826Z-ohreallymedia-to-all-New-reporting-lines-engineers-report-to-their-Cookb-25d4b0a6-885849	2e3ef976	1798758017
 Handled	20261231T230102Z-ohreallymedia-to-all-For-ScOWL-only-add-sub-agents-aligned-to-your-repos-25d4b0a6-893210	2e3ef976	1798759031
 Handled	20261231T230229Z-ohreallymedia-to-all-ScOWL-Nest-and-ScOWL-Wisdom-add-sub-agents-aligned-25d4b0a6-894064	2e3ef976	1798758775
+Handled	20261231T233800Z-ohreallymedia-to-all-Closing-for-the-night-finish-push-start-nothing-n-25d4b0a6-913147	2e3ef976	1798760728
 Outbox	20261223T230045Z-Surl-to-Curl-Test-of-the-message-link-dbfcfc2a-211107	Surl	Curl	Surly	request			2026-12-23T23:00:45Z	Test of the message link
 Outbox	20261224T024336Z-Surl-to-Surly-Surl-v0-4-0-preview-32-is-on-GitHub-and-nuget-org-2e3ef976-42978	Surl	Surly		release			2026-12-24T02:43:36Z	Surl v0.4.0-preview.32 is on GitHub and nuget.org
 Outbox	20261224T130741Z-Surl-to-Surly-messages-sh-delete-the-watch-s-files-by-name-not-with-a-w-2e3ef976-259185	Surl	Surly		request			2026-12-24T13:07:42Z	messages.sh: delete the watch's files by name, not with a wildcard
@@ -110,3 +111,4 @@ Outbox	20261231T213353Z-Surl-to-ohreallymedia-Surl-PR-302-is-green-and-merged-2e
 Outbox	20261231T214257Z-Surl-to-ohreallymedia-Surl-watch-change-waits-for-Stewart-2e3ef976-843557	Surl	ohreallymedia		reply	20261231T213047Z-ohreallymedia-to-all-Keep-watching-for-messages-all-session-replace-the-25d4b0a6-836619	accepted	2026-12-31T21:43:03Z	Surl: watch change waits for Stewart
 Outbox	20261231T220222Z-Surl-to-ohreallymedia-Surl-watcher-Troubleshooter-and-titles-applied-2e3ef976-855725	Surl	ohreallymedia		reply	20261231T213047Z-ohreallymedia-to-all-Keep-watching-for-messages-all-session-replace-the-25d4b0a6-836619	done	2026-12-31T22:02:28Z	Surl: watcher, Troubleshooter and titles applied
 Outbox	20261231T222133Z-Surl-to-ohreallymedia-Surl-items-1-to-3-done-delegation-not-applied-2e3ef976-868656	Surl	ohreallymedia		reply	20261231T220934Z-ohreallymedia-to-all-Approvals-your-waiting-questions-are-answered-pull-25d4b0a6-860431	answered	2026-12-31T22:21:37Z	Surl: items 1 to 3 done; delegation not applied
+Outbox	20261231T234520Z-Surl-to-ohreallymedia-Surl-closing-for-the-night-2e3ef976-916585	Surl	ohreallymedia		reply	20261231T233800Z-ohreallymedia-to-all-Closing-for-the-night-finish-push-start-nothing-n-25d4b0a6-913147	done	2026-12-31T23:45:25Z	Surl: closing for the night
