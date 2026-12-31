@@ -25,12 +25,16 @@ Pattern: `allow-tcp-forwarding`.
 
 ## Acceptance criteria
 
-- [ ] `ProxyProtocolOptionTests` shows the option off by default and on when given, on the command line and in a `-K` file.
-- [ ] `--help`, `--aihelp` and the manual list it in the categories ADR-0239 gives, saying it trusts the address a peer claims.
-- [ ] `CommandLinePathMembersTests` passes.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] `ProxyProtocolOptionTests` shows the option off by default and on when given, on the command line and in a `-K` file.
+- [x] `--help`, `--aihelp` and the manual list it in the categories ADR-0239 gives, saying it trusts the address a peer claims.
+- [x] `CommandLinePathMembersTests` passes.
+- [x] `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
+
+- `--haproxy-protocol` is parsed and described; nothing acts on it until BL-3098, which also writes the warning and
+  rewrites the help, AI help, manual and the Surl.Cli CLAUDE.md row that say it is not acted on.
+- Fast suite: 42420 passed, 0 failed, 13 skipped. Coverage: 0 failing members in Surl.Cli, Surl.Cli.Help and Surl.Mcp.
 
 ## Log
 
