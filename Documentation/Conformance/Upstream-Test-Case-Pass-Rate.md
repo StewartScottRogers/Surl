@@ -38,12 +38,18 @@ decision 5). This is success criterion 2 of the
 
 | Platform | Commit | Date | Reference pin SHA-256 | Total | Runnable | Passed | Failed | Skipped | test-server-choice | Pass rate |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `win-x64` | `7d433689` | 2026-12-30 | `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778` | 2,013 | 1,232 | 1,232 | 0 | 781 | 34 | 100.0% |
+| `win-x64` | `c93ca6a4` | 2026-12-30 | `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778` | 2,013 | 1,232 | 1,232 | 0 | 781 | 34 | 100.0% |
 | `linux-x64` | `5436e453` | 2026-12-30 | `153CA463957609117D21A848BE29B70691B85F9E5CC9370C7DAA037B839A4E45` | 2,013 | 1,604 | 1,590 | 14 | 409 | 34 | 99.1% |
 | `osx-arm64` | `5436e453` | 2026-12-30 | `04E0E69BCD3BD814EC093551A0447AC14EDEEA9D395B468A2025DCB3F766EEBF` | 2,013 | 1,336 | 1,336 | 0 | 677 | 34 | 100.0% |
 | `osx-x64` | `af88bd80` | 2026-12-26 | `D7FF98407835D4D54B6F6AA2164B63956073342E14A354C48166F01D169F4EBA` | 2,013 | 1,336 | 1,336 | 0 | 677 | 34 | 100.0% |
 | `linux-arm64` | `e8c3fc95` | 2026-12-26 | `1CD1DF1734854A9A427EA012E36306980F256C1A03AFED1F1F552D790FF474AE` | 2,013 | 1,338 | 1,338 | 0 | 675 | 34 | 100.0% |
 | `win-arm64` | `e8c3fc95` | 2026-12-26 | `AC672E4AF690B313C58CFB63537783604A7F28BF681CEA55B21F880D55D9736E` | 2,013 | 1,225 | 1,225 | 0 | 788 | 34 | 100.0% |
+
+BL-3182 (2026-12-30) moved `win-x64` to commit `c93ca6a4` from a local run with the pinned builds (the command below):
+1,232 runnable, 1,232 passed, 781 skipped, the passing list unchanged. Cases 1085, 1291 and 2072 list no server and
+now skip `no-server-half` instead of `precheck`
+([ADR-0252](../Planning/Decisions/ADR-0252-the-precheck-is-answered-where-it-can-be.md)), leaving `precheck` 307, 241
+and 1083. No other row had a run.
 
 BL-3169, BL-3175, BL-3177 and BL-3178 (2026-12-30) moved three rows.
 
@@ -263,10 +269,10 @@ upstream's test-server greeting banner in a `-D` file, BL-776), TFTP 15 ran, 13 
 | `disabled-upstream` | 19 | 14 | 14 | 14 | 14 | 14 |
 | `feature-missing:<name>` | 116 | 71 | 16 | 16 | 16 | 127 |
 | `libtest` | 349 | 0 | 350 | 350 | 350 | 350 |
-| `no-server-half` | 88 | 122 | 88 | 88 | 88 | 88 |
+| `no-server-half` | 91 | 122 | 88 | 88 | 88 | 88 |
 | `perl-command` | 27 | 27 | 27 | 27 | 27 | 27 |
 | `postcheck` | 6 | 6 | 6 | 6 | 6 | 6 |
-| `precheck` | 6 | 8 | 6 | 6 | 4 | 6 |
+| `precheck` | 3 | 8 | 6 | 6 | 4 | 6 |
 | `protocol-missing:<name>` | 0 | 2 | 0 | 0 | 0 | 0 |
 | `server-half-not-composed:<name>` | 0 | 8 | 0 | 0 | 0 | 0 |
 | `server-not-built:<name>` | 0 | 0 | 0 | 0 | 0 | 0 |
