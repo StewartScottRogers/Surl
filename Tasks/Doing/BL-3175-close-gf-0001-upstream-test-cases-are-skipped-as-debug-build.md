@@ -41,10 +41,17 @@ Make these cases run and pass, then update the pass-rate rows.
 ## Acceptance criteria
 
 - [ ] `debug-build` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
 
+- ADR-0245. Every case listing `Debug` now runs with the pinned Debug build (linux-x64), not only six. Where no pinned
+  build can play them, `Gap/Baselines/behaviour-exclusions.json` makes the gap scripts count `debug-build` excluded:
+  win-x64, linux-arm64, win-arm64, osx-arm64, osx-x64, and linux-x64 only while it counts at most 1 (case 96,
+  `TrackMemory`). The committed linux-x64 row still says 44, so it stays unmeasured until re-measured.
+- Left to do when the CI run completes: from its linux-x64 results, move the pass-rate file's `linux-x64` row, its skip
+  reason column and `upstream-test-cases-passing.linux-x64.txt` to that run; file a task for any case it fails; tick the
+  first box if `debug-build` there is at most 1; move to Done. The finding itself closes only on a later gap analysis.
 ## Log
 
 - 2026-12-30: Created.
