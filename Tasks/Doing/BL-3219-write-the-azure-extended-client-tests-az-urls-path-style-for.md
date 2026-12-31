@@ -30,3 +30,4 @@ Found by BL-3215: at `b2557fd` the port reads an `az://` URL on an IP address as
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing.
