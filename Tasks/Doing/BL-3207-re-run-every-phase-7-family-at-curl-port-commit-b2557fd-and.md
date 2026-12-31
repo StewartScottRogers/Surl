@@ -30,3 +30,4 @@ Found by BL-3205. `CurlPortBuilds.json` pins the port at `b2557fd`, but the find
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing.
