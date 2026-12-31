@@ -63,22 +63,22 @@
       "role": "supplementary",
       "origin": "Built from source by Build-OpenLdapUpstreamCurl.ps1: curl-8.21.0.tar.xz (tag curl-8_21_0 of upstream curl, unpatched), statically linked against musl, OpenSSL 3.5.9, OpenLDAP 2.6.15's libldap and MIT Kerberos 1.22.2's GSS-API, so its ldap and ldaps run over lib/openldap.c with SASL GSSAPI; used only for ldap and ldaps (ADR-0076, ADR-0078, ADR-0104)",
       "defaultPath": "/opt/upstream-curl/8.21.0-openldap/curl",
-      "sha256": "4418AD0292EB222B746096021817FE99E646E1506DA034A2607A264C21C39480",
+      "sha256": "244DE0BE1DE049E9B9A40B2F4E8E61C71040C51D1CCA5A324041062C4C898B71",
       "version": "curl 8.21.0 (x86_64-pc-linux-musl) libcurl/8.21.0 OpenSSL/3.5.9 mit-krb5/1.22.2 OpenLDAP/2.6.15",
       "protocols": "dict file ftp ftps gopher gophers http https imap imaps ipfs ipns ldap ldaps mqtt mqtts pop3 pop3s rtsp smtp smtps telnet tftp ws wss",
       "features": "alt-svc AsynchDNS GSS-API HSTS HTTPS-proxy IPv6 Kerberos Largefile NTLM SPNEGO SSL threadsafe TLS-SRP UnixSockets",
-      "pinned": "2026-11-05"
+      "pinned": "2026-12-31"
     },
     {
       "platform": "linux-x64",
       "role": "supplementary",
-      "origin": "Built from source by Build-DebugUpstreamCurl.ps1: curl-8.21.0.tar.xz (tag curl-8_21_0 of upstream curl, unpatched) configured with --enable-debug, statically linked against musl, OpenSSL 3.5.9, nghttp2 1.69.0, ngtcp2 1.23.0 and nghttp3 1.16.0; used only for the upstream test cases whose features list Debug (ADR-0173)",
+      "origin": "Built from source by Build-DebugUpstreamCurl.ps1: curl-8.21.0.tar.xz (tag curl-8_21_0 of upstream curl, unpatched) configured with --enable-debug, statically linked against musl, OpenSSL 3.5.9, libssh2 1.11.1, nghttp2 1.69.0, ngtcp2 1.23.0 and nghttp3 1.16.0; used only for the upstream test cases whose features list Debug (ADR-0173, ADR-0256)",
       "defaultPath": "/opt/upstream-curl/8.21.0-debug/curl",
-      "sha256": "0B84717479708914C0EAFE39ECDB18CFEDB4DEACFE657863E8306A18AA8004AA",
-      "version": "curl 8.21.0 (x86_64-pc-linux-musl) libcurl/8.21.0 OpenSSL/3.5.9 nghttp2/1.69.0 ngtcp2/1.23.0 nghttp3/1.16.0",
-      "protocols": "dict file ftp ftps gopher gophers http https imap imaps ipfs ipns mqtt mqtts pop3 pop3s rtsp smtp smtps telnet tftp ws wss",
+      "sha256": "041F726D4537BED855167465C80E311D8DEF4FBACE7DC2EBC3332F9C6838B667",
+      "version": "curl 8.21.0 (x86_64-pc-linux-musl) libcurl/8.21.0 OpenSSL/3.5.9 libssh2/1.11.1 nghttp2/1.69.0 ngtcp2/1.23.0 nghttp3/1.16.0",
+      "protocols": "dict file ftp ftps gopher gophers http https imap imaps ipfs ipns mqtt mqtts pop3 pop3s rtsp scp sftp smtp smtps telnet tftp ws wss",
       "features": "alt-svc AsynchDNS Debug HSTS HTTP2 HTTP3 HTTPS-proxy IPv6 Largefile SSL threadsafe TLS-SRP UnixSockets",
-      "pinned": "2026-11-16"
+      "pinned": "2026-12-31"
     },
     {
       "platform": "linux-x64",
@@ -87,9 +87,9 @@
       "origin": "Built from source by Build-DebugUpstreamCurl.ps1 beside the Debug curl above: make -k -C tests/libtest of the same curl-8.21.0 tree against its static Debug libcurl, stripped. curl 8.21.0 links every libtest into the one multi-program binary libtests, so one program is pinned; never run as a curl, run by the conformance runner only after its hash matches (ADR-0174 decisions 2 and 4)",
       "defaultPath": "/opt/upstream-curl/8.21.0-debug/libtest",
       "programs": {
-        "libtests": "040083ECB9380209E25F35CA14E17B0EA4986086A43CF80C609FC4B5CE13EF4D"
+        "libtests": "2B6159A7C05BCF7839B18C38B614C4033B3A8DE243A879185B45B84FF39476CA"
       },
-      "pinned": "2026-11-16"
+      "pinned": "2026-12-31"
     },
     {
       "platform": "osx-arm64",

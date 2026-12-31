@@ -39,11 +39,17 @@ decision 5). This is success criterion 2 of the
 | Platform | Commit | Date | Reference pin SHA-256 | Total | Runnable | Passed | Failed | Skipped | test-server-choice | Pass rate |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `win-x64` | `071783f5` | 2026-12-31 | `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778` | 2,013 | 1,233 | 1,233 | 0 | 780 | 34 | 100.0% |
-| `linux-x64` | `925b7cd9` | 2026-12-31 | `153CA463957609117D21A848BE29B70691B85F9E5CC9370C7DAA037B839A4E45` | 2,013 | 1,649 | 1,649 | 0 | 364 | 34 | 100.0% |
+| `linux-x64` | `d6a9b993` | 2026-12-31 | `153CA463957609117D21A848BE29B70691B85F9E5CC9370C7DAA037B839A4E45` | 2,013 | 1,651 | 1,651 | 0 | 362 | 34 | 100.0% |
 | `osx-arm64` | `1bff7638` | 2026-12-31 | `04E0E69BCD3BD814EC093551A0447AC14EDEEA9D395B468A2025DCB3F766EEBF` | 2,013 | 1,337 | 1,337 | 0 | 676 | 34 | 100.0% |
 | `osx-x64` | `48f645f6` | 2026-12-31 | `D7FF98407835D4D54B6F6AA2164B63956073342E14A354C48166F01D169F4EBA` | 2,013 | 1,337 | 1,337 | 0 | 676 | 34 | 100.0% |
 | `linux-arm64` | `48f645f6` | 2026-12-31 | `1CD1DF1734854A9A427EA012E36306980F256C1A03AFED1F1F552D790FF474AE` | 2,013 | 1,339 | 1,339 | 0 | 674 | 34 | 100.0% |
 | `win-arm64` | `48f645f6` | 2026-12-31 | `AC672E4AF690B313C58CFB63537783604A7F28BF681CEA55B21F880D55D9736E` | 2,013 | 1,226 | 1,226 | 0 | 787 | 34 | 100.0% |
+
+BL-3225 (2026-12-31) moved `linux-x64` to commit `d6a9b993` from
+[CI run 53013578159](https://github.com/StewartScottRogers/Surl/actions/runs/53013578159) (`workflow_dispatch` on
+`factory/phase-1`, succeeded), the first with `libssh2` in the Debug build (ADR-0256): 1,651 runnable, 1,651 passed,
+none failed, 362 skipped. 582 and 583 newly pass and are in `upstream-test-cases-passing.linux-x64.txt`; no line
+removed. No case there skips `protocol-missing`.
 
 BL-3224 (2026-12-31) moved `linux-x64` to commit `925b7cd9` from
 [CI run 52972568718](https://github.com/StewartScottRogers/Surl/actions/runs/52972568718) (`workflow_dispatch` on
@@ -322,7 +328,7 @@ upstream's test-server greeting banner in a `-D` file, BL-776), TFTP 15 ran, 13 
 | `perl-command` | 27 | 27 | 27 | 27 | 27 | 27 |
 | `postcheck` | 6 | 6 | 6 | 6 | 6 | 6 |
 | `precheck` | 3 | 1 | 3 | 3 | 1 | 3 |
-| `protocol-missing:<name>` | 0 | 2 | 0 | 0 | 0 | 0 |
+| `protocol-missing:<name>` | 0 | 0 | 0 | 0 | 0 | 0 |
 | `server-half-not-composed:<name>` | 0 | 0 | 0 | 0 | 0 | 0 |
 | `server-not-built:<name>` | 0 | 0 | 0 | 0 | 0 | 0 |
 | `servercmd-unsupported:<command>` | 0 | 0 | 0 | 0 | 0 | 0 |

@@ -8,7 +8,7 @@ depends-on: []
 touches: [Build-DebugUpstreamCurl.ps1, UpstreamCurlBuilds.json, Documentation/Planning/Decisions, Documentation/Conformance, Conformance/Surl.Conformance.UnitTests]
 requirement: none
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-3225 — Close GF-0013: The linux-x64 libtests binary is built without libssh2, so SFTP libtest cases 582 and 583 cannot run
 
@@ -37,10 +37,18 @@ Suggestion, copied from the finding:
 
 ## Acceptance criteria
 
-- [ ] `protocol-missing:<name>` measures `match` on linux-x64, or is `excluded` with a reason recorded in an ADR.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] `protocol-missing:<name>` measures `match` on linux-x64, or is `excluded` with a reason recorded in an ADR.
+- [x] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+**2026-12-31, second lane.** BL-3226 re-pinned musl. The script change below is made and pushed (d6a9b993fc), built twice
+with the same hashes, pinned in `UpstreamCurlBuilds.json` and recorded in ADR-0256; `curl -V` lists scp and sftp.
+After run 53013578159: read the ubuntu-latest "Upstream test cases" artifact; if 582 and 583 pass, add them to
+`Documentation/Conformance/upstream-test-cases-passing.linux-x64.txt`, raise the linux-x64 counts in
+`Upstream-Test-Case-Pass-Rate.md` and check no listed case regressed. The gap measurement closes the finding.
+
+The earlier note, from before the re-pin:
 
 Tried 2026-12-31. Nothing but this file changed: no script, pin, ADR or result.
 
@@ -71,3 +79,7 @@ Then build with `-CompareTwoBuilds`, update both linux-x64 pins, record the ADR 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing.
 - 2026-12-31: Doing -> Blocked. Alpine no longer serves the pinned musl 1.2.5-r13, so the Debug curl cannot be rebuilt without downloading musl 1.2.5-r14, which the lane's brief did not allow; the coordinator can clear it by allowing that re-pin, as in ADR-0104 (see Notes)
+- 2026-12-31: Blocked -> Doing.
+- 2026-12-31: Doing -> Blocked. Waiting for run:53013578159 (ci)
+- 2026-12-31: Blocked -> Doing.
+- 2026-12-31: Doing -> Done. 582 and 583 pass on linux-x64 with libssh2 in the Debug build (CI run 53013578159)
