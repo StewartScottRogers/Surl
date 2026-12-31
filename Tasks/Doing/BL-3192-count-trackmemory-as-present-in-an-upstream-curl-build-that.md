@@ -30,3 +30,4 @@ Upstream's `tests/runtests.pl` (tag `curl-8_21_0`) sets `$feature{"TrackMemory"}
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-31: Backlog -> Doing.
