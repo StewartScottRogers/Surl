@@ -38,3 +38,4 @@ changes `ContentStore.cs`, `ContentStore.Control.cs` and the snapshot.
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
