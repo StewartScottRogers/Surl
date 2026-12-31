@@ -94,7 +94,10 @@ connection with no reply and ends the session, both through `CommandStageFaults.
   lines, read by `FtpUpstreamTestCaseServerCommands`), its control connection wrapped in
   `ReceivedBytesRecordingConnection`. `FtpCommandResponder.UpstreamTestCase.cs` holds the commands
   the case answers in place of the content store (`CWD`, `DELE`, `SIZE`, `MDTM`, `RETR`, `LIST`,
-  `NLST`, `STOR`, `APPE`); a `REPLY`'d command is answered with the case's text and not run, and
+  `NLST`, `STOR`, `APPE`, `RNFR`, `RNTO` - the last two rename nothing and succeed), takes a `USER` with an empty
+  name, and dials an `EPRT` or `PORT` target before answering it (`FtpDataConnections.DialsActiveTargetAtOnce`,
+  except under a `NODATACONN` word), as upstream's test server does (BL-3197); the shipped server does none of
+  these. A `REPLY`'d command is answered with the case's text and not run, and
   no command needs a login first. Below `/fully_simulated` (upstream's wildcard cases; BL-3196) `LIST`, `SIZE` and `RETR` answer from upstream's own made-up tree, not the case (`FtpUpstreamTestCaseSimulatedDirectories`, ported from `tests/directories.pm`); where upstream sends nothing to a `RETR` of no such file, Surl answers `550`. `DELAY`, `SLOWDOWN` and `SLOWDOWNDATA` pace replies and data bytes on `ExchangeContext.TimeProvider` (BL-1134); `NODATACONN425`, `NODATACONN421`, `NODATACONN150`, `PASVBADIP` and `RETRWEIRDO` follow ADR-0156 (BL-1136). `Surl.Conformance.UnitTests` composes it.
 
 ## Rules

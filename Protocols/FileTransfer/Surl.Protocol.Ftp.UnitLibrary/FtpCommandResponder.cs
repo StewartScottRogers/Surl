@@ -43,6 +43,8 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
     private const string UsePassiveOrPortFirst = "425 Use PASV or PORT first";
     private const string SiteChmodSucceeded = "200 SITE CHMOD command successful";
     private const string ListingOpeningReply = "150 Opening data connection for directory listing";
+    private const string ReadyForRenameTo = "350 Ready for RNTO";
+    private const string Renamed = "250 Renamed";
 
     // Answered before login as they are after it; every other command is 530 until then.
     private static readonly HashSet<string> CommandsBeforeLogin = new(StringComparer.Ordinal)
@@ -921,7 +923,7 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
         }
 
         renameSource = target.Path;
-        return "350 Ready for RNTO";
+        return ReadyForRenameTo;
     }
 
     // A file already at the new name is replaced; a directory there, or a file there when a
@@ -951,7 +953,7 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
 
     private static string RenameReply(ContentChangeResult result) => result switch
     {
-        ContentChangeResult.Done => "250 Renamed",
+        ContentChangeResult.Done => Renamed,
         ContentChangeResult.NoSuchDirectory => NoSuchParentDirectory,
         _ => NotPermitted,
     };

@@ -7,8 +7,9 @@ namespace Surl.Protocol.Ftp;
 /// <summary>
 /// The commands an upstream test case's reply answers in place of the content store
 /// (<see cref="FtpUpstreamTestCaseServer"/>; ADR-0080 decision 2): <c>CWD</c>, <c>SIZE</c>,
-/// <c>MDTM</c>, <c>RETR</c>, <c>LIST</c>, <c>NLST</c>, <c>STOR</c>, <c>APPE</c> and <c>DELE</c>
-/// (which deletes nothing and succeeds). Each still
+/// <c>MDTM</c>, <c>RETR</c>, <c>LIST</c>, <c>NLST</c>, <c>STOR</c>, <c>APPE</c>, and <c>DELE</c>,
+/// <c>RNFR</c> and <c>RNTO</c> (which change nothing and succeed); <c>USER</c> takes an empty name, and
+/// <c>EPRT</c> and <c>PORT</c> dial at once. Each still
 /// uses the server's own replies, data connections and TLS; only the content is the case's,
 /// except below <c>/fully_simulated</c> (<see cref="FtpUpstreamTestCaseSimulatedDirectories"/>).
 /// </summary>
@@ -27,6 +28,13 @@ internal sealed partial class FtpCommandResponder
     private void AnswerAsTheUpstreamTestCaseSays(FtpUpstreamTestCaseReplies replies)
     {
         dataConnections.ReportedPassiveHost = replies.ReportsBadPassiveAddress ? "1,2,3,4" : null;
+        dataConnections.DialsActiveTargetAtOnce = replies.NoDataConnectionReply == FtpNoDataConnectionReply.None;
+
+        // Upstream's test server takes any USER, an empty name too (case 1599), and renames nothing but
+        // says it has (case 505).
+        commands["USER"] = argument => AnswerUserAsync(argument ?? []);
+        commands["RNFR"] = argument => ReplyAsync(argument is null ? SyntaxError : ReadyForRenameTo);
+        commands["RNTO"] = argument => ReplyAsync(argument is null ? SyntaxError : Renamed);
         commands["CWD"] = AnswerUpstreamTestCaseChangeWorkingDirectoryAsync;
         commands["XCWD"] = AnswerUpstreamTestCaseChangeWorkingDirectoryAsync;
         commands["SIZE"] = argument => AnswerUpstreamTestCaseFileStatusAsync(argument, name => SizeReplyIn(upstreamDirectory, name, replies));

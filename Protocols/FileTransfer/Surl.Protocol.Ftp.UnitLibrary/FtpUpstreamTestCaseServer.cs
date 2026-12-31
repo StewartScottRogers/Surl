@@ -14,7 +14,9 @@ namespace Surl.Protocol.Ftp;
 /// <para>
 /// What the case changes: a <c>REPLY</c>'d command is answered with the case's text and not
 /// run, and <c>REPLY welcome</c> replaces the greeting; <c>CWD</c> enters any directory and
-/// <c>DELE</c> deletes any file; <c>RETR</c> sends all of <c>&lt;data&gt;</c> or
+/// <c>DELE</c> deletes any file and <c>RNFR</c> and <c>RNTO</c> rename any, changing nothing;
+/// <c>USER</c> takes an empty name; <c>EPRT</c> and <c>PORT</c> dial their target before they are
+/// answered; <c>RETR</c> sends all of <c>&lt;data&gt;</c> or
 /// <c>&lt;dataNUM&gt;</c> whatever <c>REST</c> asked for, since a resuming case writes the
 /// remainder as its <c>&lt;data&gt;</c>;
 /// <c>LIST</c> and <c>NLST</c> send <c>&lt;data&gt;</c> as the listing, <c>SIZE</c> and

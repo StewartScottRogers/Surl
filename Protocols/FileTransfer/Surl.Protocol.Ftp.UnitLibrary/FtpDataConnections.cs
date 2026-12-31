@@ -32,6 +32,7 @@ internal sealed class FtpDataConnections : IAsyncDisposable
     private readonly ExchangeContext context;
     private IPassiveDataListener? passiveListener;
     private IPEndPoint? activeTarget;
+    private IConnection? dialledConnection;
     private bool onlyExtendedPassiveAnswered;
 
     /// <summary>
@@ -56,6 +57,14 @@ internal sealed class FtpDataConnections : IAsyncDisposable
     /// or <see langword="null"/> for the real one (upstream test case <c>PASVBADIP</c>, ADR-0156).
     /// </summary>
     public string? ReportedPassiveHost { get; set; }
+
+    /// <summary>
+    /// Whether <c>EPRT</c> and <c>PORT</c> dial their target before they are answered, rather than at the
+    /// transfer command. Only an upstream test case sets it: upstream's test server dials at once, which
+    /// case 766 needs so curl refuses the connection before it sends <c>SIZE</c>. A dial that fails is
+    /// still answered <c>200</c>, and the transfer dials again.
+    /// </summary>
+    public bool DialsActiveTargetAtOnce { get; set; }
 
     /// <summary>
     /// Whether data connections are TLS: the protection level <c>PROT P</c> sets and
@@ -172,23 +181,30 @@ internal sealed class FtpDataConnections : IAsyncDisposable
 
         await ReleaseAsync();
         activeTarget = target;
+        if (DialsActiveTargetAtOnce)
+        {
+            dialledConnection = await TryOpenAsync("the transfer dials again");
+        }
+
         return $"200 {(isExtended ? "EPRT" : "PORT")} command successful";
     }
 
     /// <summary>
     /// Opens the data connection <see cref="IsPrepared"/> says is ready: accepts it on the
-    /// passive listener, or dials the active target, and spends the preparation either way.
+    /// passive listener, or dials the active target (unless <see cref="DialsActiveTargetAtOnce"/> already
+    /// has), and spends the preparation either way.
     /// </summary>
     /// <returns>The data connection, or <see langword="null"/> when none could be opened.</returns>
     public async ValueTask<IConnection?> OpenAsync()
     {
-        var dataConnection = await TryOpenAsync();
+        var dataConnection = dialledConnection ?? await TryOpenAsync("answered 425");
+        dialledConnection = null;
         await ReleaseAsync();
         return dataConnection;
     }
 
     /// <summary>
-    /// Disposes the passive listener, if one is still waiting.
+    /// Disposes the passive listener, if one is still waiting, and a dialled connection no transfer used.
     /// </summary>
     /// <returns>A task that completes when it is disposed.</returns>
     public ValueTask DisposeAsync() => ReleaseAsync();
@@ -218,7 +234,7 @@ internal sealed class FtpDataConnections : IAsyncDisposable
 
     // The listener accepts one connection and is then released whether or not one arrived; if
     // the exchange is cancelled meanwhile, DisposeAsync releases it.
-    private async ValueTask<IConnection?> TryOpenAsync()
+    private async ValueTask<IConnection?> TryOpenAsync(string consequenceOfFailure)
     {
         try
         {
@@ -229,7 +245,7 @@ internal sealed class FtpDataConnections : IAsyncDisposable
         }
         catch (DataConnectionException exception)
         {
-            context.Log.Note($"No data connection was opened ({exception.Failure}); answered 425.");
+            context.Log.Note($"No data connection was opened ({exception.Failure}); {consequenceOfFailure}.");
             return null;
         }
     }
@@ -237,6 +253,12 @@ internal sealed class FtpDataConnections : IAsyncDisposable
     private async ValueTask ReleaseAsync()
     {
         activeTarget = null;
+        if (dialledConnection is { } unused)
+        {
+            dialledConnection = null;
+            await unused.DisposeAsync();
+        }
+
         if (passiveListener is { } listener)
         {
             passiveListener = null;
