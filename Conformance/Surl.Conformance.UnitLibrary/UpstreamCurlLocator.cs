@@ -103,6 +103,40 @@ public sealed class UpstreamCurlLocator(IUpstreamCurlFileAccess fileAccess)
     }
 
     /// <summary>
+    /// Finds the supplementary builds of <paramref name="platform"/> that are of the same release as
+    /// <paramref name="reference"/> and are not Debug builds: those that may play an upstream test
+    /// case the reference build lacks a feature for (ADR-0247).
+    /// </summary>
+    /// <param name="pins">The builds <c>UpstreamCurlBuilds.json</c> pins.</param>
+    /// <param name="platform">The platform to find builds for, such as <c>win-x64</c>.</param>
+    /// <param name="reference">The platform's reference build, whose <c>libcurl/</c> version a build must share.</param>
+    /// <returns>One location per such pin, in pin order, each verified or saying its file does not exist.</returns>
+    /// <exception cref="UnpinnedUpstreamCurlException">A build's file exists but hashes to something else.</exception>
+    public IReadOnlyList<UpstreamCurlLocation> LocateOtherBuildsOfRelease(
+        IReadOnlyList<PinnedUpstreamCurlBuild> pins, string platform, PinnedUpstreamCurlBuild reference)
+    {
+        ArgumentNullException.ThrowIfNull(pins);
+        ArgumentNullException.ThrowIfNull(platform);
+        ArgumentNullException.ThrowIfNull(reference);
+
+        var release = LibcurlWord(reference.Version);
+
+        return
+        [
+            .. pins
+                .Where(pin => pin.Kind == UpstreamCurlBuildKind.Curl
+                    && pin.Platform == platform
+                    && pin.Role == UpstreamCurlBuildRole.Supplementary
+                    && !pin.Features.Contains("Debug", StringComparer.Ordinal)
+                    && LibcurlWord(pin.Version) == release)
+                .Select(pin => VerifyFirstPresent([pin])),
+        ];
+    }
+
+    private static string? LibcurlWord(string version) =>
+        version.Split(' ').FirstOrDefault(word => word.StartsWith("libcurl/", StringComparison.Ordinal));
+
+    /// <summary>
     /// Finds the supplementary Debug build of <paramref name="platform"/> (ADR-0173): the first
     /// supplementary curl whose <c>features</c> list <c>Debug</c> and whose file exists and hashes
     /// to its pin.

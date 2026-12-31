@@ -149,6 +149,10 @@ public sealed class UpstreamTestCasesAgainstSurlTests
         // one (Linux); elsewhere it skips debug-build (ADR-0173, ADR-0245).
         var debugLocation = locator.LocateDebug(pins, UpstreamCurlLocator.CurrentPlatform);
 
+        // A case the reference build skips as feature-missing runs with a pinned build of the same
+        // release that has what it needs, where the platform pins one (ADR-0247).
+        var otherLocations = locator.LocateOtherBuildsOfRelease(pins, UpstreamCurlLocator.CurrentPlatform, location.Build!);
+
         // The libtest cases ADR-0174 admits run their program from the pinned libtests binary where the platform pins one (Linux).
         var libtestLocation = locator.LocateLibtest(pins, UpstreamCurlLocator.CurrentPlatform);
 
@@ -157,7 +161,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
         var work = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "upstream-test-case-runs", Path.GetRandomFileName()));
         try
         {
-            using var run = new CaseRun(location, smbLocation.IsAvailable ? smbLocation : null, work.FullName, TestContext, debugLocation.IsAvailable ? debugLocation : null, libtestLocation);
+            using var run = new CaseRun(location, smbLocation.IsAvailable ? smbLocation : null, work.FullName, TestContext, debugLocation.IsAvailable ? debugLocation : null, libtestLocation, [.. otherLocations.Where(other => other.IsAvailable)]);
             var results = await run.RunAllAsync(TestCaseFiles());
 
             var text = UpstreamTestCaseResult.Format(results);
@@ -172,7 +176,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
             await File.WriteAllTextAsync(timeoutOutputFile, run.TimeoutOutput.Format(), TestContext.CancellationToken);
             TestContext.AddResultFile(timeoutOutputFile);
             WriteCounts(resultsFile, results);
-            var comparison = await CompareWithThePassingListAsync(location.Build.Platform, resultsFile, results, ToleratedSkipReasons(debugLocation.IsAvailable, libtestLocation.IsAvailable));
+            var comparison = await CompareWithThePassingListAsync(location.Build.Platform, resultsFile, results, ToleratedSkipReasons(debugLocation.IsAvailable, libtestLocation.IsAvailable, otherLocations.All(other => other.IsAvailable)));
 
             Assert.HasCount(2013, results);
             Assert.IsTrue(results.Any(result => result.Outcome == UpstreamTestCaseOutcome.Pass), "No case passed; see the results file.");
@@ -222,10 +226,11 @@ public sealed class UpstreamTestCasesAgainstSurlTests
     /// The skip reasons (the text before any colon) that are not held against a listed case in this run: a
     /// run with no Debug build cannot play the cases that skip <c>debug-build</c>, and one with no
     /// <c>libtests</c> binary those that skip <c>libtest</c> or <c>libtest-not-built:&lt;program&gt;</c>.
-    /// With both present nothing is tolerated (BL-1338). The passing-list guard and the Curl port
-    /// comparison both filter with these.
+    /// A run that lacks another pinned build of the release cannot play the cases that skip
+    /// <c>feature-missing</c> without it (ADR-0247). With all present nothing is tolerated (BL-1338).
+    /// The passing-list guard and the Curl port comparison both filter with these.
     /// </summary>
-    public static HashSet<string> ToleratedSkipReasons(bool hasDebugBuild, bool hasLibtests)
+    public static HashSet<string> ToleratedSkipReasons(bool hasDebugBuild, bool hasLibtests, bool hasOtherBuilds)
     {
         var tolerated = new HashSet<string>(StringComparer.Ordinal);
         if (!hasDebugBuild)
@@ -237,6 +242,11 @@ public sealed class UpstreamTestCasesAgainstSurlTests
         {
             tolerated.Add(UpstreamTestCaseSkipReasons.LibTest);
             tolerated.Add("libtest-not-built");
+        }
+
+        if (!hasOtherBuilds)
+        {
+            tolerated.Add("feature-missing");
         }
 
         return tolerated;
@@ -332,7 +342,8 @@ public sealed class UpstreamTestCasesAgainstSurlTests
 
     /// <summary>
     /// What every case of one run shares: the reference build, the build that runs smb cases,
-    /// the Debug build and <c>libtests</c> binary where pinned, the generated certificates, the
+    /// the Debug build and <c>libtests</c> binary where pinned, the release's other pinned builds,
+    /// the generated certificates, the
     /// SSH keys, the TLS-SRP accounts and the work folder.
     /// </summary>
     internal sealed class CaseRun : IDisposable
@@ -341,6 +352,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
         private readonly CaseClient? smb;
         private readonly CaseClient? debug;
         private readonly UpstreamCurlLocation? libtestLocation;
+        private readonly IReadOnlyList<CaseClient> others;
         private readonly string work;
         private readonly string certificateDirectory;
         private Http3GatewayCertificate? http3Certificate;
@@ -350,13 +362,15 @@ public sealed class UpstreamTestCasesAgainstSurlTests
         private readonly string sshUser = UpstreamTestCaseFileServers.SshLoginNameFor(Environment.UserName);
         private readonly TlsSrpAccounts tlsSrpAccounts = UpstreamTestCaseTlsSrpServerHalf.ReadAccounts(Path.Combine(Root, "certs"));
 
-        public CaseRun(UpstreamCurlLocation location, UpstreamCurlLocation? smbLocation, string work, TestContext testContext, UpstreamCurlLocation? debugLocation = null, UpstreamCurlLocation? libtestLocation = null)
+        public CaseRun(UpstreamCurlLocation location, UpstreamCurlLocation? smbLocation, string work, TestContext testContext, UpstreamCurlLocation? debugLocation = null, UpstreamCurlLocation? libtestLocation = null, IReadOnlyList<UpstreamCurlLocation>? otherLocations = null)
         {
             reference = new CaseClient(location);
             smb = smbLocation is null || smbLocation.Build!.Sha256 == location.Build!.Sha256 ? null : new CaseClient(smbLocation);
             debug = debugLocation is null ? null : new CaseClient(debugLocation);
             this.libtestLocation = libtestLocation;
-            PairedBuilds = [location.Build!, .. smb is null ? [] : new[] { smbLocation!.Build! }, .. debugLocation is null ? [] : new[] { debugLocation.Build! }];
+            others = [.. (otherLocations ?? []).Select(other => new CaseClient(other))];
+            PairedBuilds = new[] { location, smbLocation, debugLocation }.Concat(otherLocations ?? [])
+                .OfType<UpstreamCurlLocation>().Select(paired => paired.Build!).DistinctBy(build => build.Sha256).ToList();
             this.work = work;
             certificateDirectory = Path.Combine(work, "certdir");
             this.testContext = testContext;
@@ -377,7 +391,8 @@ public sealed class UpstreamTestCasesAgainstSurlTests
 
         /// <summary>
         /// Gets the upstream curl builds the run's cases are played with: the reference build, then
-        /// the smb build when it is another, then the Debug build when there is one.
+        /// the smb build when it is another, then the Debug build when there is one, then the release's
+        /// other pinned builds, each build once.
         /// </summary>
         public IReadOnlyList<PinnedUpstreamCurlBuild> PairedBuilds { get; }
 
@@ -403,7 +418,8 @@ public sealed class UpstreamTestCasesAgainstSurlTests
         /// <summary>
         /// Plays each case twice, each time with its own fresh server halves and its own folder: with
         /// the client upstream's run pairs it with (the reference build, the smb build, the Debug build,
-        /// or an admitted libtest case's program from the <c>libtests</c> binary), then with
+        /// an admitted libtest case's program from the <c>libtests</c> binary, or another build of the
+        /// release that has what the reference build lacks), then with
         /// <paramref name="port"/> (ADR-0089 decisions 1(b) and 2).
         /// </summary>
         public async Task<IReadOnlyList<(int Number, string Family, UpstreamTestCaseResult Upstream, UpstreamTestCaseResult Port)>> RunBesideAsync(IEnumerable<string> paths, CaseClient port)
@@ -473,6 +489,12 @@ public sealed class UpstreamTestCasesAgainstSurlTests
             return new CaseClient(client, debug.Report, string.Empty, availability);
         }
 
+        private CaseClient? OtherClientFor(int number, byte[] source, UpstreamTestCase referenceSelected) =>
+            UpstreamTestCaseOtherBuildChoice.FindBuildThatRunsIt(
+                reference.Selector.FindSkipReason(number, referenceSelected),
+                others,
+                other => other.Selector.FindSkipReason(number, UpstreamTestCaseParser.Parse(source, SelectionEnvironment(other.Features))));
+
         private async Task<UpstreamTestCaseResult> RunCaseAsync(
             int number, byte[] source, CaseTlsSettings tlsSettings, CaseClient? onlyClient, CancellationToken cancellationToken)
         {
@@ -496,6 +518,12 @@ public sealed class UpstreamTestCasesAgainstSurlTests
                 {
                     // A case listing Debug runs with the supplementary Debug build (ADR-0173, ADR-0245).
                     client = debug;
+                    selected = UpstreamTestCaseParser.Parse(source, SelectionEnvironment(client.Features));
+                }
+                else if (onlyClient is null && OtherClientFor(number, source, selected) is { } other)
+                {
+                    // The reference build skips the case as feature-missing and this one runs it (ADR-0247).
+                    client = other;
                     selected = UpstreamTestCaseParser.Parse(source, SelectionEnvironment(client.Features));
                 }
             }

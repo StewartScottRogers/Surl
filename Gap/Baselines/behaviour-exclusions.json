@@ -1,5 +1,5 @@
 {
-  "comment": "Skip reasons of upstream curl's test cases that give no verdict on Surl with the pinned builds, so that the behaviour area counts them as excluded (ADR-0243, ADR-0245, ADR-0246). Every entry states why. atMost limits an entry: a larger count is not excluded.",
+  "comment": "Skip reasons of upstream curl's test cases that give no verdict on Surl with the pinned builds, so that the behaviour area counts them as excluded (ADR-0243, ADR-0245, ADR-0246, ADR-0247). Every entry states why. atMost limits an entry: a larger count is not excluded.",
   "exclusions": [
     {
       "reason": "debug-build",
@@ -23,6 +23,24 @@
       "platforms": ["linux-x64", "linux-arm64", "win-arm64", "osx-arm64", "osx-x64"],
       "atMost": 14,
       "why": "Upstream's tests/data/DISABLED lists the cases, so upstream takes no verdict from them (ADR-0246)."
+    },
+    {
+      "reason": "feature-missing:<name>",
+      "platforms": ["win-x64"],
+      "atMost": 116,
+      "why": "No pinned Windows build of upstream curl can run the cases: they rule out SSPI, win32 or IDN or IPv6, or need GSS-API or override-dns (ADR-0247)."
+    },
+    {
+      "reason": "feature-missing:<name>",
+      "platforms": ["win-arm64"],
+      "atMost": 127,
+      "why": "No pinned build of upstream curl for win-arm64 can run the cases: each needs or rules out a feature its one pin lacks or has (ADR-0247)."
+    },
+    {
+      "reason": "feature-missing:<name>",
+      "platforms": ["linux-arm64", "osx-arm64", "osx-x64"],
+      "atMost": 16,
+      "why": "No pinned build of upstream curl for the platform can run the cases: each needs or rules out a feature its one pin lacks or has (ADR-0247)."
     }
   ]
 }

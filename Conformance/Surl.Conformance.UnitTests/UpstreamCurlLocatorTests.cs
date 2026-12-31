@@ -66,6 +66,38 @@ public sealed class UpstreamCurlLocatorTests
     }
 
     [TestMethod]
+    [DataRow("win-x64", @"C:\UpstreamCurl\static-curl-8.21.0-windows-x86_64\curl.exe")]
+    [DataRow("linux-x64", "/opt/upstream-curl/8.21.0-openldap/curl")]
+    [DataRow("osx-arm64", null)]
+    public void LocateOtherBuildsOfRelease_RealPins_ReturnsTheSupplementaryBuildsOfTheReleaseButNotTheDebugBuild(
+        string platform, string? expectedPath)
+    {
+        var fileAccess = new FakeUpstreamCurlFileAccess();
+        var pins = RealPinsWithEveryFilePresent(fileAccess, platform);
+        var locator = new UpstreamCurlLocator(fileAccess);
+        var reference = locator.Locate(pins, platform).Build!;
+
+        var locations = locator.LocateOtherBuildsOfRelease(pins, platform, reference);
+
+        CollectionAssert.AreEqual(
+            expectedPath is null ? [] : new[] { expectedPath },
+            locations.Select(location => location.Build!.DefaultPath).ToArray());
+        Assert.IsTrue(locations.All(location => location.IsAvailable));
+    }
+
+    [TestMethod]
+    public void LocateOtherBuildsOfRelease_FileAbsent_SaysSo()
+    {
+        var reference = Pin(ReferencePath, ReferenceBytes) with { Version = "curl 8.21.0 libcurl/8.21.0" };
+        var other = Pin(SupplementaryPath, SupplementaryBytes, UpstreamCurlBuildRole.Supplementary) with { Version = "curl 8.21.0 libcurl/8.21.0" };
+        var locator = new UpstreamCurlLocator(new FakeUpstreamCurlFileAccess());
+
+        var locations = locator.LocateOtherBuildsOfRelease([reference, other], "win-x64", reference);
+
+        Assert.AreEqual(UpstreamCurlUnavailability.PinnedBuildFileAbsent, locations.Single().Unavailability);
+    }
+
+    [TestMethod]
     public void LocateDebug_SupplementaryBuildListsDebug_ReturnsIt()
     {
         var other = Pin(SupplementaryPath, SupplementaryBytes, UpstreamCurlBuildRole.Supplementary);
