@@ -129,7 +129,7 @@ public sealed class ProtocolIsolationTests
         [PrivacyPass] = [BlindRsa, Voprf],
         [Qpack] = [Hpack],
         [Quic] = [Abstractions, Tls13, ChaCha20, Poly1305],
-        [Tls13] = [ChaCha20, Curve25519, Curve448, MlKem, Poly1305, Sm2],
+        [Tls13] = [ChaCha20, Curve25519, Curve448, Hpke, MlKem, Poly1305, Sm2],
         [TlsSrp] = [Dsa, Srp],
         [TunnelIp] = [Abstractions],
         [WebDav] = [Abstractions, Content],
@@ -474,6 +474,7 @@ public sealed class ProtocolIsolationTests
     [DataRow(Tls13, ChaCha20)]
     [DataRow(Tls13, Curve25519)]
     [DataRow(Tls13, Curve448)]
+    [DataRow(Tls13, Hpke)]
     [DataRow(Tls13, MlKem)]
     [DataRow(Tls13, Poly1305)]
     [DataRow(Tls13, Sm2)]

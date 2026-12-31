@@ -96,6 +96,12 @@ public static class TlsExtensions
     public static TlsExtension RecordSizeLimit(ushort limit) =>
         new(TlsExtensionType.RecordSizeLimit, TlsWriter.Body(writer => writer.WriteUInt16(limit)));
 
+    /// <summary>encrypted_client_hello as EncryptedExtensions carries it when ECH is rejected: retry_configs (RFC 9849 section 5).</summary>
+    /// <param name="configList">The server's ECHConfigList, its length included.</param>
+    /// <returns>The extension.</returns>
+    public static TlsExtension EchRetryConfigs(ReadOnlySpan<byte> configList) =>
+        new(TlsExtensionType.EncryptedClientHello, configList.ToArray());
+
     /// <summary>quic_transport_parameters (RFC 9001 section 8.2): the transport parameters, as Surl.Quic encodes them.</summary>
     /// <param name="parameters">The encoded transport parameters.</param>
     /// <returns>The extension.</returns>

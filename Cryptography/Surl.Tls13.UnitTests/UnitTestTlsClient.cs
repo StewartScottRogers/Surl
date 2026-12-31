@@ -268,6 +268,20 @@ internal sealed class UnitTestTlsClient
             [.. transcript]);
     }
 
+    /// <summary>
+    /// The accept_confirmation of RFC 9849 section 7.2, computed from the ClientHelloInner and the
+    /// ServerHello: the last 8 bytes of the server random are zeroed, and the secret is extracted
+    /// from the inner random.
+    /// </summary>
+    public static byte[] EchAcceptConfirmation(HashAlgorithmName hash, byte[] clientHelloInner, byte[] serverHello)
+    {
+        var confirmationHello = serverHello.ToArray();
+        confirmationHello.AsSpan(30, 8).Clear();
+        var transcriptHash = CryptographicOperations.HashData(hash, [.. clientHelloInner, .. confirmationHello]);
+        var secret = HKDF.Extract(hash, clientHelloInner[6..38], new byte[transcriptHash.Length]);
+        return ExpandLabel(hash, secret, "ech accept confirmation", transcriptHash, 8);
+    }
+
     /// <summary>The message_hash message that replaces ClientHello1 in the transcript (RFC 8446 section 4.4.1).</summary>
     public static byte[] MessageHash(HashAlgorithmName hash, byte[] clientHello1)
     {

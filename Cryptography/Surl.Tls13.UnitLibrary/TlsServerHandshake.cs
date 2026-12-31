@@ -15,7 +15,11 @@ namespace Surl.Tls13;
 /// first. It handles no records and writes no ChangeCipherSpec (over TCP, <c>Surl.Tls13Stream</c>
 /// sends the compatibility one of RFC 8446 appendix D.4 when the ClientHello carries a legacy
 /// session id). There is no EndOfEarlyData, no session ticket and no post-handshake
-/// authentication.
+/// authentication. Given <see cref="TlsServerHandshakeOptions.EchKeys"/> it serves Encrypted
+/// Client Hello (RFC 9849, ADR-0240): an offer a key opens is answered on the ClientHelloInner,
+/// with the accept confirmation in the server random; any other offer, GREASE included, is answered
+/// on the outer hello with <c>retry_configs</c>. An accepted offer that needs a HelloRetryRequest
+/// ends with <see cref="TlsAlert.HandshakeFailure"/>.
 /// </summary>
 /// <remarks>
 /// An alert ends the handshake: <see cref="Receive"/> throws <see cref="TlsAlertException"/>, and
@@ -36,6 +40,7 @@ public sealed class TlsServerHandshake : IDisposable
 
     private const int HandshakeHeaderLength = 4;
     private const int ServerRandomLength = 32;
+    private const int EchConfirmationLength = 8;
 
     private readonly TlsServerHandshakeOptions options;
     private readonly RandomNumberGenerator random;
@@ -47,6 +52,7 @@ public sealed class TlsServerHandshake : IDisposable
     private TlsServerNegotiation? negotiation;
     private TlsNamedGroup retryGroup;
     private TlsKeySchedule? keySchedule;
+    private EchOutcome echOutcome;
     private byte[] clientHandshakeTrafficSecret = [];
     private X509Certificate2? clientCertificate;
     private IReadOnlyList<ReadOnlyMemory<byte>>? receivedClientCertificateChain;
@@ -83,7 +89,10 @@ public sealed class TlsServerHandshake : IDisposable
     /// <summary>Whether the client's Finished has been received and verified.</summary>
     public bool IsComplete => state == State.Complete;
 
-    /// <summary>The ClientHello the handshake went on with (the second, after a HelloRetryRequest), or null before one is accepted.</summary>
+    /// <summary>
+    /// The ClientHello the handshake went on with (the second, after a HelloRetryRequest; the
+    /// ClientHelloInner of an accepted ECH offer), or null before one is accepted.
+    /// </summary>
     public ClientHello? ClientHello { get; private set; }
 
     /// <summary>The negotiated cipher suite, or null before a ServerHello or HelloRetryRequest is written.</summary>
@@ -203,19 +212,32 @@ public sealed class TlsServerHandshake : IDisposable
 
     private void ReceiveFirstClientHello(byte[] message, Flight flight)
     {
-        var hello = ClientHello.Read(message);
+        var decrypted = EchServerDecryption.Open(ClientHello.Read(message), message, options.EchKeys);
+        var hello = decrypted.ClientHello;
         var chosen = TlsServerNegotiation.Choose(hello, options, keyScheme);
         var share = TlsServerNegotiation.ChooseKeyShare(hello);
+        echOutcome = decrypted.Outcome;
         negotiation = chosen;
         transcript = new TlsTranscript(TlsKeySchedule.HashAlgorithmOf(chosen.CipherSuite));
-        transcript.Append(message);
+        transcript.Append(decrypted.Message);
         if (share is null)
         {
+            RefuseHelloRetryRequestOfAcceptedEch();
             SendHelloRetryRequest(hello, TlsServerNegotiation.ChooseRetryGroup(hello), flight);
             return;
         }
 
         SendServerFlight(hello, share, flight);
+    }
+
+    private void RefuseHelloRetryRequestOfAcceptedEch()
+    {
+        if (echOutcome == EchOutcome.Accepted)
+        {
+            throw new TlsAlertException(
+                TlsAlert.HandshakeFailure,
+                "The ClientHelloInner sends no key share the server serves, and a HelloRetryRequest does not yet keep ECH.");
+        }
     }
 
     private void SendHelloRetryRequest(ClientHello hello, TlsNamedGroup group, Flight flight)
@@ -260,6 +282,7 @@ public sealed class TlsServerHandshake : IDisposable
         var serverRandom = new byte[ServerRandomLength];
         random.GetBytes(serverRandom);
         var agreement = TlsKeyExchange.Agree(clientShare, random);
+        keySchedule = new TlsKeySchedule(suite);
         var serverHello = new ServerHello(
             serverRandom,
             hello.LegacySessionId,
@@ -267,12 +290,12 @@ public sealed class TlsServerHandshake : IDisposable
             [
                 TlsExtensions.KeyShareServer(new TlsKeyShareEntry(clientShare.Group, agreement.ServerShare)),
                 TlsExtensions.SupportedVersionsSelected(TlsExtensions.Tls13Version),
-            ]).Write();
+            ]);
+        ConfirmEchAcceptance(serverHello, serverRandom, hello.Random);
         ClientHello = hello;
         KeyExchangeGroup = clientShare.Group;
-        AppendTo(flight.Initial, serverHello);
+        AppendTo(flight.Initial, serverHello.Write());
 
-        keySchedule = new TlsKeySchedule(suite);
         var handshakeSecrets = keySchedule.DeriveHandshakeTrafficSecrets(agreement.SharedSecret, transcript!.CurrentHash());
         CryptographicOperations.ZeroMemory(agreement.SharedSecret);
         AppendTo(flight.Handshake, new EncryptedExtensions(EncryptedExtensionsList()).Write());
@@ -302,6 +325,23 @@ public sealed class TlsServerHandshake : IDisposable
         state = requestsClientCertificate ? State.AwaitingClientCertificate : State.AwaitingClientFinished;
     }
 
+    /// <summary>
+    /// For an accepted ECH offer, replaces the last 8 bytes of <paramref name="serverRandom"/>,
+    /// which <paramref name="serverHello"/> carries, with accept_confirmation (RFC 9849 section 7.2).
+    /// </summary>
+    private void ConfirmEchAcceptance(ServerHello serverHello, byte[] serverRandom, byte[] innerRandom)
+    {
+        if (echOutcome != EchOutcome.Accepted)
+        {
+            return;
+        }
+
+        var confirmation = serverRandom.AsSpan(ServerRandomLength - EchConfirmationLength);
+        confirmation.Clear();
+        var transcriptHash = transcript!.HashWith(serverHello.Write());
+        keySchedule!.ComputeEchAcceptConfirmation(innerRandom, transcriptHash).CopyTo(confirmation);
+    }
+
     private List<TlsExtension> EncryptedExtensionsList()
     {
         var extensions = new List<TlsExtension>(options.AdditionalEncryptedExtensions);
@@ -313,6 +353,11 @@ public sealed class TlsServerHandshake : IDisposable
         if (options.QuicTransportParameters is { } parameters)
         {
             extensions.Add(TlsExtensions.QuicTransportParameters(parameters));
+        }
+
+        if (echOutcome == EchOutcome.Rejected)
+        {
+            extensions.Add(TlsExtensions.EchRetryConfigs(EchConfigList.Write(options.EchKeys.Select(key => key.Config))));
         }
 
         return extensions;

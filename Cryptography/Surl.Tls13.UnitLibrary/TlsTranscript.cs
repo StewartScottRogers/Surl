@@ -26,6 +26,16 @@ public sealed class TlsTranscript : IDisposable
     /// <returns>The transcript hash.</returns>
     public byte[] CurrentHash() => hash.GetCurrentHash();
 
+    /// <summary>The hash of every message appended so far and then <paramref name="message"/>, which is not appended.</summary>
+    /// <param name="message">The whole handshake message.</param>
+    /// <returns>The transcript hash.</returns>
+    public byte[] HashWith(ReadOnlySpan<byte> message)
+    {
+        using var copy = hash.Clone();
+        copy.AppendData(message);
+        return copy.GetCurrentHash();
+    }
+
     /// <summary>
     /// Replaces the transcript, which holds only ClientHello1, with the message_hash message
     /// carrying its hash, as a server does before appending its HelloRetryRequest (RFC 8446 section 4.4.1).

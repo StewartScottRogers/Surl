@@ -38,6 +38,12 @@ public sealed class TlsServerHandshakeOptions
     public IReadOnlyList<TlsExtension> AdditionalEncryptedExtensions { get; init; } = [];
 
     /// <summary>
+    /// The ECH configurations served, most preferred first, each with its private key (ADR-0240).
+    /// Empty, the default, means a ClientHello's <c>encrypted_client_hello</c> is ignored.
+    /// </summary>
+    public IReadOnlyList<EchServerKey> EchKeys { get; init; } = [];
+
+    /// <summary>
     /// Decides whether a client's certificate chain (DER, end-entity certificate first) is trusted,
     /// as ADR-0010 section 5 does for <c>--cacert</c>. When set, the server sends a
     /// CertificateRequest and requires a client certificate: an empty client Certificate ends with
