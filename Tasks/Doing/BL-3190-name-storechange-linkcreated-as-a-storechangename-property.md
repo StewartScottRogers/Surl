@@ -22,9 +22,11 @@ BL-3112 added `StoreChange.LinkCreated` (ADR-0242 decision 9) and could not touc
 
 ## Acceptance criteria
 
-- [ ] `StoreChangeName.LinkCreated` exists, is documented, and `StoreChangeNameTests.StaticProperties_EachIsItsMember` asserts it.
+- [x] `StoreChangeName.LinkCreated` exists, is documented, and `StoreChangeNameTests.StaticProperties_EachIsItsMember` asserts it.
 
 ## Notes
+
+The property is a one-line expression body, covered by `StaticProperties_EachIsItsMember`.
 
 ## Log
 
