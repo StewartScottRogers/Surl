@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: []
-touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests, Conformance/Surl.Conformance.UnitTests, Documentation/Conformance, Gap]
+touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests, Conformance/Surl.Conformance.UnitTests, Documentation/Conformance, Gap, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-30
 completed:
@@ -40,10 +40,12 @@ Make these cases run and pass, then update the pass-rate rows.
 
 ## Acceptance criteria
 
-- [ ] `disabled-upstream` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] `disabled-upstream` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
+- [x] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+The cases are excluded, not run (ADR-0246): upstream lists them in `tests/data/DISABLED`, so it takes no verdict from them. Measured once on win-x64 with the list ignored: of the 19, 13 skip for another reason, 836, 882, 938 and 1211 fail on lines the pinned curl sends, 1184 and 1316 pass. No code changed and no CI run is needed. `Write-GapFindings.ps1 -DryRun` would close 1 finding; GF-0002 closes when the gap office next measures.
 
 ## Log
 
