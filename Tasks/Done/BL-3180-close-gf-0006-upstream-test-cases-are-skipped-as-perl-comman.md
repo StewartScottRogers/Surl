@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests, Conformance/Surl.Conformance.UnitTests, Documentation/Conformance, Gap]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3180 — Close GF-0006: Upstream test cases are skipped as perl-command
 
@@ -53,3 +53,4 @@ would close GF-0006; the findings are written by the next gap analysis. No libra
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. perl-command cases are excluded from the gap score on every platform (ADR-0250); GF-0006 closes at the next gap analysis
