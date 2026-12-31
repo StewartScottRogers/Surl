@@ -24,17 +24,18 @@ written; the existing per-command fault rules apply.
 
 ## Acceptance criteria
 
-- [ ] `SftpSessionTests.Statvfs` asserts the exact reply bytes for an existing path.
-- [ ] A missing, hidden or forbidden path and a malformed request are answered as ADR-0241 says.
-- [ ] Any other extension is still `OP_UNSUPPORTED` `Extension not supported`.
-- [ ] No test or code path reads the host's disk figures.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Protocol.Ssh.UnitLibrary` reports no failing member, `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] `SftpSessionTests.Statvfs` asserts the exact reply bytes for an existing path.
+- [x] A missing, hidden or forbidden path and a malformed request are answered as ADR-0241 says.
+- [x] Any other extension is still `OP_UNSUPPORTED` `Extension not supported`.
+- [x] No test or code path reads the host's disk figures.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Protocol.Ssh.UnitLibrary` reports no failing member, `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
 
 - `ContentStore.PermitsWrites` is now public: `f_flag`'s read-only bit needs it. Fault rules keep no path for `EXTENDED` (ADR-0135).
 - Measured with the pinned reference curl 8.21.0 against a loopback `surl`: `-D` shows `statvfs:` and the eleven ADR-0241 figures, `f_flag` 3 without `--allow-uploads` and 2 with; `/missing` exits 21.
 - The `statvfs /` row moved from the refused to the accepted conformance rows (CI runs them); the other rows stay BL-3118's.
+- Coverage: no failing member in the Ssh and Content libraries. Fast suite: 42325 passed, 13 skipped.
 
 ## Log
 
