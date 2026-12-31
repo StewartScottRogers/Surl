@@ -8,7 +8,7 @@ depends-on: [BL-3112]
 touches: [Foundation/Surl.Content.UnitLibrary/ContentStore.Links.cs, Foundation/Surl.Content.UnitLibrary/ContentStore.cs, Foundation/Surl.Content.UnitLibrary/CLAUDE.md, Foundation/Surl.Content.UnitTests/ContentStoreLinksPersistenceTests.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.Start.cs]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3187 — Keep peer-made links across restarts with --directory
 
@@ -38,3 +38,4 @@ Part of BL-3090; ADR-0242 decision 9. They persist in `<data directory>/.surl/li
 
 - 2026-12-30: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. With --directory, peer links persist in .surl/links and are followed after a restart; a tampered or malformed file stops the start.
