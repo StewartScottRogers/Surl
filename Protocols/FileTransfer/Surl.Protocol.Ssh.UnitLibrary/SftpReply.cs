@@ -24,11 +24,27 @@ internal static class SftpReply
     private static readonly string[] StatusNames =
         ["OK", "EOF", "NO_SUCH_FILE", "PERMISSION_DENIED", "FAILURE", "BAD_MESSAGE", "NO_CONNECTION", "CONNECTION_LOST", "OP_UNSUPPORTED"];
 
+    /// <summary>The <c>EXTENDED</c> request that asks about the file system a path is on.</summary>
+    public const string StatvfsExtension = "statvfs@openssh.com";
+
+    /// <summary>The <c>EXTENDED</c> request that asks about the file system a handle is on.</summary>
+    public const string FstatvfsExtension = "fstatvfs@openssh.com";
+
+    // The version of each of the two extensions, as OpenSSH's PROTOCOL file numbers them.
+    private const string StatvfsExtensionVersion = "2";
+
     /// <summary>
-    /// <c>SSH_FXP_VERSION</c> 3 with no extension pairs: <c>00 00 00 05 02 00 00 00 03</c>.
+    /// <c>SSH_FXP_VERSION</c> 3 with the extension pairs <see cref="StatvfsExtension"/> <c>2</c> and
+    /// <see cref="FstatvfsExtension"/> <c>2</c> (ADR-0054 decision 5 and amendment 4).
     /// </summary>
     /// <returns>The packet.</returns>
-    public static byte[] Version() => Framed(SftpPacketType.Version, 3, _ => { });
+    public static byte[] Version() => Framed(SftpPacketType.Version, 3, writer =>
+    {
+        writer.WriteString(StatvfsExtension);
+        writer.WriteString(StatvfsExtensionVersion);
+        writer.WriteString(FstatvfsExtension);
+        writer.WriteString(StatvfsExtensionVersion);
+    });
 
     /// <summary>
     /// <c>SSH_FXP_STATUS</c> with <paramref name="code"/>, <paramref name="message"/> and the
@@ -96,7 +112,7 @@ internal static class SftpReply
         Framed(SftpPacketType.Attributes, id, writer => WriteAttributes(writer, link.Kind, link.Length, (link.OwnerId, link.GroupId), link.LastModifiedUtc, link.IsReadOnly));
 
     /// <summary>
-    /// <c>SSH_FXP_EXTENDED_REPLY</c> to <c>statvfs@openssh.com</c>: the eleven <c>uint64</c> fields
+    /// <c>SSH_FXP_EXTENDED_REPLY</c> to <c>statvfs@openssh.com</c> and <c>fstatvfs@openssh.com</c>: the eleven <c>uint64</c> fields
     /// of OpenSSH's <c>PROTOCOL</c> file, section 4.4, with ADR-0241 decision 1's constants. No
     /// host call is made and nothing the store holds is counted.
     /// </summary>

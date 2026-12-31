@@ -51,11 +51,11 @@ subsystem) are the glossary's, section "SSH, SCP and SFTP".
   each non-zero ID in place of `surl`. Nothing reads or changes the host's ownership.
 - **`statvfs`** (`SftpSession.Statvfs.cs`;
   [ADR-0241](../../../Documentation/Planning/Decisions/ADR-0241-statvfs-ownership-and-site-chmod-without-exposing-the-host.md)
-  decision 1): `EXTENDED` `statvfs@openssh.com` for a path that is there is answered
-  `SSH_FXP_EXTENDED_REPLY` with fixed figures; only the read-only bit varies, from
-  `ContentStore.PermitsWrites`. Nothing asks the host about its disks, and nothing should. `VERSION`
-  does not advertise it and `fstatvfs` is not answered yet (BL-3128); every other extension is
-  `OP_UNSUPPORTED`.
+  decision 1): `EXTENDED` `statvfs@openssh.com` for a path that is there, and
+  `fstatvfs@openssh.com` for an open handle, are answered `SSH_FXP_EXTENDED_REPLY` with fixed
+  figures; only the read-only bit varies, from `ContentStore.PermitsWrites`. Nothing asks the host
+  about its disks, and nothing should. `VERSION` advertises both, version `2`; every other
+  extension is `OP_UNSUPPORTED`.
 - **`direct-tcpip` channels** (`SshConnectionProtocol.Forwarding.cs`, `SshForwardedChannelRun`,
   `SshForwardingRule`, `SshTcpForwarding`; ADR-0051 Amendment 3, BL-2664): when the server is given an
   `SshTcpForwarding` (a rule and an `IOriginConnector`), a `direct-tcpip` open to an admitted

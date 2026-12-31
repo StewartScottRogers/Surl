@@ -14,7 +14,8 @@ namespace Surl.Protocol.Ssh;
 /// <remarks>
 /// <para>
 /// <b>Start and end.</b> The first packet must be <c>INIT</c> with version 3 or higher, answered
-/// <c>VERSION</c> 3 with no extensions; any other first packet, or a version below 3, ends the
+/// <c>VERSION</c> 3 with the extensions <c>statvfs@openssh.com</c> and <c>fstatvfs@openssh.com</c>,
+/// each version <c>2</c>; any other first packet, or a version below 3, ends the
 /// session with exit status 1 and no reply. The client's <c>EOF</c> ends it with exit status 0. A
 /// packet past <c>--max-message</c> or one that cannot be framed ends it with exit status 1
 /// (<see cref="SftpChannelFraming"/>). Requests are answered one at a time, in order.
@@ -28,7 +29,7 @@ namespace Surl.Protocol.Ssh;
 /// there), <c>READDIR</c> (at most <see cref="MaxNamesPerReply"/> names and
 /// <see cref="MaxNamesPacketBytes"/> bytes a reply, then <c>EOF</c>), <c>READLINK</c> (a peer link's target;
 /// <c>FAILURE</c> <c>Not a symbolic link</c> for any other entry that is there), <c>CLOSE</c> and <c>EXTENDED</c>
-/// <c>statvfs@openssh.com</c> (fixed figures that say nothing about the host, ADR-0241). Hidden entries,
+/// <c>statvfs@openssh.com</c> and <c>fstatvfs@openssh.com</c> (fixed figures that say nothing about the host, ADR-0241). Hidden entries,
 /// <c>/.surl</c> and refused mappings are answered exactly as missing: <c>NO_SUCH_FILE</c>.
 /// </para>
 /// <para>

@@ -17,7 +17,15 @@ internal static class SftpTestPackets
 
     public static readonly byte[] Init3 = Framed(1, UInt32(3));
 
-    public static readonly byte[] Version3 = [0, 0, 0, 5, 2, 0, 0, 0, 3];
+    /// <summary>ADR-0054 decision 5 with its amendment 4: <c>VERSION</c> 3 and the two <c>statvfs</c> extension pairs.</summary>
+    public static readonly byte[] Version3 =
+    [
+        0, 0, 0, 0x3E, 2, 0, 0, 0, 3,
+        0, 0, 0, 19, .. "statvfs@openssh.com"u8,
+        0, 0, 0, 1, (byte)'2',
+        0, 0, 0, 20, .. "fstatvfs@openssh.com"u8,
+        0, 0, 0, 1, (byte)'2',
+    ];
 
     public static byte[] Framed(byte type, params byte[][] fields)
     {

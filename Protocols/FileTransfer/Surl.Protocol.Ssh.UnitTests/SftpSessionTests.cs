@@ -36,7 +36,7 @@ public sealed partial class SftpSessionTests
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
-    public async Task Init_Version3_IsAnsweredVersion3WithNoExtensionsAndClientEofEndsWithExitStatus0()
+    public async Task Init_Version3_IsAnsweredVersion3WithTheStatvfsExtensionsAndClientEofEndsWithExitStatus0()
     {
         var run = await RunRawAsync(Store(new(), clock), null, Framed(1, UInt32(3), Text("ext@example.com"), Text("1")));
 
