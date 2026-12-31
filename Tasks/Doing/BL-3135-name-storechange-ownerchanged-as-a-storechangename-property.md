@@ -29,3 +29,4 @@ BL-3111 added `StoreChange.OwnerChanged` (ADR-0241 decision 2) and could touch o
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-31: Backlog -> Doing.
