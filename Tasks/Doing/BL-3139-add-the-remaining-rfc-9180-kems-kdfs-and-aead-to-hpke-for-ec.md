@@ -31,3 +31,4 @@ Part of BL-3089; ADR-0240 decision 10. Missing: DHKEM over P-256, P-384, P-521 a
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-31: Backlog -> Doing.
