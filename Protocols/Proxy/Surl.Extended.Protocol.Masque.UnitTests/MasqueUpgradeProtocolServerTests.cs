@@ -530,6 +530,36 @@ public sealed class MasqueUpgradeProtocolServerTests
         await UntilServedAsync(run);
     }
 
+    private Run StartIpEchoWithDelayedReply(UnitTestTimerRecordingClock clock, bool peerHalfCloses)
+    {
+        var rule = new FaultRule("f4", FaultKind.Delay) { Scheme = "masque", Stage = FaultStage.Command, Command = MasqueFaultingTunnelStream.SendCommand, DelayMilliseconds = 60_000 };
+        var echo = Convert.ToHexString(UnitTestIpPackets.InDatagram(UnitTestIpPackets.Ipv4(1, UnitTestIpPackets.Client, UnitTestIpPackets.Proxy, UnitTestIpPackets.EchoRequest([1, 2, 3]))));
+        return Start([Bytes(UpgradeRequest(IpPath, "connect-ip")), Capsule(0x00, echo)], peerHalfCloses, faults: new ScriptedFaultPlan(rule), clock: clock);
+    }
+
+    [TestMethod]
+    public async Task EchoReply_Delayed_EndsWhenTheClientClosesTheConnection()
+    {
+        var run = StartIpEchoWithDelayedReply(new UnitTestTimerRecordingClock(), peerHalfCloses: true);
+
+        await UntilServedAsync(run);
+
+        Assert.AreEqual(MasqueTunnelEvent.Closed, run.Server.Tunnels.Last().State);
+    }
+
+    [TestMethod]
+    public async Task EchoReply_Delayed_EndsWhenTheClientResetsTheConnectionDuringTheHold()
+    {
+        var clock = new UnitTestTimerRecordingClock();
+        var run = StartIpEchoWithDelayedReply(clock, peerHalfCloses: false);
+        await UntilAsync(() => clock.HasTimerSetFor(TimeSpan.FromSeconds(60)));
+        Assert.IsFalse(run.Serving.IsCompleted, "The reply is held.");
+
+        run.Connection.Abort();
+        await UntilServedAsync(run);
+
+        Assert.AreEqual(MasqueTunnelEvent.Closed, run.Server.Tunnels.Last().State);
+    }
     private async Task UntilAsync(Func<bool> condition)
     {
         var deadline = DateTime.UtcNow.AddSeconds(15);

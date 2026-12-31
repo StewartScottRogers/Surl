@@ -306,14 +306,118 @@ public sealed class MasqueFaultTests
         await Assert.ThrowsAsync<OperationCanceledException>(() => receiving);
     }
 
-    private static ExchangeContext NewContext(IFaultPlan plan) =>
+    [TestMethod]
+    public async Task Stream_SendHoldWhileACapsuleIsBeingRead_WatchesTheConnectionOnceTheReadReturns()
+    {
+        var inner = new UnitTestMasqueTunnelStream();
+        var rule = DatagramRule("f5", FaultKind.Delay, "send") with { DelayMilliseconds = 60_000 };
+        var clock = new UnitTestTimerRecordingClock();
+        var connection = new InMemoryConnection([], peerHalfClosesWhenExhausted: false);
+        var stream = new MasqueFaultingTunnelStream(inner, NewContext(new ScriptedFaultPlan(rule), clock), "/p", null, upgradedConnection: connection);
+        var reading = stream.ReadCapsuleAsync(Token);
+        var sending = stream.SendHttpDatagramAsync(new byte[] { 0, 6 }, Token).AsTask();
+
+        connection.Abort();
+        Assert.IsFalse(sending.IsCompleted, "The outstanding read is what notices the client leaving.");
+        inner.QueueCapsule(0x99, [1]);
+        await reading;
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => sending.WaitAsync(TimeSpan.FromSeconds(15), Token));
+        Assert.IsEmpty(inner.Sent);
+    }
+
+    [TestMethod]
+    public async Task Stream_ReadStartedDuringASendHold_EndsTheWatchAndLeavesTheHoldInPlace()
+    {
+        var inner = new UnitTestMasqueTunnelStream();
+        var rule = DatagramRule("f5", FaultKind.Delay, "send") with { DelayMilliseconds = 60_000 };
+        var clock = new UnitTestTimerRecordingClock();
+        var connection = new InMemoryConnection([], peerHalfClosesWhenExhausted: false);
+        var stream = new MasqueFaultingTunnelStream(inner, NewContext(new ScriptedFaultPlan(rule), clock), "/p", null, upgradedConnection: connection);
+        var sending = stream.SendHttpDatagramAsync(new byte[] { 0, 6 }, Token).AsTask();
+        inner.QueueCapsule(0x99, [1]);
+
+        var capsule = await stream.ReadCapsuleAsync(Token).WaitAsync(TimeSpan.FromSeconds(15), Token);
+        Assert.IsFalse(sending.IsCompleted, "The datagram is still held.");
+        clock.Advance(TimeSpan.FromSeconds(60));
+
+        Assert.AreEqual(0x99UL, capsule!.Type);
+        Assert.IsTrue(await sending.WaitAsync(TimeSpan.FromSeconds(15), Token));
+    }
+
+    [TestMethod]
+    public async Task Stream_OneOfTwoSendHoldsEnds_TheConnectionIsStillWatchedForTheOther()
+    {
+        var inner = new UnitTestMasqueTunnelStream();
+        var rule = DatagramRule("f5", FaultKind.Delay, "send") with { DelayMilliseconds = 60_000 };
+        var clock = new UnitTestTimerRecordingClock();
+        var connection = new InMemoryConnection([], peerHalfClosesWhenExhausted: false);
+        var stream = new MasqueFaultingTunnelStream(inner, NewContext(new ScriptedFaultPlan(rule), clock), "/p", null, upgradedConnection: connection);
+        var first = stream.SendHttpDatagramAsync(new byte[] { 0, 6 }, Token).AsTask();
+        clock.Advance(TimeSpan.FromSeconds(30));
+        var second = stream.SendHttpDatagramAsync(new byte[] { 0, 7 }, Token).AsTask();
+
+        clock.Advance(TimeSpan.FromSeconds(30));
+        Assert.IsTrue(await first.WaitAsync(TimeSpan.FromSeconds(15), Token));
+        connection.Abort();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => second.WaitAsync(TimeSpan.FromSeconds(15), Token));
+    }
+    [TestMethod]
+    public async Task Stream_ReadWhileTheWatchIsStillEnding_WaitsForItToLetGoOfTheConnection()
+    {
+        var inner = new UnitTestMasqueTunnelStream();
+        var rule = DatagramRule("f5", FaultKind.Delay, "send") with { DelayMilliseconds = 60_000 };
+        var clock = new UnitTestTimerRecordingClock();
+        var connection = new UnitTestSlowUnwindingWatchConnection();
+        var stream = new MasqueFaultingTunnelStream(inner, NewContext(new ScriptedFaultPlan(rule), clock), "/p", null, upgradedConnection: connection);
+        var sending = stream.SendHttpDatagramAsync(new byte[] { 0, 6 }, Token).AsTask();
+        await connection.WatchStarted.WaitAsync(Token);
+        inner.QueueCapsule(0x99, [1]);
+
+        var reading = stream.ReadCapsuleAsync(Token);
+        Assert.IsFalse(reading.IsCompleted, "The watch still holds the connection.");
+        connection.Unwind.Release();
+        var capsule = await reading.WaitAsync(TimeSpan.FromSeconds(15), Token);
+
+        Assert.AreEqual(0x99UL, capsule!.Type);
+        await connection.WatchStarted.WaitAsync(Token);
+        connection.Unwind.Release();
+        clock.Advance(TimeSpan.FromSeconds(60));
+        Assert.IsTrue(await sending.WaitAsync(TimeSpan.FromSeconds(15), Token));
+    }
+
+    [TestMethod]
+    public async Task Stream_SendHoldWhileAnEarlierWatchIsStillEnding_WatchesOnlyOnceItHasEnded()
+    {
+        var inner = new UnitTestMasqueTunnelStream();
+        var rule = DatagramRule("f5", FaultKind.Delay, "send") with { DelayMilliseconds = 60_000 };
+        var clock = new UnitTestTimerRecordingClock();
+        var connection = new UnitTestSlowUnwindingWatchConnection();
+        var stream = new MasqueFaultingTunnelStream(inner, NewContext(new ScriptedFaultPlan(rule), clock), "/p", null, upgradedConnection: connection);
+        var first = stream.SendHttpDatagramAsync(new byte[] { 0, 6 }, Token).AsTask();
+        clock.Advance(TimeSpan.FromSeconds(60));
+        Assert.IsTrue(await first.WaitAsync(TimeSpan.FromSeconds(15), Token));
+
+        var second = stream.SendHttpDatagramAsync(new byte[] { 0, 7 }, Token).AsTask();
+        Assert.AreEqual(1, connection.WatchCount, "The first watch has not ended.");
+        connection.Unwind.Release();
+        await connection.WatchStarted.WaitAsync(Token);
+        await connection.WatchStarted.WaitAsync(Token);
+
+        Assert.AreEqual(2, connection.WatchCount);
+        connection.Unwind.Release();
+        clock.Advance(TimeSpan.FromSeconds(60));
+        Assert.IsTrue(await second.WaitAsync(TimeSpan.FromSeconds(15), Token));
+    }
+    private static ExchangeContext NewContext(IFaultPlan plan, TimeProvider? clock = null) =>
         new(
             1,
             new ListenUrl("masque", "127.0.0.1", 18050).WithBoundPort(18050),
             new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 18050),
             new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 50000),
             new RecordingExchangeLog(),
-            TimeProvider.System,
+            clock ?? TimeProvider.System,
             CancellationToken.None)
         {
             Faults = plan,

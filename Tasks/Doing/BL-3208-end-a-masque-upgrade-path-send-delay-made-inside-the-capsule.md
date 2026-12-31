@@ -22,9 +22,12 @@ BL-3165 watches the connection only for a `receive` hold, because `MasqueFaultin
 
 ## Acceptance criteria
 
-- [ ] A test closes an upgraded `connect-ip` connection whose ICMP echo reply is delayed and sees the server end, with a test-side timeout.
+- [x] A test closes an upgraded `connect-ip` connection whose ICMP echo reply is delayed and sees the server end, with a test-side timeout.
 
 ## Notes
+
+- `MasqueClientDepartureWatch` watches the upgraded connection during any datagram hold (`receive` or `send`) while no capsule read is waiting on it; a read ends the watch first, and it starts again when the read returns with a hold still in place.
+- Coverage: 100% line and branch, 0 failing members in Surl.Extended.Protocol.Masque.UnitLibrary.
 
 ## Log
 
