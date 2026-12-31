@@ -649,6 +649,17 @@ public sealed class UpstreamTestCasesAgainstSurlTests
                 return precheckSkip;
             }
 
+            // A libtest case's own precheck asks its program whether it can run here (ADR-0252).
+            if (UpstreamTestCaseLibtests.IsCheckPrecheck(number, selected))
+            {
+                var check = await client.Client.RunAsync(
+                    UpstreamTestCaseLibtests.CheckArguments, ReadOnlyMemory<byte>.Empty, CurlEnvironment(Slashes(caseDirectory), commandLine, false), caseDirectory, cancellationToken);
+                if (UpstreamTestCaseLibtests.FindCheckSkip(number, check) is { } checkSkip)
+                {
+                    return checkSkip;
+                }
+            }
+
             await WriteFilesAsync(caseDirectory, commandLine, cancellationToken);
             var smbRoot = caseDirectory + "-smb";
             await WriteFileServerFilesAsync(number, testCase, families, Path.Combine(caseDirectory, logDirectory), smbRoot, cancellationToken);

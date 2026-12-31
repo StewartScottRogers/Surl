@@ -141,6 +141,13 @@ public sealed class UpstreamTestCaseSelectorTests
         Assert.AreEqual("precheck", Reason(Server("http") + "<precheck>\nsomething\n</precheck>\n"));
     }
 
+    // ADR-0252: with no server half there is nothing for Surl to answer, whatever the precheck asks.
+    [TestMethod]
+    public void FindSkipReason_PrecheckOfACaseWithNoServerHalf_SkipsNoServerHalf()
+    {
+        Assert.AreEqual("no-server-half", Reason(Server("file") + "<precheck>\nsomething\n</precheck>\n"));
+    }
+
     [TestMethod]
     public void FindSkipReason_PostcheckInVerify_SkipsPostcheck()
     {

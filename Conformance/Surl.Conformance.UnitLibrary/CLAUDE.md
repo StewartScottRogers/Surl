@@ -236,10 +236,13 @@ Selection is built (BL-389):
 `<precheck>` and `<postcheck>` are partly played (BL-2341; ADR-0080, amendment of BL-2340). No Perl
 runs:
 
-- `UpstreamTestCaseCheckLines` recognises a one-line part of forms 7 to 9, the `test610.pl` and
-  `test613.pl` lines, as `UpstreamTestCaseCheckAction`s. Forms 1 to 6 are not built (BL-2342). The
-  selector skips `precheck` or `postcheck` only for a part it does not recognise, and for any
-  `<client><postcheck>`.
+- `UpstreamTestCaseCheckLines` recognises a one-line part as `UpstreamTestCaseCheckAction`s: the
+  Perl one-liner and `%RESOLVE` lines of forms 1 to 6 (BL-2342) and the `test610.pl` and
+  `test613.pl` lines of forms 7 to 9. The selector skips `precheck` or `postcheck` only for a part
+  it does not recognise, and for any `<client><postcheck>`. A case with no server half skips
+  `no-server-half` before its precheck is asked about (ADR-0252).
+- A libtest case's `%LIBTESTS lib%TESTNUMBER check` precheck is answered by running that program
+  with `check` (`UpstreamTestCaseLibtests.IsCheckPrecheck` and `FindCheckSkip`, ADR-0252).
 - `UpstreamTestCaseChecks` performs one case's checks through `IUpstreamTestCaseCheckFiles`
   (`FileSystemUpstreamTestCaseCheckFiles` on disk) in an `UpstreamTestCaseCheckWorkspace`:
   `RunPrecheck` before the `<file>` files and curl (a failure skips `precheck:<output>`),
