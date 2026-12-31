@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests, Conformance/Surl.Conformance.UnitTests, Documentation/Conformance, Gap]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3179 — Close GF-0005: Upstream test cases are skipped as no-server-half
 
@@ -49,3 +49,4 @@ Make these cases run and pass, then update the pass-rate rows.
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. The gap scripts count no-server-half excluded on every platform, at most 122 on linux-x64 and 88 elsewhere (ADR-0249).
