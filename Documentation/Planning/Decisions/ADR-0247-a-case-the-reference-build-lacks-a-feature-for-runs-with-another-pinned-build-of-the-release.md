@@ -47,7 +47,8 @@ needs what it lacks".
 
 4. **The `linux-x64` exclusion is not listed yet.** Its row (59, commit `48cba9ef`) predates this
    decision and counts cases that now run, so any limit of 59 or more would exclude them unmeasured.
-   It is added, at 69, when a CI run has moved the row.
+   It is added, at 69, when a CI run has moved the row. Added on 2026-12-30 at 71 (ADR-0248
+   decision 4), with the row of CI run 52884560699.
 
 The exclusions are a limit of the pins, not of Surl. They end for a platform when a build that has
 the feature is pinned for it, which is a download Stewart approves.

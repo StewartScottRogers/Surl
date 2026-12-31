@@ -40,7 +40,7 @@ Make these cases run and pass, then update the pass-rate rows.
 
 ## Acceptance criteria
 
-- [ ] `postcheck` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
+- [x] `postcheck` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
 - [x] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
@@ -51,6 +51,8 @@ Make these cases run and pass, then update the pass-rate rows.
 - The first box holds for five platforms. The `osx-arm64` pass-rate row still says 14 (measured before BL-2341 played
   the other eight), so it stays unmeasured until BL-3169 moves that row from a run. Nothing else is left to do here:
   then tick the box and move to Done.
+
+- Done 2026-12-30: BL-3169 moved the osx-arm64 row from CI run 52884560699 (commit 5436e453) (postcheck 6), so the gap script counts postcheck excluded on all six platforms.
 
 ## Log
 

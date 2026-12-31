@@ -68,6 +68,12 @@
     },
     {
       "reason": "feature-missing:<name>",
+      "platforms": ["linux-x64"],
+      "atMost": 71,
+      "why": "No pinned build of upstream curl for linux-x64 can run the cases: each needs or rules out a feature the build it is selected under lacks or has (ADR-0247, ADR-0248)."
+    },
+    {
+      "reason": "feature-missing:<name>",
       "platforms": ["win-arm64"],
       "atMost": 127,
       "why": "No pinned build of upstream curl for win-arm64 can run the cases: each needs or rules out a feature its one pin lacks or has (ADR-0247)."

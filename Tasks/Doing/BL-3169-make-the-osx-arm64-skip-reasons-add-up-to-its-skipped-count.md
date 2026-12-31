@@ -22,9 +22,11 @@ Found by BL-3150: the `osx-arm64` skip reasons add to 697, its "Current" row say
 
 ## Acceptance criteria
 
-- [ ] Both tables agree for `osx-arm64`, with the run that produced them named on the page.
+- [x] Both tables agree for `osx-arm64`, with the run that produced them named on the page.
 
 ## Notes
+
+- Done 2026-12-30: the osx-arm64 row and skip reasons are from CI run 52884560699 (commit 5436e453); they add up to 677.
 
 ## Log
 

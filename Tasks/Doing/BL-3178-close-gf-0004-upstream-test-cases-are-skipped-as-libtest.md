@@ -40,7 +40,7 @@ Make these cases run and pass, then update the pass-rate rows.
 
 ## Acceptance criteria
 
-- [ ] `libtest` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
+- [x] `libtest` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
 - [x] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
@@ -48,6 +48,8 @@ Make these cases run and pass, then update the pass-rate rows.
 Decided in ADR-0248. On `linux-x64`, where the libtests binary is pinned, every `lib` program case is now played (ADR-0174 stage 3 included), so no case there skips `libtest`. On the five other platforms no libtests binary is pinned (a new build needs Stewart's approval), so `libtest` counts excluded: at most 349 on `win-x64`, 350 on the others. `linux-x64` debug-build exclusion is now at most 2 (cases 96 and 558); its feature-missing residue is 71 (1589 and 1647 added).
 
 The first box stays open for `linux-x64` only: its row (116) moves when a `ci.yml` run on `factory/phase-1` holds this change. Then copy that run's `upstream-test-cases-passing.linux-x64.txt` and update the row and skip table (Upstream-Test-Case-Pass-Rate.md, "To raise a platform's count"), and file tasks for stage 3 cases that fail. BL-3175 and BL-3177 wait for the same run.
+
+- Done 2026-12-30: linux-x64 row moved from CI run 52884560699 (commit 5436e453); no case there skips libtest. Failing newly-run cases: BL-3194 to BL-3198; RTSP server half: BL-3199.
 
 ## Log
 
