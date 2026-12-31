@@ -8,7 +8,7 @@ depends-on: [BL-3111]
 touches: [Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Ftp.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3129 — Show each entry's owner and group in FTP LIST
 
@@ -34,3 +34,4 @@ ADR-0241 decision 2; BL-3111 is the store. `FtpListingFormat.cs`.
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. FTP LIST shows an entry's non-zero owner and group IDs in decimal in place of surl
