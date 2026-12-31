@@ -33,7 +33,8 @@ handshake before `ServeAsync`, so `FtpProtocolServer` claims `ftps` itself.
   `IAuthenticationPolicy` (decision 3); the current directory and paths through the content
   store (`FtpPath`, decision 2); downloads (`SIZE`, `MDTM`, `REST`, `RETR`, `ABOR`, decision 4);
   listings (`LIST`, `NLST`, `MLSD` over a data connection and `MLST`, only with
-  `--list-directories`, in the forms `FtpListingFormat` writes, decision 7); uploads and file
+  `--list-directories`, in the forms `FtpListingFormat` writes, decision 7; `LIST` alone shows a
+  non-zero owner or group ID in decimal in place of `surl`, ADR-0241 decision 2); uploads and file
   management (`STOR`, `APPE`, `MKD`/`XMKD`, `RMD`/`XRMD`, `DELE`, `RNFR`/`RNTO`, only with
   `--allow-uploads`, `550 Not permitted` otherwise, `SITE` included, decision 8).
   `SITE CHMOD <mode> <path>` (ADR-0241 decision 4; mode one to four octal digits) is `200`: a mode without the owner

@@ -22,7 +22,8 @@ internal static class FtpListingFormat
 
     /// <summary>
     /// <c>LIST</c>'s line: <c>-rw-r--r-- 1 surl surl &lt;size&gt; &lt;date&gt; &lt;name&gt;</c> for a
-    /// file (<c>-r--r--r--</c> for a read-only one, ADR-0198 decision 5) and <c>drwxr-xr-x 1 surl surl 0 &lt;date&gt; &lt;name&gt;</c> for a directory, the size
+    /// file (<c>-r--r--r--</c> for a read-only one, ADR-0198 decision 5) and <c>drwxr-xr-x 1 surl surl 0 &lt;date&gt; &lt;name&gt;</c> for a directory,
+    /// a non-zero owner or group ID written in decimal in place of its <c>surl</c> (ADR-0241, decision 2), the size
     /// right-aligned in 12 columns, the date <c>MMM dd HH:mm</c> (day space-padded) for a write
     /// within <see cref="RecentWriteAge"/> before <paramref name="now"/>, else <c>MMM dd  yyyy</c>.
     /// </summary>
@@ -40,8 +41,11 @@ internal static class FtpListingFormat
 
         return string.Create(
             CultureInfo.InvariantCulture,
-            $"{mode} 1 surl surl {entry.Length ?? 0,12} {written.ToString("MMM", CultureInfo.InvariantCulture)} {written.Day,2} {timeOrYear} {entry.Name}");
+            $"{mode} 1 {OwnerName(entry.OwnerId)} {OwnerName(entry.GroupId)} {entry.Length ?? 0,12} {written.ToString("MMM", CultureInfo.InvariantCulture)} {written.Day,2} {timeOrYear} {entry.Name}");
     }
+
+    // An ID never set (0) is listed as surl (ADR-0241, decision 2).
+    private static string OwnerName(uint id) => id == 0 ? "surl" : id.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>
     /// <c>NLST</c>'s line: the name alone.

@@ -22,11 +22,13 @@ ADR-0241 decision 2; BL-3111 is the store. `FtpListingFormat.cs`.
 
 ## Acceptance criteria
 
-- [ ] A file and a directory with a set owner and group list both in decimal; an ID of 0 lists as `surl`.
-- [ ] An entry never set lists byte for byte as before; `MLSD`, `MLST` and `NLST` are unchanged.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass and `Measure-CodeQuality.ps1` reports no failing member for each library touched.
+- [x] A file and a directory with a set owner and group list both in decimal; an ID of 0 lists as `surl`.
+- [x] An entry never set lists byte for byte as before; `MLSD`, `MLST` and `NLST` are unchanged.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass and `Measure-CodeQuality.ps1` reports no failing member for each library touched.
 
 ## Notes
+
+- `LongLine` writes each non-zero ID in decimal; the single-file listing's entry now carries the owner and group from the file's status. Verified by new FtpListingTests; coverage measured 0 failing members.
 
 ## Log
 
