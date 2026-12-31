@@ -128,6 +128,9 @@ public sealed partial class QuicServerConnection : IDisposable
     /// <summary>The outer SNI host name of an accepted ECH offer; otherwise null.</summary>
     public string? EchOuterServerName => tls?.EchOuterServerName;
 
+    /// <summary>The SNI host name of the ClientHello the handshake ran on - the inner one when an ECH offer was accepted - or null when it named none, or before it is accepted.</summary>
+    public string? ServerName => tls?.ClientHello?.ServerName;
+
     /// <summary>
     /// The client's certificate chain (DER, end-entity certificate first) once the handshake has
     /// trusted and verified it; null when <see cref="QuicServerConnectionOptions.TrustsClientCertificateChain"/>

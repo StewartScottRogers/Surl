@@ -65,7 +65,7 @@ internal sealed class Http3ApplicationProtocol(
 
         // Surl.Tls13 numbers its cipher suites by their IANA values, as TlsCipherSuite does.
         var tlsSession = new TlsSession(
-            SslProtocols.Tls13, (TlsCipherSuite)(ushort)connection.CipherSuite, connection.ApplicationProtocol, ServerName: null, clientCertificate)
+            SslProtocols.Tls13, (TlsCipherSuite)(ushort)connection.CipherSuite, connection.ApplicationProtocol, connection.ServerName, clientCertificate)
         {
             EchOutcome = connection.EchOutcome,
             EchOuterServerName = connection.EchOuterServerName,

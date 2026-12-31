@@ -5,17 +5,17 @@ using Surl.Quic;
 
 namespace Surl.Protocol.Http;
 
-/// <summary>The ECH outcome on the <see cref="TlsSession"/> an HTTP/3 connection is judged with (ADR-0240 decision 9).</summary>
+/// <summary>The SNI name and ECH outcome on the <see cref="TlsSession"/> an HTTP/3 connection is judged with (ADR-0240 decision 9).</summary>
 [TestClass]
 public sealed class Http3ApplicationProtocolEchTests
 {
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
-    [DataRow(TlsEchOutcome.Accepted, "public.test")]
-    [DataRow(TlsEchOutcome.Rejected, null)]
-    [DataRow(TlsEchOutcome.NotOffered, null)]
-    public async Task ServeAsync_Handshake_StartsTheConnectionWithTheEchOutcomeAndOuterName(TlsEchOutcome outcome, string? outerName)
+    [DataRow(TlsEchOutcome.Accepted, "inner.test", "public.test")]
+    [DataRow(TlsEchOutcome.Rejected, "public.test", null)]
+    [DataRow(TlsEchOutcome.NotOffered, "localhost", null)]
+    public async Task ServeAsync_Handshake_StartsTheConnectionWithTheSniNameAndEchOutcome(TlsEchOutcome outcome, string? serverName, string? outerName)
     {
         var token = TestContext.CancellationToken;
         var policy = new UnitTestAuthenticationPolicy(_ => new HttpAuthenticationVerdict(HttpAuthenticationOutcome.Proceed, [], null));
@@ -32,6 +32,7 @@ public sealed class Http3ApplicationProtocolEchTests
         await client.FinishAsync(token);
 
         var session = policy.StartedTlsSessions.Single()!;
+        Assert.AreEqual(serverName, session.ServerName);
         Assert.AreEqual(outcome, session.EchOutcome);
         Assert.AreEqual(outerName, session.EchOuterServerName);
     }

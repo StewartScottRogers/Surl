@@ -22,10 +22,14 @@ Found in BL-3210. `TlsSession.ServerName` is documented as that SNI (the inner o
 
 ## Acceptance criteria
 
-- [ ] HTTP/3, WebTransport and MASQUE sessions carry the SNI name, and null when none was sent, shown by fast tests.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] HTTP/3, WebTransport and MASQUE sessions carry the SNI name, and null when none was sent, shown by fast tests.
+- [x] `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
+
+`QuicServerConnection.ServerName` (and `QuicApplicationConnection.ServerName`) is the SNI of the accepted ClientHello, and the
+three application protocols pass it to `TlsSession`. Nothing in production reads `TlsSession.ServerName` today (checked by
+search), so no behaviour changes. Coverage measured: 0 failing members in Surl.Quic, Surl.Protocol.Http, WebTransport and MASQUE.
 
 ## Log
 

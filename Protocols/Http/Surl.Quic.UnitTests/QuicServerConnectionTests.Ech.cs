@@ -23,6 +23,7 @@ public sealed partial class QuicServerConnectionTests
             Assert.IsTrue(server.IsHandshakeComplete);
             Assert.IsNull(client.Tls.RetryConfigs());
             Assert.AreEqual(TlsEchOutcome.Accepted, server.EchOutcome);
+            Assert.AreEqual("inner.test", server.ServerName);
             Assert.AreEqual("public.test", server.EchOuterServerName);
         }
     }
@@ -35,11 +36,14 @@ public sealed partial class QuicServerConnectionTests
 
         Assert.AreEqual(TlsEchOutcome.NotOffered, server.EchOutcome);
         Assert.IsNull(server.EchOuterServerName);
+        Assert.IsNull(server.ServerName);
 
         using var client = UnitTestQuicClient.FromRecording(UnitTestExchange.DefaultFixture);
         server.ReceiveDatagram(client.InitialDatagrams[0]);
 
         Assert.AreEqual(TlsEchOutcome.NotOffered, server.EchOutcome);
+        // One datagram of the recorded Initials does not hold the whole ClientHello, so no name is read yet.
+        Assert.IsNull(server.ServerName);
     }
 
     [TestMethod]
@@ -59,6 +63,7 @@ public sealed partial class QuicServerConnectionTests
             CollectionAssert.AreEqual(EchConfigList.Write([served.Config]), client.Tls.RetryConfigs());
             Assert.AreEqual(TlsEchOutcome.Rejected, server.EchOutcome);
             Assert.IsNull(server.EchOuterServerName);
+            Assert.AreEqual("public.test", server.ServerName);
         }
     }
 

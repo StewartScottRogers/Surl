@@ -60,7 +60,7 @@ public sealed class MasqueApplicationProtocol : IQuicApplicationProtocol
 
         // QUIC is always TLS 1.3 (ADR-0082); Surl.Tls13 numbers its cipher suites by their IANA values, as TlsCipherSuite does.
         var tlsSession = new TlsSession(
-            SslProtocols.Tls13, (TlsCipherSuite)(ushort)connection.CipherSuite, connection.ApplicationProtocol, ServerName: null, ClientCertificate: null)
+            SslProtocols.Tls13, (TlsCipherSuite)(ushort)connection.CipherSuite, connection.ApplicationProtocol, connection.ServerName, ClientCertificate: null)
         {
             EchOutcome = connection.EchOutcome,
             EchOuterServerName = connection.EchOuterServerName,
