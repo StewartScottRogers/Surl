@@ -33,3 +33,4 @@ Likely cause, to verify against `curl-8_21_0` `lib/vssh` before pinning: curl re
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
