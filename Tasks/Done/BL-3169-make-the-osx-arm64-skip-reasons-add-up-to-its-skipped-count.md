@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Conformance/Upstream-Test-Case-Pass-Rate.md]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3169 — Make the osx-arm64 skip reasons add up to its skipped count in the pass-rate page
 
@@ -32,3 +32,4 @@ Found by BL-3150: the `osx-arm64` skip reasons add to 697, its "Current" row say
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. osx-arm64 rows agree (677 skipped), from CI run 52884560699

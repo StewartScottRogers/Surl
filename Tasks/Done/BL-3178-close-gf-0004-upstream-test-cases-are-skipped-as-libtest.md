@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests, Conformance/Surl.Conformance.UnitTests, Documentation/Conformance, Gap]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3178 — Close GF-0004: Upstream test cases are skipped as libtest
 
@@ -57,3 +57,4 @@ The first box stays open for `linux-x64` only: its row (116) moves when a `ci.ym
 - 2026-12-30: Backlog -> Doing.
 - 2026-12-30: Doing -> Blocked. Waiting for a ci.yml run on factory/phase-1 (not yet dispatched) to move the linux-x64 libtest row; the other five platforms count libtest excluded (ADR-0248)
 - 2026-12-30: Blocked -> Doing.
+- 2026-12-30: Doing -> Done. linux-x64 row re-measured; libtest is zero there and excluded elsewhere

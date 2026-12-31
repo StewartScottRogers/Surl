@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests, Conformance/Surl.Conformance.UnitTests, Documentation/Conformance, Gap]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3175 — Close GF-0001: Upstream test cases are skipped as debug-build
 
@@ -60,3 +60,4 @@ Make these cases run and pass, then update the pass-rate rows.
 - 2026-12-30: Backlog -> Doing.
 - 2026-12-30: Doing -> Blocked. Waiting for run:52871350064 (ci)
 - 2026-12-30: Blocked -> Doing.
+- 2026-12-30: Doing -> Done. linux-x64 row re-measured; debug-build matches or is excluded on all six platforms

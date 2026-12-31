@@ -8,7 +8,7 @@ depends-on: [BL-3169]
 touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests, Conformance/Surl.Conformance.UnitTests, Documentation/Conformance, Gap]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3181 — Close GF-0007: Upstream test cases are skipped as postcheck
 
@@ -59,3 +59,5 @@ Make these cases run and pass, then update the pass-rate rows.
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
 - 2026-12-30: Doing -> Blocked. Waiting for BL-3169 to re-measure the osx-arm64 pass-rate row; ADR-0251 and the postcheck exclusion landed
+- 2026-12-30: Blocked -> Doing.
+- 2026-12-30: Doing -> Done. postcheck excluded on all six platforms now the osx-arm64 row is re-measured
