@@ -12,7 +12,8 @@ public enum DataConnectionFailure
     Unavailable = 0,
 
     /// <summary>
-    /// The request named an address that is not the control connection's peer, or a port below 1024.
+    /// The request named an address that is not the control connection's peer, or a port below 1024; or an
+    /// accepted passive connection did not begin with the PROXY protocol header it had to (ADR-0239).
     /// </summary>
     Refused,
 

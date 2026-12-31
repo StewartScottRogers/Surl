@@ -24,6 +24,24 @@ public sealed class ExchangeContextTests
     }
 
     [TestMethod]
+    public void TransportRemoteEndPoint_WithNoneSet_IsTheRemoteEndPoint()
+    {
+        var context = NewContext() with { RemoteEndPoint = new IPEndPoint(IPAddress.Parse("192.0.2.1"), 1) };
+
+        Assert.AreEqual(context.RemoteEndPoint, context.TransportRemoteEndPoint);
+    }
+
+    [TestMethod]
+    public void TransportRemoteEndPoint_CarriesTheRealPeerItWasGiven()
+    {
+        var realPeer = new IPEndPoint(IPAddress.Loopback, 50000);
+
+        var context = NewContext() with { TransportRemoteEndPoint = realPeer };
+
+        Assert.AreSame(realPeer, context.TransportRemoteEndPoint);
+    }
+
+    [TestMethod]
     public void Limits_DefaultsToExchangeLimitsDefault()
     {
         var context = NewContext();

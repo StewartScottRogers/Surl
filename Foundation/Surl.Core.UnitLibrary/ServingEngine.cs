@@ -821,6 +821,7 @@ public sealed partial class ServingEngine
             var dataConnections = new ExchangeDataConnections(dataConnectionOpener, bytesLog.PayloadLog, deadlines)
             {
                 LingeringCloseEnd = route.LingeringCloseEnd,
+                ProxyProtocolHeaderClock = ReadsProxyProtocolHeader ? timeProvider : null,
             };
             var failure = await CaptureFailureAsync(() => FaultThenSecureThenServeAsync(
                 recordingConnection, route, deadlines, context with { DataConnections = dataConnections }, dataConnections));
@@ -1084,6 +1085,7 @@ public sealed partial class ServingEngine
         var context = new ExchangeContext(
             exchangeId, listenUrl, localEndPoint, remoteEndPoint, log, timeProvider, deadlines.Token)
         {
+            TransportRemoteEndPoint = proxied?.TransportRemoteEndPoint ?? remoteEndPoint,
             Limits = exchangeLimits,
             ShutdownToken = deadlines.ShutdownToken,
             Events = events,

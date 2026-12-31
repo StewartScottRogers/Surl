@@ -70,7 +70,9 @@ connection with no reply and ends the session, both through `CommandStageFaults.
 - `FtpDataConnections`: one control connection's passive listener or active target
   (`EPSV`, `PASV`, `EPRT`, `PORT`, target parsed by `FtpActiveTargetParser`, decision 6), and
   `ProtectAsync`, which upgrades a data connection to TLS under `PROT P`. Every listener and
-  data connection comes from `ExchangeContext.DataConnections` (decision 9).
+  data connection comes from `ExchangeContext.DataConnections` (decision 9). The passive listener's
+  peer check and the `PORT`/`EPRT` check use the real peer, `ExchangeContext.TransportRemoteEndPoint`,
+  never the client a PROXY protocol header claims (ADR-0239, section 4; BL-3191).
 - `DataConnectionUploadStream` and `DataConnectionWriteStream`: the data connection as the
   content store reads an upload and copies a download onto it; an upload's data connection is
   opened at the store's first read, so an upload refused as not permitted never uses one. An

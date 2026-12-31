@@ -38,7 +38,9 @@ Where the header goes:
   for the origin, not for the proxy.
 - **FTP**: first on the control connection, before `USER`. Also first on a **passive** data connection
   (`--haproxy-clientip` included), where an upload arrived as `PROXY TCP4 ... 61663 61660\r\nabc\r\n`. An **active**
-  data connection (`--ftp-port -`) carried no header. FTPS data connections were not measured.
+  data connection (`--ftp-port -`) carried no header. FTPS data connections were not measured at the decision; measured
+  2026-12-30 (BL-3191, the same build, `-Ftp -FtpProxyProtocol`): with `ftps://` and with `--ssl-reqd`, upload and
+  download, curl sends the line in the clear first on the passive data connection, then the data TLS handshake.
 - **SMTP**: before `EHLO`. curl sends it without waiting for anything from the server.
 - **`--http3-only`**: only QUIC datagrams. No header. **TFTP**: curl exits 55 and sends nothing.
 

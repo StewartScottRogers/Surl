@@ -26,13 +26,18 @@ or a claimed address makes `surl` dial a third party. BL-3098 waits for this.
 
 ## Acceptance criteria
 
-- [ ] `ExchangeContext.TransportRemoteEndPoint` is the real peer, equal to `RemoteEndPoint` without a header.
-- [ ] With the setting on, a passive data connection's header is read before data TLS and its server sees only the bytes after it; a missing or bad one closes the connection and is answered `425`, with a note in the log.
-- [ ] With a claimed address that differs from the real peer, the passive peer check and the `PORT`/`EPRT` check use the real peer, and `PORT` naming the claimed address is refused, each shown by a test.
-- [ ] With the setting off every existing FTP and serving engine test passes unchanged.
-- [ ] `Measure-CodeQuality.ps1` reports no failing member in the libraries changed, `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] `ExchangeContext.TransportRemoteEndPoint` is the real peer, equal to `RemoteEndPoint` without a header.
+- [x] With the setting on, a passive data connection's header is read before data TLS and its server sees only the bytes after it; a missing or bad one closes the connection and is answered `425`, with a note in the log.
+- [x] With a claimed address that differs from the real peer, the passive peer check and the `PORT`/`EPRT` check use the real peer, and `PORT` naming the claimed address is refused, each shown by a test.
+- [x] With the setting off every existing FTP and serving engine test passes unchanged.
+- [x] `Measure-CodeQuality.ps1` reports no failing member in the libraries changed, `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
+
+- Measured with the pinned Git for Windows curl 8.21.0 (`Record-CurlExchange.ps1 -Ftp -FtpProxyProtocol`, new): over `ftps://` and `--ssl-reqd`, upload and download, the header goes in the clear on the passive data connection before the TLS handshake (added to ADR-0239).
+- `ExchangeDataConnections` reads it for passive connections only, on one clock with the accept; a refusal is a `DataConnectionException` (`Refused`, or `TimedOut`), answered `425`.
+- `FtpDataConnections.RealPeer` is `TransportRemoteEndPoint` when it differs from the context's `RemoteEndPoint`, else the control connection's own.
+- No event writer changed: `ExchangeContext` is not an event.
 
 ## Log
 
