@@ -8,7 +8,7 @@ depends-on: [BL-3112, BL-3117]
 touches: [Application/Surl.Api, Application/Surl.Api.UnitTests, Application/Surl.Composition.Stores.UnitLibrary, Application/Surl.Composition.Stores.UnitTests, Application/Surl.Control, Application/Surl.Control.UnitTests, Application/Surl.Mcp.UnitLibrary, Application/Surl.Mcp.UnitTests, Application/Surl.Mcp, Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Application/Surl.Cli.Help.UnitLibrary, Documentation/Wiki]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3189 — Let a test make and read peer links through Surl.Api, the control endpoint and surl-mcp
 
@@ -36,3 +36,4 @@ Part of BL-3090; ADR-0242 decision 9: `ContentStore.CreateLinkForTheTest` and `R
 
 - 2026-12-30: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. A test makes and reads a peer link through Surl.Api, the control endpoint and surl-mcp.
