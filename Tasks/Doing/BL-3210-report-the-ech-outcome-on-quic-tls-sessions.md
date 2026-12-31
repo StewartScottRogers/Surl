@@ -31,3 +31,4 @@ Left by BL-3137 (ADR-0240 decision 9 and Amendment 2). `Http3ApplicationProtocol
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing.
