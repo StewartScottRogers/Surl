@@ -1,7 +1,7 @@
 # Phase 7 handoff to the Curl port's board
 
-**How this file was filed.** Entries 30 and 31 (added 2026-12-31, BL-3205) are **not yet filed** on the port's
-board. Every one of entries 1 to 29 is filed on the Curl port's board (Surl task BL-1658,
+**How this file was filed.** Entries 30 and 31 (added 2026-12-31, BL-3205) and 32 to 40 (added 2026-12-31,
+BL-3207) are **not yet filed** on the port's board. Every one of entries 1 to 29 is filed on the Curl port's board (Surl task BL-1658,
 2026-11-24). No Surl session writes into the port's repository (any checkout of it): at Stewart's word, the
 port's own session ran the port's `/task-plan` on this file
 ([ADR-0089](../../Planning/Decisions/ADR-0089-how-phase-7-measures-the-curl-port-against-surl-beside-pinned-upstream-curl.md)
@@ -22,7 +22,8 @@ the upstream documentation or specification that says what is right, so the port
 it without re-deriving it.
 
 **What this file holds.** One entry per finding in the Phase 7 findings files
-([summary](README.md)): 31 entries. Entries 30 and 31 are the two win-x64 findings BL-3205 added (Ssh.md SSH-4 and
+([summary](README.md)): 40 entries. Entries 32 to 40 are the differences first seen when every family was re-run at
+port commit `b2557fd` (BL-3207). Entries 30 and 31 are the two win-x64 findings BL-3205 added (Ssh.md SSH-4 and
 SSH-5); each names the port commit it was measured at. Of the other 29: Entries 1 to 24 are the win-x64 findings: the 14 of the family files, the 4 of `Upstream-Test-Cases.md` and
 the 6 of [`Extended.md`](Extended.md), the extended clients. Entries 25 to 29 are the 7 linux-x64 and osx-arm64 findings. Each entry is in the port's task shape (its `.claude/skills/task-board/TASK-TEMPLATE.md`): front matter fields, then `Goal`,
 `Context` and `Acceptance criteria`.
@@ -1128,6 +1129,231 @@ curl 8.23.0.
 - [ ] The port's owners record whether the difference is accepted or removed, and the Phase 7 listing follows.
 
 ---
+
+## 32. Say which HTTP version -k over https should negotiate on the Schannel build
+
+*Measured at port commit `b2557fd`; win-x64.*
+
+- **title:** Say which HTTP version -k over https should negotiate on the Schannel build
+- **priority:** Low · **assignee:** Claude · **pipeline:** feature · **depends-on:** [] ·
+  **requirement:** none · **id**, **touches:** left to the port's planner
+
+### Goal
+
+The port's owners record whether offering `h2` by ALPN, where the Windows reference build has no HTTP/2, is intended.
+
+### Context
+
+- **Finding:** Surl `Documentation/Conformance/CurlPort/Http.md`, finding 5. Not a Surl defect.
+- **Command line:** `curl -sS -k -w %{http_version} https://127.0.0.1:<port>/hello.txt`.
+- **Upstream result:** `1.1`. **Port result:** `2`.
+- **What decides:** the paired build has no `HTTP2` feature; upstream builds with it offer `h2` (RFC 9113 section 3.2).
+
+### Acceptance criteria
+
+- [ ] The port's owners record whether the difference is accepted or removed, and the Phase 7 listing follows.
+
+---
+
+## 33. Report a refused --http3-only connection in curl's words
+
+*Measured at port commit `b2557fd`; win-x64.*
+
+- **title:** Report a refused --http3-only connection in curl's words
+- **priority:** Low · **assignee:** Claude · **pipeline:** feature · **depends-on:** [] ·
+  **requirement:** none · **id**, **touches:** left to the port's planner
+
+### Goal
+
+`--http3-only` against a server without HTTP/3 writes upstream's `curl: (56)` line.
+
+### Context
+
+- **Finding:** Surl `Documentation/Conformance/CurlPort/Http3.md`, finding 3. Not a Surl defect.
+- **Upstream result:** exit 56, `Failed to connect to 127.0.0.1:<port> after <n> ms: Failure when receiving data from the peer`.
+- **Port result:** exit 56, `QUIC: recvfrom() unexpectedly returned -1 (errno=10054; Connection was reset)`.
+- **What decides:** upstream curl 8.21.0's measured result (ADR-0003).
+
+### Acceptance criteria
+
+- [ ] The port's standard error for this case matches upstream's apart from the elapsed time.
+
+---
+
+## 34. Open no extra connection when refusing --ssl-reqd over ldap://
+
+*Measured at port commit `b2557fd`; win-x64.*
+
+- **title:** Open no extra connection when refusing --ssl-reqd over ldap://
+- **priority:** Low · **assignee:** Claude · **pipeline:** feature · **depends-on:** [] ·
+  **requirement:** none · **id**, **touches:** left to the port's planner
+
+### Goal
+
+`--ssl-reqd` over `ldap://` on Windows makes the connections upstream makes and no more.
+
+### Context
+
+- **Finding:** Surl `Documentation/Conformance/CurlPort/Ldap.md`, F4. Not a Surl defect.
+- **Both:** exit 4. **Port:** one more connection, on which it sends nothing.
+- **What decides:** upstream curl 8.21.0's measured connections (ADR-0003).
+
+### Acceptance criteria
+
+- [ ] The server sees as many connections from the port as from upstream curl.
+
+---
+
+## 35. Send the request of a resumed PUT
+
+*Measured at port commit `b2557fd`; all three platforms.*
+
+- **title:** Send the request of a resumed PUT
+- **priority:** High · **assignee:** Claude · **pipeline:** feature · **depends-on:** [] ·
+  **requirement:** none · **id**, **touches:** left to the port's planner
+
+### Goal
+
+`-T <file>` with `-C` sends the request upstream curl sends.
+
+### Context
+
+- **Finding:** Surl `Documentation/Conformance/CurlPort/Upstream-Test-Cases.md`, UTC-6. Not a Surl defect.
+- **Cases:** upstream test33 and test1041 everywhere; test1001, 1002, 2058, 2059 and 2060 on linux-x64 and osx-arm64.
+- **Upstream result:** the request with `Content-Range`, as each case's `<protocol>` pins it. **Port result:** the
+  server records no request head.
+- **What decides:** upstream's test cases at tag `curl-8_21_0`.
+
+### Acceptance criteria
+
+- [ ] The named cases pass with the port.
+
+---
+
+## 36. Write --raw output without an added newline
+
+*Measured at port commit `b2557fd`; all three platforms.*
+
+- **title:** Write --raw output without an added newline
+- **priority:** Medium · **assignee:** Claude · **pipeline:** feature · **depends-on:** [] ·
+  **requirement:** none · **id**, **touches:** left to the port's planner
+
+### Goal
+
+`--raw` writes exactly the response bytes.
+
+### Context
+
+- **Finding:** Surl `Documentation/Conformance/CurlPort/Upstream-Test-Cases.md`, UTC-7. Case: upstream test319.
+- **Port result:** one extra `\n`. **What decides:** the case's `<data>` section.
+
+### Acceptance criteria
+
+- [ ] test319 passes with the port.
+
+---
+
+## 37. Exit 2 for --data with --continue-at
+
+*Measured at port commit `b2557fd`; all three platforms.*
+
+- **title:** Exit 2 for --data with --continue-at
+- **priority:** Low · **assignee:** Claude · **pipeline:** feature · **depends-on:** [] ·
+  **requirement:** none · **id**, **touches:** left to the port's planner
+
+### Goal
+
+`-d foobar -C 3` exits as upstream curl 8.21.0 does.
+
+### Context
+
+- **Finding:** Surl `Documentation/Conformance/CurlPort/Upstream-Test-Cases.md`, UTC-8. Case: upstream test426.
+- **Upstream result:** exit 2. **Port result:** exit 43.
+
+### Acceptance criteria
+
+- [ ] test426 passes with the port.
+
+---
+
+## 38. Exit 43 for a bad CONNECT answer
+
+*Measured at port commit `b2557fd`; all three platforms.*
+
+- **title:** Exit 43 for a bad CONNECT answer
+- **priority:** Low · **assignee:** Claude · **pipeline:** feature · **depends-on:** [] ·
+  **requirement:** none · **id**, **touches:** left to the port's planner
+
+### Goal
+
+A proxy's bad answer to CONNECT ends as upstream curl 8.21.0 ends it.
+
+### Context
+
+- **Finding:** Surl `Documentation/Conformance/CurlPort/Upstream-Test-Cases.md`, UTC-9. Case: upstream test750.
+- **Upstream result:** `curl: (43) Invalid response header`. **Port result:** `curl: (8) Invalid response header`.
+
+### Acceptance criteria
+
+- [ ] test750 passes with the port.
+
+---
+
+## 39. Stop --no-clobber after 100 files
+
+*Measured at port commit `b2557fd`; all three platforms.*
+
+- **title:** Stop --no-clobber after 100 files
+- **priority:** Low · **assignee:** Claude · **pipeline:** feature · **depends-on:** [] ·
+  **requirement:** none · **id**, **touches:** left to the port's planner
+
+### Goal
+
+`--no-clobber` fails when 100 numbered files already exist, as upstream curl does.
+
+### Context
+
+- **Finding:** Surl `Documentation/Conformance/CurlPort/Upstream-Test-Cases.md`, UTC-10. Case: upstream test1683.
+- **Upstream result:** exit 23. **Port result:** exit 0.
+
+### Acceptance criteria
+
+- [ ] test1683 passes with the port.
+
+---
+
+## 40. Write the HTTP/3 response in two upstream test cases on Windows
+
+*Measured at port commit `b2557fd`; win-x64.*
+
+- **title:** Write the HTTP/3 response in two upstream test cases on Windows
+- **priority:** Medium · **assignee:** Claude · **pipeline:** feature · **depends-on:** [] ·
+  **requirement:** none · **id**, **touches:** left to the port's planner
+
+### Goal
+
+Upstream test2500 and test2503 pass with the port's Windows build.
+
+### Context
+
+- **Finding:** Surl `Documentation/Conformance/CurlPort/Upstream-Test-Cases.md`, UTC-11.
+- **Upstream result:** the `HTTP/3 200` response. **Port result:** nothing (test2500), or only the `-w` JSON
+  (test2503). Both pass on linux-x64 and osx-arm64.
+
+### Acceptance criteria
+
+- [ ] test2500 and test2503 pass with the port on win-x64.
+
+---
+
+## What port commit b2557fd fixed
+
+Re-measured on all three platforms on 2026-12-31 (BL-3207), these earlier entries no longer show: 3, 6, 9, 10, 11,
+12, 13 and 25. Entry 1's missing `ssh-ed25519` is fixed (what is left of its case is entry 5's difference); entry 2
+shows on `osx-arm64` only; entry 7 shows for the Kerberos bind only; entry 26 is left only for the GSSAPI bind
+with a ticket, and entry 27 for one case. Entries 4, 5, 8, 15, 16, 17, 28 and 29 still show. Entry 14 still shows in
+another form (Surl `Libcurl.md` finding 1). Entry 24 did not show (it is timing-dependent). Entries 18 to 23 were
+not re-measured beyond entry 18's test.
 
 ## What the new commit fixed
 

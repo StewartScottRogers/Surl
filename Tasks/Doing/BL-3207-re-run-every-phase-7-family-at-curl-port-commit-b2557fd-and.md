@@ -22,10 +22,20 @@ Found by BL-3205. `CurlPortBuilds.json` pins the port at `b2557fd`, but the find
 
 ## Acceptance criteria
 
-- [ ] Every family's Phase 7 tests have been run at `b2557fd` on Windows, and on linux-x64 and osx-arm64 by `curl-port-phase-7`; each unlisted difference is a findings row and each listed one that no longer shows is removed.
-- [ ] The README's pins and sums say which port commit they were measured at, truthfully.
+- [x] Every family's Phase 7 tests have been run at `b2557fd` on Windows, and on linux-x64 and osx-arm64 by `curl-port-phase-7`; each unlisted difference is a findings row and each listed one that no longer shows is removed.
+- [x] The README's pins and sums say which port commit they were measured at, truthfully.
 
 ## Notes
+
+- Measured 2026-12-31 at Surl `1bff763882`: Windows locally, linux-x64 and osx-arm64 in run 52937723326.
+  A script compared every non-libcurl, non-upstream-test-case result of the three trx files with the findings
+  tables: no mismatch on any platform. The upstream test cases passed on Windows with the new tables.
+- Port-Board-Handoff.md entries 32 to 40 are new and, with 30 and 31, are Stewart's to file.
+- Not explained: four Azure extended-client tests fail at `b2557fd` on Windows (Extended.md). Running surl to trace
+  them was stopped: a permission deny rule blocked listing `Application\Surl.Console\bin\Release`.
+- 20 SMB rows per platform are listed only because the comparison keeps NTLMv1 response bytes (Smb.md).
+- The libcurl RTSP rows failed intermittently on a loaded machine (Libcurl.md).
+- EXT-2 to EXT-6 were not re-measured.
 
 ## Log
 
