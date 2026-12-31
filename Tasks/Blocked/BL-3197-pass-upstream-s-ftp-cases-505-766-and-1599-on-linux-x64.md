@@ -22,9 +22,11 @@ Found by BL-3175 and BL-3178. Evidence: CI run 52884560699 (factory/phase-1, com
 
 ## Acceptance criteria
 
-- [ ] A ci.yml run of factory/phase-1 records these cases as pass, and they are added to upstream-test-cases-passing.linux-x64.txt with the pass-rate row moved; or an exclusions row or ADR says why one cannot pass.
+- [x] A ci.yml run of factory/phase-1 records these cases as pass, and they are added to upstream-test-cases-passing.linux-x64.txt with the pass-rate row moved; or an exclusions row or ADR says why one cannot pass.
 
 ## Notes
+
+2026-12-31: CI run 52921290418 (commit `686ee12f`) records 505, 766 and 1599 as pass on linux-x64; all are listed and the row moved.
 
 All three differences were in the upstream test case server, not in shipped `surl`, whose behaviour is unchanged
 (`USER` with no name is still `501`, `RNFR`/`RNTO` still need `--allow-uploads`, a data connection is still dialled

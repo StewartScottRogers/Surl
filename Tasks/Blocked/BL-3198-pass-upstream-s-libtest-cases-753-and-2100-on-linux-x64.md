@@ -22,9 +22,11 @@ Found by BL-3175 and BL-3178. Evidence: CI run 52884560699 (factory/phase-1, com
 
 ## Acceptance criteria
 
-- [ ] A ci.yml run of factory/phase-1 records these cases as pass, and they are added to upstream-test-cases-passing.linux-x64.txt with the pass-rate row moved; or an exclusions row or ADR says why one cannot pass.
+- [x] A ci.yml run of factory/phase-1 records these cases as pass, and they are added to upstream-test-cases-passing.linux-x64.txt with the pass-rate row moved; or an exclusions row or ADR says why one cannot pass.
 
 ## Notes
+
+- 2026-12-31: CI run 52921290418 (commit `686ee12f`) records 753 and 2100 as pass on linux-x64; both are listed and the row moved.
 
 - 753: lib753 waits for the header line "230 Welcome you silly person", ftpserver.pl's own answer to PASS; Surl's FTP
   upstream-case server half answered "230 Logged in", so the test never went on and was stopped after 60 s. That half

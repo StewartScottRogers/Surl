@@ -22,13 +22,13 @@ Found by BL-3175 and BL-3178. Evidence: CI run 52884560699 (factory/phase-1, com
 
 ## Acceptance criteria
 
-- [ ] A ci.yml run of factory/phase-1 records these cases as pass, and they are added to upstream-test-cases-passing.linux-x64.txt with the pass-rate row moved; or an exclusions row or ADR says why one cannot pass.
+- [x] A ci.yml run of factory/phase-1 records these cases as pass, and they are added to upstream-test-cases-passing.linux-x64.txt with the pass-rate row moved; or an exclusions row or ADR says why one cannot pass.
 
 ## Notes
 
 - Cause (2026-12-30): upstream's runner sets `CURL_FORCETIME=1` for every case (`runner_init` in `tests/runner.pm` at `curl-8_21_0`), and a debug build of `lib/http_aws_sigv4.c` then signs with the time 0. The conformance runner never set it, so the Debug build signed with the real time; neither case has a `<setenv>`.
 - Fix: `UpstreamTestCaseCommandLine.Build` sets it for every case, a case's own `<setenv>` winning. 100% coverage holds for the library.
-- Not yet proved on linux-x64: the passing list and pass-rate row move only after a ci.yml run records both cases as pass.
+- Proved on linux-x64 (2026-12-31): CI run 52921290418 (commit `686ee12f`) records 439 and 3222 as pass; both are listed and the row moved.
 
 ## Log
 

@@ -22,9 +22,11 @@ Found by BL-3175 and BL-3178. Evidence: CI run 52884560699 (factory/phase-1, com
 
 ## Acceptance criteria
 
-- [ ] A ci.yml run of factory/phase-1 records these cases as pass, and they are added to upstream-test-cases-passing.linux-x64.txt with the pass-rate row moved; or an exclusions row or ADR says why one cannot pass.
+- [x] A ci.yml run of factory/phase-1 records these cases as pass, and they are added to upstream-test-cases-passing.linux-x64.txt with the pass-rate row moved; or an exclusions row or ADR says why one cannot pass.
 
 ## Notes
+
+2026-12-31: CI run 52921290418 (commit `686ee12f`) records 574, 575, 576, 1113 and 1114 as pass on linux-x64; all are listed and the row moved.
 
 Cause: the cases CWD into `fully_simulated/UNIX` or `/DOS`, where upstream's `ftpserver.pl` lists and serves a
 made-up tree of its own (`tests/directories.pm`, tag `curl-8_21_0`). Surl's FTP server half sent the case's
