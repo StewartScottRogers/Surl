@@ -349,12 +349,12 @@ public sealed class CurlPortBesideUpstreamCurlOverFtpTests
         });
 
     [TestMethod]
-    [Description("Mirrors UpstreamCurlUploadsToSurlOverFtpTests.Quote_SiteChmod_ExitsQuoteError")]
-    [DataRow("")]
-    [DataRow("--allow-uploads")]
-    public Task Quote_SiteChmod_ExitsQuoteError(string options) =>
+    [Description("Mirrors UpstreamCurlUploadsToSurlOverFtpTests.Quote_SiteChmod_ExitsZeroOnlyWithUploadsAllowed")]
+    [DataRow("", QuoteError)]
+    [DataRow("--allow-uploads", 0)]
+    public Task Quote_SiteChmod_ExitsZeroOnlyWithUploadsAllowed(string options, int exitCode) =>
         JudgeAsync(Upload(Named(options), ["-Q", "SITE CHMOD 644 a.txt", "{surl}/a.txt"], Split(options), [], run =>
-            run.ExitCode == QuoteError ? null : Describe(run)));
+            run.ExitCode == exitCode ? null : Describe(run)));
 
     // --- The case, the mirrored assertions and the judgement ---
 

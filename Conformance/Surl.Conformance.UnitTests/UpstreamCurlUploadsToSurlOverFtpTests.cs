@@ -192,15 +192,15 @@ public sealed class UpstreamCurlUploadsToSurlOverFtpTests
     }
 
     [TestMethod]
-    [DataRow("")]
-    [DataRow("--allow-uploads")]
-    public async Task Quote_SiteChmod_ExitsQuoteError(string options)
+    [DataRow("", QuoteError)]
+    [DataRow("--allow-uploads", 0)]
+    public async Task Quote_SiteChmod_ExitsZeroOnlyWithUploadsAllowed(string options, int exitCode)
     {
         await using var surl = await StartSurlAsync(Split(options));
 
         var result = await RunCurlAsync("-Q", "SITE CHMOD 644 a.txt", surl.UrlOf("a.txt"));
 
-        Assert.AreEqual(QuoteError, result.ExitCode, result.StandardError);
+        Assert.AreEqual(exitCode, result.ExitCode, result.StandardError);
     }
 
     [TestMethod]
