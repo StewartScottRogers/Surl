@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Conformance/CurlPort]
 requirement: none
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-3205 — Fix the five SSH host key and KEXINIT comparisons that fail beside upstream curl on Windows
 
@@ -44,3 +44,4 @@ written and not yet filed on the port's board, which is Stewart's to do (ADR-008
 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. The five comparisons pass: Ssh.md lists the port differences the b2557fd pin shows (SSH-4, SSH-5)
