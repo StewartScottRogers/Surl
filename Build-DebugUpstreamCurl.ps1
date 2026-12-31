@@ -52,7 +52,7 @@ $ErrorActionPreference = 'Stop'
 
 # Everything that decides the binary's bytes is pinned here.
 $image = 'alpine@sha256:5291449c3df73caf6ed85e649dec1b9e818b39a5d8c871e97afc13e9cd5e8fa8'
-$packages = 'binutils=2.44-r3 gcc=14.2.0-r6 linux-headers=6.14.2-r0 make=4.4.1-r3 musl=1.2.5-r13 musl-dev=1.2.5-r13 perl=5.40.4-r0 pkgconf=2.4.3-r0'
+$packages = 'binutils=2.44-r3 gcc=14.2.0-r6 linux-headers=6.14.2-r0 make=4.4.1-r3 musl=1.2.5-r14 musl-dev=1.2.5-r14 perl=5.40.4-r0 pkgconf=2.4.3-r0'
 $sources = @(
     @{ Name = 'curl-8.21.0.tar.xz'; Url = 'https://curl.se/download/curl-8.21.0.tar.xz'; Sha256 = 'AA1B66A70EACE83DC624508745646C08AE561DE512AB403ADFFB93AC87FC72E6' },
     @{ Name = 'openssl-3.5.9.tar.gz'; Url = 'https://github.com/openssl/openssl/releases/download/openssl-3.5.9/openssl-3.5.9.tar.gz'; Sha256 = '603F5602E2EEF00D77FBD429D34DCD5822BB301757A1BC9CDB24C670F1EB859A' },

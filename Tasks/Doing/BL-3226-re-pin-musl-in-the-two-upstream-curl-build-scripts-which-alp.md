@@ -22,9 +22,12 @@ Found by BL-3225 (2026-12-31): `Build-DebugUpstreamCurl.ps1` and `Build-OpenLdap
 
 ## Acceptance criteria
 
-- [ ] Both scripts build from a clean cache, the pins match, and a new ADR records the re-pin.
+- [x] Both scripts build from a clean cache, the pins match, and a new ADR records the re-pin.
 
 ## Notes
+
+Built 2026-12-31 on Docker Desktop, each build twice from a clean container: the same hashes both times (ADR-0255).
+Only musl had moved; every other Alpine pin installed. `curl -V` of both curls is unchanged. CI has not yet built them.
 
 ## Log
 
