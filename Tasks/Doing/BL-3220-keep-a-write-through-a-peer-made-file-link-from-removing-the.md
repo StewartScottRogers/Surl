@@ -5,7 +5,7 @@ priority: High
 assignee: Claude
 pipeline: feature
 depends-on: []
-touches: [Protocols/FileTransfer/Surl.Extended.Protocol.S3.UnitLibrary, Protocols/FileTransfer/Surl.Extended.Protocol.S3.UnitTests, Protocols/FileTransfer/Surl.Extended.Protocol.AzureStorage.UnitLibrary, Protocols/FileTransfer/Surl.Extended.Protocol.AzureStorage.UnitTests, Protocols/FileTransfer/Surl.Extended.Protocol.GoogleCloudStorage.UnitLibrary, Protocols/FileTransfer/Surl.Extended.Protocol.GoogleCloudStorage.UnitTests]
+touches: [Protocols/FileTransfer/Surl.Extended.Protocol.S3.UnitLibrary, Protocols/FileTransfer/Surl.Extended.Protocol.S3.UnitTests, Protocols/FileTransfer/Surl.Extended.Protocol.AzureStorage.UnitLibrary, Protocols/FileTransfer/Surl.Extended.Protocol.AzureStorage.UnitTests, Protocols/FileTransfer/Surl.Extended.Protocol.GoogleCloudStorage.UnitLibrary, Protocols/FileTransfer/Surl.Extended.Protocol.GoogleCloudStorage.UnitTests, Foundation/Surl.Content.UnitLibrary, Foundation/Surl.Content.UnitTests]
 requirement: none
 created: 2026-12-31
 completed:
@@ -22,10 +22,15 @@ Found by reading the code in BL-3211; not reproduced by a test. The write paths 
 
 ## Acceptance criteria
 
-- [ ] Each of the three servers has a test that uploads to a link to a file and finds the target replaced, the link kept and the sent Content-Type answered by a read.
-- [ ] `Measure-CodeQuality.ps1` reports no failing member for each library changed and the fast tests pass.
+- [x] Each of the three servers has a test that uploads to a link to a file and finds the target replaced, the link kept and the sent Content-Type answered by a read.
+- [x] `Measure-CodeQuality.ps1` reports no failing member for each library changed and the fast tests pass.
 
 ## Notes
+
+- Reproduced by tests: metadata set through a link was dropped (Put, Create Path, Set Properties, flush, JSON patch, folder object), and a refused upload (metadata too large) removed the link. The index answering NoSuchFile alone did not remove it.
+- Also found: a Data Lake rename of a link to a directory threw; fixed, with tests.
+- A refused upload through a link now removes the written target and keeps the link (ADR-0242 Amendment 1).
+- WebDAV dead properties and locks are keyed by request path: filed as a follow-up.
 
 ## Log
 

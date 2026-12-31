@@ -67,12 +67,17 @@ internal sealed class S3DeleteObject(ContentStore store, ObjectMetadataIndex ind
     // to forget.
     private async Task<HttpAnswer> DeleteFolderAsync(S3Reply reply, S3RequestTarget target, ContentPathMapping mapping, ContentCaller caller, CancellationToken cancellationToken)
     {
-        if (store.RemoveEmptyDirectory(mapping) == ContentChangeResult.NotPermitted)
+        var removed = store.RemoveEmptyDirectory(mapping);
+        if (removed == ContentChangeResult.NotPermitted)
         {
             return reply.Error(S3Error.AccessDenied);
         }
 
-        var indexKey = S3IndexKey.OfFolderObject(store, Uri.UnescapeDataString(target.RawBucket), Uri.UnescapeDataString(target.RawKey), caller);
+        // Absent is what a path that is a link to a folder answers: the link's target keeps its
+        // folder object, as it keeps its folder (ADR-0242 decision 8).
+        var indexKey = removed == ContentChangeResult.Absent
+            ? S3IndexKey.OfFolderObject(store, Uri.UnescapeDataString(target.RawBucket), Uri.UnescapeDataString(target.RawKey), caller)
+            : S3IndexKey.OfFolderObjectReached(store, mapping, target, caller);
         if (indexKey is not null && await index.ForgetFolderObjectAsync(indexKey, caller, cancellationToken) is { } failure)
         {
             log.Note($"The object metadata index could not be written: {failure}");

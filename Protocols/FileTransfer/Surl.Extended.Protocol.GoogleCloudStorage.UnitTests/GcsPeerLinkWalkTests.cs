@@ -48,6 +48,54 @@ public sealed class GcsPeerLinkWalkTests
         StringAssert.EndsWith(response, "\r\n\r\n" + body);
     }
 
+    [TestMethod]
+    public async Task ServeAsync_PutObjectToALinkToAFile_ReplacesTheTargetKeepsTheLinkAndItsMetadata()
+    {
+        var harness = await HarnessWithALinkToAFileAsync();
+
+        var response = await harness.SendWithBearerAndBodyAsync("PUT", "/bucket/link.bin", "changed", "Content-Type: text/x-sent");
+
+        StringAssert.StartsWith(response, "HTTP/1.1 200 OK\r\n");
+        Assert.AreEqual("/bucket/d/a.txt", harness.Store.ReadLinkForTheTest("/bucket/link.bin"));
+        var target = await harness.SendWithBearerAsync("GET", "/bucket/d/a.txt");
+        StringAssert.Contains(target, "\r\nContent-Type: text/x-sent\r\n");
+        StringAssert.EndsWith(target, "\r\n\r\nchanged");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_PutObjectToALinkWhoseMetadataIsRefused_RemovesTheWrittenTargetAndKeepsTheLink()
+    {
+        var harness = await HarnessWithALinkToAFileAsync();
+
+        var response = await harness.SendWithBearerAndBodyAsync("PUT", "/bucket/link.bin", "changed", "Cache-Control: " + new string('a', 8300));
+
+        StringAssert.StartsWith(response, "HTTP/1.1 400 ");
+        Assert.AreEqual("/bucket/d/a.txt", harness.Store.ReadLinkForTheTest("/bucket/link.bin"));
+        Assert.AreEqual(ContentEntryKind.None, harness.FileSystem.GetEntryKind(Path.Join(GcsServerHarness.Root, "bucket", "d", "a.txt")));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_PatchObjectThroughALinkToAFile_ChangesTheTargetsMetadata()
+    {
+        var harness = await HarnessWithALinkToAFileAsync();
+
+        var response = await harness.SendWithBearerAndBodyAsync("PATCH", "/storage/v1/b/bucket/o/link.bin", "{\"contentType\":\"text/x-sent\"}", "Content-Type: application/json");
+
+        StringAssert.StartsWith(response, "HTTP/1.1 200 OK\r\n");
+        Assert.AreEqual("/bucket/d/a.txt", harness.Store.ReadLinkForTheTest("/bucket/link.bin"));
+        StringAssert.Contains(await harness.SendWithBearerAsync("HEAD", "/bucket/d/a.txt"), "\r\nContent-Type: text/x-sent\r\n");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_PutFolderObjectThroughADirectoryLink_StoresItAtTheTarget()
+    {
+        var harness = await HarnessWithALinkToAFileAsync();
+        Assert.AreEqual(ContentLinkResult.Created, harness.Store.CreateLinkForTheTest("/bucket/folder", "/bucket/d"));
+
+        StringAssert.StartsWith(await harness.SendWithBearerAsync("PUT", "/bucket/folder/x/", "Content-Length: 0"), "HTTP/1.1 200 OK\r\n");
+
+        StringAssert.Contains(await harness.SendWithBearerAsync("GET", "/bucket"), "<Key>d/x/</Key>");
+    }
     // bucket/link.bin names bucket/d/a.txt, which was put with a Content-Type of its own.
     private static async Task<GcsServerHarness> HarnessWithALinkToAFileAsync()
     {

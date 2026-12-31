@@ -192,3 +192,10 @@ directory. No protocol but SFTP makes one. Fault rules match the path the client
   <https://github.com/openssh/openssh-portable/blob/V_9_9_P1/PROTOCOL>.
 - draft-ietf-secsh-filexfer-02, sections 6.8 and 6.10:
   <https://datatracker.ietf.org/doc/html/draft-ietf-secsh-filexfer-02>.
+
+## Amendment 1 (BL-3220, 2026-12-31): object metadata written through a link
+
+Decided by Claude under Stewart's delegation. Under decision 8 the object-storage servers keep the metadata of a write
+through a link under the target's index key, as they read it. When the index refuses that metadata, the object just
+written is removed as for any file: the target is deleted and the link stays, dangling
+(`ContentStore.DeleteFileAfterLinks`). Before, the refusal removed the link.

@@ -226,7 +226,7 @@ path, time made, at most `MaxPeerLinks` 10000), keyed as owners are; nothing is 
 path answers `NotPermitted` before its directory is looked for. Every mapping follows at most 8 links, mapping the
 target again for the same caller; a ninth is answered as hidden. A record counts only where nothing real is. A mapping
 whose last segment is a link remembers it (`ContentPathMapping.PeerLink`), so `DeleteFile` and both renames act on the
-link, `RemoveEmptyDirectory` answers it as absent, and `CreateDirectory` and an exclusive open answer `Exists`; every
+link (`DeleteFileAfterLinks` deletes the target instead, for a server taking back an upload whose metadata it refused; an object server keys metadata it writes with `ObjectMetadataKeyAfterLinks`), `RemoveEmptyDirectory` answers it as absent, and `CreateDirectory` and an exclusive open answer `Exists`; every
 other operation acts on the target. Listings show a link as its target with `ContentDirectoryEntry.IsPeerLink` and
 leave a dangling one out. `LinkCreated` is published when one is made, `Deleted` and `Renamed` name the link. Snapshots
 carry links, a reset returns none. `LinkClock` gives the time made. The recursive walks of WebDAV and the object-storage servers do not enter a directory link (BL-3188).

@@ -189,7 +189,7 @@ internal sealed class S3PutObject(ContentStore store, ObjectMetadataIndex index,
         {
             return request.Body.IsAnnounced
                 ? reply.Error(S3Error.InvalidArgument, KeyArgument(target))
-                : await StoreFolderObjectAsync(reply, request.Fields, target, loginResult.Caller!, cancellationToken);
+                : await StoreFolderObjectAsync(reply, request.Fields, target, mapping, loginResult.Caller!, cancellationToken);
         }
 
         var opening = await store.OpenUploadAsync(mapping, new ContentUploadOpening(StartsFromExistingBytes: false, CreatesMissingFile: true, RefusesExistingFile: false), cancellationToken);
@@ -275,7 +275,7 @@ internal sealed class S3PutObject(ContentStore store, ObjectMetadataIndex index,
     /// <returns><see langword="null"/> when the object stands, else the error.</returns>
     internal async Task<S3Error?> StoreMetadataAsync(IReadOnlyList<KeyValuePair<string, string>> fields, S3RequestTarget target, ContentPathMapping mapping, ContentCaller caller, string eTag, CancellationToken cancellationToken)
     {
-        if (S3IndexKey.OfRaw(store, target.RawBucket, target.RawKey, caller) is not { } indexKey)
+        if (store.ObjectMetadataKeyAfterLinks(mapping, S3IndexKey.OfRaw(store, target.RawBucket, target.RawKey, caller)) is not { } indexKey)
         {
             return null;
         }
@@ -289,7 +289,7 @@ internal sealed class S3PutObject(ContentStore store, ObjectMetadataIndex index,
         var refusal = MetadataRefusal(stored.Outcome);
         if (refusal is not null)
         {
-            store.DeleteFile(mapping);
+            store.DeleteFileAfterLinks(mapping);
         }
 
         return refusal;
@@ -298,10 +298,10 @@ internal sealed class S3PutObject(ContentStore store, ObjectMetadataIndex index,
     // A zero-byte PUT of a key ending in '/': the folder, already created, is recorded as an object
     // in the index so ListObjectsV2 lists it as the key x/ (ADR-0108, decision 6). A folder in a
     // share the caller may read has no index key, so it stands as a folder only.
-    private async Task<HttpAnswer> StoreFolderObjectAsync(S3Reply reply, IReadOnlyList<KeyValuePair<string, string>> fields, S3RequestTarget target, ContentCaller caller, CancellationToken cancellationToken)
+    private async Task<HttpAnswer> StoreFolderObjectAsync(S3Reply reply, IReadOnlyList<KeyValuePair<string, string>> fields, S3RequestTarget target, ContentPathMapping mapping, ContentCaller caller, CancellationToken cancellationToken)
     {
         var digest = MD5.HashData(ReadOnlySpan<byte>.Empty);
-        var indexKey = S3IndexKey.OfFolderObject(store, Uri.UnescapeDataString(target.RawBucket), Uri.UnescapeDataString(target.RawKey), caller);
+        var indexKey = S3IndexKey.OfFolderObjectReached(store, mapping, target, caller);
         if (indexKey is null)
         {
             return Stored(reply, ETagOf(digest));

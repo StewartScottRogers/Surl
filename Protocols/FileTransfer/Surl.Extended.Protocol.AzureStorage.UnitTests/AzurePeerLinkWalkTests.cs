@@ -125,6 +125,114 @@ public sealed class AzurePeerLinkWalkTests
         StringAssert.EndsWith(response, "\r\n\r\n" + body);
     }
 
+    [TestMethod]
+    public async Task ServeAsync_PutBlobToALinkToAFile_ReplacesTheTargetKeepsTheLinkAndItsMetadata()
+    {
+        var harness = await HarnessWithALinkToAFileAsync();
+
+        var response = await harness.SendWithBearerAndBodyAsync("PUT", "/bucket/link.bin", "changed", "Content-Type: text/x-sent", "x-ms-blob-type: BlockBlob");
+
+        StringAssert.StartsWith(response, "HTTP/1.1 201 Created\r\n");
+        await AssertTargetAsync(harness, "text/x-sent", "changed");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_PutBlobToALinkWhoseMetadataIsRefused_RemovesTheWrittenTargetAndKeepsTheLink()
+    {
+        var harness = await HarnessWithALinkToAFileAsync();
+
+        var response = await harness.SendWithBearerAndBodyAsync("PUT", "/bucket/link.bin", "changed", "x-ms-blob-cache-control: " + new string('a', 8300), "x-ms-blob-type: BlockBlob");
+
+        StringAssert.StartsWith(response, "HTTP/1.1 400 ");
+        AssertTargetRemovedAndLinkKept(harness);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_CreatePathAtALinkToAFile_EmptiesTheTargetAndKeepsItsMetadata()
+    {
+        var harness = (await HarnessWithALinkToAFileAsync()).ServingDataLake();
+
+        var response = await harness.SendWithBearerAsync("PUT", "/bucket/link.bin?resource=file", "x-ms-content-type: text/x-sent");
+
+        StringAssert.StartsWith(response, "HTTP/1.1 201 Created\r\n");
+        await AssertTargetAsync(harness, "text/x-sent", "");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_CreatePathAtALinkWhoseMetadataIsRefused_RemovesTheWrittenTargetAndKeepsTheLink()
+    {
+        var harness = (await HarnessWithALinkToAFileAsync()).ServingDataLake();
+
+        var response = await harness.SendWithBearerAsync("PUT", "/bucket/link.bin?resource=file", "x-ms-content-type: " + new string('a', 8300));
+
+        StringAssert.StartsWith(response, "HTTP/1.1 400 ");
+        AssertTargetRemovedAndLinkKept(harness);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_SetPathPropertiesThroughALinkToAFile_ChangesTheTargetsMetadata()
+    {
+        var harness = (await HarnessWithALinkToAFileAsync()).ServingDataLake();
+
+        var response = await harness.SendWithBearerAsync("PATCH", "/bucket/link.bin?action=setProperties", "x-ms-content-type: text/x-sent", "Content-Length: 0");
+
+        StringAssert.StartsWith(response, "HTTP/1.1 200 OK\r\n");
+        await AssertTargetAsync(harness, "text/x-sent", "hello");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_AppendAndFlushThroughALinkToAFile_KeepsTheTargetsMetadata()
+    {
+        var harness = (await HarnessWithALinkToAFileAsync()).ServingDataLake();
+
+        StringAssert.StartsWith(await harness.SendWithBearerAndBodyAsync("PATCH", "/bucket/link.bin?action=append&position=5", " again"), "HTTP/1.1 202 ");
+        StringAssert.StartsWith(await harness.SendWithBearerAsync("PATCH", "/bucket/link.bin?action=flush&position=11", "Content-Length: 0"), "HTTP/1.1 200 OK\r\n");
+
+        await AssertTargetAsync(harness, "text/x-target", "hello again");
+    }
+
+    [TestMethod]
+    [DataRow("/bucket/d/a.txt", DisplayName = "a link to a file")]
+    [DataRow("/bucket/d", DisplayName = "a link to a directory")]
+    public async Task ServeAsync_RenameALink_MovesTheLinkAndLeavesTheTarget(string target)
+    {
+        var harness = (await HarnessWithALinkToAFileAsync()).ServingDataLake();
+        Link(harness, "/bucket/from", target);
+
+        var response = await harness.SendWithBearerAsync("PUT", "/bucket/moved", "x-ms-rename-source: /bucket/from", "Content-Length: 0");
+
+        StringAssert.StartsWith(response, "HTTP/1.1 201 Created\r\n");
+        Assert.AreEqual(target, harness.Store.ReadLinkForTheTest("/bucket/moved"));
+        Assert.IsNull(harness.Store.ReadLinkForTheTest("/bucket/from"));
+        await AssertTargetAsync(harness, "text/x-target", "hello");
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_RenameAFileIntoADirectoryLink_KeepsItsMetadataAtTheTarget()
+    {
+        var harness = (await HarnessWithALinkToAFileAsync()).ServingDataLake();
+        harness.CreateFolder("bucket/e");
+        Link(harness, "/bucket/into", "/bucket/e");
+
+        var response = await harness.SendWithBearerAsync("PUT", "/bucket/into/b.txt", "x-ms-rename-source: /bucket/d/a.txt", "Content-Length: 0");
+
+        StringAssert.StartsWith(response, "HTTP/1.1 201 Created\r\n");
+        StringAssert.Contains(await harness.SendWithBearerAsync("HEAD", "/bucket/e/b.txt"), "\r\nContent-Type: text/x-target\r\n");
+    }
+
+    private static async Task AssertTargetAsync(AzureServerHarness harness, string contentType, string body)
+    {
+        Assert.AreEqual("/bucket/d/a.txt", harness.Store.ReadLinkForTheTest("/bucket/link.bin"));
+        var target = await harness.SendWithBearerAsync("GET", "/bucket/d/a.txt");
+        StringAssert.Contains(target, $"\r\nContent-Type: {contentType}\r\n");
+        StringAssert.EndsWith(target, "\r\n\r\n" + body);
+    }
+
+    private static void AssertTargetRemovedAndLinkKept(AzureServerHarness harness)
+    {
+        Assert.AreEqual("/bucket/d/a.txt", harness.Store.ReadLinkForTheTest("/bucket/link.bin"));
+        Assert.AreEqual(ContentEntryKind.None, KindOf(harness, "bucket", "d", "a.txt"));
+    }
     // bucket/link.bin names bucket/d/a.txt, which was put with a Content-Type of its own.
     private static async Task<AzureServerHarness> HarnessWithALinkToAFileAsync()
     {

@@ -887,11 +887,24 @@ public sealed partial class ContentStore
     public ContentChangeResult DeleteFile(ContentPathMapping mapping)
     {
         string location = RequireLocation(mapping);
-        if (mapping.PeerLink is { } link)
-        {
-            return RemoveLink(link);
-        }
+        return mapping.PeerLink is { } link ? RemoveLink(link) : DeleteReachedFile(mapping, location);
+    }
 
+    /// <summary>
+    /// Deletes the file a write through <paramref name="mapping"/> reaches: <see cref="DeleteFile"/>,
+    /// except that behind a peer-made link the target is deleted and the link stays (ADR-0242
+    /// decision 8). For a server taking back what it has just written, such as an object whose
+    /// metadata was refused.
+    /// </summary>
+    /// <param name="mapping">A mapping this content store returned with
+    /// <see cref="ContentPathMapping.IsMapped"/> set.</param>
+    /// <returns>As <see cref="DeleteFile"/>.</returns>
+    /// <exception cref="ArgumentException"><paramref name="mapping"/> is a refusal.</exception>
+    public ContentChangeResult DeleteFileAfterLinks(ContentPathMapping mapping) =>
+        DeleteReachedFile(mapping, RequireLocation(mapping));
+
+    private ContentChangeResult DeleteReachedFile(ContentPathMapping mapping, string location)
+    {
         if (!PermitsWrites(mapping))
         {
             return ContentChangeResult.NotPermitted;
