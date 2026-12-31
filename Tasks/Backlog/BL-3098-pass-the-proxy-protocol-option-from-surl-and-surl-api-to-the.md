@@ -4,7 +4,7 @@ title: Pass the PROXY protocol option from surl and Surl.Api to the serving engi
 priority: Low
 assignee: Claude
 pipeline: feature
-depends-on: [BL-3121, BL-3122]
+depends-on: [BL-3121, BL-3122, BL-3191]
 touches: [Application/Surl.Composition.UnitLibrary/ComposedServing.cs, Application/Surl.Composition.UnitLibrary/ProxyProtocolComposition.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.Start.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md, Application/Surl.Composition.UnitTests/ProxyProtocolCompositionTests.cs, Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/README.md, Application/Surl.Api.UnitTests/SurlServerTests.ProxyProtocol.cs]
 requirement: none
 created: 2026-12-30
