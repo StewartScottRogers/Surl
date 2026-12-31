@@ -40,7 +40,7 @@ Make these cases run and pass, then update the pass-rate rows.
 
 ## Acceptance criteria
 
-- [ ] `precheck` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
+- [x] `precheck` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
 - [x] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
@@ -55,6 +55,9 @@ Make these cases run and pass, then update the pass-rate rows.
   bounds; cases 518, 537, 678 and 1960 pass on `linux-x64` and are listed. The first box stays unticked: the `osx-x64`
   (`precheck` 6), `linux-arm64` (4) and `win-arm64` (6) rows are above their bounds until the release workflow's
   conformance jobs measure them again.
+- 2026-12-31: [release run 52947345088](https://github.com/StewartScottRogers/Surl/actions/runs/52947345088) (commit `48f645f6`) moved the
+  last three rows: `precheck` is 3 on `osx-x64` and `win-arm64` and 1 on `linux-arm64`, each at its ADR-0252 bound. `Write-GapFindings.ps1 -DryRun` over the updated pass-rate page finds nothing
+  unmeasured on the finding's platforms; the finding itself closes at a later gap analysis.
 
 ## Log
 

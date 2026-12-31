@@ -52,7 +52,8 @@ whose tree is the same). `osx-x64`: 1,337 runnable, 1,337 passed, 676 skipped. `
 passed, 674 skipped. `win-arm64`: 1,226 runnable, 1,226 passed, 787 skipped. None failed. 1286 joins each of the three
 passing lists and no line is removed. No case there skips `strippart-unsupported` or `unparsable`; cases 758, 1569 and
 1570 skip `libtest` and 1614 `unittest`. `precheck` is 3 on `osx-x64` and `win-arm64` (241, 307 and 1083) and 1 on
-`linux-arm64` (307), each at its ADR-0252 bound. The other rows had no run.
+`linux-arm64` (307), each at its ADR-0252 bound. `no-server-half` is 91 on all three, the three cases with no
+server half having left `precheck` (ADR-0252). The other rows had no run.
 
 BL-3183, BL-3185, BL-3186 and BL-3204 (2026-12-31) moved `linux-x64` and `osx-arm64` to commit `1bff7638` from
 [CI run 52938475663](https://github.com/StewartScottRogers/Surl/actions/runs/52938475663) (`workflow_dispatch` on
@@ -312,7 +313,7 @@ upstream's test-server greeting banner in a `-D` file, BL-776), TFTP 15 ran, 13 
 | `disabled-upstream` | 19 | 14 | 14 | 14 | 14 | 14 |
 | `feature-missing:<name>` | 116 | 71 | 16 | 16 | 16 | 127 |
 | `libtest` | 352 | 0 | 353 | 353 | 353 | 353 |
-| `no-server-half` | 91 | 125 | 91 | 88 | 88 | 88 |
+| `no-server-half` | 91 | 125 | 91 | 91 | 91 | 91 |
 | `perl-command` | 27 | 27 | 27 | 27 | 27 | 27 |
 | `postcheck` | 6 | 6 | 6 | 6 | 6 | 6 |
 | `precheck` | 3 | 1 | 3 | 3 | 1 | 3 |

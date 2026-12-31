@@ -40,7 +40,7 @@ Make these cases run and pass, then update the pass-rate rows.
 
 ## Acceptance criteria
 
-- [ ] `strippart-unsupported` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
+- [x] `strippart-unsupported` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
 - [x] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
@@ -52,6 +52,9 @@ Make these cases run and pass, then update the pass-rate rows.
   `linux-x64` and `osx-arm64`; their rows and passing lists are updated, and `strippart-unsupported` is 0 on
   `win-x64`, `linux-x64` and `osx-arm64`. The first box stays unticked: the `osx-x64`, `linux-arm64` and `win-arm64`
   rows still count 1 and move only from the release workflow's conformance jobs.
+- 2026-12-31: [release run 52947345088](https://github.com/StewartScottRogers/Surl/actions/runs/52947345088) (commit `48f645f6`) moved the
+  last three rows: 1286 passes on `osx-x64`, `linux-arm64` and `win-arm64` and joins their passing lists, and `strippart-unsupported` is 0 on all six. `Write-GapFindings.ps1 -DryRun` over the updated pass-rate page finds nothing
+  unmeasured on the finding's platforms; the finding itself closes at a later gap analysis.
 
 ## Log
 

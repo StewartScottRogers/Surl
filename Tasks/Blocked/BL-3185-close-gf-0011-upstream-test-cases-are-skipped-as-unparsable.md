@@ -40,7 +40,7 @@ Make these cases run and pass, then update the pass-rate rows.
 
 ## Acceptance criteria
 
-- [ ] `unparsable` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
+- [x] `unparsable` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
 - [x] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
@@ -61,6 +61,9 @@ them to `upstream-test-cases-passing.linux-x64.txt`. Then tick the first box.
   the `linux-x64` and `osx-arm64` rows: `unparsable` is 0 on both and on `win-x64`, and 758, 1569 and 1570 pass on
   `linux-x64` and are listed. The first box stays unticked: the `osx-x64`, `linux-arm64` and `win-arm64` rows still
   count 4 and move only from the release workflow's conformance jobs.
+- 2026-12-31: [release run 52947345088](https://github.com/StewartScottRogers/Surl/actions/runs/52947345088) (commit `48f645f6`) moved the
+  last three rows: `unparsable` is 0 on `osx-x64`, `linux-arm64` and `win-arm64`, and so on all six. `Write-GapFindings.ps1 -DryRun` over the updated pass-rate page finds nothing
+  unmeasured on the finding's platforms; the finding itself closes at a later gap analysis.
 
 ## Log
 
