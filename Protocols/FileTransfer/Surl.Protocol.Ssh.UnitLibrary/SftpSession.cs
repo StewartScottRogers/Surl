@@ -14,20 +14,22 @@ namespace Surl.Protocol.Ssh;
 /// <remarks>
 /// <para>
 /// <b>Start and end.</b> The first packet must be <c>INIT</c> with version 3 or higher, answered
-/// <c>VERSION</c> 3 with no extensions; any other first packet, or a version below 3, ends the
+/// <c>VERSION</c> 3 with the extensions <c>statvfs@openssh.com</c> and <c>fstatvfs@openssh.com</c>,
+/// each version <c>2</c>; any other first packet, or a version below 3, ends the
 /// session with exit status 1 and no reply. The client's <c>EOF</c> ends it with exit status 0. A
 /// packet past <c>--max-message</c> or one that cannot be framed ends it with exit status 1
 /// (<see cref="SftpChannelFraming"/>). Requests are answered one at a time, in order.
 /// </para>
 /// <para>
-/// <b>Answered:</b> <c>REALPATH</c> (the canonical path, existence unchecked), <c>STAT</c> and
-/// <c>LSTAT</c> (alike: no link is ever reported as one), <c>FSTAT</c>, <c>OPEN</c> for reading,
+/// <b>Answered:</b> <c>REALPATH</c> (the canonical path, existence unchecked), <c>STAT</c> (which
+/// follows a peer link) and <c>LSTAT</c> (which reports one; no link on the host's disk is ever
+/// reported as one), <c>FSTAT</c>, <c>OPEN</c> for reading,
 /// <c>READ</c> (at most <see cref="MaxReadBytes"/> a reply, <c>EOF</c> at or past the end),
 /// <c>OPENDIR</c> (only with <c>--list-directories</c>; <c>NO_SUCH_FILE</c> otherwise, whatever is
 /// there), <c>READDIR</c> (at most <see cref="MaxNamesPerReply"/> names and
-/// <see cref="MaxNamesPacketBytes"/> bytes a reply, then <c>EOF</c>), <c>READLINK</c> (<c>FAILURE</c>
-/// <c>Not a symbolic link</c> for an entry that is there), <c>CLOSE</c> and <c>EXTENDED</c>
-/// <c>statvfs@openssh.com</c> (fixed figures that say nothing about the host, ADR-0241). Hidden entries,
+/// <see cref="MaxNamesPacketBytes"/> bytes a reply, then <c>EOF</c>), <c>READLINK</c> (a peer link's target;
+/// <c>FAILURE</c> <c>Not a symbolic link</c> for any other entry that is there), <c>CLOSE</c> and <c>EXTENDED</c>
+/// <c>statvfs@openssh.com</c> and <c>fstatvfs@openssh.com</c> (fixed figures that say nothing about the host, ADR-0241). Hidden entries,
 /// <c>/.surl</c> and refused mappings are answered exactly as missing: <c>NO_SUCH_FILE</c>.
 /// </para>
 /// <para>
@@ -35,11 +37,14 @@ namespace Surl.Protocol.Ssh;
 /// <c>OPEN</c> with <c>WRITE</c> (an upload in a temporary file, committed over the target at
 /// <c>CLOSE</c> and discarded if the session ends first), <c>WRITE</c> (at the end for an
 /// <c>APPEND</c> handle, else at its offset), <c>REMOVE</c>, <c>RENAME</c> (never replacing),
-/// <c>MKDIR</c>, <c>RMDIR</c>, and <c>SETSTAT</c> and <c>FSETSTAT</c> for <c>SIZE</c> and the
-/// modification time. Permissions and owners are <c>OP_UNSUPPORTED</c>: the store keeps none. An
+/// <c>MKDIR</c>, <c>RMDIR</c>, and <c>SETSTAT</c> and <c>FSETSTAT</c> for <c>SIZE</c>, the
+/// modification time, permissions that take the owner's write bit away (the read-only mark) and the
+/// content store's own owner and group (ADR-0241), which <c>ATTRS</c> and <c>longname</c> report.
+/// <c>EXTENDED</c> attributes are <c>OP_UNSUPPORTED</c>. An
 /// upload past <c>--max-filesize</c> is discarded and answered <c>FAILURE</c> <c>File too large</c>.
-/// <c>SYMLINK</c> is <c>OP_UNSUPPORTED</c> <c>Symbolic links cannot be created</c>,
-/// every other <c>EXTENDED</c> name <c>Extension not supported</c>, and any other type
+/// <c>SYMLINK</c> makes a link in the content store with <c>--allow-peer-links</c> too (ADR-0242,
+/// in <c>SftpSession.Links.cs</c>) and is otherwise <c>OP_UNSUPPORTED</c>
+/// <c>Symbolic links cannot be created</c>; every other <c>EXTENDED</c> name <c>Extension not supported</c>, and any other type
 /// <c>Operation unsupported</c> (decision 10).
 /// </para>
 /// <para>
@@ -90,7 +95,8 @@ internal sealed partial class SftpSession(ContentStore store, ContentCaller call
         [SftpPacketType.Rename] = (session, request, _) => ValueTask.FromResult(session.AnswerRename(request)),
         [SftpPacketType.Read] = (session, request, cancellationToken) => session.AnswerReadAsync(request, cancellationToken),
         [SftpPacketType.Stat] = (session, request, _) => ValueTask.FromResult(session.AnswerStat(request)),
-        [SftpPacketType.LinkStat] = (session, request, _) => ValueTask.FromResult(session.AnswerStat(request)),
+        [SftpPacketType.LinkStat] = (session, request, _) => ValueTask.FromResult(session.AnswerLinkStat(request)),
+        [SftpPacketType.SymbolicLink] = (session, request, _) => ValueTask.FromResult(session.AnswerSymbolicLink(request)),
         [SftpPacketType.HandleStat] = (session, request, _) => ValueTask.FromResult(session.AnswerHandleStat(request)),
         [SftpPacketType.OpenDirectory] = (session, request, cancellationToken) => ValueTask.FromResult(session.AnswerOpenDirectory(request, cancellationToken)),
         [SftpPacketType.ReadDirectory] = (session, request, _) => ValueTask.FromResult(session.AnswerReadDirectory(request)),
@@ -285,7 +291,6 @@ internal sealed partial class SftpSession(ContentStore store, ContentCaller call
     private byte[] AnswerUnsupported(SftpRequest request) => request.Type switch
     {
         SftpPacketType.Init => Refuse(request, string.Empty, SftpStatusCode.BadMessage, "Bad message"),
-        SftpPacketType.SymbolicLink => Refuse(request, string.Empty, SftpStatusCode.OperationUnsupported, "Symbolic links cannot be created"),
         _ => Refuse(request, string.Empty, SftpStatusCode.OperationUnsupported, "Operation unsupported"),
     };
 
@@ -304,20 +309,12 @@ internal sealed partial class SftpSession(ContentStore store, ContentCaller call
     {
         var path = request.ReadString();
         request.RequireEnd();
-        var status = StatusAt(Map(path, out _));
 
-        return status is null ? Absent(request, Render(path)) : SftpReply.Attributes(request.Id, status);
+        return AttributesAt(request, path, Map(path, out _));
     }
 
-    private byte[] AnswerReadLink(SftpRequest request)
-    {
-        var path = request.ReadString();
-        request.RequireEnd();
-
-        return StatusAt(Map(path, out _)) is null
-            ? Absent(request, Render(path))
-            : Refuse(request, Render(path), SftpStatusCode.Failure, "Not a symbolic link");
-    }
+    private byte[] AttributesAt(SftpRequest request, ReadOnlyMemory<byte> path, ContentPathMapping? mapping) =>
+        StatusAt(mapping) is { } status ? SftpReply.Attributes(request.Id, status) : Absent(request, Render(path));
 
     private ValueTask<byte[]> AnswerOpenAsync(SftpRequest request, CancellationToken cancellationToken)
     {
@@ -372,7 +369,7 @@ internal sealed partial class SftpSession(ContentStore store, ContentCaller call
         }
 
         return listing is { IsListed: true }
-            ? Issue(request, Render(path), new SftpHandle(canonical!, mapping!, listing.Entries))
+            ? Issue(request, Render(path), new SftpHandle(canonical!, mapping!, WithLinksAsLinks(mapping!, listing.Entries, cancellationToken)))
             : Absent(request, Render(path));
     }
 

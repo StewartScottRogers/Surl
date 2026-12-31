@@ -12,6 +12,7 @@ using Surl.Protocol.Gopher;
 using Surl.Protocol.Http;
 using Surl.Protocol.HttpProxy;
 using Surl.Protocol.Mqtt;
+using Surl.Protocol.Rtsp;
 using Surl.Protocol.Socks;
 using Surl.Protocol.Tftp;
 using Surl.TlsSrp;
@@ -21,7 +22,7 @@ namespace Surl.Conformance.UpstreamTestCases;
 /// <summary>
 /// Runs every upstream test case whose servers are among <see cref="ServerFamilies"/> - HTTP
 /// (with its TLS, mutual TLS, IPv6, Unix socket, HTTP/2 and HTTP/3 forms), FTP, Gopher, MQTT, TFTP,
-/// DICT, TELNET, SCP and SFTP (SSH), SMB, mail (IMAP, POP3 and SMTP), HTTP proxy, SOCKS, TLS-SRP and
+/// DICT, TELNET, RTSP, SCP and SFTP (SSH), SMB, mail (IMAP, POP3 and SMTP), HTTP proxy, SOCKS, TLS-SRP and
 /// DNS - against Surl's server halves (<see cref="UpstreamTestCaseServerHalves"/>, and
 /// <see cref="UpstreamTestCaseTlsSrpServerHalf"/> for TLS-SRP). The client is the platform's pinned
 /// reference build, except that an smb case runs with the build
@@ -80,6 +81,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
     // The variable the socks5unix row names its socket path with.
     private static readonly string SocksUnixPathVariable = UpstreamTestCaseServers.Find("socks5unix")!.UnixSocketPathVariable!;
     private const string TlsSrpFamily = "httptls+srp";
+    private const string RtspFamily = "rtsp";
 
     // Each composed server name and the server half that plays it; a case naming any other is
     // skipped server-half-not-composed. dict and telnet are Surl's own servers, which keep no log.
@@ -120,6 +122,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
         ["httptls+srp"] = TlsSrpFamily,
         ["httptls+srp-ipv6"] = TlsSrpFamily,
         ["dns"] = DnsFamily,
+        ["rtsp"] = RtspFamily,
     };
 
     // The port variable of a server-name table row that carries one (proxy, SOCKS, TLS-SRP, DNS).
@@ -614,6 +617,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
             HttpProxyUpstreamTestCaseReplies proxyReplies;
             SocksUpstreamTestCaseReplies socksReplies;
             DnsQueryUpstreamTestCaseReplies dnsReplies;
+            RtspUpstreamTestCaseReplies rtspReplies;
             // Upstream's runtests writes one servercmd file every server reads and each ignores the words
             // it does not know (BL-898); a server half here throws on one, so each gets the lines its own row implements.
             var families = ServerNames(testCase).Select(name => ServerFamilies[name]).Distinct().ToList();
@@ -632,6 +636,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
                 proxyReplies = new HttpProxyUpstreamTestCaseReplies(ReplyParts(testCase), CommandsFor(HttpProxyFamily));
                 socksReplies = new SocksUpstreamTestCaseReplies(CommandsFor(SocksFamily));
                 dnsReplies = new DnsQueryUpstreamTestCaseReplies(DnsLines(testCase));
+                rtspReplies = new RtspUpstreamTestCaseReplies(ReplyParts(testCase));
             }
             catch (FormatException exception)
             {
@@ -673,11 +678,12 @@ public sealed class UpstreamTestCasesAgainstSurlTests
                 [MqttFamily] = () => mqttReplies.ReceivedBytes,
                 [TftpFamily] = () => tftpReplies.ReceivedBytes,
                 [MailFamily] = () => mailReplies.ReceivedBytes,
+                [RtspFamily] = () => rtspReplies.ReceivedBytes,
             };
             var arrivalLog = new ArrivalOrderedReceivedLog([.. families.Where(receivedByFamily.ContainsKey).Select(family => receivedByFamily[family])]);
             serverHalves.Play(
                 replies, ftpReplies, gopherReplies, mqttReplies, tftpReplies,
-                fileServers.CreateSsh(caseDirectory, sshUser), UpstreamTestCaseFileServers.CreateSmb(smbRoot), mailReplies, proxyReplies, socksReplies, dnsReplies, arrivalLog, http3Certificate!);
+                fileServers.CreateSsh(caseDirectory, sshUser), UpstreamTestCaseFileServers.CreateSmb(smbRoot), mailReplies, proxyReplies, socksReplies, dnsReplies, rtspReplies, arrivalLog, http3Certificate!);
             var curl = await client.Client.RunAsync(
                 commandLine.Arguments, commandLine.StandardInput, CurlEnvironment(Slashes(caseDirectory), commandLine, number == TracedLibtestNumber), caseDirectory, cancellationToken);
             if (curl.TimedOut)
@@ -866,6 +872,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
                 ["DICTPORT"] = serverHalves.DictPort.ToString(CultureInfo.InvariantCulture),
                 ["TELNETPORT"] = serverHalves.TelnetPort.ToString(CultureInfo.InvariantCulture),
                 ["TFTPPORT"] = serverHalves.TftpPort.ToString(CultureInfo.InvariantCulture),
+                ["RTSPPORT"] = serverHalves.RtspPort.ToString(CultureInfo.InvariantCulture),
                 [PortVariableOf("dns")] = serverHalves.DnsPort.ToString(CultureInfo.InvariantCulture),
                 ["SSHPORT"] = serverHalves.SshPort.ToString(CultureInfo.InvariantCulture),
                 ["SMBPORT"] = serverHalves.SmbPort.ToString(CultureInfo.InvariantCulture),
@@ -1004,7 +1011,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
             (testCase.FindSection("reply")?.Parts ?? [])
                 .Where(part => part.Name.StartsWith("data", StringComparison.Ordinal) || part.Name.StartsWith("connect", StringComparison.Ordinal))
                 .GroupBy(part => part.Name, StringComparer.Ordinal)
-                .ToDictionary(group => group.Key, group => group.First().ContentWithNewlineAttributes(UpstreamTestCaseNewlineRule.CutThenCrlf), StringComparer.Ordinal);
+                .ToDictionary(group => group.Key, group => group.First().ContentAsServed(), StringComparer.Ordinal);
 
         // FILEFORMAT: <data*> are the files RETR sends and the listing; an empty one without
         // sendzero="yes" is a file that does not exist. <size> and <mdtm> answer SIZE and MDTM.
@@ -1012,7 +1019,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
             (testCase.FindSection("reply")?.Parts ?? [])
                 .Where(part => part.Name.StartsWith("data", StringComparison.Ordinal) || part.Name is "size" or "mdtm")
                 .GroupBy(part => part.Name, StringComparer.Ordinal)
-                .Select(group => (group.Key, Bytes: group.First().ContentWithNewlineAttributes(UpstreamTestCaseNewlineRule.CutThenCrlf), SendsZero: group.First().IsSet("sendzero")))
+                .Select(group => (group.Key, Bytes: group.First().ContentAsServed(), SendsZero: group.First().IsSet("sendzero")))
                 .Where(part => part.Bytes.Length > 0 || part.SendsZero || !part.Key.StartsWith("data", StringComparison.Ordinal))
                 .ToDictionary(part => part.Key, part => part.Bytes, StringComparer.Ordinal);
 
@@ -1022,7 +1029,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
             (testCase.FindSection("reply")?.Parts ?? [])
                 .Where(part => part.Name.StartsWith("data", StringComparison.Ordinal))
                 .GroupBy(part => part.Name, StringComparer.Ordinal)
-                .ToDictionary(group => group.Key, group => group.First().ContentWithNewlineAttributes(UpstreamTestCaseNewlineRule.CutThenCrlf), StringComparer.Ordinal);
+                .ToDictionary(group => group.Key, group => group.First().ContentAsServed(), StringComparer.Ordinal);
 
         private static bool IsComment(string line) => line.Trim().Length == 0 || line.TrimStart().StartsWith('#');
 

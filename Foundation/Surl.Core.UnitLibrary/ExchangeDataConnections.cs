@@ -88,6 +88,92 @@ internal sealed class ExchangeDataConnections(IDataConnectionOpener opener, IExc
     }
 
     /// <summary>
+    /// Gets the clock a passive data connection's PROXY protocol header is timed on (ADR-0239), or
+    /// <see langword="null"/>, the default, when none is read.
+    /// </summary>
+    internal TimeProvider? ProxyProtocolHeaderClock { get; init; }
+
+    /// <summary>
+    /// Reads the PROXY protocol header an accepted passive connection must begin with, and notes it; the
+    /// address it claims is used for nothing. A missing, malformed or late header aborts and disposes the
+    /// connection.
+    /// </summary>
+    /// <param name="connection">The connection as the listener accepted it.</param>
+    /// <param name="timeoutToken">Cancelled when the header is late.</param>
+    /// <param name="cancellationToken">Cancelled when the exchange is given up on.</param>
+    /// <returns>A task that completes once the header has been consumed, and no byte after it.</returns>
+    /// <exception cref="DataConnectionException">The header was refused.</exception>
+    internal async ValueTask ReadProxyProtocolHeaderAsync(
+        IConnection connection, CancellationToken timeoutToken, CancellationToken cancellationToken)
+    {
+        connection.EndLingeringCloseWhenCancelled(LingeringCloseEnd);
+        var proxied = new ProxyProtocolConnection(connection);
+
+        if (await ReadHeaderRefusalAsync(proxied, timeoutToken, cancellationToken) is not { } refusal)
+        {
+            log.Note(proxied.DescribeHeader());
+            return;
+        }
+
+        // Refused or cancelled: nothing else holds the connection yet, so it is closed here. A cancelled
+        // exchange's is closed gracefully, as its control connection is.
+        if (!cancellationToken.IsCancellationRequested)
+        {
+            log.Note($"Closed the data connection from {connection.RemoteEndPoint}: {refusal}.");
+            connection.Abort();
+        }
+
+        await DisposeQuietlyAsync(connection);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        throw new DataConnectionException(
+            refusal == ProxyProtocolHeaderReading.TimedOutReason ? DataConnectionFailure.TimedOut : DataConnectionFailure.Refused,
+            $"The data connection's PROXY protocol header was refused: {refusal}.");
+    }
+
+    // Null when the connection holds a good header, which is then set on it; otherwise why it is refused. A read
+    // cancelled with the exchange reads as late here, and the caller tells them apart.
+    private async ValueTask<string?> ReadHeaderRefusalAsync(
+        ProxyProtocolConnection connection, CancellationToken timeoutToken, CancellationToken cancellationToken)
+    {
+        using var timeoutOrExchangeEnd = CancellationTokenSource.CreateLinkedTokenSource(timeoutToken, cancellationToken);
+
+        try
+        {
+            var reading = await ProxyProtocolHeaderReader.ReadAsync(
+                new IdleClockRestartingConnection(connection, deadlines), timeoutOrExchangeEnd.Token);
+            connection.Header = reading.Header;
+
+            return reading.RefusalReason;
+        }
+        catch (IOException failure)
+        {
+            // A reset is a close: before any byte the header is missing, after one it is cut off.
+            log.Note($"Reading the PROXY protocol header failed: {LoggedFailure.Describe(failure)}");
+
+            return connection.HasReceivedBytes
+                ? ProxyProtocolHeaderReading.MalformedReason
+                : ProxyProtocolHeaderReading.MissingReason;
+        }
+        catch (OperationCanceledException)
+        {
+            return ProxyProtocolHeaderReading.TimedOutReason;
+        }
+    }
+
+    // A connection that fails to dispose does not change why it was given up.
+    private static async ValueTask DisposeQuietlyAsync(IConnection connection)
+    {
+        try
+        {
+            await connection.DisposeAsync();
+        }
+        catch (Exception)
+        {
+        }
+    }
+
+    /// <summary>
     /// Gets or sets the count an <c>Accept</c>-stage drop rule with after-bytes shares across the
     /// exchange's connections (ADR-0124 amendment, BL-1518); every data connection opened after it
     /// is set joins it. <see langword="null"/> when no such rule applies.

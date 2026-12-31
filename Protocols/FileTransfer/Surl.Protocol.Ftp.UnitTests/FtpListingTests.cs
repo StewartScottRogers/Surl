@@ -288,6 +288,58 @@ public sealed class FtpListingTests
         Assert.AreEqual("250-Listing /dir\r\n type=dir; /dir\r\n250 End\r\n", written);
     }
 
+    [TestMethod]
+    public async Task List_EntriesWithASetOwnerAndGroup_ShowsThemInDecimalAndSurlForAnIdOfZero()
+    {
+        var store = ListingContentStore(ListingOn, fileSystem => WriteFile(fileSystem, "w\n", "w.txt"));
+        Assert.AreEqual(ContentChangeResult.Done, store.SetOwnerForTheTest("/a.txt", 1000, 0));
+        Assert.AreEqual(ContentChangeResult.Done, store.SetOwnerForTheTest("/dir", 0, 4294967295));
+
+        var (_, listing) = await ListAsync("LIST /", store);
+
+        Assert.AreEqual(
+            "-rw-r--r-- 1 1000 surl           12 Sep 27 12:34 a.txt\r\n"
+            + "drwxr-xr-x 1 surl 4294967295            0 Sep 27 12:34 dir\r\n"
+            + "-rw-r--r-- 1 surl surl            2 Sep 27 12:34 w.txt\r\n",
+            listing);
+    }
+
+    [TestMethod]
+    public async Task List_OneFileWithASetOwnerAndGroup_ShowsThemInDecimal()
+    {
+        var store = ListingContentStore(ListingOn);
+        store.SetOwnerForTheTest("/a.txt", 1000, 1001);
+
+        var (_, listing) = await ListAsync("LIST /a.txt", store);
+
+        Assert.AreEqual("-rw-r--r-- 1 1000 1001           12 Sep 27 12:34 a.txt\r\n", listing);
+    }
+
+    [TestMethod]
+    [DataRow("NLST dir", "b.txt\r\nsub\r\n")]
+    [DataRow("MLSD dir", "type=file;size=4;modify=20260927123456; b.txt\r\ntype=dir;modify=20260927123456; sub\r\n")]
+    public async Task NameAndFactsListings_EntriesWithASetOwner_AreAsWithoutOne(string command, string expected)
+    {
+        var store = ListingContentStore(ListingOn);
+        store.SetOwnerForTheTest("/dir/b.txt", 1000, 1001);
+        store.SetOwnerForTheTest("/dir/sub", 1000, 1001);
+
+        var (_, listing) = await ListAsync(command, store);
+
+        Assert.AreEqual(expected, listing);
+    }
+
+    [TestMethod]
+    public async Task Mlst_FileWithASetOwner_AnswersTheSameFacts()
+    {
+        var store = ListingContentStore(ListingOn);
+        store.SetOwnerForTheTest("/a.txt", 1000, 1001);
+
+        var written = await ServeLoggedInAsync("MLST a.txt\r\n", TestContext.CancellationToken, contentStore: store);
+
+        Assert.AreEqual("250-Listing /a.txt\r\n type=file;size=12;modify=20260927123456; /a.txt\r\n250 End\r\n", written);
+    }
+
     private async Task<(string Written, string Listing)> ListAsync(string command, ContentExposureOptions options) =>
         await ListAsync(command, ListingContentStore(options));
 

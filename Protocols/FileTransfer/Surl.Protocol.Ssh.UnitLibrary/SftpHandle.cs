@@ -55,6 +55,11 @@ internal sealed class SftpHandle(string path, ContentPathMapping mapping, IReadO
     public DateTimeOffset? LastWriteTimeAtClose { get; set; }
 
     /// <summary>
+    /// The owner and group an <c>FSETSTAT</c> asked for, applied once the upload is committed.
+    /// </summary>
+    public (uint OwnerId, uint GroupId)? OwnersAtClose { get; set; }
+
+    /// <summary>
     /// Why the upload was discarded - <c>File too large</c> or <c>Write failed</c>, with the note's
     /// reason - after which every request on the handle but <c>CLOSE</c> gets that answer;
     /// <see langword="null"/> while the upload stands.

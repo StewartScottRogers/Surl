@@ -32,3 +32,4 @@ ADR-0241 decision 2. BL-3111 keeps the records in memory. Load at start as `Obje
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.

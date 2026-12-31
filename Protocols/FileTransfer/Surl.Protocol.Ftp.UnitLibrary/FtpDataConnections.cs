@@ -15,7 +15,8 @@ namespace Surl.Protocol.Ftp;
 /// At most one of a passive listener and an active target is held at a time, and each new
 /// <c>EPSV</c>, <c>PASV</c>, <c>EPRT</c> or <c>PORT</c> replaces it. <see cref="OpenAsync"/>
 /// spends it: each data connection carries one transfer. An active target must have the control
-/// connection's peer address, compared after IPv4-mapping, and a port of 1024 or above (RFC 2577,
+/// connection's real peer address (<see cref="ExchangeContext.TransportRemoteEndPoint"/>, not one a
+/// PROXY protocol header claims), compared after IPv4-mapping, and a port of 1024 or above (RFC 2577,
 /// section 3). After <c>EPSV ALL</c> only <c>EPSV</c> is answered (RFC 2428, section 4). The
 /// passive accept, the active connect and the data connection's TLS handshake each wait at most
 /// one head timeout of the exchange's. It is not safe for concurrent calls.
@@ -31,6 +32,7 @@ internal sealed class FtpDataConnections : IAsyncDisposable
     private readonly ExchangeContext context;
     private IPassiveDataListener? passiveListener;
     private IPEndPoint? activeTarget;
+    private IConnection? dialledConnection;
     private bool onlyExtendedPassiveAnswered;
 
     /// <summary>
@@ -55,6 +57,14 @@ internal sealed class FtpDataConnections : IAsyncDisposable
     /// or <see langword="null"/> for the real one (upstream test case <c>PASVBADIP</c>, ADR-0156).
     /// </summary>
     public string? ReportedPassiveHost { get; set; }
+
+    /// <summary>
+    /// Whether <c>EPRT</c> and <c>PORT</c> dial their target before they are answered, rather than at the
+    /// transfer command. Only an upstream test case sets it: upstream's test server dials at once, which
+    /// case 766 needs so curl refuses the connection before it sends <c>SIZE</c>. A dial that fails is
+    /// still answered <c>200</c>, and the transfer dials again.
+    /// </summary>
+    public bool DialsActiveTargetAtOnce { get; set; }
 
     /// <summary>
     /// Whether data connections are TLS: the protection level <c>PROT P</c> sets and
@@ -171,26 +181,40 @@ internal sealed class FtpDataConnections : IAsyncDisposable
 
         await ReleaseAsync();
         activeTarget = target;
+        if (DialsActiveTargetAtOnce)
+        {
+            dialledConnection = await TryOpenAsync("the transfer dials again");
+        }
+
         return $"200 {(isExtended ? "EPRT" : "PORT")} command successful";
     }
 
     /// <summary>
     /// Opens the data connection <see cref="IsPrepared"/> says is ready: accepts it on the
-    /// passive listener, or dials the active target, and spends the preparation either way.
+    /// passive listener, or dials the active target (unless <see cref="DialsActiveTargetAtOnce"/> already
+    /// has), and spends the preparation either way.
     /// </summary>
     /// <returns>The data connection, or <see langword="null"/> when none could be opened.</returns>
     public async ValueTask<IConnection?> OpenAsync()
     {
-        var dataConnection = await TryOpenAsync();
+        var dataConnection = dialledConnection ?? await TryOpenAsync("answered 425");
+        dialledConnection = null;
         await ReleaseAsync();
         return dataConnection;
     }
 
     /// <summary>
-    /// Disposes the passive listener, if one is still waiting.
+    /// Disposes the passive listener, if one is still waiting, and a dialled connection no transfer used.
     /// </summary>
     /// <returns>A task that completes when it is disposed.</returns>
     public ValueTask DisposeAsync() => ReleaseAsync();
+
+    // The real peer every data connection is checked against, never an address the peer only claims (ADR-0239,
+    // section 4). Where the context names no other, it is the control connection's own.
+    private EndPoint RealPeer =>
+        context.TransportRemoteEndPoint.Equals(context.RemoteEndPoint)
+            ? controlConnection.RemoteEndPoint
+            : context.TransportRemoteEndPoint;
 
     private async ValueTask<IPassiveDataListener?> StartPassiveListenerAsync()
     {
@@ -198,7 +222,7 @@ internal sealed class FtpDataConnections : IAsyncDisposable
         try
         {
             passiveListener = await context.DataConnections.StartPassiveListenerAsync(
-                controlConnection.LocalEndPoint, controlConnection.RemoteEndPoint, context.CancellationToken);
+                controlConnection.LocalEndPoint, RealPeer, context.CancellationToken);
             return passiveListener;
         }
         catch (DataConnectionException exception)
@@ -210,18 +234,18 @@ internal sealed class FtpDataConnections : IAsyncDisposable
 
     // The listener accepts one connection and is then released whether or not one arrived; if
     // the exchange is cancelled meanwhile, DisposeAsync releases it.
-    private async ValueTask<IConnection?> TryOpenAsync()
+    private async ValueTask<IConnection?> TryOpenAsync(string consequenceOfFailure)
     {
         try
         {
             return passiveListener is { } listener
                 ? await listener.AcceptAsync(context.Limits.HeadTimeout, context.CancellationToken)
                 : await context.DataConnections.ConnectActiveAsync(
-                    controlConnection.RemoteEndPoint, activeTarget!, context.Limits.HeadTimeout, context.CancellationToken);
+                    RealPeer, activeTarget!, context.Limits.HeadTimeout, context.CancellationToken);
         }
         catch (DataConnectionException exception)
         {
-            context.Log.Note($"No data connection was opened ({exception.Failure}); answered 425.");
+            context.Log.Note($"No data connection was opened ({exception.Failure}); {consequenceOfFailure}.");
             return null;
         }
     }
@@ -229,6 +253,12 @@ internal sealed class FtpDataConnections : IAsyncDisposable
     private async ValueTask ReleaseAsync()
     {
         activeTarget = null;
+        if (dialledConnection is { } unused)
+        {
+            dialledConnection = null;
+            await unused.DisposeAsync();
+        }
+
         if (passiveListener is { } listener)
         {
             passiveListener = null;
@@ -256,7 +286,7 @@ internal sealed class FtpDataConnections : IAsyncDisposable
     // A control connection over a Unix domain socket has no peer IP address; its peer is on this
     // machine, so any loopback address is its own (ADR-0094, decision 2; BL-605).
     private bool IsPeerAddress(IPAddress address) =>
-        controlConnection.RemoteEndPoint switch
+        RealPeer switch
         {
             IPEndPoint peer => Unmapped(peer.Address).Equals(Unmapped(address)),
             UnnamedUnixSocketPeer or UnixDomainSocketEndPoint => IPAddress.IsLoopback(Unmapped(address)),

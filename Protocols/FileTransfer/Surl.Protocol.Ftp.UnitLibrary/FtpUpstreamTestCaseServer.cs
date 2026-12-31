@@ -14,7 +14,9 @@ namespace Surl.Protocol.Ftp;
 /// <para>
 /// What the case changes: a <c>REPLY</c>'d command is answered with the case's text and not
 /// run, and <c>REPLY welcome</c> replaces the greeting; <c>CWD</c> enters any directory and
-/// <c>DELE</c> deletes any file; <c>RETR</c> sends all of <c>&lt;data&gt;</c> or
+/// <c>DELE</c> deletes any file and <c>RNFR</c> and <c>RNTO</c> rename any, changing nothing;
+/// <c>USER</c> takes an empty name; <c>EPRT</c> and <c>PORT</c> dial their target before they are
+/// answered; <c>RETR</c> sends all of <c>&lt;data&gt;</c> or
 /// <c>&lt;dataNUM&gt;</c> whatever <c>REST</c> asked for, since a resuming case writes the
 /// remainder as its <c>&lt;data&gt;</c>;
 /// <c>LIST</c> and <c>NLST</c> send <c>&lt;data&gt;</c> as the listing, <c>SIZE</c> and
@@ -23,6 +25,12 @@ namespace Surl.Protocol.Ftp;
 /// command is answered without a login first, as upstream's test server answers them; a
 /// <c>PASS</c> still goes to the authentication policy, which the test project makes accept
 /// everyone. Every byte read from the control connection is recorded.
+/// </para>
+/// <para>
+/// Once <c>CWD</c> has gone below <c>/fully_simulated</c>, as upstream's wildcard cases do,
+/// <c>LIST</c>, <c>SIZE</c> and <c>RETR</c> answer from upstream's test server's own made-up
+/// directories instead of the case's parts; <c>RETR</c> of a name they lack is answered
+/// <c>550</c>, where upstream's sends nothing.
 /// </para>
 /// <para>
 /// <c>AUTH</c> is refused, as on a listener with no TLS upgrade available: upstream's

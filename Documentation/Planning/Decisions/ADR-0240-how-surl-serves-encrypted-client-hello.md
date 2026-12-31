@@ -185,3 +185,9 @@ AEAD AES-256-GCM. A follow-up task adds them and widens decision 2.
 - The `surl --aihelp`, help and manual texts for the two options are BL-3105's.
 - A HelloRetryRequest and an accepted offer are not measured yet: no `surl` can answer one.
   BL-3107 measures both.
+- Measured by BL-3107 on 2026-12-30 with the static 8.21.0 build on Windows against `surl`
+  (`UpstreamCurlUsesEncryptedClientHelloWithSurlTests`): an accepted offer exits 0, also through a
+  HelloRetryRequest (`--curves ffdhe4096:x25519`, `surl` serving no ffdhe4096), and curl reports
+  `ECH: result: status is succeeded`; a stale list with `--ech hard -k` exits 101; `--ech grease`
+  exits 0. With `-k` against a certificate that does not name the inner name, curl accepts the offer
+  and reports `status is bad name (tolerated without peer verification)`.

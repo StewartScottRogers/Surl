@@ -15,8 +15,10 @@ public sealed partial class ServingEngine
     /// Datagram listeners read none.
     /// </summary>
     /// <remarks>
-    /// Data connections read no header yet, and a server that opens or checks one by the connection's remote
-    /// endpoint (FTP) is given the claimed address, so no host may turn this on for FTP until BL-3191 is done.
+    /// A passive data connection must begin with a header too, read before data TLS within its accept's
+    /// timeout; a missing, malformed or late one aborts it and fails the accept. Its claim is noted and used
+    /// for nothing. An active data connection, which the server dials, has none. A server that checks where a
+    /// data connection comes from or goes to uses <see cref="ExchangeContext.TransportRemoteEndPoint"/>.
     /// </remarks>
     public bool ReadsProxyProtocolHeader { get; init; }
 

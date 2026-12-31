@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Surl.Protocol.Abstractions;
 
@@ -6,9 +7,12 @@ namespace Surl.Protocol.Ftp;
 /// <summary>
 /// The commands an upstream test case's reply answers in place of the content store
 /// (<see cref="FtpUpstreamTestCaseServer"/>; ADR-0080 decision 2): <c>CWD</c>, <c>SIZE</c>,
-/// <c>MDTM</c>, <c>RETR</c>, <c>LIST</c>, <c>NLST</c>, <c>STOR</c>, <c>APPE</c> and <c>DELE</c>
-/// (which deletes nothing and succeeds). Each still
-/// uses the server's own replies, data connections and TLS; only the content is the case's.
+/// <c>MDTM</c>, <c>RETR</c>, <c>LIST</c>, <c>NLST</c>, <c>STOR</c>, <c>APPE</c>, and <c>DELE</c>,
+/// <c>RNFR</c> and <c>RNTO</c> (which change nothing and succeed); <c>USER</c> takes an empty name, and
+/// <c>EPRT</c> and <c>PORT</c> dial at once. Each still
+/// uses the server's own replies, data connections and TLS; only the content is the case's,
+/// except below <c>/fully_simulated</c> (<see cref="FtpUpstreamTestCaseSimulatedDirectories"/>).
+/// A login answers as upstream's <c>ftpserver.pl</c> words it, not as the shipped server does.
 /// </summary>
 internal sealed partial class FtpCommandResponder
 {
@@ -16,19 +20,32 @@ internal sealed partial class FtpCommandResponder
 
     private const string WeirdRetrieveCompletion = "226 File transfer complete";
 
+    // ftpserver.pl's own answer to PASS; libtest 753 waits for this line before it goes on.
+    private const string UpstreamTestCaseLoggedInReply = "230 Welcome you silly person";
+
     // RETRWEIRDO weirds the first RETR only, as upstream clears the flag.
     private bool weirdRetrieveSpent;
+
+    // Where CWD has taken this connection in upstream's own tree (FtpUpstreamTestCaseSimulatedDirectories).
+    private string upstreamDirectory = "/";
 
     private void AnswerAsTheUpstreamTestCaseSays(FtpUpstreamTestCaseReplies replies)
     {
         dataConnections.ReportedPassiveHost = replies.ReportsBadPassiveAddress ? "1,2,3,4" : null;
+        dataConnections.DialsActiveTargetAtOnce = replies.NoDataConnectionReply == FtpNoDataConnectionReply.None;
+
+        // Upstream's test server takes any USER, an empty name too (case 1599), and renames nothing but
+        // says it has (case 505).
+        commands["USER"] = argument => AnswerUserAsync(argument ?? []);
+        commands["RNFR"] = argument => ReplyAsync(argument is null ? SyntaxError : ReadyForRenameTo);
+        commands["RNTO"] = argument => ReplyAsync(argument is null ? SyntaxError : Renamed);
         commands["CWD"] = AnswerUpstreamTestCaseChangeWorkingDirectoryAsync;
         commands["XCWD"] = AnswerUpstreamTestCaseChangeWorkingDirectoryAsync;
-        commands["SIZE"] = argument => AnswerUpstreamTestCaseFileStatusAsync(argument, replies.SizeReply);
+        commands["SIZE"] = argument => AnswerUpstreamTestCaseFileStatusAsync(argument, name => SizeReplyIn(upstreamDirectory, name, replies));
         commands["MDTM"] = argument => AnswerUpstreamTestCaseFileStatusAsync(argument, _ => replies.ModificationTimeReply());
         commands["RETR"] = argument => AnswerUpstreamTestCaseRetrieveAsync(argument, replies);
-        commands["LIST"] = _ => AnswerUpstreamTestCaseListingAsync(replies);
-        commands["NLST"] = _ => AnswerUpstreamTestCaseListingAsync(replies);
+        commands["LIST"] = _ => AnswerUpstreamTestCaseListingAsync(replies, ListingIn(upstreamDirectory, replies));
+        commands["NLST"] = _ => AnswerUpstreamTestCaseListingAsync(replies, replies.Listing);
         commands["STOR"] = argument => AnswerUpstreamTestCaseUploadAsync(argument, replies);
         commands["APPE"] = argument => AnswerUpstreamTestCaseUploadAsync(argument, replies);
         commands["DELE"] = argument => ReplyAsync(argument is null ? SyntaxError : "250 File deleted");
@@ -42,8 +59,40 @@ internal sealed partial class FtpCommandResponder
     }
 
     // Every directory exists: upstream's test server enters any.
-    private ValueTask<bool> AnswerUpstreamTestCaseChangeWorkingDirectoryAsync(byte[]? argument) =>
-        ReplyAsync(argument is null ? SyntaxError : DirectoryChanged);
+    private ValueTask<bool> AnswerUpstreamTestCaseChangeWorkingDirectoryAsync(byte[]? argument)
+    {
+        if (argument is null)
+        {
+            return ReplyAsync(SyntaxError);
+        }
+
+        upstreamDirectory = FtpUpstreamTestCaseSimulatedDirectories.Change(upstreamDirectory, Encoding.Latin1.GetString(argument));
+
+        return ReplyAsync(DirectoryChanged);
+    }
+
+    // Below /fully_simulated the listing, the sizes and the files are upstream's own, not the case's.
+    private static byte[] ListingIn(string directory, FtpUpstreamTestCaseReplies replies) =>
+        FtpUpstreamTestCaseSimulatedDirectories.IsSimulated(directory)
+            ? FtpUpstreamTestCaseSimulatedDirectories.Listing(directory)
+            : replies.Listing;
+
+    private static byte[]? FileIn(string directory, string fileName, FtpUpstreamTestCaseReplies replies) =>
+        FtpUpstreamTestCaseSimulatedDirectories.IsSimulated(directory)
+            ? FtpUpstreamTestCaseSimulatedDirectories.FindFile(directory, fileName)
+            : replies.FindFile(fileName);
+
+    private static string? SizeReplyIn(string directory, string fileName, FtpUpstreamTestCaseReplies replies)
+    {
+        if (!FtpUpstreamTestCaseSimulatedDirectories.IsSimulated(directory))
+        {
+            return replies.SizeReply(fileName);
+        }
+
+        return FtpUpstreamTestCaseSimulatedDirectories.FindFile(directory, fileName) is { } file
+            ? "213 " + file.Length.ToString(CultureInfo.InvariantCulture)
+            : null;
+    }
 
     private ValueTask<bool> AnswerUpstreamTestCaseFileStatusAsync(byte[]? argument, Func<string, string?> reply) =>
         ReplyAsync(argument is null ? SyntaxError : reply(Encoding.Latin1.GetString(argument)) ?? NoSuchFile);
@@ -59,7 +108,7 @@ internal sealed partial class FtpCommandResponder
             return await ReplyAsync(SyntaxError);
         }
 
-        if (replies.FindFile(Encoding.Latin1.GetString(argument)) is not { } file)
+        if (FileIn(upstreamDirectory, Encoding.Latin1.GetString(argument), replies) is not { } file)
         {
             return await ReplyAsync(NoSuchFile);
         }
@@ -103,9 +152,9 @@ internal sealed partial class FtpCommandResponder
         return secondReply is null || await ReplyAsync(secondReply);
     }
 
-    private ValueTask<bool> AnswerUpstreamTestCaseListingAsync(FtpUpstreamTestCaseReplies replies) =>
+    private ValueTask<bool> AnswerUpstreamTestCaseListingAsync(FtpUpstreamTestCaseReplies replies, byte[] listing) =>
         TransferOrAnswerWithoutDataConnectionAsync(
-            replies, ListingOpeningReply, dataConnection => SendBytesAsync(dataConnection, replies.Listing, "listing"));
+            replies, ListingOpeningReply, dataConnection => SendBytesAsync(dataConnection, listing, "listing"));
 
     private async ValueTask<bool> AnswerUpstreamTestCaseUploadAsync(byte[]? argument, FtpUpstreamTestCaseReplies replies)
     {

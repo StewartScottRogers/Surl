@@ -742,3 +742,18 @@ Decided by Claude under Stewart's delegation. Decision 5 now covers `linux-arm64
 amendment's "no list yet": each has a passing list and a row in the current table, from the release workflow's
 conformance jobs (CI run 52032447083, commit `e8c3fc95`, same results as CI run 52025704593), so those jobs now fail
 when a listed case stops passing.
+
+## Amendment (2026-12-30, BL-3199): the `rtsp` server half is composed
+
+Decided by Claude under Stewart's delegation. It replaces point 2 of the 2026-11-27 amendment (BL-1856).
+
+1. **The `rtsp` half** is `Surl.Protocol.Rtsp`'s `RtspUpstreamTestCaseServer` on `127.0.0.1`, composed
+   by `UpstreamTestCaseServerHalves` for `%RTSPPORT`. It reads each request with Surl's RTSP head
+   reader and its `Content-Length` body, and answers as upstream's `tests/server/rtspd.c` at tag
+   `curl-8_21_0` does: the case's `<data>`, or `<dataNUM>` for a Request-URI number over 10000,
+   verbatim; the next part after one containing `swsbounce`; the connection closed after one
+   containing `swsclose` and after an empty or absent one.
+2. **Not implemented:** `rtspd`'s `rtp:` server command, so case 571 stays skipped
+   `servercmd-unsupported:rtp:`. No server half is composed for `rtsp-ipv6`, which no case at the tag names.
+3. **Why it is Surl's own code and not the HTTP half:** a protocol server references no other, and
+   the RTSP head reader (`HttpMessageProtocol.Rtsp10`) is what the case measures.

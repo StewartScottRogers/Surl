@@ -66,6 +66,17 @@ public sealed partial class ComposedStores
         ContentRegistration.SetFileReadOnlyAsync(requestPath, isReadOnly);
 
     /// <summary>
+    /// Sets the owner and group of a stored file or folder, as <see cref="ContentStore.SetOwnerForTheTest"/> does.
+    /// </summary>
+    /// <param name="requestPath">The entry's path, as a request path.</param>
+    /// <param name="ownerId">The owner's ID.</param>
+    /// <param name="groupId">The group's ID.</param>
+    /// <returns>Done, Absent when nothing is there, or NotPermitted when the store records no more owners.</returns>
+    /// <exception cref="ArgumentException"><paramref name="requestPath"/> is a path a request may not name.</exception>
+    public Task<ContentChangeResult> SetFileOwnerAsync(string requestPath, uint ownerId, uint groupId) =>
+        ContentRegistration.SetFileOwnerAsync(requestPath, ownerId, groupId);
+
+    /// <summary>
     /// Creates a folder in the content store as <see cref="ContentStore.SeedFolder"/> does.
     /// </summary>
     /// <param name="requestPath">Where the folder goes, as a request path.</param>

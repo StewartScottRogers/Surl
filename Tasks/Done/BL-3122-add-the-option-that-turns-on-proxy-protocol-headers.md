@@ -8,7 +8,7 @@ depends-on: [BL-3119]
 touches: [Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs, Application/Surl.Cli.UnitLibrary/SurlCommandLine.cs, Application/Surl.Cli.UnitLibrary/CLAUDE.md, Application/Surl.Cli.UnitTests/CommandLineParserTests.cs, Application/Surl.Cli.Help.UnitTests/HelpTextTests.cs, Application/Surl.Cli.Help.UnitTests/AiHelpTextTests.cs, Application/Surl.Cli.Help.UnitTests/AiHelpFactsTests.cs, Application/Surl.Mcp.UnitLibrary/CommandLinePathMembers.cs, Application/Surl.Cli.UnitTests/ProxyProtocolOptionTests.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Security.cs, Application/Surl.Cli.Help.UnitLibrary/ManualText/ManualText.LooseningOptions.cs, Application/Surl.Cli.Help.UnitTests/ManualTextTests/ManualTextTests.LooseningOptions.cs]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3122 — Add the option that turns on PROXY protocol headers
 
@@ -25,13 +25,19 @@ Pattern: `allow-tcp-forwarding`.
 
 ## Acceptance criteria
 
-- [ ] `ProxyProtocolOptionTests` shows the option off by default and on when given, on the command line and in a `-K` file.
-- [ ] `--help`, `--aihelp` and the manual list it in the categories ADR-0239 gives, saying it trusts the address a peer claims.
-- [ ] `CommandLinePathMembersTests` passes.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] `ProxyProtocolOptionTests` shows the option off by default and on when given, on the command line and in a `-K` file.
+- [x] `--help`, `--aihelp` and the manual list it in the categories ADR-0239 gives, saying it trusts the address a peer claims.
+- [x] `CommandLinePathMembersTests` passes.
+- [x] `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
+
+- `--haproxy-protocol` is parsed and described; nothing acts on it until BL-3098, which also writes the warning and
+  rewrites the help, AI help, manual and the Surl.Cli CLAUDE.md row that say it is not acted on.
+- Fast suite: 42420 passed, 0 failed, 13 skipped. Coverage: 0 failing members in Surl.Cli, Surl.Cli.Help and Surl.Mcp.
 
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. surl parses --haproxy-protocol and its help, AI help and manual describe it as not yet acted on; BL-3098 wires it.

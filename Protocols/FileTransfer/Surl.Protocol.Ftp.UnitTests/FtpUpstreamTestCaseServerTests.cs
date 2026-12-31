@@ -30,7 +30,7 @@ public sealed class FtpUpstreamTestCaseServerTests
         var (written, _) = await ServeAsync(replies, commands);
 
         Assert.AreEqual(
-            Greeting + "257 \"/\" is the current directory\r\n331 Password required\r\n230 Logged in\r\n221 Goodbye\r\n",
+            Greeting + "257 \"/\" is the current directory\r\n331 Password required\r\n230 Welcome you silly person\r\n221 Goodbye\r\n",
             written);
         Assert.AreEqual(commands, Latin1(replies.ReceivedBytes));
     }
@@ -356,6 +356,95 @@ public sealed class FtpUpstreamTestCaseServerTests
         Assert.AreEqual(Data, Latin1(second.WrittenBytes));
     }
 
+    // Upstream case 505: RNFR and RNTO succeed although the case holds no such file.
+    [TestMethod]
+    public async Task RenameCommands_WithNoSuchFile_SucceedAsUpstreamsTestServerAnswersThem()
+    {
+        var (written, _) = await ServeAsync(Replies([]), "RNFR 505\r\nRNTO 505-forreal\r\nRNFR\r\nRNTO\r\n");
+
+        Assert.AreEqual(
+            Greeting + "350 Ready for RNTO\r\n250 Renamed\r\n501 Syntax error in arguments\r\n501 Syntax error in arguments\r\n",
+            written);
+    }
+
+    // Upstream case 1599: its netrc file gives an empty user name, and upstream's test server takes any USER.
+    [TestMethod]
+    [DataRow("USER \r\n", DisplayName = "USER with an empty name")]
+    [DataRow("USER\r\n", DisplayName = "USER with no space")]
+    public async Task UserWithoutAName_IsAskedForAPasswordAndLogsIn(string command)
+    {
+        var (written, _) = await ServeAsync(Replies([]), command + "PASS secret\r\n");
+
+        Assert.AreEqual(Greeting + "331 Password required\r\n230 Welcome you silly person\r\n", written);
+    }
+
+    // Upstream case 766: its test server connects as soon as it is told where, so curl can refuse the
+    // connection before it ever sends SIZE.
+    [TestMethod]
+    [DataRow("EPRT |1|127.0.0.1|50200|", "200 EPRT command successful")]
+    [DataRow("PORT 127,0,0,1,195,200", "200 PORT command successful")]
+    public async Task ActiveCommand_DialsAtOnce_BeforeAnyTransferCommand(string command, string reply)
+    {
+        var dataConnections = new InMemoryDataConnections().ScriptActiveConnection(new InMemoryConnection([]));
+
+        var (written, _) = await ServeAsync(Replies([]), command + "\r\n", dataConnections);
+
+        Assert.AreEqual(Greeting + reply + "\r\n", written);
+        Assert.ContainsSingle(dataConnections.ActiveRequests);
+    }
+
+    [TestMethod]
+    public async Task ActiveCommand_ThenRetr_SendsTheFileOnTheConnectionAlreadyDialled()
+    {
+        var dataConnection = new InMemoryConnection([]);
+        var dataConnections = new InMemoryDataConnections().ScriptActiveConnection(dataConnection);
+
+        var (written, _) = await ServeAsync(Replies([], ("data", Data)), "PORT 127,0,0,1,195,200\r\nRETR 135\r\n", dataConnections);
+
+        StringAssert.EndsWith(written, TransferComplete);
+        Assert.ContainsSingle(dataConnections.ActiveRequests);
+        Assert.AreEqual(Data, Latin1(dataConnection.WrittenBytes));
+    }
+
+    [TestMethod]
+    public async Task ActiveCommand_ASecondTime_DialsTheNewTargetAndSendsOnIt()
+    {
+        var first = new InMemoryConnection([]);
+        var second = new InMemoryConnection([]);
+        var dataConnections = new InMemoryDataConnections().ScriptActiveConnection(first).ScriptActiveConnection(second);
+
+        await ServeAsync(
+            Replies([], ("data", Data)), "PORT 127,0,0,1,195,200\r\nPORT 127,0,0,1,195,201\r\nRETR 135\r\n", dataConnections);
+
+        Assert.AreEqual(2, dataConnections.ActiveRequests.Count);
+        Assert.AreEqual(string.Empty, Latin1(first.WrittenBytes));
+        Assert.AreEqual(Data, Latin1(second.WrittenBytes));
+    }
+
+    [TestMethod]
+    public async Task ActiveCommand_WhoseEarlyDialFails_IsStillAnswered200AndTheTransferDialsAgain()
+    {
+        var dataConnection = new InMemoryConnection([]);
+        var dataConnections = new InMemoryDataConnections()
+            .ScriptActiveFailure(DataConnectionFailure.Unreachable)
+            .ScriptActiveConnection(dataConnection);
+
+        var (written, _) = await ServeAsync(Replies([], ("data", Data)), "PORT 127,0,0,1,195,200\r\nRETR 135\r\n", dataConnections);
+
+        StringAssert.StartsWith(written, Greeting + "200 PORT command successful\r\n150 ");
+        Assert.AreEqual(Data, Latin1(dataConnection.WrittenBytes));
+    }
+
+    [TestMethod]
+    public async Task ActiveCommand_WithNoDataConnectionScripted_DialsNothing()
+    {
+        var dataConnections = new InMemoryDataConnections();
+
+        await ServeAsync(Replies(["NODATACONN425"]), "PORT 127,0,0,1,195,200\r\n", dataConnections);
+
+        Assert.IsEmpty(dataConnections.ActiveRequests);
+    }
+
     [TestMethod]
     public void Schemes_AreFtpAndFtps()
     {
@@ -381,6 +470,17 @@ public sealed class FtpUpstreamTestCaseServerTests
 
     private static InMemoryDataConnections Passive(IConnection dataConnection) =>
         new InMemoryDataConnections().ScriptPassiveListener(PassiveEndPoint, dataConnection);
+
+    // The shipped server dials only for a transfer; only the upstream test case server dials at EPRT or PORT.
+    [TestMethod]
+    public async Task ShippedServer_ActiveCommandWithNoTransfer_DialsNothing()
+    {
+        var dataConnections = new InMemoryDataConnections().ScriptActiveConnection(new InMemoryConnection([]));
+
+        await ServeLoggedInAsync("PORT 127,0,0,1,195,200\r\n", TestContext.CancellationToken, dataConnections);
+
+        Assert.IsEmpty(dataConnections.ActiveRequests);
+    }
 
     private static string Latin1(byte[] bytes) => Encoding.Latin1.GetString(bytes);
 

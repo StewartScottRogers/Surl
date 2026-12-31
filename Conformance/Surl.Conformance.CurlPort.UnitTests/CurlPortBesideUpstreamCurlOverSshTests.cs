@@ -349,8 +349,6 @@ public sealed class CurlPortBesideUpstreamCurlOverSshTests
 
     [TestMethod]
     [Description("Mirrors UpstreamCurlTransfersFilesWithSurlOverSftpTests.Quote_Unsupported_Exits21")]
-    [DataRow("chown 1000 /a.txt")]
-    [DataRow("chgrp 1000 /a.txt")]
     [DataRow("ln /a.txt /l.txt")]
     [DataRow("symlink /a.txt /l.txt")]
     public Task Sftp_Quote_Unsupported_Exits21(string command) =>
@@ -362,6 +360,8 @@ public sealed class CurlPortBesideUpstreamCurlOverSshTests
     [DataRow("*chmod 0600 /a.txt")]
     [DataRow("statvfs /")]
     [DataRow("*statvfs /")]
+    [DataRow("*chown 1000 /a.txt")]
+    [DataRow("*chgrp 1000 /a.txt")]
     [DataRow("pwd")]
     [DataRow("atime " + MtimeDate + " /a.txt")]
     public Task Sftp_Quote_AcceptedOrFailureAllowed_DownloadsTheFile(string command) =>
@@ -387,6 +387,30 @@ public sealed class CurlPortBesideUpstreamCurlOverSshTests
     [DataRow("rm /a.txt")]
     public Task Sftp_Quote_ChangeWithUploadsOff_Exits21(string command) =>
         JudgeAsync(Transfer(Named(command), Sftp, ["-Q", command, "{surl}/a.txt"], [], ExitsWith(21)));
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [Description("Mirrors UpstreamCurlTransfersFilesWithSurlOverSftpTests.Quote_OwnerOrGroupOnWindows_DownloadsTheFile")]
+    [DataRow("chown 1000 /a.txt")]
+    [DataRow("chgrp 1000 /a.txt")]
+    public Task Sftp_Quote_OwnerOrGroupOnWindows_DownloadsTheFile(string command) =>
+        JudgeAsync(Transfer(Named(command), Sftp, ["-Q", command, "{surl}/a.txt"], ["--allow-uploads"], ExitsZeroWriting(HelloWorld)));
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [Description("Mirrors UpstreamCurlTransfersFilesWithSurlOverSftpTests.Quote_OwnerOrGroupWithUploadsOffOnWindows_Exits21")]
+    [DataRow("chown 1000 /a.txt")]
+    [DataRow("chgrp 1000 /a.txt")]
+    public Task Sftp_Quote_OwnerOrGroupWithUploadsOffOnWindows_Exits21(string command) =>
+        JudgeAsync(Transfer(Named(command), Sftp, ["-Q", command, "{surl}/a.txt"], [], ExitsWith(21)));
+
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    [Description("Mirrors UpstreamCurlTransfersFilesWithSurlOverSftpTests.Quote_OwnerOrGroupOffWindows_Exits21NotANumber")]
+    [DataRow("chown 1000 /a.txt", "curl: (21) Syntax error: chown uid not a number")]
+    [DataRow("chgrp 1000 /a.txt", "curl: (21) Syntax error: chgrp gid not a number")]
+    public Task Sftp_Quote_OwnerOrGroupOffWindows_Exits21NotANumber(string command, string refusal) =>
+        JudgeAsync(Transfer(Named(command), Sftp, ["-Q", command, "{surl}/a.txt"], ["--allow-uploads"], ExitsWithError(21, refusal)));
 
     // --- UpstreamCurlLogsInToSurlOverSshTests ---
 

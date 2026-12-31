@@ -196,6 +196,35 @@ public sealed class ControlStoreRequestsTests
     }
 
     [TestMethod]
+    public async Task SetFileOwnerAsync_OwnerAndGroup_Answers204Or404()
+    {
+        var target = new FakeControlTarget();
+        const string body = "{\"owner\":1000,\"group\":4294967295}";
+
+        var set = await Serve(target, Request("PUT", "/v1/file-owners/dir/a.txt", "application/json", body));
+        var absent = await Serve(new FakeControlTarget { Found = false }, Request("PUT", "/v1/file-owners/a.txt", "application/json", body));
+
+        Assert.AreEqual("HTTP/1.1 204 No Content", StatusLine(set));
+        CollectionAssert.AreEqual(new[] { "SetFileOwner /dir/a.txt 1000 4294967295" }, target.Calls);
+        Assert.AreEqual("{\"error\":\"not_found\",\"message\":\"no file at /a.txt\"}", Body(absent));
+    }
+
+    [TestMethod]
+    [DataRow("{\"owner\":1}", "give owner and group, each a whole number from 0 to 4294967295")]
+    [DataRow("{\"group\":1}", "give owner and group, each a whole number from 0 to 4294967295")]
+    [DataRow("{\"owner\":-1,\"group\":1}", "the body is not the JSON object this request takes (at $.owner)")]
+    [DataRow("{\"owner\":1,\"group\":4294967296}", "the body is not the JSON object this request takes (at $.group)")]
+    public async Task SetFileOwnerAsync_MalformedBody_Is400AndSetsNothing(string body, string message)
+    {
+        var target = new FakeControlTarget();
+
+        var response = await Serve(target, Request("PUT", "/v1/file-owners/a.txt", "application/json", body));
+
+        Assert.AreEqual($"{{\"error\":\"bad_request\",\"message\":\"{message}\"}}", Body(response));
+        Assert.IsEmpty(target.Calls);
+    }
+
+    [TestMethod]
     [DataRow("{\"topic\":\"t/1\",\"payload_text\":\"hi\",\"retain\":true}", "PublishMessage t/1 - hi True")]
     [DataRow("{\"queue\":\"jobs\",\"payload_base64\":\"aGk=\"}", "PublishMessage - jobs hi False")]
     [DataRow("{\"topic\":\"t\",\"queue\":\"\",\"payload_text\":\"\"}", "PublishMessage t -  False")]

@@ -84,7 +84,7 @@ public sealed class UpstreamTestCaseCommandLineTests
         Assert.AreEqual("/tmp/log/stderr5", commandLine.StandardErrorFile);
         Assert.IsEmpty(commandLine.StandardInput);
         Assert.IsEmpty(commandLine.Files);
-        Assert.IsEmpty(commandLine.Environment);
+        Assert.AreEqual("CURL_FORCETIME", string.Join(',', commandLine.Environment.Keys));
     }
 
     [TestMethod]
@@ -188,7 +188,7 @@ public sealed class UpstreamTestCaseCommandLineTests
 
         Assert.AreEqual("1=2", commandLine.Environment["A"]);
         Assert.AreEqual(string.Empty, commandLine.Environment["B"]);
-        Assert.HasCount(2, commandLine.Environment);
+        Assert.HasCount(3, commandLine.Environment);
     }
 
     [TestMethod]
@@ -199,6 +199,22 @@ public sealed class UpstreamTestCaseCommandLineTests
         Assert.AreEqual("1", commandLine.Environment["A"]);
         Assert.AreEqual("3", commandLine.Environment["B"]);
         Assert.AreEqual("4", commandLine.Environment["C"]);
+    }
+
+    [TestMethod]
+    public void Build_CaseWithoutSetenv_FixesADebugBuildsClockAsRuntestsDoes()
+    {
+        var commandLine = Build(Command("u"));
+
+        Assert.AreEqual("1", commandLine.Environment["CURL_FORCETIME"]);
+    }
+
+    [TestMethod]
+    public void Build_SetenvNamingCurlForcetime_KeepsTheCasesValue()
+    {
+        var commandLine = Build(Command("u") + "<setenv>\nCURL_FORCETIME=2\n</setenv>\n");
+
+        Assert.AreEqual("2", commandLine.Environment["CURL_FORCETIME"]);
     }
 
     [TestMethod]

@@ -5,9 +5,9 @@ using System.Security.Cryptography.X509Certificates;
 namespace Surl.Conformance;
 
 /// <summary>
-/// A throwaway certificate authority, a server certificate it signed for <c>127.0.0.1</c> and a
-/// client certificate it signed for <c>alice</c>, generated with <see cref="CertificateRequest"/>
-/// at test time and written as PEM to a temporary directory: <c>ca.pem</c> for curl's and surl's
+/// A throwaway certificate authority, a server certificate it signed for <c>127.0.0.1</c> and
+/// <c>inner.test</c> and a client certificate it signed for <c>alice</c>, generated with
+/// <see cref="CertificateRequest"/> at test time and written as PEM to a temporary directory: <c>ca.pem</c> for curl's and surl's
 /// <c>--cacert</c>, <c>server.pem</c> and <c>server.key</c> for surl's <c>--cert</c> and
 /// <c>--key</c>, <c>client.pem</c> and <c>client.key</c> for curl's. Nothing is committed and nothing
 /// enters a certificate store. Disposing it deletes the directory.
@@ -61,6 +61,7 @@ internal sealed class TestCertificateAuthority : IDisposable
             [new Oid("1.3.6.1.5.5.7.3.1", "Server Authentication")], false));
         var names = new SubjectAlternativeNameBuilder();
         names.AddIpAddress(IPAddress.Loopback);
+        names.AddDnsName("inner.test");
         serverRequest.CertificateExtensions.Add(names.Build());
         using var server = serverRequest.Create(ca, now.AddMinutes(-30), now.AddHours(12), Guid.NewGuid().ToByteArray());
 

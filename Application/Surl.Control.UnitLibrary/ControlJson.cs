@@ -267,6 +267,14 @@ internal sealed record ControlMessageRequestJson
     public bool Retain { get; init; }
 }
 
+/// <summary>The body of <c>PUT /v1/file-owners/{path}</c>.</summary>
+internal sealed record ControlOwnerRequestJson
+{
+    public uint? Owner { get; init; }
+
+    public uint? Group { get; init; }
+}
+
 /// <summary>The body of <c>POST /v1/accounts</c>.</summary>
 internal sealed record ControlAccountRequestJson
 {
@@ -299,6 +307,7 @@ internal sealed record ControlPasswordRequestJson
 [JsonSerializable(typeof(ControlMessageRequestJson))]
 [JsonSerializable(typeof(ControlAccountRequestJson))]
 [JsonSerializable(typeof(ControlPasswordRequestJson))]
+[JsonSerializable(typeof(ControlOwnerRequestJson))]
 [JsonSerializable(typeof(ControlMailboxesJson))]
 [JsonSerializable(typeof(ControlMailMessagesJson))]
 [JsonSerializable(typeof(ControlMailMessageJson))]

@@ -264,6 +264,7 @@ internal static class SurlServerArguments
         ResumableUploadArguments.Add(arguments, options);
         AddFlag(arguments, options.FollowSymlinks, "--follow-symlinks");
         AddFlag(arguments, options.AllowPeerLinks, "--allow-peer-links");
+        AddFlag(arguments, options.HaproxyProtocol, "--haproxy-protocol");
         AddFlag(arguments, options.ServeDotFiles, "--serve-dot-files");
         AddAuthentication(arguments, options);
         AddTls(arguments, options);

@@ -147,7 +147,8 @@ owners and times, so these can be true and are answered (a follow-up; until it i
 
 An ID that is not a decimal unsigned 32-bit number, a time that is not one, or a missing argument:
 `501 Syntax error in arguments`. A missing path: `550 No such file`; a share the caller may not
-write: `550 Not permitted`. Every other word: `504 SITE <word> is not supported`.
+write: `550 Not permitted`. Every other word: `504 SITE <word> is not supported`. A time before
+1970 is not one (BL-3130): a file system cannot hold every earlier time, and SFTP's `ATTRS` start at 1970 too.
 
 ### 6. Options, seeding and who builds what
 

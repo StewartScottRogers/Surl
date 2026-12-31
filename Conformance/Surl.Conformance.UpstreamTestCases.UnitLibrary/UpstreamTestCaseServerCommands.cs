@@ -50,7 +50,8 @@ public static class UpstreamTestCaseServerCommands
     /// which FILEFORMAT gives none, TELNET's; Surl's own SCP, SFTP and SMB servers, which serve the case's files (BL-397) and to
     /// which FILEFORMAT gives none; and the <c>httptls+srp</c> server half, which answers every
     /// request with gnutls-serv's page (<see cref="UpstreamTestCaseGnuTlsServPage"/>, BL-568), as
-    /// gnutls-serv takes no commands.
+    /// gnutls-serv takes no commands; and the RTSP server half, which does not implement
+    /// <c>rtspd</c>'s <c>rtp:</c>.
     /// </summary>
     public static readonly IReadOnlySet<string> None = new HashSet<string>(StringComparer.Ordinal);
 
@@ -75,10 +76,10 @@ public static class UpstreamTestCaseServerCommands
     /// <summary>
     /// The HTTP proxy server halves' commands (BL-556), the same words
     /// <c>Surl.Protocol.HttpProxy</c>'s <c>HttpProxyUpstreamTestCaseReplies.SupportedServerCommands</c>
-    /// accepts: only <c>Testnum</c>, since none of the cases naming <c>http-proxy</c> or
-    /// <c>https-proxy</c> at the tag has another.
+    /// accepts: <c>Testnum</c> and <c>connection-monitor</c>, the only ones the cases naming
+    /// <c>http-proxy</c> or <c>https-proxy</c> at the tag have.
     /// </summary>
-    public static readonly IReadOnlySet<string> HttpProxy = new HashSet<string>(["Testnum"], StringComparer.Ordinal);
+    public static readonly IReadOnlySet<string> HttpProxy = new HashSet<string>(["Testnum", "connection-monitor"], StringComparer.Ordinal);
 
     /// <summary>
     /// The SOCKS server halves' commands (BL-562), the words upstream's <c>socksd</c> reads and
@@ -131,6 +132,7 @@ public static class UpstreamTestCaseServerCommands
         ["httptls+srp"] = None,
         ["httptls+srp-ipv6"] = None,
         ["dns"] = Dns,
+        ["rtsp"] = None,
     };
 
     /// <summary>

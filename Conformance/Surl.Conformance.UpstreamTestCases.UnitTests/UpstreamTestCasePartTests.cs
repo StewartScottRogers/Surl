@@ -72,6 +72,46 @@ public sealed class UpstreamTestCasePartTests
     }
 
     [TestMethod]
+    public void ContentAsServed_NoBase64Attribute_IsTheContentWithItsNewlineAttributes()
+    {
+        var part = Part(Attributes(("crlf", "yes")), "a\n");
+
+        CollectionAssert.AreEqual("a\r\n"u8.ToArray(), part.ContentAsServed());
+    }
+
+    [TestMethod]
+    public void ContentAsServed_Base64_DecodesTheLinesJoinedAsUpstreamsGetpartDoes()
+    {
+        var part = Part(Attributes(("base64", "yes")), "AAEK\r\n", "/w==\n");
+
+        CollectionAssert.AreEqual(new byte[] { 0, 1, 10, 0xff }, part.ContentAsServed());
+    }
+
+    [TestMethod]
+    public void ContentAsServed_Base64WithNonewline_CutsTheLastDecodedByte()
+    {
+        var part = Part(Attributes(("base64", "yes"), ("nonewline", "yes")), "YWI=\n");
+
+        CollectionAssert.AreEqual("a"u8.ToArray(), part.ContentAsServed());
+    }
+
+    [TestMethod]
+    public void ContentAsServed_EmptyBase64WithNonewline_IsEmpty()
+    {
+        var part = Part(Attributes(("base64", "yes"), ("nonewline", "yes")));
+
+        Assert.IsEmpty(part.ContentAsServed());
+    }
+
+    [TestMethod]
+    public void ContentAsServed_NotBase64Text_IsAFormatError()
+    {
+        var part = Part(Attributes(("base64", "yes")), "!!!\n");
+
+        Assert.ThrowsExactly<FormatException>(() => part.ContentAsServed());
+    }
+
+    [TestMethod]
     public void ContentWithNewlineAttributes_CrlfHeaders_ConvertsOnlyTheHeaderPart()
     {
         var part = Part(Attributes(("crlf", "headers")), "GET / HTTP/1.1\n", "Host: x\n", "\n", "body\n", "\n");

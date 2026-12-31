@@ -26,6 +26,22 @@ Found by BL-3175 and BL-3178. Evidence: CI run 52884560699 (factory/phase-1, com
 
 ## Notes
 
+All three differences were in the upstream test case server, not in shipped `surl`, whose behaviour is unchanged
+(`USER` with no name is still `501`, `RNFR`/`RNTO` still need `--allow-uploads`, a data connection is still dialled
+only for a transfer).
+
+- 505: the case server holds no file and allows no upload, so `RNFR` was `550`. Upstream's test server renames
+  nothing and says it has: the case server now answers `RNFR` `350` and `RNTO` `250`.
+- 766: upstream's test server connects to the `EPRT`/`PORT` target at once, so curl accepts and its sockopt callback
+  refuses before `SIZE`. The case server now dials before it answers (not under `NODATACONN*`).
+- 1599: upstream's test server takes any `USER`; the case server now takes an empty name.
+
+FTP library coverage: 100% line and branch. The 22 upstream cases that use `--ftp-port` or `-P` were run on win-x64
+with pinned curl 8.21.0 after the change: 20 pass, 2 skip, none fail. 505, 766 and 1599 need the libtests binary
+pinned only for linux, so only a ci.yml run can prove them.
+
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Blocked. Waiting for a ci.yml run of factory/phase-1: libtest cases 505, 766 and 1599 run on linux-x64 only. The fix is landed; after the run, add the passing cases to upstream-test-cases-passing.linux-x64.txt and move the pass-rate row.

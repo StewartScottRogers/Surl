@@ -177,6 +177,13 @@
     same backslash escapes as Response.
     Default empty.
 
+.PARAMETER FtpProxyProtocol
+    With -Ftp, for curl's --haproxy-protocol: read a PROXY protocol version 1 line, when
+    one is there, first on the control connection and first on each passive data
+    connection, before any TLS (BL-3191). It is not answered. request.bin holds the
+    control connection's line, and transcript.txt holds a "= PROXY line on the ... connection"
+    line for each, or "= no PROXY line on the data connection: first byte 0xNN".
+
 .PARAMETER Smtp
     Serve one SMTP session instead of HTTP responses: send a greeting, then read
     curl's command lines one at a time and answer each from a table of replies, as -Ftp
@@ -943,6 +950,7 @@ param(
     [ValidateRange(-1, [long]::MaxValue)] [long] $FtpMaxUploadBytes = -1,
     [ValidateSet('Close', 'Reset', 'Graceful')] [string] $FtpUploadCapClose = 'Close',
     [ValidateRange(-1, 600000)] [int] $FtpUploadLingerMilliseconds = 2000,
+    [switch] $FtpProxyProtocol,
     [switch] $Smtp,
     [string[]] $SmtpReply = @(),
     [ValidateRange(1, 600000)] [int] $SmtpIdleMilliseconds = 5000,
@@ -1291,7 +1299,7 @@ $sessionHelpers = {
 # one array, writes the two-way transcript into $Transcript, and the bytes uploaded on
 # STOR and APPE data connections into $UploadedData.
 $serveFtpSession = {
-    param($Listener, [hashtable] $Overrides, [byte[]] $DataBytes, [System.Text.StringBuilder] $Transcript, [System.IO.MemoryStream] $UploadedData, $TlsCertificate, [bool] $ImplicitTls, [int] $ControlIdleMilliseconds, [System.Net.IPAddress] $ListenAddress, [string] $SessionHelpers, [long] $MaxUploadBytes, [string] $UploadCapClose, [int] $UploadLingerMilliseconds)
+    param($Listener, [hashtable] $Overrides, [byte[]] $DataBytes, [System.Text.StringBuilder] $Transcript, [System.IO.MemoryStream] $UploadedData, $TlsCertificate, [bool] $ImplicitTls, [int] $ControlIdleMilliseconds, [System.Net.IPAddress] $ListenAddress, [string] $SessionHelpers, [long] $MaxUploadBytes, [string] $UploadCapClose, [int] $UploadLingerMilliseconds, [bool] $ProxyProtocol)
 
     Set-StrictMode -Version Latest
     $ErrorActionPreference = 'Stop'
@@ -1321,8 +1329,29 @@ $serveFtpSession = {
             $dataClient = $accept.Result
         }
         $dataStream = $dataClient.GetStream()
+        if ($ProxyProtocol -and $null -eq $ActiveEndPoint) { [void] (Read-ProxyLine -Socket $dataClient.Client -Connection 'data') }
         if ($Protect) { $dataStream = Wrap-Tls -Stream $dataStream }
         return @($dataClient, $dataStream)
+    }
+
+    # -FtpProxyProtocol: the PROXY line that starts a connection, read off the socket below
+    # any TLS; it returns the line's bytes, empty when the first byte is not its 'P'.
+    function Read-ProxyLine {
+        param($Socket, [string] $Connection)
+        $line = New-Object System.IO.MemoryStream
+        $one = New-Object byte[] 1
+        $Socket.ReceiveTimeout = 5000
+        if ($Socket.Receive($one, 0, 1, [System.Net.Sockets.SocketFlags]::Peek) -eq 1 -and $one[0] -eq 80) {
+            while ($Socket.Receive($one, 0, 1, [System.Net.Sockets.SocketFlags]::None) -eq 1) {
+                $line.WriteByte($one[0])
+                if ($one[0] -eq 10) { break }
+            }
+            [void] $Transcript.Append("= PROXY line on the $Connection connection: $($latin1.GetString($line.ToArray()).TrimEnd("`r", "`n"))`r`n")
+        } else {
+            [void] $Transcript.Append("= no PROXY line on the $Connection connection: first byte 0x$($one[0].ToString('X2'))`r`n")
+        }
+        $Socket.ReceiveTimeout = 0
+        return , $line.ToArray()
     }
 
     # EPRT |1|127.0.0.1|5000| or PORT 127,0,0,1,19,136, as an IPEndPoint.
@@ -1416,6 +1445,10 @@ $serveFtpSession = {
             $stream = if ($client -is [System.IO.Stream]) { $client } else { $client.GetStream() }
             # The plaintext stream under any TLS, which CCC returns the control connection to.
             $plainStream = $stream
+            if ($ProxyProtocol) {
+                [byte[]] $header = Read-ProxyLine -Socket $client.Client -Connection 'control'
+                $received.Write($header, 0, $header.Length)
+            }
             if ($ImplicitTls) { $stream = Wrap-Tls -Stream $stream }
             $stream.ReadTimeout = $ControlIdleMilliseconds
             $greeting = if ($Overrides.ContainsKey('GREETING')) { Get-Override -Verb 'GREETING' } else { '220 Recorder ready' }
@@ -3471,7 +3504,7 @@ try {
     if ($NoServer) {
         $serverRun = $null
     } elseif ($Ftp) {
-        [void] $server.AddScript($serveFtpSession).AddArgument($listener).AddArgument($ftpOverrides).AddArgument([byte[]] (ConvertFrom-EscapedResponse -Text $FtpData)).AddArgument($transcript).AddArgument($uploadedData).AddArgument($tlsCertificate).AddArgument([bool] $Tls).AddArgument($FtpIdleMilliseconds).AddArgument($ListenAddress).AddArgument($sessionHelpers.ToString()).AddArgument($FtpMaxUploadBytes).AddArgument($FtpUploadCapClose).AddArgument($FtpUploadLingerMilliseconds)
+        [void] $server.AddScript($serveFtpSession).AddArgument($listener).AddArgument($ftpOverrides).AddArgument([byte[]] (ConvertFrom-EscapedResponse -Text $FtpData)).AddArgument($transcript).AddArgument($uploadedData).AddArgument($tlsCertificate).AddArgument([bool] $Tls).AddArgument($FtpIdleMilliseconds).AddArgument($ListenAddress).AddArgument($sessionHelpers.ToString()).AddArgument($FtpMaxUploadBytes).AddArgument($FtpUploadCapClose).AddArgument($FtpUploadLingerMilliseconds).AddArgument([bool] $FtpProxyProtocol)
     } elseif ($Smtp) {
         [void] $server.AddScript($serveSmtpSession).AddArgument($listener).AddArgument($smtpOverrides).AddArgument($transcript).AddArgument($tlsCertificate).AddArgument([bool] $Tls).AddArgument($SmtpIdleMilliseconds).AddArgument($sessionHelpers.ToString()).AddArgument($SmtpMaxMessageBytes)
     } elseif ($Imap) {

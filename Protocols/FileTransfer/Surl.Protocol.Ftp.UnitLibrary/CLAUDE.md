@@ -33,13 +33,17 @@ handshake before `ServeAsync`, so `FtpProtocolServer` claims `ftps` itself.
   `IAuthenticationPolicy` (decision 3); the current directory and paths through the content
   store (`FtpPath`, decision 2); downloads (`SIZE`, `MDTM`, `REST`, `RETR`, `ABOR`, decision 4);
   listings (`LIST`, `NLST`, `MLSD` over a data connection and `MLST`, only with
-  `--list-directories`, in the forms `FtpListingFormat` writes, decision 7); uploads and file
+  `--list-directories`, in the forms `FtpListingFormat` writes, decision 7; `LIST` alone shows a
+  non-zero owner or group ID in decimal in place of `surl`, ADR-0241 decision 2); uploads and file
   management (`STOR`, `APPE`, `MKD`/`XMKD`, `RMD`/`XRMD`, `DELE`, `RNFR`/`RNTO`, only with
   `--allow-uploads`, `550 Not permitted` otherwise, `SITE` included, decision 8).
   `SITE CHMOD <mode> <path>` (ADR-0241 decision 4; mode one to four octal digits) is `200`: a mode without the owner
   write bit marks the file read-only (`ContentStore.MarkFileReadOnly`), any other changes nothing and no mode lifts the
   mark; `550 No such file` for a missing, hidden or forbidden path or a directory losing the bit, `550 Not permitted`
-  for a mark in a share the caller may not write, `501` for a bad mode or no path. Every other `SITE` word is
+  for a mark in a share the caller may not write, `501` for a bad mode or no path. `SITE CHOWN <uid>[:<gid>] <path>`,
+  `CHGRP <gid> <path>`, `UTIME <yyyyMMddHHmm[ss]> <path>` (UTC, 1970 or later) and `HELP` (`FtpCommandResponder.Site.cs`,
+  ADR-0241 decision 5) set the content store's own owners and last write times, `200`; a changed owner publishes
+  `OwnerChanged`. Every other `SITE` word is
   `504 SITE <word> is not supported`. `STOR` and
   `APPE`, a `REST` before either included, to a file the content store holds read-only are
   `550 Not permitted` before `150`, with no data connection used; one marked after `150` is
@@ -70,7 +74,9 @@ connection with no reply and ends the session, both through `CommandStageFaults.
 - `FtpDataConnections`: one control connection's passive listener or active target
   (`EPSV`, `PASV`, `EPRT`, `PORT`, target parsed by `FtpActiveTargetParser`, decision 6), and
   `ProtectAsync`, which upgrades a data connection to TLS under `PROT P`. Every listener and
-  data connection comes from `ExchangeContext.DataConnections` (decision 9).
+  data connection comes from `ExchangeContext.DataConnections` (decision 9). The passive listener's
+  peer check and the `PORT`/`EPRT` check use the real peer, `ExchangeContext.TransportRemoteEndPoint`,
+  never the client a PROXY protocol header claims (ADR-0239, section 4; BL-3191).
 - `DataConnectionUploadStream` and `DataConnectionWriteStream`: the data connection as the
   content store reads an upload and copies a download onto it; an upload's data connection is
   opened at the store's first read, so an upload refused as not permitted never uses one. An
@@ -92,8 +98,11 @@ connection with no reply and ends the session, both through `CommandStageFaults.
   lines, read by `FtpUpstreamTestCaseServerCommands`), its control connection wrapped in
   `ReceivedBytesRecordingConnection`. `FtpCommandResponder.UpstreamTestCase.cs` holds the commands
   the case answers in place of the content store (`CWD`, `DELE`, `SIZE`, `MDTM`, `RETR`, `LIST`,
-  `NLST`, `STOR`, `APPE`); a `REPLY`'d command is answered with the case's text and not run, and
-  no command needs a login first; `DELAY`, `SLOWDOWN` and `SLOWDOWNDATA` pace replies and data bytes on `ExchangeContext.TimeProvider` (BL-1134); `NODATACONN425`, `NODATACONN421`, `NODATACONN150`, `PASVBADIP` and `RETRWEIRDO` follow ADR-0156 (BL-1136). `Surl.Conformance.UnitTests` composes it.
+  `NLST`, `STOR`, `APPE`, `RNFR`, `RNTO` - the last two rename nothing and succeed), takes a `USER` with an empty
+  name, and dials an `EPRT` or `PORT` target before answering it (`FtpDataConnections.DialsActiveTargetAtOnce`,
+  except under a `NODATACONN` word), as upstream's test server does (BL-3197); the shipped server does none of
+  these. A `REPLY`'d command is answered with the case's text and not run, and
+  no command needs a login first. Below `/fully_simulated` (upstream's wildcard cases; BL-3196) `LIST`, `SIZE` and `RETR` answer from upstream's own made-up tree, not the case (`FtpUpstreamTestCaseSimulatedDirectories`, ported from `tests/directories.pm`); where upstream sends nothing to a `RETR` of no such file, Surl answers `550`. `DELAY`, `SLOWDOWN` and `SLOWDOWNDATA` pace replies and data bytes on `ExchangeContext.TimeProvider` (BL-1134); `NODATACONN425`, `NODATACONN421`, `NODATACONN150`, `PASVBADIP` and `RETRWEIRDO` follow ADR-0156 (BL-1136). `Surl.Conformance.UnitTests` composes it.
 
 ## Rules
 

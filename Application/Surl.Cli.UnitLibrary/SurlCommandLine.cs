@@ -120,6 +120,12 @@ public sealed record SurlCommandLine
     /// </summary>
     public bool AllowPeerLinks { get; init; }
 
+    /// <summary>
+    /// <c>--haproxy-protocol</c>: read a PROXY protocol header first on each connection and believe the client
+    /// address it claims (ADR-0239 decision 1). Off by default; warns at start.
+    /// </summary>
+    public bool HaproxyProtocol { get; init; }
+
     /// <summary><c>--serve-dot-files</c>: serve paths with a segment starting with <c>.</c>. Off by default.</summary>
     public bool ServeDotFiles { get; init; }
 

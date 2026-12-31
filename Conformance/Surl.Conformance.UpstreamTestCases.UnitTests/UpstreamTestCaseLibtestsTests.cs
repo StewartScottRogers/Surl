@@ -110,7 +110,8 @@ public sealed class UpstreamTestCaseLibtestsTests
             UpstreamCurlBuildPins.Parse(File.ReadAllText(Path.Combine(PinnedUpstreamCurl.RepositoryRoot(), UpstreamCurlBuildPins.FileName)))
                 .Single(pin => pin.Platform == "linux-x64" && pin.Kind == UpstreamCurlBuildKind.Curl && pin.Features.Contains("Debug")),
             new HashSet<int>(),
-            new HashSet<int>()) with { Libtests = UpstreamLibtestAvailability.Present };
+            new HashSet<int>()) with
+        { Libtests = UpstreamLibtestAvailability.Present };
 
     private static UpstreamTestCase CheckCase(string precheck, string tool) => UpstreamTestCaseParser.Parse(
         UpstreamTestCaseText.Bytes($"<testcase>\n<client>\n<server>\nhttp\n</server>\n<precheck>\n{precheck}</precheck>\n<tool>\n{tool}\n</tool>\n</client>\n</testcase>\n"),

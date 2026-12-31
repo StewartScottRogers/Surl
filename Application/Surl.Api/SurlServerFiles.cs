@@ -100,6 +100,36 @@ public sealed class SurlServerFiles
     }
 
     /// <summary>
+    /// Sets the owner and group of the file or folder at <paramref name="path"/> (ADR-0241, decision 6), so a test can
+    /// give its client an owner to read: SFTP's <c>STAT</c> and listings and FTP's <c>LIST</c> report it. A record
+    /// only, never an access check. The test's own change: it needs neither <c>--allow-uploads</c> nor write access to
+    /// a share, and the fault plan is not consulted. Publishes a <see cref="StoreChangedEvent"/> with
+    /// <see cref="StoreChange.OwnerChanged"/> each call, even when the entry already had that owner and group.
+    /// </summary>
+    /// <remarks>
+    /// Both IDs are 0 until set. A snapshot carries them and a restore puts them back; a reset returns those of the
+    /// configured state. <see cref="SurlFolderEntry.OwnerId"/> and <see cref="SurlFolderEntry.GroupId"/> show them in a
+    /// listing.
+    /// </remarks>
+    /// <param name="path">The entry's request path, such as <c>/reports/a.txt</c>.</param>
+    /// <param name="ownerId">The owner's ID.</param>
+    /// <param name="groupId">The group's ID.</param>
+    /// <returns>A task that completes once the owner is recorded.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="path"/> is null.</exception>
+    /// <exception cref="ArgumentException"><paramref name="path"/> is one a request may not name, such as a relative path or one with a <c>..</c> segment.</exception>
+    /// <exception cref="SurlSeedRefusedException">Nothing is there (<c>Absent</c>), or the store records no more owners
+    /// (<c>NotPermitted</c>).</exception>
+    public async Task SetOwnerAsync(string path, uint ownerId, uint groupId)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        var result = await stores.SetFileOwnerAsync(path, ownerId, groupId);
+        if (result != ContentChangeResult.Done)
+        {
+            throw new SurlSeedRefusedException(StoreKind.Content, result.ToString(), $"Setting the owner of {path}");
+        }
+    }
+
+    /// <summary>
     /// Reads the file at <paramref name="path"/>: its exact bytes, size, modification time and content type.
     /// Reads as the server's owner, whatever share access says: a share closed to clients by <c>ShareAccess</c> is read as it is.
     /// Publishes nothing, asks no fault rule, and works on a <c>DataDirectory</c> server (ADR-0164, decisions 1 to 4).
@@ -140,7 +170,7 @@ public sealed class SurlServerFiles
         return SurlReadResults.Completed(() =>
         {
             var page = SurlReadResults.ValueOrThrow(stores.ListFolder(path, afterName, limit, cancellationToken));
-            return new SurlFolderPage([.. page.Entries.Select(entry => new SurlFolderEntry(entry.Name, entry.IsFolder, entry.ByteCount) { IsReadOnly = entry.IsReadOnly })], page.HasMore);
+            return new SurlFolderPage([.. page.Entries.Select(entry => new SurlFolderEntry(entry.Name, entry.IsFolder, entry.ByteCount) { IsReadOnly = entry.IsReadOnly, OwnerId = entry.OwnerId, GroupId = entry.GroupId })], page.HasMore);
         });
     }
 }

@@ -28,7 +28,7 @@ public sealed partial class SftpSessionTests
         "Is a directory", "Not a directory", "Not a symbolic link", "File too large", "Handle not open for writing",
         "Handle not open for reading", "Too many open handles", "Invalid handle", "Write failed", "Read failed",
         "Bad message", "Operation unsupported", "Permissions and owners are not kept", "Symbolic links cannot be created",
-        "Extension not supported",
+        "Extension not supported", "Too many links",
     ];
 
     private readonly ManualTimeProvider clock = new();
@@ -36,7 +36,7 @@ public sealed partial class SftpSessionTests
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
-    public async Task Init_Version3_IsAnsweredVersion3WithNoExtensionsAndClientEofEndsWithExitStatus0()
+    public async Task Init_Version3_IsAnsweredVersion3WithTheStatvfsExtensionsAndClientEofEndsWithExitStatus0()
     {
         var run = await RunRawAsync(Store(new(), clock), null, Framed(1, UInt32(3), Text("ext@example.com"), Text("1")));
 
@@ -600,6 +600,7 @@ public sealed partial class SftpSessionTests
     [DataRow("/dir", 4u, "Not a symbolic link", DisplayName = "a directory")]
     [DataRow("/missing", 2u, "No such file", DisplayName = "a missing entry")]
     [DataRow("/.hidden.txt", 2u, "No such file", DisplayName = "a hidden entry")]
+    [DataRow("/a\\b", 2u, "No such file", DisplayName = "a refused path")]
     public async Task ReadLink_ReportsNoLink(string path, uint code, string message)
     {
         var run = await RunAsync(Store(new(), clock), Request(19, 1, Text(path)));

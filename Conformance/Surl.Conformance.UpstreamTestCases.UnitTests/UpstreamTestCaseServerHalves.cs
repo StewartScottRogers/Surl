@@ -15,6 +15,7 @@ using Surl.Protocol.HttpProxy;
 using Surl.Protocol.Imap;
 using Surl.Protocol.Mqtt;
 using Surl.Protocol.Pop3;
+using Surl.Protocol.Rtsp;
 using Surl.Protocol.Smtp;
 using Surl.Protocol.Socks;
 using Surl.Protocol.Telnet;
@@ -36,7 +37,7 @@ namespace Surl.Conformance.UpstreamTestCases;
 /// <see cref="TelnetProtocolServer"/> for <c>%DICTPORT</c> and <c>%TELNETPORT</c>, whose cases
 /// give their servers nothing to send; and the file-system servers
 /// <see cref="UpstreamTestCaseFileServers"/> makes, SSH for <c>%SSHPORT</c> (SCP and SFTP) and SMB
-/// for <c>%SMBPORT</c>; and <see cref="ImapUpstreamTestCaseServer"/>,
+/// for <c>%SMBPORT</c>; <see cref="RtspUpstreamTestCaseServer"/> for <c>%RTSPPORT</c>; and <see cref="ImapUpstreamTestCaseServer"/>,
 /// <see cref="Pop3UpstreamTestCaseServer"/> and <see cref="SmtpUpstreamTestCaseServer"/> in
 /// plaintext on <c>127.0.0.1</c> and <c>[::1]</c> for <c>%IMAPPORT</c>, <c>%POP3PORT</c>,
 /// <c>%SMTPPORT</c> and their <c>6</c> forms; and, for an <c>http-unix</c> case, the plaintext HTTP
@@ -107,6 +108,7 @@ internal sealed class UpstreamTestCaseServerHalves : IAsyncDisposable
         (Http2PlaintextScheme, [LoopbackIPv4]),
         (Http2TlsScheme, [LoopbackIPv4]),
         (HttpMutualTlsScheme, [LoopbackIPv4]),
+        ("rtsp", [LoopbackIPv4]),
     ];
 
     private readonly CaseServer[] servers;
@@ -235,6 +237,9 @@ internal sealed class UpstreamTestCaseServerHalves : IAsyncDisposable
     /// <summary>The http/3 gateway's UDP listener's port: <c>%HTTP3PORT</c>.</summary>
     public int Http3Port => ports[PortKey(Http3Scheme, LoopbackIPv4)];
 
+    /// <summary>The RTSP listener's port: <c>%RTSPPORT</c>.</summary>
+    public int RtspPort => ports[PortKey("rtsp", LoopbackIPv4)];
+
     /// <summary>The notes the server halves wrote to their exchange logs so far.</summary>
     public string Notes => log.Text;
 
@@ -345,6 +350,7 @@ internal sealed class UpstreamTestCaseServerHalves : IAsyncDisposable
         HttpProxyUpstreamTestCaseReplies proxyReplies,
         SocksUpstreamTestCaseReplies socksReplies,
         DnsQueryUpstreamTestCaseReplies dnsReplies,
+        RtspUpstreamTestCaseReplies rtspReplies,
         ArrivalOrderedReceivedLog arrivalLog,
         Http3GatewayCertificate http3Certificate)
     {
@@ -366,7 +372,7 @@ internal sealed class UpstreamTestCaseServerHalves : IAsyncDisposable
             new SmtpUpstreamTestCaseServer(mailReplies, new AnonymousAuthenticationPolicy()),
             new ImapUpstreamTestCaseServer(mailReplies, new AnonymousAuthenticationPolicy()),
             new Pop3UpstreamTestCaseServer(mailReplies, new AnonymousAuthenticationPolicy()),
-            new SmtpUpstreamTestCaseServer(mailReplies, new AnonymousAuthenticationPolicy()), proxy, proxy, socks, socks, http2Gateway, http2Gateway, http];
+            new SmtpUpstreamTestCaseServer(mailReplies, new AnonymousAuthenticationPolicy()), proxy, proxy, socks, socks, http2Gateway, http2Gateway, http, new RtspUpstreamTestCaseServer(rtspReplies)];
         for (var index = 0; index < servers.Length; index++)
         {
             servers[index].Current = arrivalLog.Wrap(playing[index]);

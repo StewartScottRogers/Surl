@@ -44,6 +44,7 @@ internal sealed class McpTestHost : IAsyncDisposable
         PutFile = PutFileTool.Create(Servers);
         DeleteFile = DeleteFileTool.Create(Servers);
         SetFileReadOnly = SetFileReadOnlyTool.Create(Servers);
+        SetFileOwner = SetFileOwnerTool.Create(Servers);
         ListMailboxes = ListMailboxesTool.Create(Servers);
         ListMessages = ListMessagesTool.Create(Servers);
         ReadMessage = ReadMessageTool.Create(Servers);
@@ -94,6 +95,8 @@ internal sealed class McpTestHost : IAsyncDisposable
     public McpTool DeleteFile { get; }
 
     public McpTool SetFileReadOnly { get; }
+
+    public McpTool SetFileOwner { get; }
 
     public McpTool ListMailboxes { get; }
 

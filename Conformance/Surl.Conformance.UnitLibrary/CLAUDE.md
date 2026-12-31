@@ -205,8 +205,8 @@ Selection is built (BL-389):
 - `UpstreamTestCaseServers` is decision 2's table: each `<server>` name's `UpstreamTestCaseServer`
   row - its scheme and its `IsBuilt` flag, which lets a case naming the server past the selector's
   `server-not-built:<name>` skip - and `NoServerHalf` (`file`, `none`). `IsBuilt` true does not by
-  itself mean the upstream test-case run composes a server half: it composes none for the `rtsp`
-  and `rtsp-ipv6` rows, which are true (ADR-0080's 2026-11-27 amendment).
+  itself mean the upstream test-case run composes a server half: it composes none for the
+  `rtsp-ipv6` row, which is true and no case at the tag names (ADR-0080's 2026-12-30 amendment).
 - `UpstreamCurlBuildFeatures.For(pin)` derives a pin's features as runtests'
   `checksystemfeatures` does: the `Features:` words runtests reads (`PinnedUpstreamCurlBuild.Features`,
   from the pin's `features` line), the TLS backend and libraries of the version line, `win32`,
@@ -278,7 +278,9 @@ Running the http and https cases is built (BL-392):
   `--trace-time` as the command's `option` attribute and `<verify><stdout>` decide, then the
   command split by `UpstreamTestCaseShellWords` (POSIX shell quoting, no expansion); `<stdin>`'s
   bytes, the `<file>` to `<file4>` files to create, `<setenv>`'s variables (a removal sets the
-  variable empty), and the `stdout<N>`/`stderr<N>` files runtests redirects curl into.
+  variable empty), `CURL_FORCETIME=1` for every case unless `<setenv>` sets it (`runner_init` sets
+  it, and a debug build then takes the time to be 0; BL-3194), and the `stdout<N>`/`stderr<N>` files
+  runtests redirects curl into.
 - `UpstreamTestCaseResult` is one line of decision 5's results file (`test<N> pass`,
   `test<N> fail <section>`, `fail timeout`, `test<N> skip <reason>`), `Format` the file's text in
   number order and `FileNameFor(platform)` its name, `upstream-test-case-results.<platform>.txt`.
@@ -327,8 +329,8 @@ Playing the dict, gopher, gopher-ipv6, gophers, mqtt, mqtts, telnet and tftp cas
 words as `TftpUpstreamTestCaseReplies.SupportedServerCommands`), and `UpstreamTestCaseServerCommands.None`
 the row of the Gopher, DICT and TELNET server halves, which implement no command. The MQTT half's
 `Mqtt` row (BL-1139, BL-1140, ADR-0155) holds `Testnum`, `error-CONNACK`, `remlen-CONNACK`,
-`PINGRESP-as-CONNACK`, `PUBLISH-before-SUBACK`, `short-PUBLISH`, `DISCONNECT-malformed` and `excessive-remaining`. Every `rtsp` case at the tag is a libtest, so no RTSP server
-half is composed.
+`PINGRESP-as-CONNACK`, `PUBLISH-before-SUBACK`, `short-PUBLISH`, `DISCONNECT-malformed` and `excessive-remaining`. The RTSP server half (`Surl.Protocol.Rtsp`'s
+`RtspUpstreamTestCaseServer`, BL-3199) implements no command, so its `rtsp` row is `None`.
 
 Playing the scp, sftp and smb cases is built (BL-397): their rows in
 `UpstreamTestCaseServerCommands` are `None`, since FILEFORMAT gives these servers no commands. The
@@ -446,7 +448,7 @@ instead (ADR-0080's 2026-11-26 amendment):
   `https-proxy`, `socks4`, `socks5`, `httptls+srp`, `httptls+srp-ipv6` and `dns` rows, and
   `UpstreamTestCasesAgainstSurlTests`' `RunEnvironment` reads those names from the table. It
   names the other port variables it gives (`%HTTPPORT`, `%FTPPORT`, ...) itself, each with its
-  server half's port, and gives `%NOLISTENPORT` the fixed 47; it gives no value for `%RTSPPORT`,
+  server half's port, and gives `%NOLISTENPORT` the fixed 47; it gives no value for
   `%RTSP6PORT`, `%SMBSPORT` or `%TFTP6PORT`. `UpstreamTestCaseVariables` here lists every
   variable name.
 - SSH keys. The tests' `UpstreamTestCaseFileServers` makes the run's host key and client key

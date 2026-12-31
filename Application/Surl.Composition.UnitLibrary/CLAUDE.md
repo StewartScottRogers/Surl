@@ -112,6 +112,9 @@ The notes on the stores themselves (`ComposedStores`, reset, snapshot, restore, 
   `ComposedProtocolServices.SshTcpForwarding`, which the `scp` and `sftp` registrations hand to `SshProtocolServer`; `null`
   without the switch. Unlike the proxy's rule it never refuses a listener's own end point. `WriteLooseningWarnings` writes one
   warning for the switch and one per destination from info up, after the `--proxy-allow-origin` one. Tests: `TcpForwardingCompositionTests`.
+- PROXY protocol (ADR-0239 decision 1, BL-3098): `ProxyProtocolComposition` sets the protocol engine's
+  `ReadsProxyProtocolHeader` from `--haproxy-protocol` and writes its warning from info up, after the `--proxy-allow-origin` one.
+  The control listener's engine never reads a header. Tests: `ProxyProtocolCompositionTests`.
 - `SurlServerCompositionSeams.AdditionalProtocolServers` (`AdditionalProtocolServer`: a registration
   and its already-parsed `ListenUrl`s) are composed after the extended servers and served on their
   listen URLs after the command line's: how `Surl.Api` serves a test's own server (BL-813).

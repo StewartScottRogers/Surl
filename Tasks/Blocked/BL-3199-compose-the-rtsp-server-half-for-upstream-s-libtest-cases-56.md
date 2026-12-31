@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: []
-touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests]
+touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests, Protocols/Http/Surl.Protocol.Rtsp.UnitLibrary, Protocols/Http/Surl.Protocol.Rtsp.UnitTests]
 requirement: none
 created: 2026-12-30
 completed:
@@ -26,6 +26,11 @@ Found by BL-3175 and BL-3178. Evidence: CI run 52884560699 (factory/phase-1, com
 
 ## Notes
 
+- Built 2026-12-30: `RtspUpstreamTestCaseServer` in `Surl.Protocol.Rtsp`, composed for `%RTSPPORT`; ADR-0080 amendment (2026-12-30). `touches` grew by the two RTSP projects. Rtsp library coverage 100% line and branch.
+- The proof needs a linux `ci.yml` run; the eight cases cannot run on Windows (no libtests pin).
+
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Blocked. Waiting for a ci.yml run of factory/phase-1 to show cases 567-570, 572, 577, 689 and 3100 no longer skip server-half-not-composed:rtsp; code landed, not yet dispatched (a CI run was already in progress)

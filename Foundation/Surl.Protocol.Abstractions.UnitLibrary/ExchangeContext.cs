@@ -11,7 +11,10 @@ namespace Surl.Protocol.Abstractions;
 /// </param>
 /// <param name="ListenUrl">The listen URL whose listener accepted the exchange, with its bound port set.</param>
 /// <param name="LocalEndPoint">The connection's or flow's local endpoint when the exchange began.</param>
-/// <param name="RemoteEndPoint">The connection's or flow's remote endpoint when the exchange began.</param>
+/// <param name="RemoteEndPoint">
+/// The connection's or flow's remote endpoint when the exchange began. Behind a PROXY protocol header it is
+/// the client the header claims (ADR-0239): a label, never proof of where the connection comes from.
+/// </param>
 /// <param name="Log">Where the exchange's events go.</param>
 /// <param name="TimeProvider">The one clock: every timeout and every date a server writes comes from it.</param>
 /// <param name="CancellationToken">
@@ -31,6 +34,17 @@ public sealed record ExchangeContext(
     /// Which of the server's schemes this exchange is: the listen URL's scheme.
     /// </summary>
     public string Scheme => ListenUrl.Scheme;
+
+    /// <summary>
+    /// The real peer of the connection or flow, whatever a PROXY protocol header claims (ADR-0239, section 4):
+    /// <see cref="RemoteEndPoint"/> unless the engine sets it. Every check of where a peer is, FTP's
+    /// data-connection checks among them, uses this and not <see cref="RemoteEndPoint"/>.
+    /// </summary>
+    public EndPoint TransportRemoteEndPoint
+    {
+        get => field ?? RemoteEndPoint;
+        init;
+    }
 
     /// <summary>
     /// The hardening limits the server enforces on this exchange (ADR-0006, section 6):

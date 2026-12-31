@@ -204,6 +204,63 @@ public sealed class HttpProxyUpstreamTestCaseServerTests
         CollectionAssert.Contains(log.Notes.ToList(), "CONNECT test.80: not host:port; closed with no bytes.");
     }
 
+    [TestMethod]
+    public async Task ServeAsync_ConnectionMonitorAfterATunnel_RecordsDisconnectOnceTheTunnelEnds()
+    {
+        var origins = new InMemoryOriginConnector().ScriptConnection("127.0.0.1", 8990, Connection("pong"));
+        var replies = Monitored(("connect", Established));
+        var client = Connection(ConnectRequest, "GET /80 HTTP/1.1\r\n\r\n");
+
+        await Serve(replies, client, origins);
+
+        Assert.AreEqual(ConnectRequest + "[DISCONNECT]\n", Latin1(replies.ReceivedBytes));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ConnectionMonitorWithoutATunnel_RecordsDisconnectAfterTheLastRequest()
+    {
+        const string request = "GET http://t/1 HTTP/1.1\r\nHost: t\r\n\r\n";
+        var replies = Monitored(("data", Data));
+
+        await Serve(replies, Connection(request + request), new InMemoryOriginConnector());
+
+        Assert.AreEqual(request + request + "[DISCONNECT]\n", Latin1(replies.ReceivedBytes));
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ConnectionMonitorWithNoRequestRead_RecordsNoDisconnect()
+    {
+        var replies = Monitored(("data", Data));
+
+        await Serve(replies, Connection(), new InMemoryOriginConnector());
+
+        Assert.IsEmpty(replies.ReceivedBytes);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_ConnectionMonitorWhenTheServerIsStopped_RecordsNoDisconnect()
+    {
+        const string request = "GET http://t/1 HTTP/1.1\r\nHost: t\r\n\r\n";
+        var replies = Monitored(("data", Data));
+        using var stopped = new CancellationTokenSource();
+        var server = new HttpProxyUpstreamTestCaseServer(replies, new InMemoryOriginConnector());
+        var serving = server.ServeAsync(HeldOpenConnection(request), Context(new RecordingExchangeLog(), cancellationToken: stopped.Token));
+
+        await stopped.CancelAsync();
+        try
+        {
+            await serving;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+
+        Assert.AreEqual(request, Latin1(replies.ReceivedBytes));
+    }
+
+    private static HttpProxyUpstreamTestCaseReplies Monitored(params (string Name, string Content)[] parts) =>
+        new(parts.ToDictionary(part => part.Name, part => Encoding.Latin1.GetBytes(part.Content)), ["connection-monitor"]);
+
     private static HttpProxyUpstreamTestCaseReplies Replies(params (string Name, string Content)[] parts) =>
         new(parts.ToDictionary(part => part.Name, part => Encoding.Latin1.GetBytes(part.Content)), []);
 

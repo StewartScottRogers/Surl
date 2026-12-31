@@ -362,6 +362,13 @@ public sealed class SurlServerOptions
     /// </summary>
     public bool AllowPeerLinks { get; set; }
 
+    /// <summary>
+    /// Reads a PROXY protocol header first on each connection and believes the client address it claims
+    /// (<c>--haproxy-protocol</c>, ADR-0239); off by default, and a start that turns it on warns in <see cref="Log"/>.
+    /// Every connection must then start with the header, and whoever can reach a listener can claim any address.
+    /// </summary>
+    public bool HaproxyProtocol { get; set; }
+
     /// <summary>Serves names that start with a dot (<c>--serve-dot-files</c>); off by default.</summary>
     public bool ServeDotFiles { get; set; }
 

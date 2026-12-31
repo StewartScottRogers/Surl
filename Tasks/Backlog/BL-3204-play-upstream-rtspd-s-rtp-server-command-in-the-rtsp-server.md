@@ -1,0 +1,32 @@
+---
+id: BL-3204
+title: Play upstream rtspd's rtp: server command in the RTSP server half for libtest case 571
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: []
+touches: [Protocols/Http/Surl.Protocol.Rtsp.UnitLibrary, Protocols/Http/Surl.Protocol.Rtsp.UnitTests, Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests]
+requirement: none
+created: 2026-12-30
+completed:
+---
+# BL-3204 — Play upstream rtspd's rtp: server command in the RTSP server half for libtest case 571
+
+## Goal
+
+Upstream case 571 runs instead of skipping `servercmd-unsupported:rtp:` where the libtests binary is pinned.
+
+## Context
+
+Found by BL-3199, which composed `RtspUpstreamTestCaseServer` without this command (ADR-0080, amendment of 2026-12-30). Upstream's `tests/server/rtspd.c` at tag `curl-8_21_0` reads `rtp: part <n> channel <c> size <s> [size_err <e>]` lines and, after the reply of part `<n>`, sends a `$` frame per line: channel, 16-bit length `s + e`, then `s` bytes (rounded as rtspd fills them) of its repeated `$_1234\n\0Rsdf`. Read the file for the exact bytes before writing tests.
+
+## Acceptance criteria
+
+- [ ] The RTSP server half implements `rtp:` as `rtspd.c` does, `UpstreamTestCaseServerCommands` lists it for `rtsp`, and unit tests pin the frame bytes.
+- [ ] A ci.yml run shows case 571 not skipped `servercmd-unsupported:rtp:`, and if it fails it has a task.
+
+## Notes
+
+## Log
+
+- 2026-12-30: Created.

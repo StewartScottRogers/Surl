@@ -68,6 +68,7 @@ internal static class CommandLinePathMembers
         nameof(SurlCommandLine.ListDirectories),
         nameof(SurlCommandLine.FollowSymlinks),
         nameof(SurlCommandLine.AllowPeerLinks),
+        nameof(SurlCommandLine.HaproxyProtocol),
         nameof(SurlCommandLine.ServeDotFiles),
         nameof(SurlCommandLine.AllowZoneTransfer),
         nameof(SurlCommandLine.Cookies),

@@ -248,6 +248,8 @@ public sealed partial class ServingEngineTests
     {
         public InMemoryConnection Inner => inner;
 
+        public bool FailsToDispose { get; init; }
+
         public CancellationToken LingeringCloseEnd { get; private set; }
 
         public ITlsLoginJudge? Judge { get; private set; }
@@ -286,7 +288,15 @@ public sealed partial class ServingEngineTests
 
         public void EndLingeringCloseWhenCancelled(CancellationToken cancellationToken) => LingeringCloseEnd = cancellationToken;
 
-        public ValueTask DisposeAsync() => inner.DisposeAsync();
+        public async ValueTask DisposeAsync()
+        {
+            await inner.DisposeAsync();
+
+            if (FailsToDispose)
+            {
+                throw new IOException("Already gone.");
+            }
+        }
     }
 
     // One engine on a manual clock whose server reads each connection to its end and reports the text.

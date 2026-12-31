@@ -15,18 +15,36 @@ internal static class SftpReply
     public static readonly TimeSpan RecentWriteAge = TimeSpan.FromDays(180);
 
     private const uint SizePermissionsAndTimes = 0x0000000D;
+    private const uint SizeOwnersPermissionsAndTimes = 0x0000000F;
     private const uint RegularFileMode = 0x81A4; // 0100644
     private const uint DirectoryMode = 0x41ED; // 040755
     private const uint ReadOnlyFileMode = 0x8124; // 0100444
+    private const uint LinkFileMode = 0xA1FF; // 0120777
 
     private static readonly string[] StatusNames =
         ["OK", "EOF", "NO_SUCH_FILE", "PERMISSION_DENIED", "FAILURE", "BAD_MESSAGE", "NO_CONNECTION", "CONNECTION_LOST", "OP_UNSUPPORTED"];
 
+    /// <summary>The <c>EXTENDED</c> request that asks about the file system a path is on.</summary>
+    public const string StatvfsExtension = "statvfs@openssh.com";
+
+    /// <summary>The <c>EXTENDED</c> request that asks about the file system a handle is on.</summary>
+    public const string FstatvfsExtension = "fstatvfs@openssh.com";
+
+    // The version of each of the two extensions, as OpenSSH's PROTOCOL file numbers them.
+    private const string StatvfsExtensionVersion = "2";
+
     /// <summary>
-    /// <c>SSH_FXP_VERSION</c> 3 with no extension pairs: <c>00 00 00 05 02 00 00 00 03</c>.
+    /// <c>SSH_FXP_VERSION</c> 3 with the extension pairs <see cref="StatvfsExtension"/> <c>2</c> and
+    /// <see cref="FstatvfsExtension"/> <c>2</c> (ADR-0054 decision 5 and amendment 4).
     /// </summary>
     /// <returns>The packet.</returns>
-    public static byte[] Version() => Framed(SftpPacketType.Version, 3, _ => { });
+    public static byte[] Version() => Framed(SftpPacketType.Version, 3, writer =>
+    {
+        writer.WriteString(StatvfsExtension);
+        writer.WriteString(StatvfsExtensionVersion);
+        writer.WriteString(FstatvfsExtension);
+        writer.WriteString(StatvfsExtensionVersion);
+    });
 
     /// <summary>
     /// <c>SSH_FXP_STATUS</c> with <paramref name="code"/>, <paramref name="message"/> and the
@@ -81,10 +99,20 @@ internal static class SftpReply
     /// <param name="status">The entry's status.</param>
     /// <returns>The packet.</returns>
     public static byte[] Attributes(uint id, ContentEntryStatus status) =>
-        Framed(SftpPacketType.Attributes, id, writer => WriteAttributes(writer, status.Kind, status.Length, status.LastModifiedUtc, status.IsReadOnly));
+        Framed(SftpPacketType.Attributes, id, writer => WriteAttributes(writer, status.Kind, status.Length, (status.OwnerId, status.GroupId), status.LastModifiedUtc, status.IsReadOnly));
 
     /// <summary>
-    /// <c>SSH_FXP_EXTENDED_REPLY</c> to <c>statvfs@openssh.com</c>: the eleven <c>uint64</c> fields
+    /// <c>SSH_FXP_ATTRS</c> carrying a peer link's own attributes (ADR-0242 decision 7): mode
+    /// <c>0120777</c>, the target's length and the time the link was made.
+    /// </summary>
+    /// <param name="id">The request's id.</param>
+    /// <param name="link">The link, of kind <see cref="ContentEntryKind.None"/>.</param>
+    /// <returns>The packet.</returns>
+    public static byte[] LinkAttributes(uint id, ContentDirectoryEntry link) =>
+        Framed(SftpPacketType.Attributes, id, writer => WriteAttributes(writer, link.Kind, link.Length, (link.OwnerId, link.GroupId), link.LastModifiedUtc, link.IsReadOnly));
+
+    /// <summary>
+    /// <c>SSH_FXP_EXTENDED_REPLY</c> to <c>statvfs@openssh.com</c> and <c>fstatvfs@openssh.com</c>: the eleven <c>uint64</c> fields
     /// of OpenSSH's <c>PROTOCOL</c> file, section 4.4, with ADR-0241 decision 1's constants. No
     /// host call is made and nothing the store holds is counted.
     /// </summary>
@@ -117,7 +145,8 @@ internal static class SftpReply
 
     /// <summary>
     /// <c>SSH_FXP_NAME</c> carrying one name whose file name and long name are both
-    /// <paramref name="path"/> and whose attributes are empty: <c>REALPATH</c>'s answer (decision 8).
+    /// <paramref name="path"/> and whose attributes are empty: <c>REALPATH</c>'s answer (decision 8)
+    /// and <c>READLINK</c>'s (ADR-0242 decision 7).
     /// </summary>
     /// <param name="id">The request's id.</param>
     /// <param name="path">The canonical path.</param>
@@ -143,7 +172,7 @@ internal static class SftpReply
         var writer = new SshWireWriter();
         writer.WriteString(Encoding.UTF8.GetBytes(entry.Name));
         writer.WriteString(Encoding.UTF8.GetBytes(LongName(entry, now)));
-        WriteAttributes(writer, entry.Kind, entry.Length, entry.LastModifiedUtc, entry.IsReadOnly);
+        WriteAttributes(writer, entry.Kind, entry.Length, (entry.OwnerId, entry.GroupId), entry.LastModifiedUtc, entry.IsReadOnly);
 
         return writer.ToArray();
     }
@@ -173,8 +202,10 @@ internal static class SftpReply
     /// <summary>
     /// A <c>READDIR</c> long name: ADR-0052 decision 7's <c>LIST</c> line without its line ending,
     /// <c>-rw-r--r-- 1 surl surl &lt;size&gt; &lt;date&gt; &lt;name&gt;</c> for a file (<c>-r--r--r--</c> when read-only, ADR-0054 amendment 2) and
-    /// <c>drwxr-xr-x 1 surl surl 0 &lt;date&gt; &lt;name&gt;</c> for a directory, the size
-    /// right-aligned in 12 columns, the date <c>MMM dd HH:mm</c> (day space-padded) for a write
+    /// <c>drwxr-xr-x 1 surl surl 0 &lt;date&gt; &lt;name&gt;</c> for a directory,
+    /// <c>lrwxrwxrwx 1 surl surl &lt;size&gt; &lt;date&gt; &lt;name&gt;</c> for a peer link, the size
+    /// right-aligned in 12 columns, a non-zero owner or group ID written in decimal in place of its
+    /// <c>surl</c> (ADR-0241, decision 2), the date <c>MMM dd HH:mm</c> (day space-padded) for a write
     /// within <see cref="RecentWriteAge"/> before <paramref name="now"/>, else <c>MMM dd  yyyy</c>, in UTC.
     /// </summary>
     /// <param name="entry">The entry.</param>
@@ -187,21 +218,41 @@ internal static class SftpReply
         var timeOrYear = age >= TimeSpan.Zero && age <= RecentWriteAge
             ? written.ToString("HH:mm", CultureInfo.InvariantCulture)
             : written.ToString(" yyyy", CultureInfo.InvariantCulture);
-        var mode = entry.Kind == ContentEntryKind.Directory ? "drwxr-xr-x" : entry.IsReadOnly ? "-r--r--r--" : "-rw-r--r--";
+        var mode = entry.Kind switch
+        {
+            ContentEntryKind.Directory => "drwxr-xr-x",
+            ContentEntryKind.None => "lrwxrwxrwx",
+            _ => entry.IsReadOnly ? "-r--r--r--" : "-rw-r--r--",
+        };
 
         return string.Create(
             CultureInfo.InvariantCulture,
-            $"{mode} 1 surl surl {entry.Length ?? 0,12} {written.ToString("MMM", CultureInfo.InvariantCulture)} {written.Day,2} {timeOrYear} {entry.Name}");
+            $"{mode} 1 {OwnerName(entry.OwnerId)} {OwnerName(entry.GroupId)} {entry.Length ?? 0,12} {written.ToString("MMM", CultureInfo.InvariantCulture)} {written.Day,2} {timeOrYear} {entry.Name}");
     }
 
-    // Decision 7: SIZE, PERMISSIONS and ACMODTIME; no UIDGID, since the store has no owners; the
-    // access time repeats the last write, since the store keeps no other.
-    private static void WriteAttributes(SshWireWriter writer, ContentEntryKind kind, long? length, DateTimeOffset lastWrite, bool isReadOnly)
+    // An ID never set (0) is listed as surl (ADR-0241, decision 2).
+    private static string OwnerName(uint id) => id == 0 ? "surl" : id.ToString(CultureInfo.InvariantCulture);
+
+    // Decision 7: SIZE, PERMISSIONS and ACMODTIME, with UIDGID when either ID is not 0 (ADR-0241,
+    // decision 2); the access time repeats the last write, since the store keeps no other.
+    private static void WriteAttributes(SshWireWriter writer, ContentEntryKind kind, long? length, (uint OwnerId, uint GroupId) owners, DateTimeOffset lastWrite, bool isReadOnly)
     {
         var seconds = (uint)Math.Clamp(lastWrite.ToUnixTimeSeconds(), 0, uint.MaxValue);
-        writer.WriteUInt32(SizePermissionsAndTimes);
+        var hasOwners = owners != default;
+        writer.WriteUInt32(hasOwners ? SizeOwnersPermissionsAndTimes : SizePermissionsAndTimes);
         writer.WriteUInt64((ulong)(length ?? 0));
-        writer.WriteUInt32(kind == ContentEntryKind.Directory ? DirectoryMode : isReadOnly ? ReadOnlyFileMode : RegularFileMode);
+        if (hasOwners)
+        {
+            writer.WriteUInt32(owners.OwnerId);
+            writer.WriteUInt32(owners.GroupId);
+        }
+
+        writer.WriteUInt32(kind switch
+        {
+            ContentEntryKind.Directory => DirectoryMode,
+            ContentEntryKind.None => LinkFileMode,
+            _ => isReadOnly ? ReadOnlyFileMode : RegularFileMode,
+        });
         writer.WriteUInt32(seconds);
         writer.WriteUInt32(seconds);
     }

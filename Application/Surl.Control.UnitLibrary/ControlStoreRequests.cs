@@ -119,6 +119,25 @@ internal sealed class ControlStoreRequests(IControlTarget target, ControlSnapsho
             ? answers.NoContent(request.Http)
             : throw NotFound($"no file at {FilePath(request)}");
 
+    /// <summary>
+    /// <c>PUT /v1/file-owners/{path}</c>: sets the file's or folder's owner and group to the JSON body's
+    /// <c>owner</c> and <c>group</c> (ADR-0241 decision 6).
+    /// </summary>
+    /// <param name="request">The request.</param>
+    /// <returns><c>204</c>, or <c>404</c> when nothing is there.</returns>
+    public async Task<HttpAnswer> SetFileOwnerAsync(ControlRequest request)
+    {
+        var body = await ReadJsonAsync(request, ControlJsonContext.Default.ControlOwnerRequestJson);
+        if (body.Owner is not { } ownerId || body.Group is not { } groupId)
+        {
+            throw new ControlErrorException(ControlError.BadRequest($"give owner and group, each a whole number from 0 to {uint.MaxValue}"));
+        }
+
+        return await target.SetFileOwnerAsync(FilePath(request), ownerId, groupId, request.CancellationToken)
+            ? answers.NoContent(request.Http)
+            : throw NotFound($"no file at {FilePath(request)}");
+    }
+
     /// <summary><c>POST /v1/messages</c>: publishes or enqueues the JSON body's message as a seed.</summary>
     /// <param name="request">The request.</param>
     /// <returns><c>204</c>.</returns>

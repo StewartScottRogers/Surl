@@ -23,6 +23,10 @@ namespace Surl.Protocol.HttpProxy;
 /// and no tunnel opens. A tunnel that cannot be opened ends the connection with no bytes.
 /// </para>
 /// <para>
+/// With <c>connection-monitor</c>, <c>[DISCONNECT]</c> and a line feed are added to the case's
+/// <c>&lt;proxy&gt;</c> once a connection that sent a request is over, after its tunnel.
+/// </para>
+/// <para>
 /// Any other request is answered with its part, as the HTTP server half would. A request whose
 /// head cannot be read ends the connection with no bytes, and so does one whose reply part the case
 /// does not have; the exchange log names which. Never composed by the shipped <c>surl</c>:
@@ -60,6 +64,29 @@ public sealed class HttpProxyUpstreamTestCaseServer(HttpProxyUpstreamTestCaseRep
 
         var recording = new HttpProxyUpstreamTestCaseRecordingConnection(connection, replies);
         var reader = new HttpConnectionReader(recording, context.Limits.MaxRequestHeadBytes);
+        var readARequest = false;
+        try
+        {
+            await ServeRequestsAsync(recording, reader, () => readARequest = true, context);
+        }
+        finally
+        {
+            RecordDisconnect(readARequest, context);
+        }
+    }
+
+    // As sws does: [DISCONNECT] once a connection whose request asked for connection-monitor is over,
+    // after its tunnel if it opened one. A connection still open when the server stops logs nothing.
+    private void RecordDisconnect(bool readARequest, ExchangeContext context)
+    {
+        if (readARequest && replies.MonitorsConnection && !context.CancellationToken.IsCancellationRequested)
+        {
+            replies.RecordReceived("[DISCONNECT]\n"u8);
+        }
+    }
+
+    private async Task ServeRequestsAsync(HttpProxyUpstreamTestCaseRecordingConnection recording, HttpConnectionReader reader, Action noteARequest, ExchangeContext context)
+    {
         var isFirstHead = true;
         var keepsConnectionOpen = true;
         while (keepsConnectionOpen)
@@ -68,6 +95,7 @@ public sealed class HttpProxyUpstreamTestCaseServer(HttpProxyUpstreamTestCaseRep
             isFirstHead = false;
             if (result.Head is { } head)
             {
+                noteARequest();
                 keepsConnectionOpen = await AnswerAsync(head, recording, reader, context);
             }
             else

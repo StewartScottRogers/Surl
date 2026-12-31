@@ -104,5 +104,10 @@ before the exchange opens, TLS and the server (`ServingEngine.ProxyProtocol.cs`)
 `ProxyProtocolConnection`, whose `RemoteEndPoint` is the claimed client; `ExchangeStartedEvent.TransportClient` keeps the
 real peer, which connection limits and refusals use. A missing, malformed or late (head timeout) header, a reset
 included, aborts the connection and publishes `PeerRefusedEvent`. The idle timeout, `--max-time` and shutdown close it
-gracefully with a note and no event. Data connections read no header and FTP is still given the claimed address, so no
-host turns the setting on before BL-3191.
+gracefully with a note and no event.
+
+With the setting on, a passive data connection begins with a header too (`ExchangePassiveDataListener`; BL-3191),
+read before data TLS on one clock with its accept and noted; its claim is used for nothing. A missing, malformed or
+late one aborts the connection and fails the accept with a `DataConnectionException`, which FTP answers `425`. An
+active data connection has none. `ExchangeContext.TransportRemoteEndPoint` is the real peer, which FTP's
+data-connection checks use.

@@ -291,8 +291,32 @@ public sealed class UpstreamCurlTransfersFilesWithSurlOverSftpTests
     }
 
     [TestMethod]
-    [DataRow("chown 1000 /a.txt")]
-    [DataRow("chgrp 1000 /a.txt")]
+    [DataRow("ln /a.txt /l.txt")]
+    [DataRow("symlink /a.txt /l.txt")]
+    public async Task Quote_LinkWithPeerLinksAllowed_DownloadsTheTargetThroughTheLink(string command)
+    {
+        await using var surl = await StartSurlAsync("--allow-uploads", "--allow-peer-links");
+
+        var result = await RunCurlAsync(surl, "-Q", command, surl.UrlOf("l.txt"));
+
+        Assert.AreEqual(0, result.ExitCode, result.StandardError);
+        CollectionAssert.AreEqual(HelloWorld, result.StandardOutput);
+    }
+
+    [TestMethod]
+    public async Task Listing_WithALink_NamesItsTarget()
+    {
+        await using var surl = await StartSurlAsync("--allow-uploads", "--allow-peer-links", "--list-directories");
+
+        var result = await RunCurlAsync(surl, "-Q", "ln /a.txt /l.txt", surl.UrlOf(string.Empty));
+
+        Assert.AreEqual(0, result.ExitCode, result.StandardError);
+        var listing = System.Text.Encoding.UTF8.GetString(result.StandardOutput);
+        StringAssert.Contains(listing, "lrwxrwxrwx 1 surl surl");
+        StringAssert.Contains(listing, " l.txt -> /a.txt\n");
+    }
+
+    [TestMethod]
     [DataRow("ln /a.txt /l.txt")]
     [DataRow("symlink /a.txt /l.txt")]
     public async Task Quote_Unsupported_Exits21(string command)
@@ -309,6 +333,8 @@ public sealed class UpstreamCurlTransfersFilesWithSurlOverSftpTests
     [DataRow("*chmod 0600 /a.txt")]
     [DataRow("statvfs /")]
     [DataRow("*statvfs /")]
+    [DataRow("*chown 1000 /a.txt")]
+    [DataRow("*chgrp 1000 /a.txt")]
     [DataRow("pwd")]
     [DataRow("atime " + MtimeDate + " /a.txt")]
     public async Task Quote_AcceptedOrFailureAllowed_DownloadsTheFile(string command)
@@ -316,6 +342,17 @@ public sealed class UpstreamCurlTransfersFilesWithSurlOverSftpTests
         await using var surl = await StartSurlAsync("--allow-uploads");
 
         var result = await RunCurlAsync(surl, "-Q", command, surl.UrlOf("a.txt"));
+
+        Assert.AreEqual(0, result.ExitCode, result.StandardError);
+        CollectionAssert.AreEqual(HelloWorld, result.StandardOutput);
+    }
+
+    [TestMethod]
+    public async Task Quote_StatVfsWithUploadsOff_DownloadsTheFile()
+    {
+        await using var surl = await StartSurlAsync();
+
+        var result = await RunCurlAsync(surl, "-Q", "statvfs /", surl.UrlOf("a.txt"));
 
         Assert.AreEqual(0, result.ExitCode, result.StandardError);
         CollectionAssert.AreEqual(HelloWorld, result.StandardOutput);
@@ -343,6 +380,51 @@ public sealed class UpstreamCurlTransfersFilesWithSurlOverSftpTests
         var result = await RunCurlAsync(surl, "-Q", command, surl.UrlOf("a.txt"));
 
         Assert.AreEqual(21, result.ExitCode, result.StandardError);
+    }
+
+    // Upstream curl 8.21.0's answer to chown and chgrp differs by platform. lib/vssh/libssh2.c reads the number with
+    // curlx_str_number(&p, &uid, ULONG_MAX), whose max is a signed 64-bit curl_off_t. Where long is 32-bit (Windows)
+    // ULONG_MAX fits and curl sends the SETSTAT. Where long is 64-bit (Linux, macOS) it becomes -1, so curl refuses
+    // every number itself, after the STAT, and surl is never asked to change the owner.
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow("chown 1000 /a.txt")]
+    [DataRow("chgrp 1000 /a.txt")]
+    public async Task Quote_OwnerOrGroupOnWindows_DownloadsTheFile(string command)
+    {
+        await using var surl = await StartSurlAsync("--allow-uploads");
+
+        var result = await RunCurlAsync(surl, "-Q", command, surl.UrlOf("a.txt"));
+
+        Assert.AreEqual(0, result.ExitCode, result.StandardError);
+        CollectionAssert.AreEqual(HelloWorld, result.StandardOutput);
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows)]
+    [DataRow("chown 1000 /a.txt")]
+    [DataRow("chgrp 1000 /a.txt")]
+    public async Task Quote_OwnerOrGroupWithUploadsOffOnWindows_Exits21(string command)
+    {
+        await using var surl = await StartSurlAsync();
+
+        var result = await RunCurlAsync(surl, "-Q", command, surl.UrlOf("a.txt"));
+
+        Assert.AreEqual(21, result.ExitCode, result.StandardError);
+    }
+
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.Windows)]
+    [DataRow("chown 1000 /a.txt", "curl: (21) Syntax error: chown uid not a number")]
+    [DataRow("chgrp 1000 /a.txt", "curl: (21) Syntax error: chgrp gid not a number")]
+    public async Task Quote_OwnerOrGroupOffWindows_Exits21NotANumber(string command, string refusal)
+    {
+        await using var surl = await StartSurlAsync("--allow-uploads");
+
+        var result = await RunCurlAsync(surl, "-Q", command, surl.UrlOf("a.txt"));
+
+        Assert.AreEqual(21, result.ExitCode, result.StandardError);
+        StringAssert.Contains(result.StandardError, refusal);
     }
 
     private static DateTime WholeSeconds(DateTime time) => time.AddTicks(-(time.Ticks % TimeSpan.TicksPerSecond));
