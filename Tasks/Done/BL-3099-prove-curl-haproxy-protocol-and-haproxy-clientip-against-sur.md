@@ -8,7 +8,7 @@ depends-on: [BL-3098]
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlSendsProxyProtocolHeadersToSurlTests.cs]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3099 — Prove curl --haproxy-protocol and --haproxy-clientip against surl
 
@@ -36,3 +36,4 @@ pinned build only. The four failures BL-3088 named are the cases. A product defe
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. Pinned curl 8.21.0 completes --haproxy-protocol and --haproxy-clientip transfers against surl; six integration tests.
