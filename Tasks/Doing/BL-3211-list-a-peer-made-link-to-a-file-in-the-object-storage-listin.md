@@ -30,3 +30,4 @@ Found in BL-3188: the S3 listing leaves a file link out, and Cloud Storage does 
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing.
