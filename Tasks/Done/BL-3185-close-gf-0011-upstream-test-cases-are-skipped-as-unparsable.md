@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests, Conformance/Surl.Conformance.UnitTests, Documentation/Conformance, Gap]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3185 — Close GF-0011: Upstream test cases are skipped as unparsable
 
@@ -70,3 +70,5 @@ them to `upstream-test-cases-passing.linux-x64.txt`. Then tick the first box.
 - 2026-12-30: Created.
 - 2026-12-31: Backlog -> Doing.
 - 2026-12-31: Doing -> Blocked. Needs a ci.yml run (attempts=2) on factory/phase-1: the pass-rate rows for linux-x64, osx-arm64, osx-x64, linux-arm64 and win-arm64 come from it, and linux-x64 must show 758, 1569 and 1570 passing
+- 2026-12-31: Blocked -> Doing.
+- 2026-12-31: Doing -> Done. Release run 52947345088 moved the osx-x64, linux-arm64 and win-arm64 rows; every case that ran passed.

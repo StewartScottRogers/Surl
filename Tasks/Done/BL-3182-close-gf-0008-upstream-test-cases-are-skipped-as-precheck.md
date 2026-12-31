@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests, Conformance/Surl.Conformance.UnitTests, Documentation/Conformance, Gap]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3182 — Close GF-0008: Upstream test cases are skipped as precheck
 
@@ -65,3 +65,5 @@ Make these cases run and pass, then update the pass-rate rows.
 - 2026-12-30: Backlog -> Doing.
 - 2026-12-30: Doing -> Blocked. Needs a ci.yml run of factory/phase-1 to move the linux-x64 and osx-arm64 pass-rate rows and first run cases 518, 537, 678 and 1960; the other three rows move from the release workflow. Coordinator: dispatch or name a run.
 - 2026-12-31: Still Blocked. The linux-x64 and osx-arm64 rows moved from run 52921290418; now waiting for a release.yml run's conformance jobs to move the osx-x64, linux-arm64 and win-arm64 rows.
+- 2026-12-31: Blocked -> Doing.
+- 2026-12-31: Doing -> Done. Release run 52947345088 moved the osx-x64, linux-arm64 and win-arm64 rows; every case that ran passed.
