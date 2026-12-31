@@ -5,7 +5,7 @@ priority: Low
 assignee: Claude
 pipeline: direct
 depends-on: [BL-3106]
-touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlUsesEncryptedClientHelloWithSurlTests.cs]
+touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlUsesEncryptedClientHelloWithSurlTests.cs, Conformance/Surl.Conformance.UnitTests/TestCertificateAuthority.cs, Documentation/Planning/Decisions/ADR-0240-how-surl-serves-encrypted-client-hello.md]
 requirement: none
 created: 2026-12-30
 completed:
@@ -23,12 +23,16 @@ using the pinned build with the `ECH` feature (the static one). A product defect
 
 ## Acceptance criteria
 
-- [ ] `--ech hard --ech ecl:<the config surl reports>` over `https` exits 0 and receives the file.
-- [ ] A stale configuration with `--ech hard` exits 101, and `--ech grease` exits 0.
-- [ ] A case that forces a HelloRetryRequest (`--curves`) exits 0, or the test file says why curl cannot be made to need one.
-- [ ] The tests in the new file pass with `dotnet test` on Windows.
+- [x] `--ech hard --ech ecl:<the config surl reports>` over `https` exits 0 and receives the file.
+- [x] A stale configuration with `--ech hard` exits 101, and `--ech grease` exits 0.
+- [x] A case that forces a HelloRetryRequest (`--curves`) exits 0, or the test file says why curl cannot be made to need one.
+- [x] The tests in the new file pass with `dotnet test` on Windows.
 
 ## Notes
+
+- No product defect found. Windows x64 static 8.21.0 build: accepted 0, stale 101, grease 0, HelloRetryRequest 0.
+- `TestCertificateAuthority`'s server certificate now also names `inner.test`, so curl verifies an accepted offer (`status is succeeded`).
+- The HelloRetryRequest is forced with `--curves ffdhe4096:x25519`; the test counts the two ServerHellos.
 
 ## Log
 
