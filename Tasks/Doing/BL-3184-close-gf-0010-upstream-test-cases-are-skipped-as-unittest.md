@@ -40,11 +40,20 @@ Make these cases run and pass, then update the pass-rate rows.
 
 ## Acceptance criteria
 
-- [ ] `unittest` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] `unittest` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
+- [x] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
 
+Excluded, not run (ADR-0253). The selector skips 81 cases as `unittest`, the same 81 on all six platforms. All 81
+list no server but `file` or `none`, verify no protocol, upload or proxy bytes, and run a `units` or `tunits`
+program in place of curl (checked by `UpstreamTestCaseUnitTestSkipCountTests`). The `tests/unit` and `tests/tunit`
+sources at curl-8_21_0 were also read for network use: none reaches a server (`unit2600.c` performs a transfer over
+a fake transport that opens no connection). `RunGapAnalysis.ps1 -DryRun -SkipMeasurement` scores the exclusion.
+
+No CI run was made for this: the exclusion is in the gap scripts and the tests select from each platform's pin
+feature lines, run on Windows. The finding closes only when a later gap analysis records it. No library changed,
+so no coverage was measured.
 ## Log
 
 - 2026-12-30: Created.
