@@ -29,4 +29,10 @@ public sealed record ContentDirectoryEntry(string Name, ContentEntryKind Kind, l
 
     /// <summary>The entry's group ID, as <see cref="OwnerId"/> is its owner's.</summary>
     public uint GroupId { get; init; }
+
+    /// <summary>
+    /// Whether the name is a link a peer made (ADR-0242): a listing then carries its target's kind,
+    /// length and time, and a walk of the store never descends it.
+    /// </summary>
+    public bool IsPeerLink { get; init; }
 }

@@ -140,6 +140,11 @@ public sealed partial class ContentStore
     {
         ContentPathMapping mapping = MapForTheTest(requestPath);
         string location = mapping.Location!;
+        if (mapping.PeerLink is { NamesADirectory: false } link)
+        {
+            return ForgetAndPublishLink(link, exchangeId: null);
+        }
+
         if (CurrentEntryKind(mapping, location) != ContentEntryKind.File)
         {
             return ContentChangeResult.Absent;
@@ -198,7 +203,8 @@ public sealed partial class ContentStore
     /// <summary>
     /// Returns the store to its configured state (ADR-0124 decision 3): what the in-memory file
     /// systems held when the store was made - the files a host supplied at start - with every
-    /// share's folder and every bucket's content path there as a folder, no object metadata and no
+    /// share's folder and every bucket's content path there as a folder, no object metadata, no link
+    /// (ADR-0242 decision 9) and no
     /// owner or group (ADR-0241 decision 2). Each file is read-only or writable as it was in that state.
     /// </summary>
     /// <remarks>
@@ -228,13 +234,14 @@ public sealed partial class ContentStore
         }
 
         ReplaceOwners(new Dictionary<string, Ownership>());
+        ReplaceLinks(new Dictionary<string, PeerLink>());
         CreateConfiguredFolders();
         eventsAndFaults.PublishChange(StoreChange.Reset, "/", null);
     }
 
     /// <summary>
     /// Takes an in-memory snapshot of the store's files and folders, its root's and every
-    /// share's, each file's read-only mark and each entry's owner and group with it, and of
+    /// share's, each file's read-only mark, each entry's owner and group and each link with it, and of
     /// <paramref name="metadataIndex"/>'s entries (ADR-0124 decision 3). Changes nothing, so publishes nothing. A file still being written is left out.
     /// </summary>
     /// <param name="metadataIndex">The store's object metadata index, copied too; null when the
@@ -252,7 +259,8 @@ public sealed partial class ContentStore
             [.. configured.Select(saved => (saved.FileSystem, saved.FileSystem.CaptureContents()))],
             metadataIndex,
             metadataContents,
-            CaptureOwners());
+            CaptureOwners(),
+            CaptureLinks());
     }
 
     /// <summary>
@@ -287,6 +295,7 @@ public sealed partial class ContentStore
         }
 
         ReplaceOwners(snapshot.Owners);
+        ReplaceLinks(snapshot.Links);
         eventsAndFaults.PublishChange(StoreChange.Restored, "/", null);
     }
 

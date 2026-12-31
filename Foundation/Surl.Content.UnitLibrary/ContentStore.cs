@@ -377,6 +377,13 @@ public sealed partial class ContentStore
         }
 
         bool namesADirectory = requestPath.EndsWith('/');
+        return HasLinks
+            ? MapThroughLinks(segments, namesADirectory, caller)
+            : MapSegments(segments, namesADirectory, caller);
+    }
+
+    private ContentPathMapping MapSegments(string[] segments, bool namesADirectory, ContentCaller caller)
+    {
         if (segments.Length == 0)
         {
             return MapInside(rootContainer, segments, namesADirectory, caller, deniesWrites: false);
@@ -662,6 +669,7 @@ public sealed partial class ContentStore
             ListSharesInPlaceOfTheirNamesakes(entries, mapping.Caller!);
         }
 
+        AddLinkedEntries(entries, mapping, location);
         entries.Sort((left, right) => string.CompareOrdinal(left.Name, right.Name));
         return ContentDirectoryListing.Listed(entries);
     }
@@ -846,6 +854,11 @@ public sealed partial class ContentStore
     public ContentChangeResult DeleteFile(ContentPathMapping mapping)
     {
         string location = RequireLocation(mapping);
+        if (mapping.PeerLink is { } link)
+        {
+            return RemoveLink(link);
+        }
+
         if (!PermitsWrites(mapping))
         {
             return ContentChangeResult.NotPermitted;
@@ -1017,6 +1030,11 @@ public sealed partial class ContentStore
     public ContentChangeResult CreateDirectory(ContentPathMapping mapping)
     {
         string location = RequireLocation(mapping);
+        if (mapping.PeerLink is { } link)
+        {
+            return PermitsWrites(link) ? ContentChangeResult.Exists : ContentChangeResult.NotPermitted;
+        }
+
         if (!PermitsWrites(mapping) || mapping.IsAnsweredAsAbsent)
         {
             return ContentChangeResult.NotPermitted;
@@ -1058,6 +1076,11 @@ public sealed partial class ContentStore
     public ContentChangeResult RemoveEmptyDirectory(ContentPathMapping mapping)
     {
         string location = RequireLocation(mapping);
+        if (mapping.PeerLink is { } link)
+        {
+            return PermitsWrites(link) ? ContentChangeResult.Absent : ContentChangeResult.NotPermitted;
+        }
+
         if (!PermitsWrites(mapping) || IsContainerRoot(mapping, location))
         {
             return ContentChangeResult.NotPermitted;
@@ -1069,7 +1092,7 @@ public sealed partial class ContentStore
         }
 
         IContentFileSystem fileSystem = FileSystemOf(mapping);
-        if (fileSystem.EnumerateDirectoryEntryNames(location).Any())
+        if (fileSystem.EnumerateDirectoryEntryNames(location).Any() || HasLinksBelow(OwnerKeyAt(mapping, location)))
         {
             return ContentChangeResult.NotEmpty;
         }
@@ -1086,6 +1109,16 @@ public sealed partial class ContentStore
     {
         string from = RequireLocation(source);
         string to = RequireLocation(destination);
+        if (source.PeerLink is { } sourceLink)
+        {
+            return RenameLink(sourceLink, destination, replacingAFile);
+        }
+
+        if (destination.PeerLink is { } destinationLink)
+        {
+            return RenameOntoALink(source, destinationLink);
+        }
+
         if (!PermitsWrites(source) || !PermitsWrites(destination))
         {
             return ContentChangeResult.NotPermitted;
@@ -1107,6 +1140,7 @@ public sealed partial class ContentStore
         DateTimeOffset? folderTime = HiddenFolderTimeBeforeAChangeAt(destination, to);
         MoveEntry(FileSystemOf(source), sourceKind, from, to, replacingAFile);
         MoveOwners(OwnerKeyAt(source, from), OwnerKeyAt(destination, to));
+        MoveLinks(OwnerKeyAt(source, from), OwnerKeyAt(destination, to));
         hiddenFolderWatch.TouchRootIfChangedFrom(folderTime);
         eventsAndFaults.PublishChange(StoreChange.Renamed, PublishedNameOf(destination, to), null, PublishedNameOf(source, from), source.Caller!.ExchangeId);
         return ContentChangeResult.Done;
@@ -1264,6 +1298,11 @@ public sealed partial class ContentStore
         if (!PermitsWrites(mapping) || mapping.IsAnsweredAsAbsent)
         {
             return ContentUploadOpeningResult.NotPermitted;
+        }
+
+        if (opening.RefusesExistingFile && mapping.PeerLink is not null)
+        {
+            return ContentUploadOpeningResult.Exists;
         }
 
         if (kind == ContentEntryKind.Directory)
