@@ -170,6 +170,22 @@ public sealed class ServerTlsSettings : IDisposable
     } = TlsVersionRange.Default;
 
     /// <summary>
+    /// The ECH configurations every handshake serves, most preferred first, each with its private key (ADR-0240);
+    /// empty unless set. With any, a ClientHello that carries <c>encrypted_client_hello</c> and offers TLS 1.3 is served
+    /// by the hand-built <see cref="Surl.Tls13Stream.Tls13ServerStream"/> on every platform. TLS-SRP ignores them.
+    /// </summary>
+    /// <exception cref="ArgumentNullException">The value is <see langword="null"/>.</exception>
+    public IReadOnlyList<Tls13.EchServerKey> EchKeys
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value;
+        }
+    } = [];
+
+    /// <summary>
     /// Disposes the re-imported serving certificate, if any, and hands back the leases on its intermediates, so the
     /// entries Surl added to the user's intermediate store are removed once no running server serves them
     /// (ADR-0208, ADR-0238); ones the user had stay. A store that refuses the removal never makes this throw.
@@ -203,7 +219,7 @@ public sealed class ServerTlsSettings : IDisposable
 
     /// <summary>
     /// The options for one hand-built TLS 1.3 handshake: the serving certificate and its
-    /// intermediates in DER, the serving certificate's key, the ALPN protocol names and, with --cacert,
+    /// intermediates in DER, the serving certificate's key, the ALPN protocol names, the <see cref="EchKeys"/> and, with --cacert,
     /// the client-certificate chain verification (<see cref="ClientCertificateCheck.IsChainTrusted"/>). Only when
     /// <see cref="CanServeTls13Stream"/>.
     /// </summary>
@@ -223,6 +239,7 @@ public sealed class ServerTlsSettings : IDisposable
             CertificateChain = [certificate.RawData, .. intermediateCertificateChain],
             CertificateKey = certificateKey,
             ApplicationProtocols = [.. applicationProtocols.Select(protocol => protocol.ToString())],
+            EchKeys = EchKeys,
             TrustsClientCertificateChain = check is null ? null : check.IsChainTrusted,
         };
     }

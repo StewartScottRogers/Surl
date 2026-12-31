@@ -63,9 +63,9 @@ public sealed class UpstreamTestCaseSelector(UpstreamTestCaseSelectionRules rule
         || (testCase.FindPart("verify", "postcheck") is { } part
             && UpstreamTestCaseCheckLines.RecognisePostcheck(number, part) is null);
 
-    // A case with a tool is a libtest case: skipped as libtest unless the runner admits it and the
-    // platform has the programs, then skipped as libtest-not-built when they are pinned but absent
-    // (ADR-0174 decisions 3 to 6).
+    // A case with a tool is a libtest case: skipped as libtest unless its tool is a libtests program
+    // and the platform pins them, then skipped as libtest-not-built when they are pinned but absent
+    // (ADR-0174 decisions 3 to 6, ADR-0248).
     private string? FindLibtestSkip(int number, CaseFacts facts, UpstreamTestCase testCase)
     {
         if (facts.Tools.Count == 0)
@@ -73,13 +73,14 @@ public sealed class UpstreamTestCaseSelector(UpstreamTestCaseSelectionRules rule
             return null;
         }
 
-        if (!UpstreamTestCaseLibtests.AdmittedNumbers.Contains(number) || rules.Libtests == UpstreamLibtestAvailability.NotPinned)
+        var program = UpstreamTestCaseLibtests.ProgramName(testCase, number);
+        if (!UpstreamTestCaseLibtests.IsLibtestProgram(program) || rules.Libtests == UpstreamLibtestAvailability.NotPinned)
         {
             return UpstreamTestCaseSkipReasons.LibTest;
         }
 
         return rules.Libtests == UpstreamLibtestAvailability.PinnedButAbsent
-            ? UpstreamTestCaseSkipReasons.LibTestNotBuilt(UpstreamTestCaseLibtests.ProgramName(testCase, number))
+            ? UpstreamTestCaseSkipReasons.LibTestNotBuilt(program)
             : null;
     }
 

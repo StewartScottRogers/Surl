@@ -24,6 +24,7 @@ public static partial class ManualText
         .. AmqpOptionsSection,
         .. Amqp1OptionsSection,
         .. DnsOptionsSection,
+        .. EchOptionsSection,
         .. HttpOptionsSection,
         .. KafkaOptionsSection,
         .. LdapOptionsSection,

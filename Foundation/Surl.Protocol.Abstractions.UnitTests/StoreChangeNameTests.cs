@@ -75,7 +75,7 @@ public sealed class StoreChangeNameTests
     {
         StoreChange[] members = Enum.GetValues<StoreChange>();
 
-        Assert.HasCount(20, members);
+        Assert.HasCount(21, members);
         foreach (StoreChange member in members)
         {
             StoreChangeName name = member;
@@ -131,6 +131,7 @@ public sealed class StoreChangeNameTests
         Assert.AreEqual(StoreChange.MadeReadOnly, Single(StoreChangeName.MadeReadOnly));
         Assert.AreEqual(StoreChange.MadeWritable, Single(StoreChangeName.MadeWritable));
         Assert.AreEqual("owner_changed", ((StoreChangeName)StoreChange.OwnerChanged).Text);
+        Assert.AreEqual("link_created", ((StoreChangeName)StoreChange.LinkCreated).Text);
     }
 
     [TestMethod]

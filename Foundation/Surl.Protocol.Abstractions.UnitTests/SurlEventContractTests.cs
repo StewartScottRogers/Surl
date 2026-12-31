@@ -169,11 +169,11 @@ public sealed class SurlEventContractTests
     }
 
     [TestMethod]
-    public void StoreChange_MadeReadOnlyMadeWritableAndOwnerChanged_AreTheLastMembers()
+    public void StoreChange_MadeReadOnlyMadeWritableOwnerChangedAndLinkCreated_AreTheLastMembers()
     {
         CollectionAssert.AreEqual(
-            new[] { StoreChange.MadeReadOnly, StoreChange.MadeWritable, StoreChange.OwnerChanged },
-            Enum.GetValues<StoreChange>()[^3..]);
+            new[] { StoreChange.MadeReadOnly, StoreChange.MadeWritable, StoreChange.OwnerChanged, StoreChange.LinkCreated },
+            Enum.GetValues<StoreChange>()[^4..]);
     }
 
     private static IEnumerable<Type> EventRecordTypes() =>

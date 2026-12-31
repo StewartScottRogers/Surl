@@ -90,6 +90,20 @@ try {
     $negative = Invoke-ExportOfChanged '| 40 | 5 |' '| 40 | 41 |'
     Test-Check 'more test-server-choice than Skipped fails' ($negative.Error -like '*exceeds Skipped*')
 
+    # The fixture table with a skip reason table after it, exported with a made-up exclusions file.
+    $reasonTable = New-TemporaryPath 'reasons.md'
+    [System.IO.File]::WriteAllText($reasonTable, [System.IO.File]::ReadAllText($passRateFixture) + "`n`n| Reason | ``win-x64`` | ``linux-x64`` |`n| --- | ---: | ---: |`n| ``made-up-reason`` | 7 | 3 |`n")
+    $exclusions = New-TemporaryPath 'exclusions.json'
+    [System.IO.File]::WriteAllText($exclusions, '{ "exclusions": [ { "reason": "made-up-reason", "platforms": ["win-x64"], "why": "made up" }, { "reason": "made-up-reason", "platforms": ["linux-x64"], "atMost": 2, "why": "made up" } ] }')
+    $plain = (Invoke-Export $passRateFixture).Json | ConvertFrom-Json
+    $output = New-TemporaryPath 'data.json'
+    [void](& $exporter -OutputPath $output -PassRatePath $reasonTable -ExclusionsPath $exclusions -BuildsPath $buildsFixture -ProtocolsPath $protocolsFixture -HistoryPath $historyFixture -FindingsPath $findingsFixture)
+    $counted = (Read-Normalized $output) | ConvertFrom-Json
+    $before = $plain.areas.behaviour.platforms.'win-x64'
+    $after = $counted.areas.behaviour.platforms.'win-x64'
+    Test-Check 'an excluded reason moves its count from unmeasured to excluded' ($after.excluded -eq $before.excluded + 7 -and $after.unmeasured -eq $before.unmeasured - 7)
+    Test-Check 'a count above an exclusion''s atMost stays unmeasured' ($counted.areas.behaviour.platforms.'linux-x64'.excluded -eq $plain.areas.behaviour.platforms.'linux-x64'.excluded)
+
     $unknownState = New-TemporaryPath 'protocols.json'
     [System.IO.File]::WriteAllText($unknownState, [System.IO.File]::ReadAllText($protocolsFixture).Replace('"excluded"', '"skipped"'))
     $unknown = Invoke-Export $passRateFixture $unknownState

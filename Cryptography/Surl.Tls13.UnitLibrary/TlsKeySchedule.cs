@@ -131,6 +131,41 @@ public sealed class TlsKeySchedule
     public byte[] ComputeFinishedVerifyData(ReadOnlySpan<byte> baseKey, ReadOnlySpan<byte> transcriptHash) =>
         CryptographicOperations.HmacData(HashAlgorithm, FinishedKey(baseKey), transcriptHash.ToArray());
 
+    /// <summary>
+    /// The accept_confirmation a ServerHello's random ends with when ECH is accepted (RFC 9849
+    /// section 7.2): HKDF-Expand-Label(HKDF-Extract(0, ClientHelloInner.random), "ech accept
+    /// confirmation", transcript_ech_conf, 8).
+    /// </summary>
+    /// <param name="innerRandom">ClientHelloInner.random.</param>
+    /// <param name="confirmationTranscriptHash">
+    /// Transcript-Hash(ClientHelloInner...ServerHello) with the last 8 bytes of the server random zero.
+    /// </param>
+    /// <returns>The 8 bytes.</returns>
+    public byte[] ComputeEchAcceptConfirmation(ReadOnlySpan<byte> innerRandom, ReadOnlySpan<byte> confirmationTranscriptHash) =>
+        ComputeEchConfirmation(innerRandom, "ech accept confirmation", confirmationTranscriptHash);
+
+    /// <summary>
+    /// The hrr_accept_confirmation a HelloRetryRequest's <c>encrypted_client_hello</c> carries when ECH
+    /// is accepted (RFC 9849 section 7.2.1): HKDF-Expand-Label(HKDF-Extract(0, ClientHelloInner1.random),
+    /// "hrr ech accept confirmation", transcript_hrr_ech_conf, 8).
+    /// </summary>
+    /// <param name="innerRandom">ClientHelloInner1.random.</param>
+    /// <param name="confirmationTranscriptHash">
+    /// Transcript-Hash(ClientHelloInner1...HelloRetryRequest), ClientHelloInner1 as its message_hash,
+    /// with the 8 bytes of the HelloRetryRequest's confirmation zero.
+    /// </param>
+    /// <returns>The 8 bytes.</returns>
+    public byte[] ComputeEchHelloRetryRequestConfirmation(ReadOnlySpan<byte> innerRandom, ReadOnlySpan<byte> confirmationTranscriptHash) =>
+        ComputeEchConfirmation(innerRandom, "hrr ech accept confirmation", confirmationTranscriptHash);
+
+    private byte[] ComputeEchConfirmation(ReadOnlySpan<byte> innerRandom, string label, ReadOnlySpan<byte> transcriptHash) =>
+        ExpandLabel(
+            HashAlgorithm,
+            HKDF.Extract(HashAlgorithm, innerRandom.ToArray(), new byte[HashLength]),
+            label,
+            transcriptHash,
+            8);
+
     private static InvalidOperationException NotYetDerived() =>
         new("The handshake traffic secrets have not been derived yet.");
 }

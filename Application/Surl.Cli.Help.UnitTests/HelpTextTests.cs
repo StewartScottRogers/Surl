@@ -362,6 +362,16 @@ public sealed class HelpTextTests
         "        that misbehaves on purpose looks broken to every other client.",
     ];
 
+    private static readonly string[] ThrowawayEchKeyExplanationLines =
+    [
+        "        Asks for a throwaway Encrypted Client Hello (ECH) key for this public",
+        "        name, made at start, written nowhere and gone with the server, so a",
+        "        test needs no RFC 9934 key file. It is not the default because no",
+        "        client can know the key beforehand. It cannot be used with --ech-key,",
+        "        TLS-SRP or --tls-max below 1.3. No listener serves ECH yet: the option",
+        "        is read and checked, and nothing else happens.",
+    ];
+
     private static readonly string[] ThrowawayHostKeyExplanationLines =
     [
         "        Makes a throwaway RSA 3072-bit SSH host key at start for an scp or sftp",
@@ -452,6 +462,7 @@ public sealed class HelpTextTests
             Row(38, "    --dpop-nonce-lifetime <n>", "Seconds a DPoP nonce is current"),
             Row(38, "    --dpop-required", "Take tokens only with a DPoP proof"),
             Row(38, "    --dpop-seed <n>", "Repeatable DPoP nonces (warns)"),
+            Row(38, "    --ech-key <file>", "ECH key file, RFC 9934 (repeatable)"),
             Row(38, "    --fault <kind>[;<key>=<value>]", "Misbehave on purpose (repeatable)"),
             Row(38, "    --follow-symlinks", "Follow links that stay in the root"),
             Row(38, "    --group <name>=<member>,...", "Name a group of accounts (repeatable)"),
@@ -551,6 +562,7 @@ public sealed class HelpTextTests
             Row(38, "    --ssh-macs <names>", "Offer only these SSH MACs"),
             Row(38, "    --syslog-transport <list>", "Transports of syslog URLs"),
             Row(38, "    --tcp-forwarding-destination <dest>", "Widen SSH forwarding destinations"),
+            Row(41, "    --throwaway-ech-key <public-name>", "Throwaway ECH key for a name"),
             Row(38, "    --throwaway-hostkey", "Throwaway SSH host key (warns)"),
             Row(38, "    --tls-max <version>", "Highest TLS version accepted"),
             Row(38, "    --tlsauthtype <type>", "Serve TLS-SRP: SRP is the only type"),
@@ -701,6 +713,7 @@ public sealed class HelpTextTests
                 Row(40, "    --seed <store>:<op>[;...]", "Seed a store before serving (repeatable)"),
                 Row(43, "    --self-signed", "Throwaway certificate (warns)"),
                 Row(43, "    --sse <path>=<file>", "Serve a file as events (repeatable)"),
+                Row(43, "    --throwaway-ech-key <public-name>", "Throwaway ECH key for a name"),
                 Row(43, "    --throwaway-hostkey", "Throwaway SSH host key (warns)"),
                 Row(43, "    --webdav", "Answer WebDAV PROPFIND (warns)"),
                 Row(43, "    --wireguard-accept-any-peer", "Accept any WireGuard client (warns)"),
@@ -764,6 +777,9 @@ public sealed class HelpTextTests
                 "",
                 "    --self-signed",
                 .. SelfSignedExplanationLines,
+                "",
+                "    --throwaway-ech-key <public-name>",
+                .. ThrowawayEchKeyExplanationLines,
                 "",
                 "    --throwaway-hostkey",
                 .. ThrowawayHostKeyExplanationLines,
@@ -1280,6 +1296,7 @@ public sealed class HelpTextTests
             Row(43, "    --self-signed", "Throwaway certificate (warns)"),
             Row(43, "    --serve-dot-files", "Serve names that start with a dot"),
             Row(43, "    --tcp-forwarding-destination <dest>", "Widen SSH forwarding destinations"),
+            Row(43, "    --throwaway-ech-key <public-name>", "Throwaway ECH key for a name"),
             Row(43, "    --throwaway-hostkey", "Throwaway SSH host key (warns)"),
             Row(43, "    --tlsv1.0", "Accept TLS 1.0 or later"),
             Row(43, "    --tlsv1.1", "Accept TLS 1.1 or later"),
@@ -1365,24 +1382,26 @@ public sealed class HelpTextTests
         AssertOutput(
             HelpText.Answer(subject),
             "tls: TLS certificates and versions",
-            "     --cacert <file>           CA certificates for client certs",
-            "     --cert <file>             Server certificate file",
-            "     --cert-type <type>        Format of --cert: PEM, DER or P12",
-            "     --dns-transport <list>    DNS transports to serve",
-            "     --key <file>              Private key for --cert",
-            "     --key-type <type>         Format of --key: PEM or DER",
-            "     --pass <phrase>           Passphrase for --key and --hostkey",
-            "     --self-signed             Throwaway certificate (warns)",
-            "     --srp-groups <file>       TLS-SRP groups, GnuTLS tpasswd.conf",
-            "     --srp-verifiers <file>    TLS-SRP accounts, GnuTLS tpasswd file",
-            "     --tls-max <version>       Highest TLS version accepted",
-            "     --tlsauthtype <type>      Serve TLS-SRP: SRP is the only type",
-            "     --tlspassword <password>  TLS-SRP password (needs --tlsuser)",
-            "     --tlsuser <name>          TLS-SRP user name (needs --tlspassword)",
-            "     --tlsv1.0                 Accept TLS 1.0 or later",
-            "     --tlsv1.1                 Accept TLS 1.1 or later",
-            "     --tlsv1.2                 Accept TLS 1.2 or later (default)",
-            "     --tlsv1.3                 Accept TLS 1.3 or later");
+            "     --cacert <file>                    CA certificates for client certs",
+            "     --cert <file>                      Server certificate file",
+            "     --cert-type <type>                 Format of --cert: PEM, DER or P12",
+            "     --dns-transport <list>             DNS transports to serve",
+            "     --ech-key <file>                   ECH key file, RFC 9934 (repeatable)",
+            "     --key <file>                       Private key for --cert",
+            "     --key-type <type>                  Format of --key: PEM or DER",
+            "     --pass <phrase>                    Passphrase for --key and --hostkey",
+            "     --self-signed                      Throwaway certificate (warns)",
+            "     --srp-groups <file>                TLS-SRP groups, GnuTLS tpasswd.conf",
+            "     --srp-verifiers <file>             TLS-SRP accounts, GnuTLS tpasswd file",
+            "     --throwaway-ech-key <public-name>  Throwaway ECH key for a name",
+            "     --tls-max <version>                Highest TLS version accepted",
+            "     --tlsauthtype <type>               Serve TLS-SRP: SRP is the only type",
+            "     --tlspassword <password>           TLS-SRP password (needs --tlsuser)",
+            "     --tlsuser <name>                   TLS-SRP user name (needs --tlspassword)",
+            "     --tlsv1.0                          Accept TLS 1.0 or later",
+            "     --tlsv1.1                          Accept TLS 1.1 or later",
+            "     --tlsv1.2                          Accept TLS 1.2 or later (default)",
+            "     --tlsv1.3                          Accept TLS 1.3 or later");
 
     // The account and authentication options of each server topic (BL-1902).
 
@@ -1577,7 +1596,7 @@ public sealed class HelpTextTests
     {
         var text = HelpText.Answer("testing").Output;
 
-        foreach (var looseningOption in new[] { "--allow-anonymous", "--allow-plaintext-auth", "--auth <methods>", "--az-plaintext", "--gs-plaintext", "--oci-plaintext", "--s3-plaintext", "--self-signed", "--throwaway-hostkey" })
+        foreach (var looseningOption in new[] { "--allow-anonymous", "--allow-plaintext-auth", "--auth <methods>", "--az-plaintext", "--gs-plaintext", "--oci-plaintext", "--s3-plaintext", "--self-signed", "--throwaway-ech-key <public-name>", "--throwaway-hostkey" })
         {
             StringAssert.Contains(text, NewLine + "    " + looseningOption + NewLine, looseningOption);
         }

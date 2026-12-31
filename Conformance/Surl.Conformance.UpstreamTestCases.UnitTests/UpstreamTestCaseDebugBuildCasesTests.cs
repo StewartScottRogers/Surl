@@ -4,29 +4,47 @@ namespace Surl.Conformance.UpstreamTestCases;
 public sealed class UpstreamTestCaseDebugBuildCasesTests
 {
     [TestMethod]
-    public void Numbers_AreTheSixHttp2AndHttp3CasesListingDebug()
+    public void UsesDebugBuild_NullCase_Throws()
     {
-        CollectionAssert.AreEquivalent(new[] { 358, 359, 2400, 2401, 2406, 2501 }, UpstreamTestCaseDebugBuildCases.Numbers.ToArray());
+        Assert.ThrowsExactly<ArgumentNullException>(() => UpstreamTestCaseDebugBuildCases.UsesDebugBuild(null!, debugBuildPinned: true));
     }
 
     [TestMethod]
-    [DataRow(2400)]
-    [DataRow(358)]
-    [DataRow(2501)]
-    public void UsesDebugBuild_ListedCaseOnAPlatformThatPinsOne_IsTrue(int number)
+    [DataRow("<features>\nDebug\n</features>\n")]
+    [DataRow("<features>\nhttp/2\nDebug\n</features>\n")]
+    public void UsesDebugBuild_CaseListingDebugOnAPlatformThatPinsOne_IsTrue(string client)
     {
-        Assert.IsTrue(UpstreamTestCaseDebugBuildCases.UsesDebugBuild(number, debugBuildPinned: true));
+        Assert.IsTrue(UpstreamTestCaseDebugBuildCases.UsesDebugBuild(Case(client), debugBuildPinned: true));
     }
 
     [TestMethod]
-    public void UsesDebugBuild_ListedCaseOnAPlatformWithoutOne_IsFalse()
+    public void UsesDebugBuild_CaseListingDebugOnAPlatformWithoutOne_IsFalse()
     {
-        Assert.IsFalse(UpstreamTestCaseDebugBuildCases.UsesDebugBuild(2400, debugBuildPinned: false));
+        Assert.IsFalse(UpstreamTestCaseDebugBuildCases.UsesDebugBuild(Case("<features>\nDebug\n</features>\n"), debugBuildPinned: false));
     }
 
     [TestMethod]
-    public void UsesDebugBuild_CaseOutsideTheSix_IsFalse()
+    [DataRow("")]
+    [DataRow("<features>\nhttp/2\n</features>\n")]
+    [DataRow("<features>\nTrackMemory\n</features>\n")]
+    [DataRow("<features>\n!Debug\n</features>\n")]
+    public void UsesDebugBuild_CaseNotListingDebug_IsFalse(string client)
     {
-        Assert.IsFalse(UpstreamTestCaseDebugBuildCases.UsesDebugBuild(1700, debugBuildPinned: true));
+        Assert.IsFalse(UpstreamTestCaseDebugBuildCases.UsesDebugBuild(Case(client), debugBuildPinned: true));
     }
+
+    [TestMethod]
+    public void UsesDebugBuild_CaseWithoutAClientSection_IsFalse()
+    {
+        var testCase = UpstreamTestCaseParser.Parse(
+            UpstreamTestCaseText.Bytes("<testcase>\n<info>\n</info>\n</testcase>\n"),
+            UpstreamTestCaseText.Environment());
+
+        Assert.IsFalse(UpstreamTestCaseDebugBuildCases.UsesDebugBuild(testCase, debugBuildPinned: true));
+    }
+
+    private static UpstreamTestCase Case(string client) =>
+        UpstreamTestCaseParser.Parse(
+            UpstreamTestCaseText.Bytes($"<testcase>\n<client>\n{client}</client>\n</testcase>\n"),
+            UpstreamTestCaseText.Environment());
 }

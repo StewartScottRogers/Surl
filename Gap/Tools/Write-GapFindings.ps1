@@ -9,8 +9,9 @@
 
     behaviour items are the reasons of the pass-rate file's skip table, per platform, and
     "failed" for the Failed column of the "Current" table. A reason with a count of 0 is
-    match, test-server-choice is excluded and any other reason is unmeasured. A platform whose
-    Passed cell says "not run" is not measured.
+    match, test-server-choice is excluded, so is a reason the behaviour exclusions file names for
+    the platform (no higher than its atMost, when it has one), and any other reason is
+    unmeasured. A platform whose Passed cell says "not run" is not measured.
 
     In this order:
     1. An open finding whose every item is match, or excluded with a reason, on each of its
@@ -39,6 +40,9 @@
 .PARAMETER PassRatePath
     Default: Documentation/Conformance/Upstream-Test-Case-Pass-Rate.md.
 
+.PARAMETER ExclusionsPath
+    Default: Gap/Baselines/behaviour-exclusions.json.
+
 .PARAMETER ReportPath
     Analysts' report files. The last fenced json block of each is read: area, and causes,
     each with title, severity, platforms, items, evidence and suggestion.
@@ -60,6 +64,7 @@ param(
     [string]$FindingsPath,
     [string]$ProtocolsPath,
     [string]$PassRatePath,
+    [string]$ExclusionsPath,
     [string[]]$ReportPath = @(),
     [ValidatePattern('^\d{4}-\d{2}-\d{2}_\d{4}$')]
     [string]$Stamp,
@@ -75,6 +80,7 @@ $repositoryRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 if (-not $FindingsPath) { $FindingsPath = Join-Path $repositoryRoot 'Gap/Findings' }
 if (-not $ProtocolsPath) { $ProtocolsPath = Join-Path $repositoryRoot 'Gap/Measurements/protocols.json' }
 if (-not $PassRatePath) { $PassRatePath = Join-Path $repositoryRoot 'Documentation/Conformance/Upstream-Test-Case-Pass-Rate.md' }
+if (-not $ExclusionsPath) { $ExclusionsPath = Join-Path $repositoryRoot 'Gap/Baselines/behaviour-exclusions.json' }
 if (-not $Stamp) { $Stamp = [DateTime]::UtcNow.ToString('yyyy-MM-dd_HHmm', [System.Globalization.CultureInfo]::InvariantCulture) }
 if (-not $Commit) {
     $Commit = [string](git -C $repositoryRoot rev-parse HEAD)
@@ -157,7 +163,19 @@ function ConvertTo-Count([string]$Text) {
     return [int]::Parse($Text, [System.Globalization.NumberStyles]::AllowThousands, [System.Globalization.CultureInfo]::InvariantCulture)
 }
 
+# Why the platform's count of a skip reason is excluded, or $null when it is not.
+function Get-ExclusionWhy($Exclusions, [string]$Platform, [string]$Reason, [int]$Count) {
+    foreach ($entry in $Exclusions) {
+        if ($entry.reason -cne $Reason -or @($entry.platforms) -cnotcontains $Platform) { continue }
+        if ($entry.PSObject.Properties['atMost'] -and $Count -gt $entry.atMost) { continue }
+        if (-not $entry.why) { throw "The exclusion of $Reason on $Platform states no why." }
+        return [string]$entry.why
+    }
+    return $null
+}
+
 function Read-BehaviourMeasurement {
+    $exclusions = @((Read-Text $ExclusionsPath | ConvertFrom-Json).exclusions)
     $lines = [string[]](Read-Text $PassRatePath).Split("`n")
     $start = [Array]::IndexOf($lines, '## Current')
     if ($start -lt 0) { throw "$PassRatePath has no '## Current' section." }
@@ -178,8 +196,11 @@ function Read-BehaviourMeasurement {
             $name = $reason['Reason']
             $count = ConvertTo-Count $reason[$platform]
             $sum += $count
-            $state = if ($count -eq 0) { 'match' } elseif ($name -ceq 'test-server-choice') { 'excluded' } else { 'unmeasured' }
-            Add-Measurement 'behaviour' $platform $name $state "$count cases skipped as $name." $name "Upstream test cases are skipped as $name" $at
+            $detail = "$count cases skipped as $name."
+            $why = Get-ExclusionWhy $exclusions $platform $name $count
+            $state = if ($count -eq 0) { 'match' } elseif ($name -ceq 'test-server-choice' -or $why) { 'excluded' } else { 'unmeasured' }
+            if ($state -ceq 'excluded' -and $why) { $detail += " Excluded: $why" }
+            Add-Measurement 'behaviour' $platform $name $state $detail $name "Upstream test cases are skipped as $name" $at
         }
         if ($sum -ne (ConvertTo-Count $row['Skipped'])) {
             Write-Warning "${platform}: the skip reasons add to $sum, the '## Current' table says $($row['Skipped']) skipped."

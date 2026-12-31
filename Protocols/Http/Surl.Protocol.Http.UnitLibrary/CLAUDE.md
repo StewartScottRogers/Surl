@@ -38,8 +38,9 @@ short (BL-3125). The reset request then goes no further and is never answered.
 
 A command-stage fault rule's delay is held on the token the request was answered with, so a client resetting an
 HTTP/2 stream ends it and the stream's handler (BL-3094). An HTTP/3 request stream's token has no per-stream
-reset: it is cancelled only when the connection ends, fails or is cut off (at the end of the shutdown grace
-when one is given), so a client's `RESET_STREAM` or `STOP_SENDING` leaves the delay running.
+reset, so the delay alone runs under `Http3RequestStream.UntilClientAbandonsAsync` (`Http3StreamHold`; BL-3133,
+BL-3167): the client's `RESET_STREAM` or `STOP_SENDING` ends it and the stream is left unanswered. The request's
+body carries the stream (`IHttp3StreamRequestBody`), so a body that replaces it must carry it on.
 
 The answerer maps each `GET` and `HEAD` with `ContentStore.MapRequestPathForCaller`: the caller is
 the account the verdict's `AccountName` names (an empty or absent one is anonymous) on the exchange's

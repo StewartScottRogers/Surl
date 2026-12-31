@@ -106,4 +106,9 @@ public enum StoreChange
     /// The owner or group ID recorded for a file or folder was set (ADR-0241 decision 2).
     /// </summary>
     OwnerChanged,
+
+    /// <summary>
+    /// A link was made in the content store (ADR-0242 decision 9).
+    /// </summary>
+    LinkCreated,
 }

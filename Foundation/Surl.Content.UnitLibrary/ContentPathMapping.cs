@@ -90,6 +90,17 @@ public sealed class ContentPathMapping
     /// </summary>
     internal bool DeniesWrites { get; }
 
+    /// <summary>
+    /// When the request path's last segment reached a link a peer made, the mapping of that link
+    /// itself, not followed, which delete and rename act on; otherwise <see langword="null"/>.
+    /// </summary>
+    internal ContentPathMapping? PeerLink { get; private init; }
+
+    internal ContentPathMapping ThroughPeerLink(ContentPathMapping? link) =>
+        link is null
+            ? this
+            : new(Location, EntryKind, Refusal, IsAnsweredAsAbsent, NamesADirectory, Container, Caller, DeniesWrites) { PeerLink = link };
+
     internal static ContentPathMapping Mapped(string location, ContentEntryKind entryKind, bool namesADirectory, ContentContainer container, ContentCaller caller, bool deniesWrites) =>
         new(location, entryKind, ContentPathRefusal.None, isAnsweredAsAbsent: false, namesADirectory, container, caller, deniesWrites);
 

@@ -32,6 +32,8 @@ line in `SurlServerArguments`.
 
 ## Notes
 
+- BL-3112: a link's time of making comes from `ContentStore.LinkClock` (an `init` property, `TimeProvider.System` by default); set it to the instance's `TimeProvider` in `ComposeContentStore`.
+
 ## Log
 
 - 2026-12-30: Created.

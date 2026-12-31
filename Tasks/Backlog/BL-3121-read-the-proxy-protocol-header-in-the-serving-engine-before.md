@@ -5,7 +5,7 @@ priority: Low
 assignee: Claude
 pipeline: feature
 depends-on: [BL-3120]
-touches: [Foundation/Surl.Core.UnitLibrary/ServingEngine.cs, Foundation/Surl.Core.UnitLibrary/ProxyProtocolConnection.cs, Foundation/Surl.Core.UnitLibrary/CLAUDE.md, Foundation/Surl.Core.UnitTests/ServingEngineTests.ProxyProtocol.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/ExchangeStartedEvent.cs]
+touches: [Foundation/Surl.Core.UnitLibrary/ServingEngine.cs, Foundation/Surl.Core.UnitLibrary/ProxyProtocolConnection.cs, Foundation/Surl.Core.UnitLibrary/CLAUDE.md, Foundation/Surl.Core.UnitTests/ServingEngineTests.ProxyProtocol.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/ExchangeStartedEvent.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/PeerRefusedEvent.cs]
 requirement: none
 created: 2026-12-30
 completed:

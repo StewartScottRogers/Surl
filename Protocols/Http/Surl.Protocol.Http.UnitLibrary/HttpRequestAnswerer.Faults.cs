@@ -61,7 +61,8 @@ internal sealed partial class HttpRequestAnswerer
     // applies, or when the rule's reply does not fit the HTTP error shape. A drop rule that cuts
     // the response gives no answer either: it is kept, to cut the answer made next. The WWW-Authenticate
     // fields are those WwwAuthenticateValuesForChosenError gives for the chosen status. A delay's hold
-    // ends when the token given here is cancelled, so a reset HTTP/2 stream ends it.
+    // ends when the token given here is cancelled, so a reset HTTP/2 stream ends it, and when the client abandons an HTTP/3
+    // request's stream (Http3StreamHold).
     internal Task<ChosenError> AnswerChosenErrorAsync(HttpRequest request, string? accountName, IReadOnlyList<string> verdictValues, CancellationToken cancellationToken) =>
         FindChosenErrorAsync(request, accountName, verdictValues, readsRequestBody: false, cancellationToken);
 
@@ -70,7 +71,10 @@ internal sealed partial class HttpRequestAnswerer
     private async Task<ChosenError> FindChosenErrorAsync(HttpRequest request, string? accountName, IReadOnlyList<string> verdictValues, bool readsRequestBody, CancellationToken cancellationToken)
     {
         var path = RequestPath(request.Target);
-        var found = await HttpCommandFaults.FindAndApplyWithClientOutcomeAsync(context with { CancellationToken = cancellationToken }, request.Method, path, accountName, holdConnection, readsRequestBody, cutsResponseBody: true);
+        var found = await Http3StreamHold.UntilClientAbandonsAsync(
+            request.Body,
+            token => HttpCommandFaults.FindAndApplyWithClientOutcomeAsync(context with { CancellationToken = token }, request.Method, path, accountName, holdConnection, readsRequestBody, cutsResponseBody: true).AsTask(),
+            cancellationToken);
         if (found.ClientLeft is PeerWatchOutcome.PeerClosed or PeerWatchOutcome.PeerReset)
         {
             return new ChosenError(DroppedAnswer, request);

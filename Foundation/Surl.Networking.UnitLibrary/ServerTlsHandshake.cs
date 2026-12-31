@@ -54,11 +54,13 @@ internal sealed class ServerTlsHandshake
     /// <item><description>TLS-SRP, through <see cref="TlsSrpServer"/>, when the settings carry
     /// <see cref="ServerTlsSettings.TlsSrpAccounts"/> (ADR-0122 decision 5).</description></item>
     /// <item><description>The hand-built TLS 1.3 stream, <see cref="Tls13ServerStream"/>, only when
-    /// the settings serve a certificate and accept TLS 1.3 and <see cref="ITls13Support"/> says
-    /// <see cref="SslStream"/> has no TLS 1.3 server (ADR-0157 decision 1 and amendment 1). The first
-    /// record is read, and this stream serves a ClientHello that offers TLS 1.3 and nothing lower.
-    /// When the lowest accepted version is TLS 1.3, it serves every ClientHello that offers TLS 1.3,
-    /// and a parsed one that does not is refused with a fatal <c>protocol_version</c>
+    /// the settings serve a certificate and accept TLS 1.3, and either of two things holds. The first
+    /// record is then read. With <see cref="ServerTlsSettings.EchKeys"/> set, this stream serves a
+    /// ClientHello that carries <c>encrypted_client_hello</c> and offers TLS 1.3, on every platform
+    /// (ADR-0240 decision 8). Where <see cref="ITls13Support"/> says <see cref="SslStream"/> has no
+    /// TLS 1.3 server (ADR-0157 decision 1 and amendment 1), it serves a ClientHello that offers TLS 1.3
+    /// and nothing lower; when the lowest accepted version is TLS 1.3, it serves every ClientHello that
+    /// offers TLS 1.3, and a parsed one that does not is refused with a fatal <c>protocol_version</c>
     /// alert.</description></item>
     /// <item><description><see cref="SslStream"/> for every other handshake, including, after a first
     /// record was read, any other ClientHello not refused above and any bytes that do not parse as one
@@ -93,7 +95,7 @@ internal sealed class ServerTlsHandshake
                     loginJudge is null ? null : new TlsSrpLoginJudgeAdapter(loginJudge)),
                 transport,
                 cancellationToken)
-            : settings.CanServeTls13Stream && tls13Support.SslStreamLacksTls13Server
+            : settings.CanServeTls13Stream && (tls13Support.SslStreamLacksTls13Server || settings.EchKeys.Count > 0)
                 ? AuthenticateByClientHelloAsync(transport, cancellationToken)
                 : AuthenticateSslStreamAsync(transport, cancellationToken);
 
@@ -112,11 +114,12 @@ internal sealed class ServerTlsHandshake
         }
     }
 
-    // ADR-0157 decision 1 and amendment 1: the platform's SslStream has no TLS 1.3 server, so the
-    // first record is read and the handshake goes one of three ways:
-    // - the hand-built stream serves a ClientHello that offers TLS 1.3 and nothing lower and, on a
-    //   listener limited to TLS 1.3, every ClientHello that offers TLS 1.3;
-    // - on a listener limited to TLS 1.3, a parsed ClientHello that does not offer TLS 1.3 is
+    // ADR-0157 decision 1 and amendment 1, ADR-0240 decision 8: the platform's SslStream has no TLS 1.3
+    // server or ECH keys are set, so the first record is read and the handshake goes one of three ways:
+    // - with ECH keys, the hand-built stream serves a ClientHello that offers ECH and TLS 1.3;
+    //   where SslStream has no TLS 1.3 server it also serves one that offers TLS 1.3 and nothing lower
+    //   and, on a listener limited to TLS 1.3, every ClientHello that offers TLS 1.3;
+    // - there, on a listener limited to TLS 1.3, a parsed ClientHello that does not offer TLS 1.3 is
     //   refused with a fatal protocol_version alert;
     // - SslStream gets every other ClientHello, and any bytes that do not parse as one whole
     //   ClientHello record, with the bytes read replayed.
@@ -135,16 +138,22 @@ internal sealed class ServerTlsHandshake
         }
 
         // ADR-0157 amendment 1: a listener limited to TLS 1.3 serves every hello that lists TLS 1.3.
-        var tls13Only = settings.AcceptedVersions.Lowest == SslProtocols.Tls13;
+        var lacksTls13 = tls13Support.SslStreamLacksTls13Server;
+        var tls13Only = lacksTls13 && settings.AcceptedVersions.Lowest == SslProtocols.Tls13;
         if (tls13Only && peek.ClientHello is not null && !peek.OffersTls13)
         {
             throw await WriteProtocolVersionAlertAsync(transport, cancellationToken);
         }
 
-        return peek.OffersOnlyTls13 || (tls13Only && peek.OffersTls13)
+        return IsForHandBuiltStream(peek, lacksTls13, tls13Only)
             ? await AuthenticateTls13Async(transport, peek, cancellationToken)
             : await AuthenticateSslStreamAsync(new ReplayedPrefixStream(peek.BytesRead, transport), cancellationToken);
     }
+
+    private bool IsForHandBuiltStream(ClientHelloPeek peek, bool lacksTls13, bool tls13Only) =>
+        (settings.EchKeys.Count > 0 && peek.OffersEch && peek.OffersTls13)
+        || (lacksTls13 && peek.OffersOnlyTls13)
+        || (tls13Only && peek.OffersTls13);
 
     // RFC 8446 section 4.2.1: a TLS 1.3-only server answers a hello without TLS 1.3 with a fatal protocol_version alert.
     // Writes the alert and returns the refusal for the caller to throw, so the throw is visible at the call site.

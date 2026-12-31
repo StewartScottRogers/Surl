@@ -16,7 +16,8 @@
   [ADR-0198](ADR-0198-a-read-only-file-is-found-by-the-content-store-before-an-upload-and-refused-by-every-protocol.md));
   [ADR-0199](ADR-0199-how-the-ssh-server-answers-a-recursive-scp-upload.md) (`scp -r -t` is served,
   amending decisions 2, 4, 12 and 13);
-  Amendment 4 below (BL-3108: `statvfs`, owners and groups; [ADR-0241](ADR-0241-statvfs-ownership-and-site-chmod-without-exposing-the-host.md)).
+  Amendment 4 below (BL-3108: `statvfs`, owners and groups; [ADR-0241](ADR-0241-statvfs-ownership-and-site-chmod-without-exposing-the-host.md));
+  Amendment 5 below (BL-3109: links a peer makes; [ADR-0242](ADR-0242-links-a-peer-makes-are-kept-in-the-content-store.md)).
 
 ## Context
 
@@ -729,3 +730,17 @@ amendment is written.
   extension names stay `OP_UNSUPPORTED`.
 - **Decision 7.** `ATTRS` carry `UIDGID` for an entry whose owner or group is not 0, and
   `longname` shows each non-zero ID in place of `surl`.
+
+## Amendment 5 (BL-3109, 2026-12-30): links a peer makes
+
+Decided by Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-12-30, in
+BL-3109. [ADR-0242](ADR-0242-links-a-peer-makes-are-kept-in-the-content-store.md) amends this record. It is decided, not yet built, when this amendment is
+written. Without `--allow-peer-links` every answer above stands.
+
+- **Decisions 10 and 11.** With the option, `SYMLINK` makes a link the content store keeps, never
+  one on the host: the first string is the target, the second the link path. `ln` and `symlink`
+  exit 0 with `--allow-uploads`.
+- **Decisions 7 and 8.** `LSTAT` and `READDIR` report such a link as `0120777`, `STAT` follows it,
+  and `READLINK` answers its virtual target. `REMOVE` and `RENAME` act on the link.
+- **Decision 6.** `FAILURE` gains the message `Too many links`.
+- **Decision 13.** `SYMLINK` notes are ADR-0242 decision 9's.

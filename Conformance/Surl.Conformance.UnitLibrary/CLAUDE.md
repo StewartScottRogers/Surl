@@ -304,16 +304,14 @@ Running the http and https cases is built (BL-392):
 - That run's client is the platform's reference build, with these exceptions:
   - an smb case runs with the build `LocateForProtocol` pairs with `smb` (the scp, sftp and smb
     paragraph below);
-  - where the platform's supplementary Debug build is present (pinned for `linux-x64` only), the
-    cases in `UpstreamTestCaseDebugBuildCases.Numbers` (358, 359, 2400, 2401, 2406, 2501) run
-    with it, selected under its features (ADR-0173); without it they skip `debug-build`;
-  - there too, the libtest cases in `UpstreamTestCaseLibtests.AdmittedNumbers` (ADR-0174
-    decision 5's stage 1, 2402, 2404, 2407 and 2502, and stage 2, the 231 cases whose servers
-    are only `http` and `https`) are selected under the Debug build's features, and
-    `UpstreamLibtestTestCaseClient` runs each one's program from the pinned `libtests` binary as
-    `libtests <program> <arguments>` (ADR-0174). With the Debug build but no `libtests` file
-    they skip `libtest-not-built:<program>`; without the Debug build, `libtest`. Every other
-    libtest case skips `libtest`.
+  - where the platform's supplementary Debug build is present (pinned for `linux-x64` only), every
+    case whose features list `Debug` (`UpstreamTestCaseDebugBuildCases.UsesDebugBuild`) runs with
+    it, selected under its features (ADR-0173, ADR-0245); without it they skip `debug-build`;
+  - there too, every case whose tool is a `lib` program (`UpstreamTestCaseLibtests.IsLibtestProgram`;
+    ADR-0174, ADR-0248) is selected under the Debug build's features, and
+    `UpstreamLibtestTestCaseClient` runs its program from the pinned `libtests` binary as
+    `libtests <program> <arguments>`. With the Debug build but no `libtests` file such a case
+    skips `libtest-not-built:<program>`; without the Debug build, `libtest`.
 
 Playing the ftp, ftp-ipv6 and ftps cases is built (BL-394): `UpstreamTestCaseServerCommands.Ftp`
 is the FTP row, the same words as `Surl.Protocol.Ftp`'s
@@ -349,6 +347,9 @@ server halves are Surl's own servers, made by the tests' `UpstreamTestCaseFileSe
   upstream's `smbserver.py` answers `smb://host/TESTS/<N>`, to any login. An smb case runs with the
   build `UpstreamCurlLocator.LocateForProtocol` pairs with `smb`: the reference build where it has
   smb, else (Windows) the supplementary build ADR-0030 pinned, selected under that build's features.
+- Any other case the reference build skips `feature-missing:` runs with the first build of
+  `UpstreamCurlLocator.LocateOtherBuildsOfRelease` that runs it (`UpstreamTestCaseOtherBuildChoice`;
+  ADR-0247): the static OpenSSL build on `win-x64`, the OpenLDAP build on `linux-x64`.
 
 Playing the imap, pop3 and smtp cases is built (BL-879): `UpstreamTestCaseServerCommands.Mail` is
 their row, the same words as `Surl.LineProtocol`'s `MailUpstreamTestCaseReplies.SupportedServerCommands`
@@ -387,9 +388,9 @@ row in `UpstreamTestCaseServerCommands` is `Http` (the gateway reads none; the `
 `UpstreamCurlBuildFeatures.For` adds `nghttpx` beside `http/2`. The tests' server halves bind the
 `Http2GatewayUpstreamTestCaseServer` on `%HTTP2PORT` (plaintext, scheme `h2c`) and `%HTTP2TLSPORT` (TLS, scheme `grpcs`
 for its implicit TLS offering exactly ALPN `h2`), forwarding to the case's `%HTTPPORT` half. Cases 1700, 1701, 1702 and
-2403 run on a pin with HTTP2 and skip `feature-missing` on the Windows reference pin.
+2403 run on a pin with HTTP2; on Windows that is the static build, not the reference pin (ADR-0247).
 
-Playing the http/3 cases is built too (BL-1119, ADR-0154): the `http/3` row says built, its server-command row is `Http`, and `UpstreamCurlBuildFeatures.For` adds `nghttpx-h3` beside `http/3`. The tests' server halves bind `Http3GatewayUpstreamTestCaseServer` on a UDP listener (scheme `h3gateway`) for `%HTTP3PORT` with the generated `test-localhost` certificate, forwarding to the case's `%HTTPPORT` half. Cases 2500 and 2503 run on a pin with HTTP3 and skip `feature-missing:http/3` on the Windows reference pin. No server row is unbuilt now.
+Playing the http/3 cases is built too (BL-1119, ADR-0154): the `http/3` row says built, its server-command row is `Http`, and `UpstreamCurlBuildFeatures.For` adds `nghttpx-h3` beside `http/3`. The tests' server halves bind `Http3GatewayUpstreamTestCaseServer` on a UDP listener (scheme `h3gateway`) for `%HTTP3PORT` with the generated `test-localhost` certificate, forwarding to the case's `%HTTPPORT` half. Cases 2500 and 2503 run on a pin with HTTP3; on Windows that is the static build, not the reference pin (ADR-0247). No server row is unbuilt now.
 
 The upstream test certificates are generated (BL-682): `UpstreamTestCertificateDescription.Parse`
 reads a `tests/certs/*.prm` file (subject, `DNS:` or `DER:` subject alternative name, key usage,
@@ -418,7 +419,8 @@ The stated pass rate and its guard are built (BL-393):
   `NewlyPassing` are the passing cases not listed (`DescribeNewlyPassing` gives the lines to
   add). The suite asserts no regressions and writes the newly passing to its log. It tolerates
   `debug-build` only in a run with no Debug build, and `libtest` and `libtest-not-built` only in a
-  run with no `libtests` binary (`ToleratedSkipReasons`; ADR-0173 amendment 1).
+  run with no `libtests` binary (`ToleratedSkipReasons`; ADR-0173 amendment 1), and
+  `feature-missing` only in a run that lacks a pinned other build of the release (ADR-0247).
 - `UpstreamTestCasePassRateFile.Parse` reads `Upstream-Test-Case-Pass-Rate.md`'s `## Current` and
   `## Releases` tables into `UpstreamTestCasePassRateRow`s (platform, version, passed or
   `not run`, and the `test-server-choice` count where the table has that column);

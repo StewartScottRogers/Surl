@@ -60,16 +60,17 @@ public sealed class CurlPortBesideUpstreamCurlOverUpstreamTestCasesTests
             // where the platform pins them (Linux).
             var debugLocation = locator.LocateDebug(pins, UpstreamCurlLocator.CurrentPlatform);
             var libtestLocation = locator.LocateLibtest(pins, UpstreamCurlLocator.CurrentPlatform);
+            var otherLocations = locator.LocateOtherBuildsOfRelease(pins, UpstreamCurlLocator.CurrentPlatform, location.Build!);
             var run = new UpstreamTestCasesAgainstSurlTests.CaseRun(
                 location, smbLocation.IsAvailable ? smbLocation : null, work.FullName, TestContext,
-                debugLocation.IsAvailable ? debugLocation : null, libtestLocation);
+                debugLocation.IsAvailable ? debugLocation : null, libtestLocation, [.. otherLocations.Where(other => other.IsAvailable)]);
             var allRows = (await run.RunBesideAsync(paths, port))
                 .Select(row => new UpstreamTestCasePortRow(row.Number, row.Family, row.Upstream, row.Port))
                 .ToList();
 
-            // A case upstream skips because this run has no Debug build or no libtests binary is not a Surl
+            // A case upstream skips because this run lacks a Debug build, a libtests binary or another pinned build is not a Surl
             // defect: the platform's passing list names cases a fuller run passes. It cannot be compared.
-            var skippedForWantOfABuild = UpstreamTestCasesAgainstSurlTests.ToleratedSkipReasons(debugLocation.IsAvailable, libtestLocation.IsAvailable);
+            var skippedForWantOfABuild = UpstreamTestCasesAgainstSurlTests.ToleratedSkipReasons(debugLocation.IsAvailable, libtestLocation.IsAvailable, otherLocations.All(other => other.IsAvailable));
             var rows = UpstreamTestCasePortRow.WithoutUpstreamSkips(allRows, skippedForWantOfABuild);
 
             var findingsFile = Path.Combine(root, "Documentation", "Conformance", "CurlPort", FindingsFileName);

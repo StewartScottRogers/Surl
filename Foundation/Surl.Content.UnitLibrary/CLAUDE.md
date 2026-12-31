@@ -211,3 +211,17 @@ is not built yet.
 Entity tags (ADR-0213 decision 4, BL-2651): `ContentFileStatus.StrongETag()` formats a file's strong tag, its last-write
 UTC ticks and its length in lower-case hexadecimal, in quotes. The HTTP server's `ETag` field and WebDAV's `getetag`
 property both call it, so they cannot disagree.
+
+Peer links (ADR-0242, BL-3112), in `ContentStore.Links.cs`: a link is a record of the store's own (absolute request
+path, time made, at most `MaxPeerLinks` 10000), keyed as owners are; nothing is ever made on the host. Only while
+`ContentExposureOptions.AllowPeerLinks` is on (off by default) can one be made. `CreateLink(mapping, utf8Target)`
+(needs `--allow-uploads` and write access where the link is) and `CreateLinkForTheTest` answer a `ContentLinkResult`;
+`ReadPeerLinkTarget`/`ReadLinkForTheTest`, `GetPeerLinkStatus` and `ListPeerLinks` read the link itself. A hidden link
+path answers `NotPermitted` before its directory is looked for. Every mapping follows at most 8 links, mapping the
+target again for the same caller; a ninth is answered as hidden. A record counts only where nothing real is. A mapping
+whose last segment is a link remembers it (`ContentPathMapping.PeerLink`), so `DeleteFile` and both renames act on the
+link, `RemoveEmptyDirectory` answers it as absent, and `CreateDirectory` and an exclusive open answer `Exists`; every
+other operation acts on the target. Listings show a link as its target with `ContentDirectoryEntry.IsPeerLink` and
+leave a dangling one out. `LinkCreated` is published when one is made, `Deleted` and `Renamed` name the link. Snapshots
+carry links, a reset returns none. `LinkClock` gives the time made. Persisting them with `--directory` is not built yet,
+and no walk of the store yet skips them (BL-3187, BL-3188).

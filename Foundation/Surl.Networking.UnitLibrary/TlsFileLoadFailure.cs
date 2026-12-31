@@ -1,7 +1,7 @@
 namespace Surl.Networking;
 
 /// <summary>
-/// Why a TLS option file could not be loaded (ADR-0010, section 3). <c>Surl.Networking</c>
+/// Why a TLS option file could not be loaded (ADR-0010, section 3; ADR-0240). <c>Surl.Networking</c>
 /// never picks an exit code (ADR-0004, section 6); the composition root maps each value to one.
 /// </summary>
 public enum TlsFileLoadFailure
@@ -23,4 +23,10 @@ public enum TlsFileLoadFailure
     /// <c>CaCertificateBadFile</c> (77).
     /// </summary>
     CaCertificateUnreadable,
+
+    /// <summary>
+    /// The <c>--ech-key</c> file is missing, unreadable, malformed, holds no X25519 key, or its key matches no
+    /// configuration Surl can serve (ADR-0240 decision 2). Maps to <c>CertificateProblem</c> (58).
+    /// </summary>
+    EchKeyUnusable,
 }

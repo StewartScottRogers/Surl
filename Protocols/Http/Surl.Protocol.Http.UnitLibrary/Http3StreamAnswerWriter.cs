@@ -47,7 +47,17 @@ internal sealed class Http3StreamAnswerWriter(IHttpRequestHandler answerer, Exch
         }
 
         var body = new Http3HttpRequestBody(stream, context.Limits.MaxUploadBytes);
-        var answer = await answerer.AnswerAsync(new HttpRequest(head.Method, head.Target, head.Authority, head.Fields, body), cancellationToken);
+        HttpAnswer answer;
+        try
+        {
+            answer = await answerer.AnswerAsync(new HttpRequest(head.Method, head.Target, head.Authority, head.Fields, body), cancellationToken);
+        }
+        catch (Http3StreamHoldAbandonedException)
+        {
+            context.Log.Note($"Stream {stream.Id}: the client abandoned it during a fault rule's hold; nothing was answered.");
+            return;
+        }
+
         if (stream.HasContentLengthMismatch)
         {
             await stream.ResetAsync(Http3ErrorCode.MessageError, "its DATA did not add up to its content-length", cancellationToken);

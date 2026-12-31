@@ -178,7 +178,7 @@ internal sealed partial class HttpRequestAnswerer : IHttpRequestHandler
 
         var verdict = await JudgeBodyLoginAsync(bodyCheck, bodyHash.GetHashAndReset(), cancellationToken);
 
-        return await AnswerVerdictAsync(readsPropfindBody ? request with { Body = new BufferedRequestBody(propfindCapture.Content()) } : request, verdict, cancellationToken);
+        return await AnswerVerdictAsync(readsPropfindBody ? request with { Body = new BufferedRequestBody(propfindCapture.Content(), Http3StreamHold.StreamOf(request.Body)) } : request, verdict, cancellationToken);
     }
 
     // A request the authentication session let in, as the account it logged in (null when

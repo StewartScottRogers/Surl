@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Surl.Http3;
 using Surl.HttpServing;
 using Surl.ObliviousHttp;
 
@@ -23,12 +24,12 @@ internal static class ObliviousInnerExchange
     public static BinaryHttpResponse ExpectationFailed { get; } = ErrorResponse(417, "expectation failed");
 
     /// <summary>The request the gateway's own answerer is asked; its body is held in memory.</summary>
-    public static HttpRequest RequestOf(BinaryHttpRequest request) => new(
+    public static HttpRequest RequestOf(BinaryHttpRequest request, Http3RequestStream? stream = null) => new(
         request.Method,
         request.Path,
         request.Authority.Length == 0 ? null : request.Authority,
         [.. request.Fields.Select(field => new KeyValuePair<string, string>(field.Name, field.Value))],
-        new BufferedRequestBody(request.Content));
+        new BufferedRequestBody(request.Content, stream));
 
     /// <summary>Whether the inner request asks for <c>100-continue</c>.</summary>
     public static bool ExpectsContinue(BinaryHttpRequest request) =>
@@ -124,11 +125,15 @@ internal static class ObliviousInnerExchange
     }
 }
 
-/// <summary>The body of an inner request: bytes already read, handed to the answerer as a body it may read once.</summary>
-/// <param name="content">The inner request's content.</param>
-internal sealed class BufferedRequestBody(ReadOnlyMemory<byte> content) : IHttpRequestBody
+/// <summary>A body already read: bytes handed to the answerer as a body it may read once.</summary>
+/// <param name="content">The body's bytes.</param>
+/// <param name="stream">The HTTP/3 stream the outer or original request came on, or <see langword="null"/>.</param>
+internal sealed class BufferedRequestBody(ReadOnlyMemory<byte> content, Http3RequestStream? stream = null) : IHttp3StreamRequestBody
 {
     private bool isRead;
+
+    /// <inheritdoc />
+    public Http3RequestStream? Stream => stream;
 
     /// <inheritdoc />
     public bool IsAnnounced => !isRead && !content.IsEmpty;

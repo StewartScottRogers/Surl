@@ -13,10 +13,12 @@
     either file with no scheme measurement is written as null (not measured).
 
     behaviour, for each platform of the table: match is Passed, gap is
-    Failed, excluded is test-server-choice and unmeasured is Skipped less test-server-choice.
+    Failed, excluded is test-server-choice plus the platform's counts of the skip reasons the
+    behaviour exclusions file names (from the table whose first column is Reason), and
+    unmeasured is Skipped less excluded.
     A platform whose Passed cell says "not run" is written as null (not measured). A row whose
-    Passed, Failed and Skipped do not add to its Total, or whose test-server-choice exceeds
-    its Skipped, fails the script and nothing is written.
+    Passed, Failed and Skipped do not add to its Total, or whose excluded count exceeds its
+    Skipped, fails the script and nothing is written.
 
     lowest is the measured platform with the smallest match / (match + gap + unmeasured); a
     tie takes the first in the table's order. It is null when no platform is measured.
@@ -33,6 +35,9 @@
 
 .PARAMETER PassRatePath
     The pass-rate file. Default: Documentation/Conformance/Upstream-Test-Case-Pass-Rate.md.
+
+.PARAMETER ExclusionsPath
+    The excluded skip reasons. Default: Gap/Baselines/behaviour-exclusions.json.
 
 .PARAMETER ProtocolsPath
     The scheme measurements. Default: Gap/Measurements/protocols.json.
@@ -54,6 +59,7 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$OutputPath,
     [string]$PassRatePath,
+    [string]$ExclusionsPath,
     [string]$BuildsPath,
     [string]$ProtocolsPath,
     [string]$HistoryPath,
@@ -66,6 +72,8 @@ $ErrorActionPreference = 'Stop'
 $repositoryRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 if (-not $PassRatePath) { $PassRatePath = Join-Path $repositoryRoot 'Documentation/Conformance/Upstream-Test-Case-Pass-Rate.md' }
 if (-not $BuildsPath) { $BuildsPath = Join-Path $repositoryRoot 'UpstreamCurlBuilds.json' }
+
+if (-not $ExclusionsPath) { $ExclusionsPath = Join-Path $repositoryRoot 'Gap/Baselines/behaviour-exclusions.json' }
 
 if (-not $ProtocolsPath) { $ProtocolsPath = Join-Path $repositoryRoot 'Gap/Measurements/protocols.json' }
 
@@ -115,23 +123,61 @@ function ConvertTo-Count($Row, [string]$Column) {
     return $number
 }
 
+# The rows of the table whose first column is Reason, as hashtables; none when there is no such table.
+function Read-SkipReasonRow([string]$Path) {
+    $header = $null
+    foreach ($line in [System.IO.File]::ReadAllLines((Resolve-FullPath $Path), [System.Text.Encoding]::UTF8)) {
+        if (-not $line.StartsWith('|')) {
+            if ($null -ne $header) { return }
+            continue
+        }
+        $cells = [string[]]@($line.Trim().Trim('|').Split('|') | ForEach-Object { $_.Trim().Trim('`') })
+        if ($null -eq $header) {
+            if ($cells[0] -ceq 'Reason') { $header = $cells }
+            continue
+        }
+        if ($cells[0] -match '^:?-+:?$') { continue }
+        if ($cells.Length -ne $header.Length) { throw "A row of the 'Reason' table of $Path has $($cells.Length) cells, not $($header.Length)." }
+        $row = @{}
+        for ($column = 0; $column -lt $header.Length; $column++) { $row[$header[$column]] = $cells[$column] }
+        $row
+    }
+}
+
+# The platform's skips of the reasons the exclusions file names, other than test-server-choice.
+function Get-ExcludedReasonCount([string]$Platform, $ReasonRows, $Exclusions) {
+    $excluded = 0
+    foreach ($row in $ReasonRows) {
+        if (-not $row.ContainsKey($Platform) -or $row['Reason'] -ceq 'test-server-choice') { continue }
+        $count = [int]::Parse($row[$Platform], [System.Globalization.NumberStyles]::AllowThousands, [System.Globalization.CultureInfo]::InvariantCulture)
+        foreach ($entry in $Exclusions) {
+            if ($entry.reason -cne $row['Reason'] -or @($entry.platforms) -cnotcontains $Platform) { continue }
+            if ($entry.PSObject.Properties['atMost'] -and $count -gt $entry.atMost) { continue }
+            $excluded += $count
+            break
+        }
+    }
+    return $excluded
+}
+
 # The platform's four counts with the commit and date measured, or $null when not run.
-function ConvertTo-BehaviourMeasurement($Row) {
+function ConvertTo-BehaviourMeasurement($Row, $ReasonRows, $Exclusions) {
     if ($Row['Passed'] -eq 'not run') { return $null }
     $total = ConvertTo-Count $Row 'Total'
     $passed = ConvertTo-Count $Row 'Passed'
     $failed = ConvertTo-Count $Row 'Failed'
     $skipped = ConvertTo-Count $Row 'Skipped'
     $choice = ConvertTo-Count $Row 'test-server-choice'
-    if ($choice -gt $skipped) { throw "$($Row['Platform']): test-server-choice $choice exceeds Skipped $skipped." }
+    $excluded = $choice + (Get-ExcludedReasonCount $Row['Platform'] $ReasonRows $Exclusions)
+    if ($excluded -gt $skipped) { throw "$($Row['Platform']): the excluded count $excluded exceeds Skipped $skipped." }
     if ($passed + $failed + $skipped -ne $total) {
         throw "$($Row['Platform']): Passed $passed, Failed $failed and Skipped $skipped do not add to Total $total."
     }
     return [ordered]@{
         match      = $passed
         gap        = $failed
-        unmeasured = $skipped - $choice
-        excluded   = $choice
+        unmeasured = $skipped - $excluded
+        excluded   = $excluded
         commit     = $Row['Commit']
         date       = $Row['Date']
     }
@@ -262,10 +308,12 @@ function ConvertTo-StableJson($Value, [string]$Indent) {
 
 $builds = [System.IO.File]::ReadAllText((Resolve-FullPath $BuildsPath), [System.Text.Encoding]::UTF8) | ConvertFrom-Json
 
+$reasonRows = @(Read-SkipReasonRow $PassRatePath)
+$exclusions = @(([System.IO.File]::ReadAllText((Resolve-FullPath $ExclusionsPath), [System.Text.Encoding]::UTF8) | ConvertFrom-Json).exclusions)
 $behaviour = [ordered]@{}
 foreach ($row in @(Read-CurrentTableRow $PassRatePath)) {
     if ($behaviour.Contains($row['Platform'])) { throw "The '## Current' table names $($row['Platform']) twice." }
-    $behaviour[$row['Platform']] = ConvertTo-BehaviourMeasurement $row
+    $behaviour[$row['Platform']] = ConvertTo-BehaviourMeasurement $row $reasonRows $exclusions
 }
 
 $measured = ([System.IO.File]::ReadAllText((Resolve-FullPath $ProtocolsPath), [System.Text.Encoding]::UTF8) | ConvertFrom-Json).platforms

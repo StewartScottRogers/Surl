@@ -58,6 +58,14 @@ public sealed record ContentExposureOptions
     public bool ServeDotFiles { get; init; }
 
     /// <summary>
+    /// Whether a peer may make links the content store keeps, and whether they are followed
+    /// (<c>--allow-peer-links</c>, ADR-0242); making one also needs <see cref="AllowUploads"/>. It
+    /// changes nothing about <see cref="FollowSymbolicLinks"/>, which is about links on the host's
+    /// disk. Default: <see langword="false"/>.
+    /// </summary>
+    public bool AllowPeerLinks { get; init; }
+
+    /// <summary>
     /// The most bytes one upload may hold (<c>--max-filesize</c>); 0 is no limit.
     /// Default: <see cref="DefaultMaxUploadBytes"/>.
     /// </summary>

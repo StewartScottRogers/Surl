@@ -217,7 +217,7 @@ jobs:
         with:
           platform: ${{ matrix.upstream-curl-platform }}
           asset: ${{ matrix.upstream-curl-asset }}
-          openldap: false
+          openldap: ${{ matrix.upstream-curl-platform == 'linux-x64' }}
           debug: ${{ matrix.upstream-curl-platform == 'linux-x64' }}
 
       - name: Upstream test cases

@@ -241,10 +241,20 @@ protocol server.
   Every failure is `TlsFileLoadException` carrying a `TlsFileLoadFailure` -
   `ServerCertificateUnusable`, `CaCertificateNotFound`, `CaCertificateUnreadable` - which
   `Surl.Composition`'s `ServerTlsComposition.DescribeTlsFileFailure` maps to
-  `CertificateProblem` (58), `FailedInit` (2) and `CaCertificateBadFile` (77). Parsing the
+  `CertificateProblem` (58), `FailedInit` (2) and `CaCertificateBadFile` (77); `EchKeyUnusable` (below) has no case there
+  yet, so it would take the server certificate's message with 58 (BL-3106). Parsing the
   `--cert-type`/`--key-type` words and refusing `--key` with `P12` is the command line's job;
   the loader takes the enums. Tests write generated certificates and keys under
   `Path.GetTempPath()` (`TemporaryTlsFiles`).
+- Encrypted Client Hello (ADR-0240; BL-3104). `EchKeyFileLoader.Load` (public) reads an `--ech-key` file (RFC 9934: one
+  PKCS #8 X25519 `PRIVATE KEY` block, then one `ECHCONFIG` block) into the `EchServerKey`s it serves; every failure is a
+  `TlsFileLoadException` with `EchKeyUnusable`, and no message holds key material. `ThrowawayEchKey.Create` (public) makes
+  one for a public name from an injected `RandomNumberGenerator`. `ServerTlsSettings.EchKeys` holds them (empty unless
+  set). With any, and settings that can serve the hand-built stream (below), `ServerTlsHandshake` reads the first record
+  on every platform and gives a ClientHello that carries `encrypted_client_hello` and offers TLS 1.3 to
+  `Tls13ServerStream`; every other hello takes the path it takes without keys. `ServerTlsHandshakeEchTests` shake hands
+  with a scripted ECH client (`UnitTestEchClient`). This is why the project references `Surl.Cryptography.Hpke`.
+  On 2026-12-30 no command-line option sets `EchKeys` (BL-3105 and BL-3106), and QUIC does not take them (BL-3136).
 - The TLS tests run real `SslStream` handshakes over `InMemoryDuplexStream` (test project)
   with certificates made by `CertificateRequest`, so they are fast tests on every platform;
   `TcpConnectionListenerTlsTests` (Integration) repeats one over a loopback socket.
@@ -306,7 +316,8 @@ protocol server.
   or cancelled handshake drops the transport. Tests: `TlsClientConnectorTests`, over in-memory
   pipes with one loopback-socket case.
 - TLS 1.3 where `SslStream` cannot serve it (ADR-0157 decisions 1 to 3 and amendment 1;
-  BL-1147). `ServerTlsHandshake` looks for TLS-SRP first: settings with `TlsSrpAccounts` go to
+  BL-1147; for ECH offers see the Encrypted Client Hello bullet above, which also reads the first record).
+  `ServerTlsHandshake` looks for TLS-SRP first: settings with `TlsSrpAccounts` go to
   `TlsSrpServer` and none of this applies. Otherwise, when `ITls13Support`
   (`PlatformTls13Support`: macOS only) says `SslStream` has no TLS 1.3 server, the settings serve
   a certificate and `AcceptedVersions` includes TLS 1.3, it reads the first record
@@ -328,7 +339,7 @@ protocol server.
   `Tls13ServerStream` gets the bytes read through its `alreadyRead`; `TlsSession` is filled from
   the stream, its client certificate the verified leaf; with `--cacert` the stream requests a
   client certificate and `ClientCertificateVerifier.IsChainTrusted` (asked through the handshake's `ClientCertificateCheck`) verifies it, the chain's
-  intermediates as extra store only (BL-1470). Without TLS-SRP, where any of the three
+  intermediates as extra store only (BL-1470). Without TLS-SRP and ECH keys, where any of the three
   conditions for reading the first record is false, the handshake is `SslStream`'s and nothing is
   read ahead. On such a connection `CompleteWritesAsync` sends close_notify through
   `Tls13ServerStream.ShutdownAsync` before FIN (BL-1887; `StreamConnectionTls13Tests`). This is
