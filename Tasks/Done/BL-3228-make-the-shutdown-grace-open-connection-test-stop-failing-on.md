@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Api.UnitTests/SurlServerTests.ShutdownGrace.cs]
 requirement: none
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-3228 — Make the shutdown-grace open-connection test stop failing on a slow runner
 
@@ -32,3 +32,4 @@ The fault was in the test. `InFlightExchanges` ends each grace period by the fir
 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. the shutdown-grace open-connection tests run their grace on the server's clock
