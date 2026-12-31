@@ -28,6 +28,10 @@ Part of BL-3089; ADR-0240 decision 9. `TlsSession` gains the outcome (not offere
 
 ## Notes
 
+- `TlsSession.EchOutcome` and `EchOuterServerName`. The first record of every handshake but a TLS-SRP one is now read and replayed to `SslStream`, so the outcome is true on either stream (ADR-0240 Amendment 2).
+- The handshake note of an implicit TLS listener names the outcome. QUIC sessions do not report it yet: filed as a follow-up.
+- Measure-CodeQuality: 0 failing members in Protocol.Abstractions, Core and Networking.
+
 ## Log
 
 - 2026-12-30: Created.
