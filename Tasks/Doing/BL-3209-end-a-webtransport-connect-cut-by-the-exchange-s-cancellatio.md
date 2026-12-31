@@ -29,3 +29,4 @@ Found by BL-3173. A login pending when the exchange is cancelled throws `TaskCan
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing.
