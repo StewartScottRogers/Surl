@@ -12,19 +12,20 @@ through pinned upstream curl and the pinned Curl port, each against its own fres
 | Curl port | commit `b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99`; `win-x64` `curl.exe` SHA-256 `0231F0AB4D4A0FA7CC12E130453F32AE27A27F488C1C02D587058F314B307726` (`CurlPortBuilds.json`); `linux-x64` built from the same commit |
 | Upstream curl, Windows | `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778`, curl 8.21.0, `WinLDAP` (`WinLdap_` cases) |
 | Upstream curl, Linux | `4418AD0292EB222B746096021817FE99E646E1506DA034A2607A264C21C39480`, curl 8.21.0, OpenLDAP 2.6.15 (`OpenLdap_` cases) |
-| Surl | commit `1bff763882090e5b6f829950255cc59921ec100c` |
-| Date | 2026-12-31 (BL-3207); `linux-x64` in run [52937723326](https://github.com/StewartScottRogers/Surl/actions/runs/52937723326) of `curl-port-phase-7` |
+| Surl | `win-x64`: commit `1bff763882090e5b6f829950255cc59921ec100c`; `linux-x64`: commit `6449d36b6981ac7cd43bec32e6ec43794464081d` |
+| Date | 2026-12-31; `win-x64` BL-3207; `linux-x64` in run [52951870613](https://github.com/StewartScottRogers/Surl/actions/runs/52951870613) of `curl-port-phase-7` (BL-3214) |
 
 ## Result
 
 | Platform | Cases compared | Agreements | Differences | Not executed |
 | --- | ---: | ---: | ---: | ---: |
 | `win-x64` | 22 | 19 | 3 | 47 (`OpenLdap_`, Linux only) |
-| `linux-x64` | 47 | 45 | 2 | 22 (`WinLdap_`, Windows only) |
+| `linux-x64` | 47 | 46 | 1 | 22 (`WinLdap_`, Windows only) |
 
 No case showed a Surl defect. Compared with port `74f3f45`, the port now opens `WinLDAP`'s unused connection
 (F1, twelve cases), binds with `--ntlm`, `--negotiate` and `--digest` (F2, all but the Kerberos case), and on
-Linux binds with SASL as OpenLDAP does (L-1 to L-3, and two of L-4).
+Linux binds with SASL as OpenLDAP does (L-1 to L-3, and two of L-4). L-4's third case differed only in how `surl`
+noted the end of a refused TLS connection, which the comparison leaves out since BL-3214 (ADR-0089 Amendment 11).
 
 not measurable on linux-x64: the `WinLdap_` cases need upstream curl linked against WinLDAP, which exists on Windows only (ADR-0089 Amendment 9).
 
@@ -53,8 +54,6 @@ parentheses applies on that platform alone. Each case mirrors the test of the sa
 | Phase 7 test | Finding |
 | --- | --- |
 | `OpenLdap_SaslBind_GssapiWithATicketFromTheTestKdc_Exits0WithTheBaseEntry` | [L-1](#l-1-the-linux-x64-port-exits-67-on-a-gssapi-bind-with-a-ticket) |
-| `OpenLdap_StartTls_UntrustedCertificate_Exits64UseSslFailedNamingTheVerifyResult` | [L-4](#l-4-surl-notes-the-end-of-the-refused-starttls-connection-differently) |
-
 ### F2: `--negotiate` with a Kerberos account exits 38
 
 - **Command line:** `curl -sS -m 20 --negotiate -u tester@SURL.TEST:surl-test-password "ldap://localhost:<port>/cn=alice,dc=example,dc=com?cn?base"`.
@@ -85,13 +84,3 @@ parentheses applies on that platform alone. Each case mirrors the test of the sa
 - **Command line:** `curl -sS -m 20 --resolve ldap.surl.test:<port>:127.0.0.1 --login-options AUTH=GSSAPI -u tester@SURL.TEST: ldap://ldap.surl.test:<port>/dc=example,dc=com`.
 - **Upstream:** exit 0 with the base entry. **Port:** exit 67, nothing on standard output.
 - **Classification:** port defect; the cause inside the port is not traced.
-
-### L-4: `surl` notes the end of the refused StartTLS connection differently
-
-- **Command line:** `curl -sS -m 20 --ssl-reqd -u alice:secret ldap://127.0.0.1:<port>/dc=example,dc=com` with an
-  untrusted certificate.
-- **Both:** exit 64 naming the verify result.
-- **Difference:** `surl` notes `TLS handshake failed: Cannot determine the frame size ...` for upstream and
-  `Exchange 1 ended because the protocol server threw IOException: ...` for the port. This is how a refused TLS
-  connection ended; it is not a port defect, and ADR-0089 Amendment 11 (BL-3214) leaves it out of the comparison.
-  No `linux-x64` run has had that change yet, so the row stays until one shows the case agreeing.

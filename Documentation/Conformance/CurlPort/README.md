@@ -14,7 +14,9 @@ decision 5).
 ## What was measured
 
 Every family was measured again, after the pin moved, at one port commit and one Surl commit (ADR-0089
-decision 10; BL-3207). Earlier measurements are in this folder's git history.
+decision 10; BL-3207). `linux-x64` and `osx-arm64` were then run again with BL-3214's comparison. A family file whose
+rows that run did not change still records BL-3207's Surl commit and run 52937723326. Earlier measurements are in this
+folder's git history.
 
 - **Curl port:** commit `b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99` (`CurlPortBuilds.json`):
   - `win-x64` `curl.exe` SHA-256 `0231F0AB4D4A0FA7CC12E130453F32AE27A27F488C1C02D587058F314B307726`, whose
@@ -24,9 +26,10 @@ decision 10; BL-3207). Earlier measurements are in this folder's git history.
   - `linux-x64` `curl` `D760FEE75083846EEA2FD146275F6FD88B6DC40EE82D41590190A38E51D22DE8` and `osx-arm64` `curl`
     `8B661BE405CD930E81048CA80C524F6E2F85EDE627920DE5711791B098BEAAFA` (the run builds the port from the commit;
     the `osx-arm64` hash is not stable between builds).
-- **Surl:** commit `1bff763882090e5b6f829950255cc59921ec100c`.
+- **Surl:** commit `1bff763882090e5b6f829950255cc59921ec100c` (`win-x64`) and
+  `6449d36b6981ac7cd43bec32e6ec43794464081d` (`linux-x64` and `osx-arm64`, BL-3214).
 - **Date:** 2026-12-31. `win-x64` on a developer machine; `linux-x64` and `osx-arm64` in run
-  [52937723326](https://github.com/StewartScottRogers/Surl/actions/runs/52937723326) of `curl-port-phase-7`.
+  [52951870613](https://github.com/StewartScottRogers/Surl/actions/runs/52951870613) of `curl-port-phase-7`.
 - **Upstream curl** (`UpstreamCurlBuilds.json`), each case paired with the build its mirrored test runs
   (ADR-0089 decision 2):
   - the Windows reference build, SHA-256 `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778`
@@ -46,27 +49,28 @@ agreements / listed differences". No case showed a Surl defect.
 
 | Family file | `win-x64` | `linux-x64` | `osx-arm64` |
 | --- | --- | --- | --- |
-| [HTTP/1.1 and HTTPS](Http.md) | 53 / 49 / 4 | 36 / 36 / 0 | 36 / 35 / 1 |
+| [HTTP/1.1 and HTTPS](Http.md) | 53 / 49 / 4 | 36 / 36 / 0 | 36 / 36 / 0 |
 | [FTP and FTPS](Ftp.md) | 43 / 43 / 0 | 43 / 43 / 0 | 43 / 43 / 0 |
 | [SCP and SFTP](Ssh.md) | 77 / 67 / 10 | 74 / 73 / 1 | 74 / 72 / 2 |
 | [SMTP, IMAP and POP3](Mail.md) | 121 / 121 / 0 | 121 / 121 / 0 | 121 / 121 / 0 |
 | [DICT, Gopher, TELNET, TFTP and MQTT](Dict-Gopher-Telnet-Tftp-Mqtt.md) | 26 / 26 / 0 | 26 / 26 / 0 | 26 / 26 / 0 |
 | [WebSocket](WebSocket.md) | 20 / 20 / 0 | 20 / 20 / 0 | 20 / 20 / 0 |
-| [LDAP and LDAPS](Ldap.md) | 22 / 19 / 3 | 47 / 45 / 2 | not measurable |
-| [SMB and SMBS](Smb.md) | 24 / 24 / 0 | 24 / 4 / 20 | 24 / 4 / 20 |
+| [LDAP and LDAPS](Ldap.md) | 22 / 19 / 3 | 47 / 46 / 1 | not measurable |
+| [SMB and SMBS](Smb.md) | 24 / 24 / 0 | 24 / 24 / 0 | 24 / 4 / 20 |
 | [RTSP](Rtsp.md) | 16 / 16 / 0 | 16 / 16 / 0 | not measurable |
 | [HTTP/2](Http2.md) | 15 / 15 / 0 | 15 / 15 / 0 | 15 / 15 / 0 |
-| [HTTP/3](Http3.md) | 13 / 12 / 1 | 13 / 12 / 1 | 13 / 12 / 1 |
+| [HTTP/3](Http3.md) | 13 / 12 / 1 | 13 / 13 / 0 | 13 / 12 / 1 |
 | [libcurl rows](Libcurl.md) | 20 / 19 / 1 | not measurable | not measurable |
 | [Upstream test cases](Upstream-Test-Cases.md) (plus not comparable: 25, 16, 21) | 1,208 / 1,189 / 19 | 1,327 / 1,303 / 24 | 1,315 / 1,291 / 24 |
-| **All** | **1,658 / 1,620 / 38** | **1,762 / 1,714 / 48** | **1,687 / 1,639 / 48** |
+| **All** | **1,658 / 1,620 / 38** | **1,762 / 1,736 / 26** | **1,687 / 1,640 / 47** |
 
 What the listed differences are:
 
-- **SMB** agrees on `win-x64` since BL-3214 made the comparison leave out the NTLMv1 responses (ADR-0089
-  Amendment 11). The 20 `linux-x64` and `osx-arm64` rows are not yet run with that change ([`Smb.md`](Smb.md)).
-- **HTTP/3** on `linux-x64` and `osx-arm64` differs only in the milliseconds of an error line, which the comparison now leaves
-  out; those rows stay until a run on those platforms shows it.
+- **SMB** agrees on `win-x64` and `linux-x64` since BL-3214 made the comparison leave out the NTLMv1 responses
+  (ADR-0089 Amendment 11). The 20 `osx-arm64` rows are the port naming its operating system otherwise than the
+  paired upstream build ([`Smb.md`](Smb.md) finding 1).
+- **HTTP/3** on `osx-arm64` is one error line in which upstream curl's exit code varied between runs
+  ([`Http3.md`](Http3.md) finding 3).
 - The others are port differences, each in its family file.
 
 **The extended clients** ([`Extended.md`](Extended.md)) are measured by the extended track's own `Integration`
@@ -82,8 +86,8 @@ cases carries the literal line "not measurable on <platform>: <reason>".
 
 ## The handoff
 
-[`Port-Board-Handoff.md`](Port-Board-Handoff.md) holds 40 entries as tasks in the port's own task shape. Entries 1 to
+[`Port-Board-Handoff.md`](Port-Board-Handoff.md) holds 41 entries as tasks in the port's own task shape. Entries 1 to
 29 are filed on the port's board (BL-1658, 2026-11-24), by running the port's `/task-plan` on the handoff in a session
-of the port's repository (ADR-0089 decision 7). Entries 30 to 40 are **not yet filed**. No Surl session writes into
+of the port's repository (ADR-0089 decision 7). Entries 30 to 41 are **not yet filed**. No Surl session writes into
 the port's repository. The handoff says which earlier entries no longer show at `b2557fd`. SSH-3 (entry 28) is an
 accepted difference by the port's side (port BL-5909); upstream curl's verdict on its two cases is unchanged.

@@ -1,7 +1,7 @@
 # Phase 7 handoff to the Curl port's board
 
-**How this file was filed.** Entries 30 and 31 (added 2026-12-31, BL-3205) and 32 to 40 (added 2026-12-31,
-BL-3207) are **not yet filed** on the port's board. Every one of entries 1 to 29 is filed on the Curl port's board (Surl task BL-1658,
+**How this file was filed.** Entries 30 and 31 (added 2026-12-31, BL-3205), 32 to 40 (added 2026-12-31,
+BL-3207) and 41 (added 2026-12-31, BL-3214) are **not yet filed** on the port's board. Every one of entries 1 to 29 is filed on the Curl port's board (Surl task BL-1658,
 2026-11-24). No Surl session writes into the port's repository (any checkout of it): at Stewart's word, the
 port's own session ran the port's `/task-plan` on this file
 ([ADR-0089](../../Planning/Decisions/ADR-0089-how-phase-7-measures-the-curl-port-against-surl-beside-pinned-upstream-curl.md)
@@ -22,7 +22,8 @@ the upstream documentation or specification that says what is right, so the port
 it without re-deriving it.
 
 **What this file holds.** One entry per finding in the Phase 7 findings files
-([summary](README.md)): 40 entries. Entries 32 to 40 are the differences first seen when every family was re-run at
+([summary](README.md)): 41 entries. Entry 41 is the difference first seen once BL-3214 left the NTLMv1
+responses out. Entries 32 to 40 are the differences first seen when every family was re-run at
 port commit `b2557fd` (BL-3207). Entries 30 and 31 are the two win-x64 findings BL-3205 added (Ssh.md SSH-4 and
 SSH-5); each names the port commit it was measured at. Of the other 29: Entries 1 to 24 are the win-x64 findings: the 14 of the family files, the 4 of `Upstream-Test-Cases.md` and
 the 6 of [`Extended.md`](Extended.md), the extended clients. Entries 25 to 29 are the 7 linux-x64 and osx-arm64 findings. Each entry is in the port's task shape (its `.claude/skills/task-board/TASK-TEMPLATE.md`): front matter fields, then `Goal`,
@@ -1346,6 +1347,30 @@ Upstream test2500 and test2503 pass with the port's Windows build.
 
 ---
 
+## 41. Name the operating system in SMB session setup as upstream's macOS build does
+
+*Measured at port commit `b2557fd`; osx-arm64.*
+
+- **title:** Name the operating system in SMB session setup as upstream's macOS build does
+- **priority:** Low · **assignee:** Claude · **pipeline:** feature · **depends-on:** [] ·
+  **requirement:** none · **id**, **touches:** left to the port's planner
+
+### Goal
+
+The port's `SESSION_SETUP_ANDX` request on macOS carries the operating system name upstream curl 8.21.0 sends.
+
+### Context
+
+- **Finding:** Surl `Documentation/Conformance/CurlPort/Smb.md`, finding 1 (20 cases). Not a Surl defect.
+- **Upstream result:** `aarch64-apple-darwin`, its build's `CURL_OS`. **Port result:** `aarch64-apple-darwin25.0.0`.
+- **What decides:** upstream curl 8.21.0's measured bytes (ADR-0003); `lib/smb.c`, `smb_send_setup()`.
+
+### Acceptance criteria
+
+- [ ] The 20 cases send the same request bytes as upstream, apart from the NTLMv1 responses.
+
+---
+
 ## What port commit b2557fd fixed
 
 Re-measured on all three platforms on 2026-12-31 (BL-3207), these earlier entries no longer show: 3, 6, 9, 10, 11,
@@ -1354,6 +1379,10 @@ shows on `osx-arm64` only; entry 7 shows for the Kerberos bind only; entry 26 is
 with a ticket, and entry 27 for one case. Entries 4, 5, 8, 15, 16, 17, 28 and 29 still show. Entry 14 still shows in
 another form (Surl `Libcurl.md` finding 1). Entry 24 did not show (it is timing-dependent). Entries 18 to 23 were
 not re-measured beyond entry 18's test.
+
+Since BL-3214 (ADR-0089 Amendment 11; run 52951870613) entries 2 and 27 no longer show on any platform, and entry 33's
+`linux-x64` milliseconds are not compared: what differed was teardown order, how a refused TLS connection ended and
+timing.
 
 ## What the new commit fixed
 
