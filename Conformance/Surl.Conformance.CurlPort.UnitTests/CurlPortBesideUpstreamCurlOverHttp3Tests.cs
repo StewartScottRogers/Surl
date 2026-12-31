@@ -55,7 +55,13 @@ public sealed class CurlPortBesideUpstreamCurlOverHttp3Tests
     [TestMethod]
     [Description("Mirrors UpstreamCurlFetchesFromSurlOverHttp3Tests.GetWithHttp3_File_IsServedOverHttp3NotTheTcpFallback")]
     public Task GetWithHttp3_File_IsServedOverHttp3NotTheTcpFallback() =>
-        MeasureAsync(Case(["--http3"], ["-sS", "-k", "--http3", "-w", HttpVersion, "{surl}/hello.txt"], ServedOverHttp3(Hello)));
+        // As the mirrored test (BL-1106, BL-3216): with --http3 curl starts a TCP attempt 200 ms (by
+        // default) after the QUIC one, a budget curl's own TLS set-up and a cold test host can spend, and
+        // TCP then wins and curl speaks HTTP/2. Both clients get the long timeout; HTTP/3 is still asserted.
+        MeasureAsync(Case(
+            ["--http3"],
+            ["-sS", "-k", "--http3", "--happy-eyeballs-timeout-ms", "30000", "-w", HttpVersion, "{surl}/hello.txt"],
+            ServedOverHttp3(Hello)));
 
     [TestMethod]
     [Description("Mirrors UpstreamCurlFetchesFromSurlOverHttp3Tests.Head_Http3Only_ExitsZeroWithAnHttp3OkHead")]
