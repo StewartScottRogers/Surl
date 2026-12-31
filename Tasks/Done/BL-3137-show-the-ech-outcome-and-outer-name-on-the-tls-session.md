@@ -8,7 +8,7 @@ depends-on: [BL-3104]
 touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary, Foundation/Surl.Protocol.Abstractions.UnitTests, Foundation/Surl.Networking.UnitLibrary, Foundation/Surl.Networking.UnitTests, Foundation/Surl.Core.UnitLibrary, Foundation/Surl.Core.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3137 — Show the ECH outcome and outer name on the TLS session
 
@@ -36,3 +36,4 @@ Part of BL-3089; ADR-0240 decision 9. `TlsSession` gains the outcome (not offere
 
 - 2026-12-30: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. TlsSession carries the ECH outcome and outer name, and the implicit-TLS handshake note names them
