@@ -42,7 +42,6 @@ public sealed class UpstreamTestCaseStripLineTests
     }
 
     [TestMethod]
-    [DataRow(@"if(s/^(Authorization: Digest )([^\r\n]+)(\r?\n)$//) { $_ = $1 . join(', ', map { $_ } sort split(/, */, $2)) . $3; }")]
     [DataRow(@"s/a/b/x")]
     [DataRow(@"s{a}{b}")]
     [DataRow(@"s/[\S]/b/")]
@@ -75,6 +74,36 @@ public sealed class UpstreamTestCaseStripLineTests
     [DataRow("stripfile1", "chomp;", false)]
     public void IsSupported_PartAndLine_IsWhetherTheCheckerInterpretsIt(string part, string line, bool supported) =>
         Assert.AreEqual(supported, UpstreamTestCaseStripLine.IsSupported(part, line));
+
+    // Test 1286's line at tag curl-8_21_0, as its <strippart> writes it.
+    private const string SortedDigestLine =
+        @"if(s/^(Authorization: Digest )([^\r\n]+)(\r?\n)$//) { $_ = $1 . join(', ', map { s/^(cnonce=)""[a-zA-Z0-9+\/=]+""$/$1REMOVED/; s/^(response=)""[a-f0-9]{32}""$/$1REMOVED/; s/^qop=""auth""$/qop=auth/; $_ } sort split(/, */, $2)) . $3; }";
+
+    [TestMethod]
+    [DataRow(
+        "Authorization: Digest username=\"u\", realm=\"r\", qop=\"auth\", cnonce=\"YWI+/w==\",response=\"0123456789abcdef0123456789abcdef\", Zeta=1\r\n",
+        "Authorization: Digest Zeta=1, cnonce=REMOVED, qop=auth, realm=\"r\", response=REMOVED, username=\"u\"\r\n")]
+    [DataRow("Authorization: Digest response=\"short\",, cnonce=\"a b\", \n", "Authorization: Digest , cnonce=\"a b\", response=\"short\"\n")]
+    [DataRow("Authorization: Digest , \n", "Authorization: Digest \n")]
+    [DataRow("Authorization: Basic b, a\r\n", "Authorization: Basic b, a\r\n")]
+    public void Apply_SortedListLine_SortsAndRewritesTheItemsOfAMatchingLine(string input, string expected) =>
+        Assert.AreEqual(expected, UpstreamTestCaseStripLine.TryParse(SortedDigestLine)!.Apply(input));
+
+    [TestMethod]
+    [DataRow(@"if(s/^(a)(.*)(\n)$//) { $_ = $1 . join(';', map { $_ } sort split(/;/, $2)) . $3; };", "a2;1\n", "a1;2\n")]
+    public void Apply_SortedListLineWithNoEdits_OnlySorts(string strip, string input, string expected) =>
+        Assert.AreEqual(expected, UpstreamTestCaseStripLine.TryParse(strip)!.Apply(input));
+
+    [TestMethod]
+    [DataRow(@"if(s/(a//) { $_ = $1 . join(', ', map { $_ } sort split(/, */, $2)) . $3; }")]
+    [DataRow(@"if(s/a//) { $_ = $1 . join(', ', map { $_ } sort split(/(/, $2)) . $3; }")]
+    [DataRow(@"if(s/a//) { $_ = $1 . join(', ', map { s/a/b/e; $_ } sort split(/, */, $2)) . $3; }")]
+    [DataRow(@"if(s/a//) { $_ = $1 . join(', ', map { s/a/$x/; $_ } sort split(/, */, $2)) . $3; }")]
+    [DataRow(@"if(s/a//) { $_ = $1 . join(', ', map { chomp; $_ } sort split(/, */, $2)) . $3; }")]
+    [DataRow(@"if(s/a//) { $_ = $1 . join(', ', map { s/a/b/ $_ } sort split(/, */, $2)) . $3; }")]
+    [DataRow(@"if(s/a//) { $_ = $1 . join(', ', map { $_ } reverse split(/, */, $2)) . $3; }")]
+    public void TryParse_SortedListLineOutsideTheSubset_IsNull(string strip) =>
+        Assert.IsNull(UpstreamTestCaseStripLine.TryParse(strip));
 
     [TestMethod]
     public void NullArguments_Throw()

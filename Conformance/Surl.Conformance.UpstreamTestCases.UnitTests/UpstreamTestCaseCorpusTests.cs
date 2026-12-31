@@ -100,10 +100,7 @@ public sealed class UpstreamTestCaseCorpusTests
     /// The strip lines at tag curl-8_21_0 outside ADR-0080 decision 4's subset, each with the cases
     /// that hold it; every other strip line is applied by <see cref="UpstreamTestCaseVerifyChecker"/>.
     /// </summary>
-    private static readonly Dictionary<string, string> UnsupportedStripLines = new(StringComparer.Ordinal)
-    {
-        ["strippart: " + @"if(s/^(Authorization: Digest )([^\r\n]+)(\r?\n)$//) { $_ = $1 . join(', ', map { s/^(cnonce=)""[a-zA-Z0-9+\/=]+""$/$1REMOVED/; s/^(response=)""[a-f0-9]{32}""$/$1REMOVED/; s/^qop=""auth""$/qop=auth/; $_ } sort split(/, */, $2)) . $3; }"] = "test1286",
-    };
+    private static readonly Dictionary<string, string> UnsupportedStripLines = new(StringComparer.Ordinal);
 
     [TestMethod]
     public void IsSupported_EveryStripLineOfEveryImportedCase_IsInterpretedOrListedWithItsCases()

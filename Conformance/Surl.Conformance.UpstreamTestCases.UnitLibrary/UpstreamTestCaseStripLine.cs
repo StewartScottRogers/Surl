@@ -12,7 +12,8 @@ namespace Surl.Conformance.UpstreamTestCases;
 /// The subset: <c>s&lt;d&gt;pattern&lt;d&gt;replacement&lt;d&gt;flags</c> with any punctuation
 /// delimiter but brackets, flags <c>g</c> and <c>i</c>, optionally followed by
 /// <c>or $_ = ''</c> (the line goes when nothing was replaced); <c>$_ = '' if &lt;condition&gt;</c>
-/// (<see cref="UpstreamTestCaseStripCondition"/>); either with a closing <c>;</c>. A blank line or
+/// (<see cref="UpstreamTestCaseStripCondition"/>); either with a closing <c>;</c>; and the sorted-list
+/// rewrite of <see cref="UpstreamTestCaseStripSortedList"/>. A blank line or
 /// one starting with <c>#</c> does nothing. In a replacement, <c>$1</c> and <c>${1}</c> are groups
 /// (an unmatched or absent group is empty), <c>\r</c>, <c>\n</c> and <c>\t</c> are CR, LF and tab,
 /// and a backslash before any other punctuation stands for that character, as in a Perl
@@ -53,7 +54,13 @@ public sealed class UpstreamTestCaseStripLine
 
         var substitution = Substitution.Match(line);
 
-        return substitution.Success ? FromSubstitution(substitution) : FromClearing(line);
+        return substitution.Success ? FromSubstitution(substitution) : FromSortedList(line) ?? FromClearing(line);
+    }
+
+    private static UpstreamTestCaseStripLine? FromSortedList(string line)
+    {
+        var operation = UpstreamTestCaseStripSortedList.TryParse(line);
+        return operation is null ? null : new UpstreamTestCaseStripLine(operation);
     }
 
     /// <summary>
