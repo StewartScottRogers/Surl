@@ -8,7 +8,7 @@ depends-on: [BL-3113]
 touches: [Protocols/FileTransfer/Surl.Protocol.Ssh.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Ssh.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3128 — Advertise statvfs in SFTP VERSION and answer fstatvfs
 
@@ -37,3 +37,4 @@ ADR-0241 decision 1. BL-3113 answers `statvfs`. The `VERSION` bytes are ADR-0054
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. SFTP VERSION advertises statvfs and fstatvfs version 2, and fstatvfs is answered
