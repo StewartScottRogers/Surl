@@ -304,9 +304,9 @@ Running the http and https cases is built (BL-392):
 - That run's client is the platform's reference build, with these exceptions:
   - an smb case runs with the build `LocateForProtocol` pairs with `smb` (the scp, sftp and smb
     paragraph below);
-  - where the platform's supplementary Debug build is present (pinned for `linux-x64` only), the
-    cases in `UpstreamTestCaseDebugBuildCases.Numbers` (358, 359, 2400, 2401, 2406, 2501) run
-    with it, selected under its features (ADR-0173); without it they skip `debug-build`;
+  - where the platform's supplementary Debug build is present (pinned for `linux-x64` only), every
+    case whose features list `Debug` (`UpstreamTestCaseDebugBuildCases.UsesDebugBuild`) runs with
+    it, selected under its features (ADR-0173, ADR-0245); without it they skip `debug-build`;
   - there too, the libtest cases in `UpstreamTestCaseLibtests.AdmittedNumbers` (ADR-0174
     decision 5's stage 1, 2402, 2404, 2407 and 2502, and stage 2, the 231 cases whose servers
     are only `http` and `https`) are selected under the Debug build's features, and

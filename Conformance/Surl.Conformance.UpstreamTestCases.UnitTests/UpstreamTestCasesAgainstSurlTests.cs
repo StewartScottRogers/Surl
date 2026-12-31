@@ -26,7 +26,7 @@ namespace Surl.Conformance.UpstreamTestCases;
 /// <see cref="UpstreamTestCaseTlsSrpServerHalf"/> for TLS-SRP). The client is the platform's pinned
 /// reference build, except that an smb case runs with the build
 /// <see cref="UpstreamCurlLocator.LocateForProtocol"/> pairs with smb and, where the platform pins a
-/// supplementary Debug build, the http/2 and http/3 cases listing <c>Debug</c> run with it (ADR-0173)
+/// supplementary Debug build, every case listing <c>Debug</c> runs with it (ADR-0173, ADR-0245)
 /// and the admitted libtest cases with its features and the pinned <c>libtests</c> binary (ADR-0174)
 /// (ADR-0080 decisions 2, 5 and 6; BL-392, BL-394, BL-396, BL-397, BL-879).
 /// Each case gets its own server halves on ephemeral ports, its own
@@ -145,8 +145,8 @@ public sealed class UpstreamTestCasesAgainstSurlTests
         // supplementary build ADR-0030 pinned for SMB (Windows). Without one they skip as before.
         var smbLocation = locator.LocateForProtocol(pins, UpstreamCurlLocator.CurrentPlatform, "smb");
 
-        // The six http/2 and http/3 cases that list Debug run with the supplementary Debug build where
-        // the platform pins one (Linux); elsewhere they skip debug-build (ADR-0173).
+        // Every case that lists Debug runs with the supplementary Debug build where the platform pins
+        // one (Linux); elsewhere it skips debug-build (ADR-0173, ADR-0245).
         var debugLocation = locator.LocateDebug(pins, UpstreamCurlLocator.CurrentPlatform);
 
         // The libtest cases ADR-0174 admits run their program from the pinned libtests binary where the platform pins one (Linux).
@@ -486,16 +486,16 @@ public sealed class UpstreamTestCasesAgainstSurlTests
                     client = smb;
                     selected = UpstreamTestCaseParser.Parse(source, SelectionEnvironment(client.Features));
                 }
-                else if (onlyClient is null && debug is not null && UpstreamTestCaseDebugBuildCases.UsesDebugBuild(number, true))
-                {
-                    // The http/2 and http/3 cases listing Debug run with the supplementary Debug build (ADR-0173).
-                    client = debug;
-                    selected = UpstreamTestCaseParser.Parse(source, SelectionEnvironment(client.Features));
-                }
                 else if (onlyClient is null && debug is not null && LibtestClientFor(number, source) is { } libtestClient)
                 {
                     // An admitted libtest case runs its program from the pinned libtests binary, selected with the Debug build's features (ADR-0174).
                     client = libtestClient;
+                    selected = UpstreamTestCaseParser.Parse(source, SelectionEnvironment(client.Features));
+                }
+                else if (onlyClient is null && debug is not null && UpstreamTestCaseDebugBuildCases.UsesDebugBuild(selected, true))
+                {
+                    // A case listing Debug runs with the supplementary Debug build (ADR-0173, ADR-0245).
+                    client = debug;
                     selected = UpstreamTestCaseParser.Parse(source, SelectionEnvironment(client.Features));
                 }
             }

@@ -1,0 +1,16 @@
+{
+  "comment": "Skip reasons of upstream curl's test cases that no pinned build can run, so that the behaviour area counts them as excluded (ADR-0243, ADR-0245). Every entry states why. atMost limits an entry: a larger count is not excluded.",
+  "exclusions": [
+    {
+      "reason": "debug-build",
+      "platforms": ["win-x64", "linux-arm64", "win-arm64", "osx-arm64", "osx-x64"],
+      "why": "The cases need a Debug or TrackMemory build of upstream curl and UpstreamCurlBuilds.json pins none for this platform (ADR-0245)."
+    },
+    {
+      "reason": "debug-build",
+      "platforms": ["linux-x64"],
+      "atMost": 1,
+      "why": "Case 96 needs TrackMemory, which no pinned build of upstream curl has; every case listing Debug runs with the pinned Debug build (ADR-0245)."
+    }
+  ]
+}

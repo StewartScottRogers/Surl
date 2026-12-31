@@ -23,6 +23,7 @@ $findings = Join-Path $folder 'findings'
 $protocols = Join-Path $folder 'protocols.json'
 $passRate = Join-Path $folder 'pass-rate.md'
 $report = Join-Path $folder 'report.md'
+$exclusions = Join-Path $folder 'exclusions.json'
 
 function Test-Check([string]$Name, [bool]$Passed) {
     if ($Passed) { Write-Output "PASS $Name" } else { Write-Output "FAIL $Name"; $script:failures++ }
@@ -47,7 +48,7 @@ function Set-Measurement([string]$SchemeState, [int]$Skipped) {
 }
 
 function Invoke-Writer([string]$Stamp, [string[]]$Reports = @()) {
-    return (& $writer -FindingsPath $findings -ProtocolsPath $protocols -PassRatePath $passRate -ReportPath $Reports -Stamp $Stamp -Commit 'abcdef0123') -join "`n"
+    return (& $writer -FindingsPath $findings -ProtocolsPath $protocols -PassRatePath $passRate -ExclusionsPath $exclusions -ReportPath $Reports -Stamp $Stamp -Commit 'abcdef0123') -join "`n"
 }
 
 function Get-Snapshot {
@@ -66,6 +67,7 @@ function Get-FindingCount { return @(Get-ChildItem -LiteralPath $findings -Filte
 
 try {
     [void][System.IO.Directory]::CreateDirectory($folder)
+    [System.IO.File]::WriteAllText($exclusions, '{ "exclusions": [] }')
 
     Set-Measurement 'gap' 3
     $output = Invoke-Writer '2000-01-01_1200'
@@ -115,16 +117,26 @@ try {
     Test-Check 'a second run with the same report writes nothing' ((Get-Snapshot) -ceq $before)
 
     Set-Measurement 'match' 4
-    [void]((& $writer -FindingsPath $findings -ProtocolsPath $protocols -PassRatePath $passRate -Stamp '2000-01-09_1200' -Commit 'abcdef0123' -DryRun))
+    [void]((& $writer -FindingsPath $findings -ProtocolsPath $protocols -PassRatePath $passRate -ExclusionsPath $exclusions -Stamp '2000-01-09_1200' -Commit 'abcdef0123' -DryRun))
     Test-Check '-DryRun writes nothing' ((Get-Snapshot) -ceq $before)
 
     [void](Invoke-Writer '2000-01-09_1200')
     Test-Check 'a changed measurement adds one Measurements line' (([regex]::Matches((Get-Finding 'GF-0003'), '(?m)^- 2000-01-0\d_1200: ')).Count -eq 2)
+
+    [System.IO.File]::WriteAllText($exclusions, '{ "exclusions": [ { "reason": "r-one", "platforms": ["win-x64"], "atMost": 3, "why": "made up why" } ] }')
+    Set-Measurement 'match' 4
+    [void](Invoke-Writer '2000-01-10_1200')
+    Test-Check 'a reason counted above its exclusion''s atMost stays unmeasured' ((Get-Finding 'GF-0003').Contains("status: open`n"))
+
+    Set-Measurement 'match' 3
+    [void](Invoke-Writer '2000-01-11_1200')
+    $text = Get-Finding 'GF-0003'
+    Test-Check 'a finding whose reason is excluded is closed, saying why' ($text.Contains("status: closed`n") -and $text.Contains('r-one excluded: 3 cases skipped as r-one. Excluded: made up why'))
 }
 finally {
     $files = @()
     if (Test-Path -LiteralPath $findings) { $files = @(Get-ChildItem -LiteralPath $findings -File | ForEach-Object { $_.FullName }) }
-    foreach ($path in @($files) + @($protocols, $passRate, $report)) {
+    foreach ($path in @($files) + @($protocols, $passRate, $report, $exclusions)) {
         if (Test-Path -LiteralPath $path -PathType Leaf) { Remove-Item -LiteralPath $path }
     }
     foreach ($path in @($findings, $folder)) {

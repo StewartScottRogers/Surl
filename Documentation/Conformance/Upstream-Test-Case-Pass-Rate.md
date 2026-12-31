@@ -84,6 +84,10 @@ BL-1333 (2026-11-16) looked for the cause of that timeout. Case 2407 runs `lib24
 BL-1335 (2026-11-16) read the `test2407` block of `upstream-test-case-timeout-output.linux-x64.txt` from [CI run 44009482486](https://github.com/StewartScottRogers/Surl/actions/runs/44009482486). Cause: a Surl defect in the `http/2` gateway half. `lib2405` opens two connections to the gateway's plaintext port; each sends `GET /2407` with `Upgrade: h2c`, each is answered `101 Switching Protocols`, and curl logs `Received 101, Switching to HTTP/2` and `Copied HTTP/2 data in stream buffer ... len=21` (the server's SETTINGS frames). Then no response to stream 1 arrives: stdout is 0 bytes and the runner stops curl at 60 s. The upgraded connections therefore never write HEADERS and DATA for stream 1 (`Http2GatewayCleartextUpgrade`, `Http2ConnectionServer.ServeUpgradedAsync`, `Http2GatewayStreamForwarder`). BL-1336 fixes it.
 BL-1326 (2026-11-17) moved Linux to commit `4ac7b2c7` from [CI run 44068385591](https://github.com/StewartScottRogers/Surl/actions/runs/44068385591), the first Linux run with the BL-1336 fix (`b2ff44414`): 2407 passes and is in `upstream-test-cases-passing.linux-x64.txt` (1,326 passed, none failed).
 
+[ADR-0245](../Planning/Decisions/ADR-0245-every-debug-case-runs-with-the-debug-build-where-one-is-pinned.md)
+(BL-3175) makes the `linux-x64` run play every case listing `Debug` with the Debug build, not only
+the six named below. The `linux-x64` row above was measured before that change.
+
 [ADR-0173](../Planning/Decisions/ADR-0173-a-debug-upstream-curl-8-21-0-build-from-source-for-the-http-2-and-http-3-test-cases-that-need-one.md)
 (BL-1312) is why `debug-build` falls from 50 to 44 on `linux-x64`: the Linux job builds a Debug curl
 and the suite plays the six cases that need it (2400, 2401, 2406, 2501, 358 and 359) with that

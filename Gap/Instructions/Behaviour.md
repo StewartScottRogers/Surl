@@ -2,7 +2,7 @@
 
 Items are the skip reasons of the second table of
 `Documentation/Conformance/Upstream-Test-Case-Pass-Rate.md`, and `failed` for the Failed column of its "Current"
-table. `test-server-choice` is excluded, not a gap.
+table. `test-server-choice`, and a skip reason `Gap/Baselines/behaviour-exclusions.json` names for the platform, are excluded, not a gap.
 
 1. Read the pass-rate file, and `Documentation/Conformance/Upstream-Test-Case-Exclusions.md`.
 2. For each item in the prompt, read where the reason is decided:
