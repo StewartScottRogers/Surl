@@ -8,7 +8,7 @@ depends-on: [BL-3119]
 touches: [Foundation/Surl.Core.UnitLibrary/ProxyProtocolHeader.cs, Foundation/Surl.Core.UnitLibrary/ProxyProtocolHeaderReader.cs, Foundation/Surl.Core.UnitLibrary/CLAUDE.md, Foundation/Surl.Core.UnitTests/ProxyProtocolHeaderReaderTests.cs]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3120 — Read a PROXY protocol v1 or v2 header from a connection in Surl.Core
 
@@ -42,3 +42,4 @@ Measured: `Measure-CodeQuality.ps1 -Library Surl.Core.UnitLibrary`, 0 failing me
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. Surl.Core reads a PROXY protocol v1 or v2 header from a connection, consuming no byte after it
