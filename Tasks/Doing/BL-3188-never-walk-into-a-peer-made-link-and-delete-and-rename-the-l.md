@@ -32,3 +32,4 @@ Part of BL-3090; ADR-0242 decisions 5 and 8. `ContentDirectoryEntry.IsPeerLink` 
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-31: Backlog -> Doing.
