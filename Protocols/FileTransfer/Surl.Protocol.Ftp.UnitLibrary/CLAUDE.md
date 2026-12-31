@@ -40,7 +40,10 @@ handshake before `ServeAsync`, so `FtpProtocolServer` claims `ftps` itself.
   `SITE CHMOD <mode> <path>` (ADR-0241 decision 4; mode one to four octal digits) is `200`: a mode without the owner
   write bit marks the file read-only (`ContentStore.MarkFileReadOnly`), any other changes nothing and no mode lifts the
   mark; `550 No such file` for a missing, hidden or forbidden path or a directory losing the bit, `550 Not permitted`
-  for a mark in a share the caller may not write, `501` for a bad mode or no path. Every other `SITE` word is
+  for a mark in a share the caller may not write, `501` for a bad mode or no path. `SITE CHOWN <uid>[:<gid>] <path>`,
+  `CHGRP <gid> <path>`, `UTIME <yyyyMMddHHmm[ss]> <path>` (UTC, 1970 or later) and `HELP` (`FtpCommandResponder.Site.cs`,
+  ADR-0241 decision 5) set the content store's own owners and last write times, `200`; a changed owner publishes
+  `OwnerChanged`. Every other `SITE` word is
   `504 SITE <word> is not supported`. `STOR` and
   `APPE`, a `REST` before either included, to a file the content store holds read-only are
   `550 Not permitted` before `150`, with no data connection used; one marked after `150` is

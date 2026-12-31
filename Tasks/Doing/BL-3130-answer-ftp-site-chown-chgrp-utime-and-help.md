@@ -22,13 +22,16 @@ ADR-0241 decisions 4 and 5. BL-3110 builds `SITE CHMOD`; BL-3111 keeps owners. C
 
 ## Acceptance criteria
 
-- [ ] Each command and each refusal of ADR-0241 decision 5 has a test with its exact reply line.
-- [ ] Without `--allow-uploads` each is `550 Not permitted` and nothing changes.
-- [ ] A changed owner publishes `OwnerChanged` with the exchange's ID.
-- [ ] An `Integration` test shows pinned upstream curl exits 0 with `-Q "SITE CHOWN 1000 a.txt"`.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass and `Measure-CodeQuality.ps1` reports no failing member for each library touched.
+- [x] Each command and each refusal of ADR-0241 decision 5 has a test with its exact reply line.
+- [x] Without `--allow-uploads` each is `550 Not permitted` and nothing changes.
+- [x] A changed owner publishes `OwnerChanged` with the exchange's ID.
+- [x] An `Integration` test shows pinned upstream curl exits 0 with `-Q "SITE CHOWN 1000 a.txt"`.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass and `Measure-CodeQuality.ps1` reports no failing member for each library touched.
 
 ## Notes
+
+- Built in `FtpCommandResponder.Site.cs`. `SITE UTIME` refuses a time before 1970 (501); added to ADR-0241 decision 5.
+- Pinned curl 8.21.0 exits 0 for `-Q "SITE CHOWN 1000 a.txt"` (`Quote_SiteChown_ExitsZeroWithUploadsAllowed`). Coverage: 0 failing members.
 
 ## Log
 

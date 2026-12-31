@@ -5,7 +5,7 @@ namespace Surl.Conformance;
 /// <c>surl --allow-anonymous ftp://</c>, each upload case ADR-0052 decision 12 lists:
 /// <c>-T</c> with and without <c>--allow-uploads</c>, <c>-a -T</c>, <c>-C - -T</c>,
 /// <c>--ftp-create-dirs</c>, an upload past <c>--max-filesize</c>, and <c>-Q</c> deletes,
-/// renames, directory changes and <c>SITE</c>, with the exit code curl gives. A 64 MiB upload
+/// renames, directory changes, <c>SITE CHMOD</c> and <c>SITE CHOWN</c>, with the exit code curl gives. A 64 MiB upload
 /// past <c>--max-filesize</c>, which curl is still sending when it is refused (ADR-0052
 /// Amendment 1), also runs as an account over <c>--ssl-reqd</c> against <c>--self-signed</c>.
 /// surl serves a fresh temporary directory holding <c>a.txt</c> and <c>c.txt</c>; tests read
@@ -203,6 +203,16 @@ public sealed class UpstreamCurlUploadsToSurlOverFtpTests
         Assert.AreEqual(exitCode, result.ExitCode, result.StandardError);
     }
 
+    [TestMethod]
+    public async Task Quote_SiteChown_ExitsZeroWithUploadsAllowed()
+    {
+        await using var surl = await StartSurlAsync("--allow-uploads");
+
+        var result = await RunCurlAsync("-Q", "SITE CHOWN 1000 a.txt", surl.UrlOf("a.txt"));
+
+        Assert.AreEqual(0, result.ExitCode, result.StandardError);
+        CollectionAssert.AreEqual(HelloWorld, result.StandardOutput);
+    }
     [TestMethod]
     public async Task Upload_OutOfSpaceFault_ExitsRemoteDiskFullAndWritesNothing()
     {
