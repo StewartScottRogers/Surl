@@ -1,5 +1,5 @@
 {
-  "comment": "Skip reasons of upstream curl's test cases that give no verdict on Surl with the pinned builds, so that the behaviour area counts them as excluded (ADR-0243, ADR-0245, ADR-0246, ADR-0247, ADR-0248). Every entry states why. atMost limits an entry: a larger count is not excluded.",
+  "comment": "Skip reasons of upstream curl's test cases that give no verdict on Surl with the pinned builds, so that the behaviour area counts them as excluded (ADR-0243, ADR-0245, ADR-0246, ADR-0247, ADR-0248, ADR-0249). Every entry states why. atMost limits an entry: a larger count is not excluded.",
   "exclusions": [
     {
       "reason": "debug-build",
@@ -23,6 +23,18 @@
       "platforms": ["linux-arm64", "win-arm64", "osx-arm64", "osx-x64"],
       "atMost": 350,
       "why": "The cases run upstream's libtest programs and UpstreamCurlBuilds.json pins none for this platform (ADR-0174, ADR-0248)."
+    },
+    {
+      "reason": "no-server-half",
+      "platforms": ["win-x64", "linux-arm64", "win-arm64", "osx-arm64", "osx-x64"],
+      "atMost": 88,
+      "why": "The cases list no server but file or none, so upstream runs no server and there is nothing for Surl to answer (ADR-0249)."
+    },
+    {
+      "reason": "no-server-half",
+      "platforms": ["linux-x64"],
+      "atMost": 122,
+      "why": "As on the other platforms, with the libtest cases that list no server, which the pinned libtests binary reaches here (ADR-0248, ADR-0249)."
     },
     {
       "reason": "disabled-upstream",
