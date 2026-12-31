@@ -33,3 +33,4 @@ Found by BL-3175 and BL-3178. Evidence: CI run 52884560699 (factory/phase-1, com
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Blocked. Waiting for a ci.yml run of factory/phase-1 to show cases 567-570, 572, 577, 689 and 3100 no longer skip server-half-not-composed:rtsp; code landed, not yet dispatched (a CI run was already in progress)
