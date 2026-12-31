@@ -8,7 +8,7 @@ depends-on: [BL-3121]
 touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary/ExchangeContext.cs, Foundation/Surl.Core.UnitLibrary/ServingEngine.cs, Foundation/Surl.Core.UnitLibrary/ExchangeDataConnections.cs, Foundation/Surl.Core.UnitLibrary/ExchangePassiveDataListener.cs, Foundation/Surl.Core.UnitLibrary/CLAUDE.md, Foundation/Surl.Core.UnitTests/ServingEngineTests.ProxyProtocolData.cs, Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary/FtpDataConnections.cs, Protocols/FileTransfer/Surl.Protocol.Ftp.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3191 — Read the PROXY protocol header on FTP passive data connections and keep the real peer for data checks
 
@@ -43,3 +43,4 @@ or a claimed address makes `surl` dial a third party. BL-3098 waits for this.
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. Passive FTP and FTPS data connections read the PROXY protocol header, and FTP data checks use the real peer.
