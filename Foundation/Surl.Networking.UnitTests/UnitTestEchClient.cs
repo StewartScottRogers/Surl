@@ -8,23 +8,33 @@ namespace Surl.Networking;
 
 /// <summary>
 /// A scripted TLS 1.3 client that offers Encrypted Client Hello (RFC 9849), written from RFC 8446 sections 4.4 and 7.1
-/// and RFC 9849 sections 5 and 6.1, with TLS_AES_128_GCM_SHA256 and x25519. Its ClientHelloOuter names public.test and
-/// seals a ClientHelloInner naming inner.test. Only the record protection is the library's.
+/// and RFC 9849 sections 5 and 6.1, with TLS_AES_128_GCM_SHA256. It offers a key share for every group it names -
+/// x25519, secp256r1 and secp384r1 unless the test names fewer - and follows whichever the ServerHello picks. Its
+/// ClientHelloOuter names public.test and seals a ClientHelloInner naming inner.test. Only the record protection is the
+/// library's.
 /// </summary>
 internal sealed class UnitTestEchClient
 {
+    public const ushort Secp256r1 = 0x0017;
+    public const ushort Secp384r1 = 0x0018;
+    public const ushort X25519Group = 0x001D;
+
     private const int HashLength = 32;
 
     private readonly Stream transport;
+    private readonly ushort[] groups;
     private readonly byte[] privateKey = RandomNumberGenerator.GetBytes(X25519.KeySize);
+    private readonly ECDiffieHellman secp256r1 = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+    private readonly ECDiffieHellman secp384r1 = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP384);
     private readonly byte[] random = RandomNumberGenerator.GetBytes(32);
     private readonly EchCipherSuite suite;
     private TlsRecordProtector? write;
     private TlsRecordUnprotector? read;
 
-    public UnitTestEchClient(Stream transport, EchConfig config, EchCipherSuite? suite = null)
+    public UnitTestEchClient(Stream transport, EchConfig config, EchCipherSuite? suite = null, ushort[]? groups = null)
     {
         this.transport = transport;
+        this.groups = groups ?? [X25519Group, Secp256r1, Secp384r1];
         this.suite = suite ?? new EchCipherSuite(1, 1);
         Inner = Message(Extensions("inner.test", (0xFE0D, [1])));
         Outer = Seal(config);
@@ -44,9 +54,9 @@ internal sealed class UnitTestEchClient
     {
         await transport.WriteAsync((byte[])[22, 3, 1, (byte)(Outer.Length >> 8), (byte)Outer.Length, .. Outer], cancellationToken);
 
-        var serverHello = (await ReadRecordAsync(cancellationToken))[5..];
-        var shared = new byte[X25519.KeySize];
-        X25519.ScalarMultiply(privateKey, ServerShare(serverHello), shared);
+        var record = await ReadRecordAsync(cancellationToken);
+        var serverHello = record[5..];
+        var shared = SharedSecret(record);
         var zeros = new byte[HashLength];
         var emptyHash = SHA256.HashData([]);
         var early = HKDF.Extract(HashAlgorithmName.SHA256, zeros, zeros);
@@ -153,16 +163,16 @@ internal sealed class UnitTestEchClient
     private (ushort Type, byte[] Data)[] Extensions(string serverName, (ushort, byte[]) encryptedClientHello)
     {
         var name = Encoding.ASCII.GetBytes(serverName);
-        var publicKey = new byte[X25519.KeySize];
-        X25519.ComputePublicKey(privateKey, publicKey);
+        byte[] supported = [.. groups.SelectMany(UInt16Bytes)];
+        byte[] shares = [.. groups.SelectMany(group => (byte[])[.. UInt16Bytes(group), .. Vector(PublicKey(group))])];
 
         return
         [
             (0x0000, [0, (byte)(name.Length + 3), 0, 0, (byte)name.Length, .. name]),
             (0x002B, [2, 3, 4]),
-            (0x000A, [0, 2, 0, 0x1D]),
+            (0x000A, Vector(supported)),
             (0x000D, [0, 4, 4, 3, 8, 4]),
-            (0x0033, [0, 36, 0, 0x1D, 0, 32, .. publicKey]),
+            (0x0033, Vector(shares)),
             encryptedClientHello,
         ];
     }
@@ -179,13 +189,83 @@ internal sealed class UnitTestEchClient
         return [1, 0, (byte)(body.Length >> 8), (byte)body.Length, .. body];
     }
 
-    private static byte[] ServerShare(byte[] serverHello)
-    {
-        var start = serverHello.AsSpan().IndexOf(new byte[] { 0x00, 0x33, 0x00, 0x24, 0x00, 0x1D, 0x00, 0x20 });
-        Assert.IsGreaterThan(0, start);
+    private static byte[] UInt16Bytes(ushort value) => [(byte)(value >> 8), (byte)value];
 
-        return serverHello[(start + 8)..(start + 8 + X25519.KeySize)];
+    // A TLS vector with a two-byte length.
+    private static byte[] Vector(byte[] content) => [.. UInt16Bytes((ushort)content.Length), .. content];
+
+    private static int ReadUInt16(byte[] bytes, int offset) => (bytes[offset] << 8) | bytes[offset + 1];
+
+    private byte[] PublicKey(ushort group)
+    {
+        if (group == X25519Group)
+        {
+            var publicKey = new byte[X25519.KeySize];
+            X25519.ComputePublicKey(privateKey, publicKey);
+
+            return publicKey;
+        }
+
+        var point = NistKey(group).ExportParameters(false).Q;
+
+        return [4, .. point.X!, .. point.Y!];
     }
+
+    private ECDiffieHellman NistKey(ushort group) => group == Secp256r1 ? secp256r1 : secp384r1;
+
+    // RFC 8446 section 4.2.8: the ServerHello's key_share names the group the server picked and carries its share.
+    private byte[] SharedSecret(byte[] record)
+    {
+        var share = KeyShareOf(record);
+        var group = share.Length > 4 ? (ushort)ReadUInt16(share, 0) : (ushort)0;
+        CollectionAssert.Contains(groups, group, Unexpected(record));
+        var peer = share[4..];
+        if (group == X25519Group)
+        {
+            var shared = new byte[X25519.KeySize];
+            X25519.ScalarMultiply(privateKey, peer, shared);
+
+            return shared;
+        }
+
+        var key = NistKey(group);
+        var half = (peer.Length - 1) / 2;
+        using var peerKey = ECDiffieHellman.Create(new ECParameters
+        {
+            Curve = key.ExportParameters(false).Curve,
+            Q = new ECPoint { X = peer[1..(1 + half)], Y = peer[(1 + half)..] },
+        });
+
+        return key.DeriveRawSecretAgreement(peerKey.PublicKey);
+    }
+
+    // The data of the key_share extension of a ServerHello record; fails, showing the record, when it is no such record.
+    private static byte[] KeyShareOf(byte[] record)
+    {
+        // Record header (5), handshake header (4), version (2), random (32), then the session ID.
+        const int SessionIdAt = 5 + 4 + 2 + 32;
+        Assert.IsTrue(record[0] == 22 && record.Length > SessionIdAt && record[5] == 2, Unexpected(record));
+
+        // Past the session ID: cipher suite (2), compression method (1), extensions length (2).
+        var offset = SessionIdAt + 1 + record[SessionIdAt] + 5;
+        while (offset + 4 <= record.Length)
+        {
+            var length = ReadUInt16(record, offset + 2);
+            if (ReadUInt16(record, offset) == 0x0033)
+            {
+                return record[(offset + 4)..(offset + 4 + length)];
+            }
+
+            offset += 4 + length;
+        }
+
+        Assert.Fail(Unexpected(record));
+
+        return [];
+    }
+
+    private static string Unexpected(byte[] record) =>
+        $"Expected a ServerHello with a share for an offered group, but the server sent {Convert.ToHexString(record)}.";
 
     private static byte[] Finished(byte[] trafficSecret, byte[] transcript) =>
         [
