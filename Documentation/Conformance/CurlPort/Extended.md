@@ -35,8 +35,24 @@ passed at port `74f3f45`, where the port's client now ends with an error:
 | `CurlPortClientTransfersBlobsAndFilesWithSurlOverAzureTests.AzList_OfAContainer_NamesEveryBlob` | 3 |
 | `CurlPortClientReadsFilesSharedAcrossSurlProtocolsTests.FtpUpload_ThenAzGetBlob_ReturnsTheUploadedBytes` | 22 |
 
-Each uses an `az://127.0.0.1/<container>/...` URL; the three `abfss://` cases pass. **The cause is not traced**, so
-these four are not yet findings against the port, and they are not in the handoff.
+Each uses an `az://127.0.0.1/<container>/...` URL; the three `abfss://` cases pass.
+
+**Cause (BL-3215), one for all four: the tests' command lines are stale. It is neither a Surl defect nor a port
+defect**, so there is no EXT row and nothing in the handoff. At `b2557fd` the port reads an `az://` URL whose host
+is an IP address or `localhost` as path-style, `az://<host>/<account>/<container>/<blob>` (its ADR-1291), so
+`box` is now the account and the next segment the container:
+
+| Test | What the port does with the old URL |
+| --- | --- |
+| `AzGet_...`, `FtpUpload_ThenAzGetBlob_...` | Takes `hello.txt` or `up.txt` for a container and lists it: `GET /box/hello.txt?restype=container&comp=list&...` for `hello.txt`. Surl answers `400 InvalidQueryParameterValue`, as ADR-0109 has it for an operation it does not serve; the port exits 22 |
+| `AzPut_...` | Has a container `up.txt` and no blob name to upload to; exits 3 with no request |
+| `AzList_...` | Has an account `box` and no container; exits 3 with no request |
+
+The path-style form is the Blob service's addressing for an IP address, so the port may send it; Surl reads the
+first segment as an account only when it is a named account (ADR-0109 decision 2). Checked on 2026-12-31 at Surl
+`2187f82164`: with `az://127.0.0.1/devacct/box/...` and `--user devacct:unused` added to `surl` (not committed), the
+four tests and the class's other four passed. BL-3188 is not the cause: it came after the measured Surl commit, and
+no failing request reaches a walk or a delete. Changing the tests is a follow-up task.
 
 not measurable on linux-x64: the extended clients are judged by specification (ADR-0089 decision 9) with no upstream counterpart to run beside; `curl-port-phase-7` does not run their tests (ADR-0089 Amendment 9).
 

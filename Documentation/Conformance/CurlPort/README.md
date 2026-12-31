@@ -71,7 +71,8 @@ What the listed differences are:
 
 **The extended clients** ([`Extended.md`](Extended.md)) are measured by the extended track's own `Integration`
 tests, not beside upstream curl (ADR-0089 decision 9), and are outside the sums above. At this commit on
-`win-x64`, 141 of 145 pass; the four that fail are Azure cases whose cause is not traced. Of the six recorded port
+`win-x64`, 141 of 145 pass; the four that fail are Azure cases whose `az://127.0.0.1/...` command lines
+are stale: the port now reads them as path-style (BL-3215), so they are not a port finding. Of the six recorded port
 defects (EXT-1 to EXT-6) only EXT-1's test was run again.
 
 **Not measurable** (ADR-0089 Amendment 9): the `OpenLdap_` cases and the RTSP family on `osx-arm64`

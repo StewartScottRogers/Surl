@@ -22,10 +22,14 @@ Found by BL-3207. At port `b2557fd` on win-x64 the port's client fails four `az:
 
 ## Acceptance criteria
 
-- [ ] Each of the four failures has a recorded cause.
-- [ ] A Surl defect has its own task; a port defect is an EXT row in `Extended.md` and an entry in `Port-Board-Handoff.md`.
+- [x] Each of the four failures has a recorded cause.
+- [x] A Surl defect has its own task; a port defect is an EXT row in `Extended.md` and an entry in `Port-Board-Handoff.md`.
 
 ## Notes
+
+- One cause for all four: at `b2557fd` the port reads `az://127.0.0.1/...` as path-style (port ADR-1291), so the tests' URLs are
+  stale. No Surl defect and no port defect, so no EXT row or handoff entry. Recorded in `Extended.md`.
+- Proved by a temporary, uncommitted edit: path-style URLs and a named account passed all 8 tests of the run.
 
 ## Log
 
