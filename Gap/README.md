@@ -35,12 +35,13 @@ The office runs no test case to get it; the rows are only as new as the commit a
 | `match` | Passed |
 | `gap` | Failed |
 | `unmeasured` | Skipped less `excluded` |
-| `excluded` | test-server-choice, and the skip reasons no pinned build can run |
+| `excluded` | test-server-choice, and the skip reasons that give no verdict |
 
 Those reasons, their platforms and why are in
 [Baselines/behaviour-exclusions.json](Baselines/behaviour-exclusions.json)
 ([ADR-0245](../Documentation/Planning/Decisions/ADR-0245-every-debug-case-runs-with-the-debug-build-where-one-is-pinned.md));
-today it is `debug-build`.
+today they are `debug-build` (ADR-0245) and `disabled-upstream`
+([ADR-0246](../Documentation/Planning/Decisions/ADR-0246-the-cases-upstream-disables-are-excluded-from-the-gap-score.md)).
 
 A platform's score is `match` out of `match + gap + unmeasured`, so it is lower than the pass
 rate, which leaves every skipped case out.
