@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests]
 requirement: none
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-3217 — Fail a Debug-build upstream test case whose curl leaks memory, as runtests does with TrackMemory
 
@@ -33,3 +33,4 @@ At tag `curl-8_21_0`, `runner.pm` sets `CURL_MEMDEBUG` to `%LOGDIR/memdump` and 
 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. A case played with a TrackMemory build fails on a leak or a broken allocation limit, as in runtests.
