@@ -30,3 +30,4 @@ BL-3134 and BL-3140 end such delays on HTTP/3. On the Upgrade path `MasqueConnec
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-31: Backlog -> Doing.
