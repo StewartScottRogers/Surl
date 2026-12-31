@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Application/Surl.Console, Application/Surl.Console.UnitTests]
 requirement: none
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-3218 — Take the --directory lock in mcp+stdio mode
 
@@ -32,3 +32,4 @@ Found while working BL-3206 (2026-12-31). `McpStdioComposition.ServeAsync` takes
 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. surl mcp+stdio: with --directory probes it, takes its .surl/lock and holds it for the session.
