@@ -8,7 +8,7 @@ depends-on: []
 touches: [Build-DebugUpstreamCurl.ps1, Build-OpenLdapUpstreamCurl.ps1, UpstreamCurlBuilds.json, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-3226 — Re-pin musl in the two upstream curl build scripts, which Alpine no longer serves
 
@@ -34,3 +34,4 @@ Only musl had moved; every other Alpine pin installed. `curl -V` of both curls i
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Blocked. Waiting for Stewart to allow downloading musl 1.2.5-r14
 - 2026-12-31: Blocked -> Doing.
+- 2026-12-31: Doing -> Done. both build scripts pin musl 1.2.5-r14 and build again; new pins recorded in ADR-0255
