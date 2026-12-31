@@ -13,7 +13,8 @@ namespace Surl.WebDav;
 /// <c>Destination</c> is required (<c>400</c>); another authority is <c>502</c>. <c>Overwrite</c> is <c>T</c> (default) or
 /// <c>F</c> (<c>400</c> otherwise). <c>201</c> over a missing destination, <c>204</c> over one that is replaced, <c>412</c>
 /// over an existing destination with <c>Overwrite: F</c>, <c>409</c> when the destination's folder is missing, <c>403</c>
-/// when source and destination are one resource or one is inside the other, <c>404</c> for a missing source. A replaced
+/// when source and destination are one resource or one is inside the other, also once peer-made links are followed
+/// (<see cref="ContentStore.DoPlacesOverlap"/>), <c>404</c> for a missing source. A replaced
 /// destination is first deleted as <see cref="DeleteAnswerer"/> does, and its answer is returned if it did not all go.
 /// <c>Depth</c> on a folder: <c>COPY</c> takes <c>0</c> (an empty folder is made, with its dead properties) or
 /// <c>infinity</c> (the default); <c>MOVE</c> takes only <c>infinity</c>; anything else is <c>400</c>. A file ignores it.
@@ -147,7 +148,8 @@ public sealed class CopyMoveAnswerer(ContentStore store, WebDavState? state = nu
     {
         string sourceKey = KeyOf(job.Request.RequestPath);
         string destinationKey = KeyOf(job.DestinationRequest.RequestPath);
-        if (IsWithin(sourceKey, destinationKey) || IsWithin(destinationKey, sourceKey))
+        if (IsWithin(sourceKey, destinationKey) || IsWithin(destinationKey, sourceKey)
+            || store.DoPlacesOverlap(job.Source, followsSourceLink: !job.IsMove, job.Destination))
         {
             return WebDavWriteTarget.Plain(403);
         }
@@ -216,6 +218,12 @@ public sealed class CopyMoveAnswerer(ContentStore store, WebDavState? state = nu
 
         // A dangling link that cannot be renamed has nothing to copy.
         if (job.SourceStatus.Kind == ContentEntryKind.None)
+        {
+            return WebDavWriteTarget.Plain(403);
+        }
+
+        // The copy reads through a link the rename would have taken itself, so it could copy into itself after all.
+        if (store.DoPlacesOverlap(job.Source, followsSourceLink: true, job.Destination))
         {
             return WebDavWriteTarget.Plain(403);
         }

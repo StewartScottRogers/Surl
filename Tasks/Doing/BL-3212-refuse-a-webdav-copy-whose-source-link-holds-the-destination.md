@@ -5,7 +5,7 @@ priority: Low
 assignee: Claude
 pipeline: feature
 depends-on: []
-touches: [Protocols/Http/Surl.WebDav.UnitLibrary/CopyMoveAnswerer.cs, Protocols/Http/Surl.WebDav.UnitTests/CopyMoveAnswererTests.cs]
+touches: [Protocols/Http/Surl.WebDav.UnitLibrary/CopyMoveAnswerer.cs, Protocols/Http/Surl.WebDav.UnitTests/PeerLinkCopyIntoItselfTests.cs, Protocols/Http/Surl.WebDav.UnitLibrary/CLAUDE.md, Foundation/Surl.Content.UnitLibrary/ContentStore.Overlap.cs, Foundation/Surl.Content.UnitLibrary/CLAUDE.md, Foundation/Surl.Content.UnitTests/ContentStorePlacesOverlapTests.cs]
 requirement: none
 created: 2026-12-31
 completed:
@@ -22,9 +22,14 @@ Noticed while working BL-3188 (2026-12-31): such a `COPY` keeps copying until th
 
 ## Acceptance criteria
 
-- [ ] A test sends that `COPY`, sees the refusal and finds nothing created; `dotnet build -warnaserror` and the fast tests are clean.
+- [x] A test sends that `COPY`, sees the refusal and finds nothing created; `dotnet build -warnaserror` and the fast tests are clean.
 
 ## Notes
+
+A plain folder COPY or MOVE into itself was already 403 (request paths compared; RFC 4918 section 9.8.5). Through a
+peer-made link it copied into itself up to the depth limit (207). `ContentStore.DoPlacesOverlap` now compares where the
+two really lie, both ways, so a copy over the link's own target is refused too (it deleted the source first). Coverage
+of Surl.WebDav and Surl.Content measured: 0 failing members.
 
 ## Log
 
