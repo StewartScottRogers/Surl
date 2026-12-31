@@ -31,8 +31,8 @@ the extended servers off, `UnsupportedProtocol`, as `surl` does). Listen on `mcp
 - Every `surl` option can be given: most properties are spellings of one (`DataDirectory` is
   `--directory`, `AllowUploads` is `--allow-uploads`, `ListDirectories` is
   `--list-directories`, `FollowSymlinks` is `--follow-symlinks`, `ServeDotFiles` is
-  `--serve-dot-files`, `AllowPeerLinks` is `--allow-peer-links` (off by default, warned in `Log`; no protocol server makes a
-  link yet), `HaproxyProtocol` is `--haproxy-protocol` (off by default, warned in `Log`; every connection must then start with a
+  `--serve-dot-files`, `AllowPeerLinks` is `--allow-peer-links` (off by default, warned in `Log`; with `AllowUploads` too, an SFTP
+  client can make a link), `HaproxyProtocol` is `--haproxy-protocol` (off by default, warned in `Log`; every connection must then start with a
   PROXY protocol header, and the client address it claims is believed), `LogLevel` is `--log-level`), and `AdditionalArguments` takes any other
   option in `surl`'s own words. `surl --manual` describes them all. These properties are **not** `surl`
   options and add no word to the command line: `Files` (in-memory files), `Log` (where the warnings, status
