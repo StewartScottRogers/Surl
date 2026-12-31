@@ -26,6 +26,8 @@ CI run 52938475663 (commit 1bff763882) failed on windows-latest only, and it blo
 
 ## Notes
 
+- The failed run's log shows only that the first record SslStream sent held no x25519 key share, the one group the client offered; the record itself was not logged, so whether it was an alert (the likely case: that runner's SChannel not serving x25519) or a HelloRetryRequest is not known. The client now offers x25519, secp256r1 and secp384r1, follows the ServerHello, and shows the record when it is no usable ServerHello. The test also runs with secp256r1 alone and secp384r1 alone. Local: Ech tests 55/55 and the fast suite green on Windows 11; CI not yet run.
+
 ## Log
 
 - 2026-12-31: Created.
