@@ -29,3 +29,4 @@ Found by BL-3127 by reading the code, with no test: a login pending when the shu
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-31: Backlog -> Doing.
