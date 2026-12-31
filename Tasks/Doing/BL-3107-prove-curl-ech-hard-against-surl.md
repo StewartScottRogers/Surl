@@ -33,3 +33,4 @@ using the pinned build with the `ECH` feature (the static one). A product defect
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
