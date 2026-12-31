@@ -22,9 +22,12 @@ At tag `curl-8_21_0`, `runner.pm` sets `CURL_MEMDEBUG` to `%LOGDIR/memdump` and 
 
 ## Acceptance criteria
 
-- [ ] The runner sets `CURL_MEMDEBUG` and fails a Debug-build case whose dump shows a leak, or an ADR says why the check is left out.
+- [x] The runner sets `CURL_MEMDEBUG` and fails a Debug-build case whose dump shows a leak, or an ADR says why the check is left out.
 
 ## Notes
+
+- Implemented, not left out: the runner sets `CURL_MEMDEBUG` and judges the dump as `memanalyzer.pm` and `singletest_check` do, `<limits>` included (ADR-0245, amendment 2).
+- Run on 2026-12-31 in Linux with the pinned Debug build standing in as the reference build too (a scratch copy of the pins): 1177 cases ran, 0 failed `memory`, `allocs` or `allocsize`. The 3 that failed are two stderr cases (481, 482: the build has no manual) and 762 (postcheck), none of them a Debug case. The libtest programs are not on this computer, so no libtest ran; no negative control was run end to end.
 
 ## Log
 

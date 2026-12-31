@@ -721,7 +721,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
             byte[] sshUploaded = families.Contains(SshFamily) && File.Exists(sshUpload) ? await File.ReadAllBytesAsync(sshUpload, cancellationToken) : [];
             var record = UpstreamTestCaseRunRecord.FromRun(curl, output, received, [.. ftpReplies.UploadedBytes, .. tftpReplies.UploadedBytes, .. mailReplies.UploadedBytes, .. sshUploaded])
                 with
-            { ProxyReceived = proxyReplies.ReceivedBytes, DnsQueryLog = dnsReplies.QueryLog };
+            { ProxyReceived = proxyReplies.ReceivedBytes, DnsQueryLog = dnsReplies.QueryLog, MemoryDump = new CaseFolderRunFiles(caseDirectory).ReadAllBytesOrNull($"{logDirectory}/{UpstreamTestCaseCommandLine.MemoryDumpFileName}") };
             var verdict = new UpstreamTestCaseVerifyChecker(new CaseFolderRunFiles(caseDirectory), client.Features).Check(testCase, record);
             if (verdict.Passed)
             {

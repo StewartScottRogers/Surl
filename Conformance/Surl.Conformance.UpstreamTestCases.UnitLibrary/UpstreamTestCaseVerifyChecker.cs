@@ -11,8 +11,9 @@ namespace Surl.Conformance.UpstreamTestCases;
 /// <c>tests/runtests.pl</c> at tag <c>curl-8_21_0</c>): <c>&lt;stdout&gt;</c>,
 /// <c>&lt;stderr&gt;</c>, <c>&lt;protocol&gt;</c>, the reply's <c>&lt;data&gt;</c> or
 /// <c>&lt;datacheck&gt;</c>, <c>&lt;upload&gt;</c>, <c>&lt;proxy&gt;</c>, <c>&lt;dns&gt;</c>, <c>&lt;file&gt;</c> to
-/// <c>&lt;file4&gt;</c>, <c>&lt;errorcode&gt;</c> and <c>&lt;notexists&gt;</c>. The first that
-/// differs is the result. The checker runs no process.
+/// <c>&lt;file4&gt;</c>, <c>&lt;errorcode&gt;</c>, the memory dump a <c>TrackMemory</c> build wrote
+/// (with <c>&lt;limits&gt;</c>) and <c>&lt;notexists&gt;</c>. The first that differs is the result.
+/// The checker runs no process.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -32,7 +33,10 @@ namespace Surl.Conformance.UpstreamTestCases;
 /// </para>
 /// </remarks>
 /// <param name="files">The files the run left behind.</param>
-/// <param name="features">The pinned build's features; <c>CAcert</c> adds runtests' global strip of the embedded CA bundle note.</param>
+/// <param name="features">
+/// The pinned build's features; <c>CAcert</c> adds runtests' global strip of the embedded CA bundle note,
+/// and <c>TrackMemory</c> the memory check.
+/// </param>
 public sealed class UpstreamTestCaseVerifyChecker(IUpstreamTestCaseRunFiles files, IReadOnlySet<string> features)
 {
     private const string EmbeddedCaBundleStrip = @"s/^Note: Using embedded CA bundle.*\n//";
@@ -74,6 +78,7 @@ public sealed class UpstreamTestCaseVerifyChecker(IUpstreamTestCaseRunFiles file
             () => CheckDns(verify, run),
             () => CheckFiles(verify),
             () => CheckErrorCode(verify, run),
+            () => CheckMemory(verify, run),
             () => CheckNotExists(verify),
         ];
 
@@ -411,6 +416,9 @@ public sealed class UpstreamTestCaseVerifyChecker(IUpstreamTestCaseRunFiles file
             ? value
             : 0;
     }
+
+    private UpstreamTestCaseVerifyResult? CheckMemory(UpstreamTestCaseSection? verify, UpstreamTestCaseRunRecord run) =>
+        features.Contains("TrackMemory") && run.MemoryDump is { } dump ? UpstreamTestCaseMemoryCheck.Check(verify, dump) : null;
 
     private UpstreamTestCaseVerifyResult? CheckNotExists(UpstreamTestCaseSection? verify)
     {

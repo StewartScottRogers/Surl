@@ -84,7 +84,7 @@ public sealed class UpstreamTestCaseCommandLineTests
         Assert.AreEqual("/tmp/log/stderr5", commandLine.StandardErrorFile);
         Assert.IsEmpty(commandLine.StandardInput);
         Assert.IsEmpty(commandLine.Files);
-        Assert.AreEqual("CURL_FORCETIME", string.Join(',', commandLine.Environment.Keys));
+        Assert.AreEqual("CURL_FORCETIME,CURL_MEMDEBUG", string.Join(',', commandLine.Environment.Keys));
     }
 
     [TestMethod]
@@ -188,7 +188,7 @@ public sealed class UpstreamTestCaseCommandLineTests
 
         Assert.AreEqual("1=2", commandLine.Environment["A"]);
         Assert.AreEqual(string.Empty, commandLine.Environment["B"]);
-        Assert.HasCount(3, commandLine.Environment);
+        Assert.HasCount(4, commandLine.Environment);
     }
 
     [TestMethod]

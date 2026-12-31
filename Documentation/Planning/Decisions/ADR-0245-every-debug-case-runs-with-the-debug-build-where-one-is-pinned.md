@@ -1,7 +1,8 @@
 # ADR-0245 — Every Debug case runs with the Debug build where one is pinned; the rest are excluded from the gap score
 
 - **Status:** Accepted; its statements on `TrackMemory` and the `linux-x64` exclusion are replaced by
-  [amendment 1](#amendment-1-2026-12-31-bl-3192-the-debug-build-has-trackmemory)
+  [amendment 1](#amendment-1-2026-12-31-bl-3192-the-debug-build-has-trackmemory), whose decision 4 is
+  replaced by [amendment 2](#amendment-2-2026-12-31-bl-3217-the-runner-makes-runtests-memory-check)
 - **Date:** 2026-12-30
 - **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), in BL-3175,
   for gap finding GF-0001.
@@ -63,3 +64,19 @@ or has `TrackMemory` were wrong about what the build has.
 4. No case listing `TrackMemory` is played, so the runner does not set `CURL_MEMDEBUG`. Runtests,
    with `TrackMemory`, also fails any case whose curl leaks memory; Surl's runner does not make that
    check on the cases it plays with the Debug build.
+
+## Amendment 2 (2026-12-31, BL-3217): the runner makes runtests' memory check
+
+Decided by Claude under Stewart's delegation. It replaces decision 4 of amendment 1.
+
+A case passes only as runtests would judge it, and with `TrackMemory` that includes the memory dump.
+A failure there is a fault of curl or of what the replies make curl do, not by itself a Surl defect, but
+leaving the check out would count as passed a case upstream counts as failed.
+
+1. As `runner.pm`, the runner sets `CURL_MEMDEBUG` to `%LOGDIR/memdump` for every case, except a command
+   whose `option` says `no-memdebug`.
+2. As `singletest_check` in `runtests.pl`, after the exit code and for a client with `TrackMemory`: whatever
+   `memanalyzer.pm` reports (leaked memory, descriptors, files or address lists, or an unmatched or unreadable
+   line) fails the case `memory`; more allocations than `<verify><limits>` allows (else 1000) fails it
+   `allocs`; more bytes at once (else 1000000) fails it `allocsize`. A missing dump fails nothing.
+3. Torture tests and valgrind, which runtests runs only when asked, stay out.
