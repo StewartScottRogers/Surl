@@ -25,6 +25,12 @@ namespace Surl.Protocol.Ftp;
 /// everyone. Every byte read from the control connection is recorded.
 /// </para>
 /// <para>
+/// Once <c>CWD</c> has gone below <c>/fully_simulated</c>, as upstream's wildcard cases do,
+/// <c>LIST</c>, <c>SIZE</c> and <c>RETR</c> answer from upstream's test server's own made-up
+/// directories instead of the case's parts; <c>RETR</c> of a name they lack is answered
+/// <c>550</c>, where upstream's sends nothing.
+/// </para>
+/// <para>
 /// <c>AUTH</c> is refused, as on a listener with no TLS upgrade available: upstream's
 /// <c>ftp</c> test server has no TLS, and its <c>ftps</c> is TLS from the first byte, which the
 /// engine completes before the server half is handed the connection.
