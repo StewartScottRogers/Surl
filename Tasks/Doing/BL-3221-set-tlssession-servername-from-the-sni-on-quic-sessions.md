@@ -30,3 +30,4 @@ Found in BL-3210. `TlsSession.ServerName` is documented as that SNI (the inner o
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing.
