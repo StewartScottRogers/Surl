@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/FileTransfer/Surl.Extended.Protocol.S3.UnitLibrary, Protocols/FileTransfer/Surl.Extended.Protocol.S3.UnitTests, Protocols/FileTransfer/Surl.Extended.Protocol.AzureStorage.UnitLibrary, Protocols/FileTransfer/Surl.Extended.Protocol.AzureStorage.UnitTests, Protocols/FileTransfer/Surl.Extended.Protocol.GoogleCloudStorage.UnitLibrary, Protocols/FileTransfer/Surl.Extended.Protocol.GoogleCloudStorage.UnitTests, Foundation/Surl.Content.UnitLibrary, Foundation/Surl.Content.UnitTests]
 requirement: none
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-3220 — Keep a write through a peer-made file link from removing the link and losing metadata
 
@@ -36,3 +36,4 @@ Found by reading the code in BL-3211; not reproduced by a test. The write paths 
 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. Object-storage writes through a peer-made link keep the target's metadata and never remove the link
