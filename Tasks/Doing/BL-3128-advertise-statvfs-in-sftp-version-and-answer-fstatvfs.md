@@ -32,3 +32,4 @@ ADR-0241 decision 1. BL-3113 answers `statvfs`. The `VERSION` bytes are ADR-0054
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
