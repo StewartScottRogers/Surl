@@ -39,3 +39,4 @@ says. Each connection is its own, so there is nothing to seed or reset.
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
