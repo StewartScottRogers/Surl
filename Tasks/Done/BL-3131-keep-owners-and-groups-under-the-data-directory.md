@@ -8,7 +8,7 @@ depends-on: [BL-3111]
 touches: [Foundation/Surl.Content.UnitLibrary, Foundation/Surl.Content.UnitTests, Application/Surl.Composition.UnitLibrary/SurlServerComposition.Stores.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.Start.cs, Application/Surl.Composition.UnitTests/OwnerPersistenceCompositionTests.cs, Application/Surl.Composition.Stores.UnitLibrary/ContentStoreRegistration.cs]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3131 — Keep owners and groups under the data directory
 
@@ -36,3 +36,4 @@ ADR-0241 decision 2. BL-3111 keeps the records in memory. Load at start as `Obje
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. With --directory, owners and groups survive a restart in <data directory>/.surl/owners
