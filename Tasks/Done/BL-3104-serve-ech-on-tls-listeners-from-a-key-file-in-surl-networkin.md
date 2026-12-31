@@ -8,7 +8,7 @@ depends-on: [BL-3103]
 touches: [Foundation/Surl.Networking.UnitLibrary/ServerTlsSettings.cs, Foundation/Surl.Networking.UnitLibrary/ServerTlsHandshake.cs, Foundation/Surl.Networking.UnitLibrary/ClientHelloPeek.cs, Foundation/Surl.Networking.UnitLibrary/EchKeyFileLoader.cs, Foundation/Surl.Networking.UnitLibrary/TlsFileLoadFailure.cs, Foundation/Surl.Networking.UnitLibrary/Surl.Networking.UnitLibrary.csproj, Foundation/Surl.Networking.UnitLibrary/CLAUDE.md, Foundation/Surl.Networking.UnitTests/ServerTlsHandshakeEchTests.cs, Foundation/Surl.Networking.UnitTests/EchKeyFileLoaderTests.cs]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3104 — Serve ECH on TLS listeners from a key file in Surl.Networking
 
@@ -42,3 +42,4 @@ needs `Surl.Quic`).
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. TLS listeners serve ECH with keys from an RFC 9934 file or a generated one set in ServerTlsSettings.EchKeys
