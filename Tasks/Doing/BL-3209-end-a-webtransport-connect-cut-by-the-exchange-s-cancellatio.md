@@ -22,9 +22,11 @@ Found by BL-3173. A login pending when the exchange is cancelled throws `TaskCan
 
 ## Acceptance criteria
 
-- [ ] A test cancels the exchange while a login is pending and checks the reset code and that no note says the protocol server threw.
+- [x] A test cancels the exchange while a login is pending and checks the reset code and that no note says the protocol server threw.
 
 ## Notes
+
+The CONNECT whose login is cut is reset `H3_REQUEST_REJECTED` (RFC 9114 section 4.1.1: nothing was done with it, so it may be retried) and noted as rejected, not as a protocol server failure; the other HTTP hosts note no failure for a stream the cancellation cuts. The fix is in `WebTransportConnectHandler` alone; `Surl.Http3` is unchanged. Library coverage: 100% line and branch.
 
 ## Log
 

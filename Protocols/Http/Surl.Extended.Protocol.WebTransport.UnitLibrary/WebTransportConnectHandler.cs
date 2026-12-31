@@ -98,7 +98,18 @@ internal sealed class WebTransportConnectHandler(
             return true;
         }
 
-        var (answer, accountName) = await JudgeAsync(session.Head, cancellationToken);
+        QpackFieldLine[]? answer;
+        string? accountName;
+        try
+        {
+            (answer, accountName) = await JudgeAsync(session.Head, cancellationToken);
+        }
+        catch (OperationCanceledException) when (context.CancellationToken.IsCancellationRequested)
+        {
+            await RejectCutConnectAsync(session, cancellationToken);
+            return true;
+        }
+
         if (answer is not null)
         {
             context.Log.Note($"WebTransport CONNECT {session.Id} to {session.Head.Target} was answered {answer[0].Value}.");
@@ -120,6 +131,14 @@ internal sealed class WebTransportConnectHandler(
         }
 
         return false;
+    }
+
+    // The exchange's cancellation cut the login (BL-3173), which is no failure of the server: nothing was done with the
+    // CONNECT, so it is reset H3_REQUEST_REJECTED (RFC 9114 section 4.1.1), which the client may safely retry elsewhere.
+    private async Task RejectCutConnectAsync(Http3ExtendedConnectSession session, CancellationToken cancellationToken)
+    {
+        context.Log.Note($"WebTransport CONNECT {session.Id} to {session.Head.Target} was rejected: the exchange was cancelled before its login was judged.");
+        await session.RequestStream.ResetAsync(Http3ErrorCode.RequestRejected, "the exchange was cancelled before the login was judged", cancellationToken);
     }
 
     // Answers a CONNECT a fault rule took; a client that abandoned the stream during the rule's hold gets nothing.

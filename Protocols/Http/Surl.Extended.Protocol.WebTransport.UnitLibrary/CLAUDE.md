@@ -89,7 +89,8 @@ Flow control, the session limit, authentication and the limits (BL-460, ADR-0117
   `--allow-anonymous` is the policy's to apply. The login is judged with the exchange's token, so closing the
   connection does not cut a refusal's delay short, and a `CONNECT` of an ended connection goes no further (BL-3127).
   A login still pending when the exchange is cancelled is cut and its `CONNECT` is not answered: it had the serving
-  engine's shutdown grace already, and the server's own drain judges no login on (BL-3173).
+  engine's shutdown grace already, and the server's own drain judges no login on (BL-3173). The `CONNECT` is reset
+  `H3_REQUEST_REJECTED` and noted as rejected, not as a failure of the server (BL-3209).
 - The server sends `SETTINGS_WT_INITIAL_MAX_STREAMS_UNI` and `_BIDI` = 100 and `_MAX_DATA` = 1048576
   (`WebTransportFlowControlSettings`; tests pass smaller ones through the internal constructor).
   Flow control is on when the client sends any of them non-zero. The session limit is 1 without it
