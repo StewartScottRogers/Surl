@@ -22,9 +22,13 @@ PR 302 failed on a connection timeout to kerberos.org while `Build-OpenLdapUpstr
 
 ## Acceptance criteria
 
-- [ ] Both scripts retry a failed download a bounded number of times and still verify each SHA-256.
+- [x] Both scripts retry a failed download a bounded number of times and still verify each SHA-256.
 
 ## Notes
+
+- Each script has `Save-SourceArchive`: 5 attempts, 15 seconds apart, a loop rather than `-MaximumRetryCount`. The file gets its final name only after a download completes. URLs and SHA-256 checks are unchanged.
+- Shown with the function taken from each script, on loopback only: a closed port failed after 3 of 3 attempts and left no target file; a server that dropped the first connection was retried and the second answer saved. No curl was built.
+- CI cache keys: the Debug build's key hashes `Build-DebugUpstreamCurl.ps1`, so CI rebuilds it. The OpenLDAP build's key (`.github/actions/upstream-curl/action.yml`) holds only the pinned SHA-256, not the script hash, so this change alone does not make CI rebuild it.
 
 ## Log
 
