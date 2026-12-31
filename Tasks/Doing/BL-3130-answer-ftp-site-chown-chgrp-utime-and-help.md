@@ -33,3 +33,4 @@ ADR-0241 decisions 4 and 5. BL-3110 builds `SITE CHMOD`; BL-3111 keeps owners. C
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
