@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Ftp.UnitTests, Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3196 — Pass upstream's FTP wildcard cases 574, 575, 576, 1113 and 1114 on linux-x64
 
@@ -42,3 +42,5 @@ pinned for Linux only, so the pass itself is unproven until a ci.yml run.
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
 - 2026-12-30: Doing -> Blocked. Waiting for a ci.yml run of factory/phase-1: libtest cases 574, 575, 576, 1113 and 1114 run on linux-x64 only. The fix is landed; after the run, add the passing cases to upstream-test-cases-passing.linux-x64.txt and move the pass-rate row.
+- 2026-12-31: Blocked -> Doing.
+- 2026-12-31: Doing -> Done. Cases 574, 575, 576, 1113 and 1114 pass on linux-x64 (CI run 52921290418)

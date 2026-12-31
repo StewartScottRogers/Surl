@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Ftp.UnitTests, Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3197 — Pass upstream's FTP cases 505, 766 and 1599 on linux-x64
 
@@ -47,3 +47,5 @@ pinned only for linux, so only a ci.yml run can prove them.
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
 - 2026-12-30: Doing -> Blocked. Waiting for a ci.yml run of factory/phase-1: libtest cases 505, 766 and 1599 run on linux-x64 only. The fix is landed; after the run, add the passing cases to upstream-test-cases-passing.linux-x64.txt and move the pass-rate row.
+- 2026-12-31: Blocked -> Doing.
+- 2026-12-31: Doing -> Done. Cases 505, 766 and 1599 pass on linux-x64 (CI run 52921290418)

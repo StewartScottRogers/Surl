@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3194 — Pass upstream's AWS SigV4 cases 439 and 3222 with the Debug build on linux-x64
 
@@ -35,3 +35,5 @@ Found by BL-3175 and BL-3178. Evidence: CI run 52884560699 (factory/phase-1, com
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
 - 2026-12-30: Doing -> Blocked. Fix landed; needs a ci.yml run of factory/phase-1 to record cases 439 and 3222 as pass on linux-x64 before the passing list and pass-rate row move
+- 2026-12-31: Blocked -> Doing.
+- 2026-12-31: Doing -> Done. Cases 439 and 3222 pass on linux-x64 (CI run 52921290418)

@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests, Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Ftp.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3198 — Pass upstream's libtest cases 753 and 2100 on linux-x64
 
@@ -40,3 +40,5 @@ Found by BL-3175 and BL-3178. Evidence: CI run 52884560699 (factory/phase-1, com
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
 - 2026-12-30: Doing -> Blocked. Needs a ci.yml run of factory/phase-1 to show 753 and 2100 pass on linux-x64; then add both to the passing list and move the pass-rate row
+- 2026-12-31: Blocked -> Doing.
+- 2026-12-31: Doing -> Done. Cases 753 and 2100 pass on linux-x64 (CI run 52921290418)

@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlTransfersFilesWithSurlOverSftpTests.cs, Conformance/Surl.Conformance.CurlPort.UnitTests/CurlPortBesideUpstreamCurlOverSshTests.cs]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3203 — Pin upstream curl's chown and chgrp answer per platform in the SFTP quote tests
 
@@ -41,3 +41,5 @@ Likely cause, to verify against `curl-8_21_0` `lib/vssh` before pinning: curl re
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
 - 2026-12-31: Doing -> Blocked. Needs a ci.yml run of factory/phase-1 to pass the Conformance tests on ubuntu-latest and macos-latest (third box); the coordinator dispatches it. The second box waits on BL-3205.
+- 2026-12-31: Blocked -> Doing.
+- 2026-12-31: Doing -> Done. The SFTP chown and chgrp quote tests pin each platform and pass in CI (run 52921290418)
