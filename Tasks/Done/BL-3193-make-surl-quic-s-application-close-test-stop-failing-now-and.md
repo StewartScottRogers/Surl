@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Quic.UnitLibrary, Protocols/Http/Surl.Quic.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3193 — Make Surl.Quic's application-close test stop failing now and then
 
@@ -38,3 +38,4 @@ the forced ordering too. 100 runs in a row passed. No library code changed, so c
 
 - 2026-12-30: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. Surl.Quic's application-close test no longer depends on when Ended is cancelled; 100 runs in a row passed
