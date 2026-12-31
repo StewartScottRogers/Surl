@@ -8,7 +8,7 @@ depends-on: [BL-3102]
 touches: [Cryptography/Surl.Tls13.UnitLibrary/TlsServerHandshake.cs, Cryptography/Surl.Tls13.UnitLibrary/EchServerDecryption.cs, Cryptography/Surl.Tls13.UnitLibrary/CLAUDE.md, Cryptography/Surl.Tls13.UnitTests/TlsServerHandshakeTests.EchRetry.cs, Cryptography/Surl.Tls13.UnitTests/UnitTestTlsClient.cs]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3103 — Keep ECH through a HelloRetryRequest in the TLS 1.3 server handshake
 
@@ -40,3 +40,4 @@ against upstream curl: BL-3107 does that.
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. An ECH handshake completes through a HelloRetryRequest on the ClientHelloInner.
