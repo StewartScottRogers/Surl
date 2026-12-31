@@ -22,8 +22,9 @@ namespace Surl.Conformance.UpstreamTestCases;
 /// <param name="StandardInput">The bytes of <c>&lt;stdin&gt;</c>, empty when the case has none.</param>
 /// <param name="Files">The files <c>&lt;file&gt;</c> to <c>&lt;file4&gt;</c> create, in that order.</param>
 /// <param name="Environment">
-/// The variables <c>&lt;setenv&gt;</c> sets, by name; a line naming a variable with no
-/// <c>=</c>, which runtests removes, sets it empty.
+/// <c>CURL_FORCETIME</c> set to <c>1</c>, as runtests' <c>runner_init</c> sets it for every case (a debug
+/// build then signs with the time 0), and the variables <c>&lt;setenv&gt;</c> sets, by name; a line naming
+/// a variable with no <c>=</c>, which runtests removes, sets it empty.
 /// </param>
 /// <param name="OutputFile">The file <c>--output</c> names, whether or not it is passed: the file the reply's <c>&lt;data&gt;</c> is checked against.</param>
 /// <param name="StandardOutputFile">
@@ -164,7 +165,9 @@ public sealed record UpstreamTestCaseCommandLine(
 
     private static Dictionary<string, string> ReadEnvironment(int number, UpstreamTestCase testCase)
     {
-        var environment = new Dictionary<string, string>(StringComparer.Ordinal);
+        // runtests' runner_init sets this for every case: a debug build takes the time to be 0, which the
+        // AWS SigV4 cases 439 and 3222 expect (BL-3194). A release build never reads it.
+        var environment = new Dictionary<string, string>(StringComparer.Ordinal) { ["CURL_FORCETIME"] = "1" };
         // runtests puts the case's number in CURL_TESTNUM; a libtest reads it as its test number, and a program
         // that several cases share (lib544 for 545, lib1571 for 1574) picks its request by it (BL-2360).
         if (testCase.FindPart("client", "tool") is not null)

@@ -278,7 +278,9 @@ Running the http and https cases is built (BL-392):
   `--trace-time` as the command's `option` attribute and `<verify><stdout>` decide, then the
   command split by `UpstreamTestCaseShellWords` (POSIX shell quoting, no expansion); `<stdin>`'s
   bytes, the `<file>` to `<file4>` files to create, `<setenv>`'s variables (a removal sets the
-  variable empty), and the `stdout<N>`/`stderr<N>` files runtests redirects curl into.
+  variable empty), `CURL_FORCETIME=1` for every case unless `<setenv>` sets it (`runner_init` sets
+  it, and a debug build then takes the time to be 0; BL-3194), and the `stdout<N>`/`stderr<N>` files
+  runtests redirects curl into.
 - `UpstreamTestCaseResult` is one line of decision 5's results file (`test<N> pass`,
   `test<N> fail <section>`, `fail timeout`, `test<N> skip <reason>`), `Format` the file's text in
   number order and `FileNameFor(platform)` its name, `upstream-test-case-results.<platform>.txt`.
