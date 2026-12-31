@@ -35,3 +35,4 @@ document naming a missing test, so keep the method name with a remaining refused
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
