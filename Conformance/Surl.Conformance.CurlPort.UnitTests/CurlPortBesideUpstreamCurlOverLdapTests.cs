@@ -607,6 +607,10 @@ public sealed class CurlPortBesideUpstreamCurlOverLdapTests
         await JudgeAsync(measurementCase);
     }
 
+    // ADR-0089 amendment 11: how a TLS connection ended is the TLS library's, not curl's.
+    private static bool UsesTls(CurlPortMeasurementCase measurementCase) =>
+        measurementCase.SurlScheme == "ldaps" || measurementCase.Arguments.Contains("--ssl-reqd") || measurementCase.Arguments.Contains("--ssl");
+
     private async Task JudgeAsync(CurlPortMeasurementCase measurementCase, int surlPort = 0, IReadOnlyDictionary<string, string>? clientEnvironment = null)
     {
         // A WinLdap_ case judges the WinLDAP build of upstream curl, which exists on Windows only: elsewhere
@@ -617,7 +621,11 @@ public sealed class CurlPortBesideUpstreamCurlOverLdapTests
         }
 
         var measurement = await PinnedCurlPortBesideUpstreamCurl.MeasureOnPortAsync(
-            TestContext, measurementCase, surlPort, clientEnvironment ?? new Dictionary<string, string>());
+            TestContext,
+            measurementCase,
+            surlPort,
+            clientEnvironment ?? new Dictionary<string, string>(),
+            comparedNotes: UsesTls(measurementCase) ? CurlPortRunSetup.WithoutTlsEndings : null);
         var listed = (await ListedFindingsAsync()).Contains(measurementCase.Name);
         var verdict = measurement.Verdict;
 

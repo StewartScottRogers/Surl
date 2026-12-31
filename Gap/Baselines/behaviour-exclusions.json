@@ -7,12 +7,6 @@
       "why": "The cases need a Debug or TrackMemory build of upstream curl and UpstreamCurlBuilds.json pins none for this platform (ADR-0245)."
     },
     {
-      "reason": "debug-build",
-      "platforms": ["linux-x64"],
-      "atMost": 2,
-      "why": "Cases 96 and 558 need TrackMemory, which no pinned build of upstream curl has; every case listing Debug runs with the pinned Debug build (ADR-0245, ADR-0248)."
-    },
-    {
       "reason": "libtest",
       "platforms": ["win-x64"],
       "atMost": 352,
@@ -33,8 +27,8 @@
     {
       "reason": "no-server-half",
       "platforms": ["linux-x64"],
-      "atMost": 125,
-      "why": "As on the other platforms, with the libtest cases that list no server, which the pinned libtests binary reaches here (ADR-0248, ADR-0249)."
+      "atMost": 127,
+      "why": "As on the other platforms, with the libtest cases that list no server, which the pinned libtests binary reaches here, and the TrackMemory cases 96 and 558, which the pinned Debug build reaches here (ADR-0245, ADR-0248, ADR-0249)."
     },
     {
       "reason": "perl-command",

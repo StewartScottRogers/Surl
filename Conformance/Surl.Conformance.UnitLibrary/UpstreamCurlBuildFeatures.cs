@@ -13,7 +13,7 @@ namespace Surl.Conformance;
 /// <see cref="ReleaseBuildOptions"/> holds those a default release build of 8.21.0 enables,
 /// measured against the Windows reference pin in BL-389 and probed with every reference pin by
 /// <c>UpstreamCurlShowsItsBuildOptionsTests</c> (BL-598), as are the platform options. <c>Debug</c> and <c>TrackMemory</c>
-/// are present only for a pin whose <c>features</c> line lists them (the supplementary Debug build, ADR-0173);
+/// are present only for a pin whose <c>features</c> line lists <c>Debug</c> (the supplementary Debug build, ADR-0173);
 /// <c>unittest</c> is never present.
 /// </remarks>
 public static class UpstreamCurlBuildFeatures
@@ -43,10 +43,11 @@ public static class UpstreamCurlBuildFeatures
     ];
 
     /// <summary>
-    /// The <c>Features:</c> words only a debug build (<c>--enable-debug</c>) prints; a feature of a
-    /// build only when its pin lists the word, so a release build never has them (ADR-0173).
+    /// The features of a debug build (<c>--enable-debug</c>): runtests sets both from the one
+    /// <c>Debug</c> word of the <c>Features:</c> line (<c>$feat =~ /\bDebug/</c>), so a release build,
+    /// which never prints it, has neither (ADR-0173; ADR-0245, amendment 1).
     /// </summary>
-    private static readonly string[] DebugBuildNames = ["Debug", "TrackMemory"];
+    private static readonly string[] DebugBuildFeatures = ["Debug", "TrackMemory"];
 
     /// <summary>
     /// The words of the version line's <c>libcurl/</c> part and the features each one sets.
@@ -94,7 +95,7 @@ public static class UpstreamCurlBuildFeatures
         var words = new HashSet<string>(report.Features, StringComparer.OrdinalIgnoreCase);
 
         features.UnionWith(FeaturesLineNames.Where(words.Contains));
-        features.UnionWith(DebugBuildNames.Where(words.Contains));
+        features.UnionWith(DebugBuildFeatures.Where(_ => words.Contains("Debug")));
         AddFromVersionLine(features, report.VersionLine);
         AddRenamedFeatures(features, words);
         AddPlatformOptions(features);

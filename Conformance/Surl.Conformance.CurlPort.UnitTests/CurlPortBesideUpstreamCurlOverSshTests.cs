@@ -729,18 +729,6 @@ public sealed class CurlPortBesideUpstreamCurlOverSshTests
 
     private static readonly Regex ExchangeEnded = new(@"\* Exchange \d+ ended", RegexOptions.CultureInvariant);
 
-    /// <summary>
-    /// The notes surl writes as the client closes the SSH connection, after the transfer curl reports:
-    /// how the client's SSH layer tears down (channel EOF and close before <c>SSH_MSG_DISCONNECT</c>, or
-    /// the disconnect alone, or the TCP connection dropped) and the SCP download's final acknowledgement,
-    /// which libssh2 sometimes closes the channel before sending. They are inside the encrypted
-    /// transport, their order races the client's exit, and ADR-0089's BL-582 amendment leaves them
-    /// uncompared; the exit code, output and stored files carry the transfer's outcome.
-    /// </summary>
-    private static readonly Regex TeardownNote = new(
-        @"^#\d+ \* (SSH disconnect received: |SSH channel \d+ ended: |SFTP session ended: |Exchange \d+ ended|SSH channel \d+ handler failed: The SSH channel was closed before the data was sent|SCP download \S+(: sent \d+ bytes| refused: read error: The SSH channel was closed before the data was sent))",
-        RegexOptions.CultureInvariant);
-
     private static readonly string[] ExtensionSwitches = ["CURL_EXTENSIONS", "SURL_EXTENSIONS"];
 
     /// <summary>
@@ -757,7 +745,7 @@ public sealed class CurlPortBesideUpstreamCurlOverSshTests
             $"Remote {SshSha256Placeholder} is not equal to");
 
     private static string ComparedNotes(string notes) =>
-        WithoutFingerprints(string.Join('\n', CurlPortRunSetup.WithoutPacketDumps(notes).Split('\n').Where(line => !TeardownNote.IsMatch(line))));
+        WithoutFingerprints(CurlPortRunSetup.WithoutSshTeardownNotes(CurlPortRunSetup.WithoutPacketDumps(notes)));
 
     // --- The judgement ---
 

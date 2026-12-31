@@ -3,9 +3,14 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Surl.Content;
 using Surl.Cookies;
+using Surl.Cryptography.Hpke;
 using Surl.Protocol.Abstractions;
 using Surl.Quic;
 using static Surl.Protocol.Http.HttpServerHarness;
+using EchCipherSuite = Surl.Tls13.EchCipherSuite;
+using EchConfig = Surl.Tls13.EchConfig;
+using EchConfigContents = Surl.Tls13.EchConfigContents;
+using EchServerKey = Surl.Tls13.EchServerKey;
 
 namespace Surl.Protocol.Http;
 
@@ -194,6 +199,59 @@ public sealed class Http3ProtocolServerTests
 
     // The first datagram pinned upstream curl 8.21.0 sent for an h3 request (Fixtures/h3-client-initial),
     // stored with each datagram prefixed by its two-byte big-endian length.
+    [TestMethod]
+    public async Task ServeAsync_EchKeys_ReachTheHandshake()
+    {
+        using var client = new Http3TestQuicClient(OfferUnknownEchType);
+        var server = new Http3ProtocolServer(Store(), new AnonymousAuthenticationPolicy(), [client.SelfSignedCertificate()], client.Key, TimeSpan.Zero)
+        {
+            EchKeys = [EchKey()],
+        };
+        var time = new ManualTimeProvider(HttpServerHarness.Now);
+        var context = new ExchangeContext(
+            1,
+            new ListenUrl("https", "127.0.0.1", 18443).WithBoundPort(18443),
+            new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 18443),
+            new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 50000),
+            new RecordingExchangeLog(),
+            time,
+            Token);
+
+        await AssertTheEchOfferIsReadAsync(client, time, server.ServeAsync(client.Flow, context));
+    }
+
+    // The recorded psk_key_exchange_modes made into an encrypted_client_hello of a type RFC 9849 does not define, as long:
+    // a server given ECH keys reads it and aborts, and one without them ignores it.
+    private static byte[] OfferUnknownEchType(byte[] hello)
+    {
+        var copy = hello.ToArray();
+        var at = copy.AsSpan().IndexOf(Convert.FromHexString("002d00020101"));
+        Assert.IsGreaterThanOrEqualTo(0, at, "The recorded ClientHello holds no psk_key_exchange_modes.");
+        Convert.FromHexString("fe0d00020201").CopyTo(copy, at);
+        return copy;
+    }
+
+    private static EchServerKey EchKey()
+    {
+        var privateKey = new byte[HpkeBaseMode.KeySize];
+        privateKey[0] = 8;
+        var contents = new EchConfigContents(7, 0x0020, HpkeBaseMode.ComputePublicKey(privateKey), [new EchCipherSuite(1, 1)], 64, "public.test", []);
+        return new EchServerKey(EchConfig.Create(contents), privateKey);
+    }
+
+    private async Task AssertTheEchOfferIsReadAsync(Http3TestQuicClient client, ManualTimeProvider time, Task serving)
+    {
+        await client.UntilAsync(
+            () =>
+            {
+                time.Advance(TimeSpan.FromSeconds(1));
+                return serving.IsCompleted;
+            },
+            Token);
+
+        var failure = await Assert.ThrowsExactlyAsync<TlsHandshakeException>(() => serving);
+        StringAssert.Contains(failure.OperatorReason, "ECHClientHello type 2");
+    }
     private static byte[] RecordedCurlFirstDatagram()
     {
         var bytes = RecordedFixture.ReadBytes("h3-client-initial", "static-8.21.0-win.datagrams.bin");

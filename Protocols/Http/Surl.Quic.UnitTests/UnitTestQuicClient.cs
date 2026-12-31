@@ -108,6 +108,22 @@ internal sealed class UnitTestQuicClient : IDisposable
         return client;
     }
 
+    /// <summary>
+    /// A client with no recording behind it, for a ClientHello a test writes itself (<see cref="OfferClientHello"/>):
+    /// curl's recorded one cannot be given an Encrypted Client Hello offer without changing its length.
+    /// </summary>
+    public static UnitTestQuicClient WithoutRecording() => new([1, 2, 3, 4, 5, 6, 7, 8], [9, 10, 11, 12]);
+
+    /// <summary>
+    /// Puts <paramref name="sent"/> in one Initial datagram, and takes <paramref name="transcript"/> - the ClientHello
+    /// the server is to go on with, the inner one when it accepts an ECH offer - as this client's ClientHello.
+    /// </summary>
+    public void OfferClientHello(byte[] sent, byte[] transcript)
+    {
+        InitialDatagrams.Add(SealInitial(OriginalDestinationConnectionId, QuicServerConnection.MaxDatagramSize, new QuicCryptoFrame(0, sent)));
+        ClientHello = transcript;
+    }
+
     /// <summary>Opens each of the server's datagrams and handles the CRYPTO data that becomes contiguous.</summary>
     public void Receive(IEnumerable<byte[]> datagrams)
     {

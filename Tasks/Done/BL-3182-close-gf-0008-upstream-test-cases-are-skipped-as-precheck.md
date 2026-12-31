@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests, Conformance/Surl.Conformance.UnitTests, Documentation/Conformance, Gap]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3182 — Close GF-0008: Upstream test cases are skipped as precheck
 
@@ -40,7 +40,7 @@ Make these cases run and pass, then update the pass-rate rows.
 
 ## Acceptance criteria
 
-- [ ] `precheck` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
+- [x] `precheck` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
 - [x] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
@@ -55,6 +55,9 @@ Make these cases run and pass, then update the pass-rate rows.
   bounds; cases 518, 537, 678 and 1960 pass on `linux-x64` and are listed. The first box stays unticked: the `osx-x64`
   (`precheck` 6), `linux-arm64` (4) and `win-arm64` (6) rows are above their bounds until the release workflow's
   conformance jobs measure them again.
+- 2026-12-31: [release run 52947345088](https://github.com/StewartScottRogers/Surl/actions/runs/52947345088) (commit `48f645f6`) moved the
+  last three rows: `precheck` is 3 on `osx-x64` and `win-arm64` and 1 on `linux-arm64`, each at its ADR-0252 bound. `Write-GapFindings.ps1 -DryRun` over the updated pass-rate page finds nothing
+  unmeasured on the finding's platforms; the finding itself closes at a later gap analysis.
 
 ## Log
 
@@ -62,3 +65,5 @@ Make these cases run and pass, then update the pass-rate rows.
 - 2026-12-30: Backlog -> Doing.
 - 2026-12-30: Doing -> Blocked. Needs a ci.yml run of factory/phase-1 to move the linux-x64 and osx-arm64 pass-rate rows and first run cases 518, 537, 678 and 1960; the other three rows move from the release workflow. Coordinator: dispatch or name a run.
 - 2026-12-31: Still Blocked. The linux-x64 and osx-arm64 rows moved from run 52921290418; now waiting for a release.yml run's conformance jobs to move the osx-x64, linux-arm64 and win-arm64 rows.
+- 2026-12-31: Blocked -> Doing.
+- 2026-12-31: Doing -> Done. Release run 52947345088 moved the osx-x64, linux-arm64 and win-arm64 rows; every case that ran passed.

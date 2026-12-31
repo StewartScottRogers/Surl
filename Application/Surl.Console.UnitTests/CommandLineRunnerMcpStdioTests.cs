@@ -1,6 +1,7 @@
 using System.Text;
 using Surl.Composition;
 using Surl.Composition.Stores;
+using Surl.Content;
 using Surl.Protocol.Abstractions;
 using static System.Environment;
 
@@ -15,13 +16,14 @@ public sealed class CommandLineRunnerMcpStdioTests
 
     public TestContext TestContext { get; set; } = null!;
 
-    private static CommandLineRunner CreateRunner(IEnvironmentVariableReader environmentVariables, Stream input, Stream standardOutput) =>
+    private static CommandLineRunner CreateRunner(
+        IEnvironmentVariableReader environmentVariables, Stream input, Stream standardOutput, IContentFileSystem? dataDirectoryFileSystem = null) =>
         new(
             _ => new FakeListenerFactory(),
             _ => true,
             _ => DataDirectoryLockOutcome.NoLock,
             TimeProvider.System,
-            new UnitTestReadOnlyContentFileSystem(),
+            dataDirectoryFileSystem ?? new UnitTestReadOnlyContentFileSystem(),
             environmentVariables: environmentVariables,
             openStandardInput: () => input,
             openStandardOutput: () => standardOutput);
@@ -95,6 +97,31 @@ public sealed class CommandLineRunnerMcpStdioTests
             "surl: mcp+stdio: standard output carries only MCP messages, so --trace, --trace-ascii and --log-file cannot write to '-'" + NewLine,
             error.ToString());
         Assert.AreEqual(0, standardOutput.Length);
+    }
+
+    [TestMethod]
+    public async Task RunAsync_McpStdioOverMalformedOwnerRecords_ExitsCouldNotReadFileAndServesNothing()
+    {
+        var path = Path.Join(Path.GetFullPath("served"), ".surl", "owners");
+        var dataDirectory = new InMemoryContentFileSystem(TimeProvider.System);
+        dataDirectory.CreateDirectory(Path.GetFullPath("served"));
+        dataDirectory.CreateDirectory(Path.GetDirectoryName(path)!);
+        await using (var file = dataDirectory.CreateFileForAsyncWrite(path))
+        {
+            await file.WriteAsync("not owner records\n"u8.ToArray(), TestContext.CancellationToken);
+        }
+
+        using var input = new MemoryStream(Encoding.UTF8.GetBytes(InitializeLine));
+        using var standardOutput = new MemoryStream();
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        var runner = CreateRunner(FakeEnvironmentVariableReader.Empty, input, standardOutput, dataDirectory);
+
+        var exitCode = await runner.RunAsync(["--directory", "served", "mcp+stdio:"], output, error, TestContext.CancellationToken);
+
+        Assert.AreEqual(SurlExitCode.CouldNotReadFile, exitCode);
+        Assert.AreEqual($"surl: (37) Could not read {path}: {ContentStore.MalformedOwnerRecordsReason}" + NewLine, error.ToString());
+        Assert.AreEqual(0L, standardOutput.Length);
     }
 
     [TestMethod]

@@ -10,9 +10,8 @@ namespace Surl.Extended.Protocol.Masque;
 /// to the client. A <see cref="FaultKind.Delay"/> rule holds the datagram on the injected clock and a
 /// <see cref="FaultKind.Drop"/> rule discards it, each publishing a <see cref="FaultAppliedEvent"/>; a rule of another kind is
 /// not applied to a datagram. A delay's hold also ends when the token given to the read or send is cancelled (the tunnel has
-/// ended), over HTTP/3 when the client abandons the request stream, and for a <see cref="ReceiveCommand"/> hold on an
-/// upgraded connection when the client closes or resets it; each throws <see cref="OperationCanceledException"/>. A
-/// <see cref="SendCommand"/> hold does not watch the connection, which the capsule reader may be reading.
+/// ended), over HTTP/3 when the client abandons the request stream, and on an upgraded connection when the client closes or
+/// resets it (<see cref="MasqueClientDepartureWatch"/>); each throws <see cref="OperationCanceledException"/>.
 /// </summary>
 /// <param name="inner">The session's stream.</param>
 /// <param name="context">The exchange: its fault plan, clock, log and events.</param>
@@ -28,8 +27,8 @@ internal sealed class MasqueFaultingTunnelStream(
     Http3RequestStream? requestStream = null,
     IConnection? upgradedConnection = null) : IMasqueTunnelStream
 {
-    // The most a hold's watch reads ahead of the capsules, as for a command's hold (ADR-0141, amendment 2, decision 2).
-    private const int PeerWatchBufferBytes = 64 * 1024;
+    private readonly MasqueClientDepartureWatch? departureWatch =
+        upgradedConnection is null ? null : new MasqueClientDepartureWatch(upgradedConnection, context.Log);
 
     /// <summary>The <see cref="FaultPoint.Command"/> of a datagram that arrived from the client.</summary>
     public const string ReceiveCommand = "receive";
@@ -40,7 +39,7 @@ internal sealed class MasqueFaultingTunnelStream(
     /// <inheritdoc />
     public async Task<Http3Capsule?> ReadCapsuleAsync(CancellationToken cancellationToken)
     {
-        while (await inner.ReadCapsuleAsync(cancellationToken) is { } capsule)
+        while (await ReadInnerCapsuleAsync(cancellationToken) is { } capsule)
         {
             if (capsule.Type != Http3Capsule.DatagramType || !await IsDroppedAsync(ReceiveCommand, cancellationToken))
             {
@@ -72,6 +71,11 @@ internal sealed class MasqueFaultingTunnelStream(
     public async ValueTask<bool> SendHttpDatagramAsync(ReadOnlyMemory<byte> payload, CancellationToken cancellationToken) =>
         !await IsDroppedAsync(SendCommand, cancellationToken) && await inner.SendHttpDatagramAsync(payload, cancellationToken);
 
+    private Task<Http3Capsule?> ReadInnerCapsuleAsync(CancellationToken cancellationToken) =>
+        departureWatch is null
+            ? inner.ReadCapsuleAsync(cancellationToken)
+            : departureWatch.ReadAsync(() => inner.ReadCapsuleAsync(cancellationToken));
+
     private async ValueTask<bool> IsDroppedAsync(string command, CancellationToken cancellationToken)
     {
         var point = new FaultPoint(FaultStage.Command)
@@ -83,52 +87,18 @@ internal sealed class MasqueFaultingTunnelStream(
             Path = path,
             Command = command,
         };
-        using var cutOff = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, cancellationToken);
+        using var cutOff = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, cancellationToken, departureWatch?.ClientLeft ?? CancellationToken.None);
         var rule = requestStream is null
-            ? await ApplyOnConnectionAsync(point, command, cutOff)
+            ? await ApplyOnConnectionAsync(point, cutOff.Token)
             : await requestStream.UntilClientAbandonsAsync(token => ApplyFaultAsync(point, token), cutOff.Token);
         return rule is { Kind: FaultKind.Drop };
     }
 
-    // Only a received datagram's hold watches the connection: it is held inside the one capsule read, so nothing else reads.
-    private async Task<FaultRule?> ApplyOnConnectionAsync(FaultPoint point, string command, CancellationTokenSource cutOff)
+    private async Task<FaultRule?> ApplyOnConnectionAsync(FaultPoint point, CancellationToken cancellationToken)
     {
-        var applying = ApplyFaultAsync(point, cutOff.Token);
-        if (applying.IsCompleted || upgradedConnection is null || command != ReceiveCommand)
-        {
-            return await applying;
-        }
-
-        using var held = CancellationTokenSource.CreateLinkedTokenSource(cutOff.Token);
-        var watching = CancelWhenClientLeavesAsync(upgradedConnection, cutOff, held.Token);
-        // The watch reads the connection, so it has ended before the next capsule read starts, however the hold ended.
-        await ((Task)applying).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-        await held.CancelAsync();
-        await watching;
+        var applying = ApplyFaultAsync(point, cancellationToken);
+        using var hold = applying.IsCompleted ? null : departureWatch?.Hold();
         return await applying;
-    }
-
-    private async Task CancelWhenClientLeavesAsync(IConnection connection, CancellationTokenSource hold, CancellationToken cancellationToken)
-    {
-        try
-        {
-            var outcome = await connection.WatchForPeerCloseAsync(PeerWatchBufferBytes, cancellationToken);
-            if (outcome is not (PeerWatchOutcome.PeerClosed or PeerWatchOutcome.PeerReset))
-            {
-                return;
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            return;
-        }
-        catch (IOException)
-        {
-            // The connection was reset.
-        }
-
-        context.Log.Note("The client left the connection during a fault rule's hold.");
-        await hold.CancelAsync();
     }
 
     private Task<FaultRule?> ApplyFaultAsync(FaultPoint point, CancellationToken cancellationToken) =>

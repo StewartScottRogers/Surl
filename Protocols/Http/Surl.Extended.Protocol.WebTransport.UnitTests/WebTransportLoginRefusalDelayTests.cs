@@ -1,3 +1,4 @@
+using Surl.Http3;
 using Surl.Protocol.Abstractions;
 using Surl.Quic;
 
@@ -42,12 +43,12 @@ public sealed class WebTransportLoginRefusalDelayTests
     // The exchange token is what the serving engine cancels once its own shutdown grace has passed (ADR-0059), so
     // the login had that grace already; the drain that follows serves what is open and judges no login on.
     [TestMethod]
-    public async Task ServeSessionAsync_ExchangeCancelledWhileALoginIsPending_TheLoginIsCutAndNothingIsAnswered()
+    public async Task ServeSessionAsync_ExchangeCancelledWhileALoginIsPending_TheConnectIsResetAsRejectedAndNoFailureIsNoted()
     {
         using var client = new Http3TestQuicClient(UnitTestWebTransport.ClientOfferingDatagramFrames);
         using var exchange = new CancellationTokenSource();
         var delayed = new DelayedRefusal(new ManualTimeProvider(new DateTimeOffset(2026, 11, 5, 12, 0, 0, TimeSpan.Zero)));
-        await UnitTestWebTransport.StartAsync(client, Token, authenticationPolicy: delayed, exchangeToken: exchange.Token);
+        var (log, _) = await UnitTestWebTransport.StartAsync(client, Token, authenticationPolicy: delayed, exchangeToken: exchange.Token);
         client.Send(0, UnitTestWebTransport.Connect(client, "/echo", ("authorization", "Basic dXNlcjp3cm9uZw==")));
         var judging = await delayed.Judging.Task.WaitAsync(Deadline, Token);
 
@@ -55,6 +56,9 @@ public sealed class WebTransportLoginRefusalDelayTests
 
         await Assert.ThrowsExactlyAsync<TaskCanceledException>(() => judging.WaitAsync(Deadline, Token));
         await client.UntilAsync(() => client.ResetCode(0) is not null, Token);
+        Assert.AreEqual((ulong)Http3ErrorCode.RequestRejected, client.ResetCode(0));
+        Assert.IsFalse(log.Notes.Any(note => note.Contains("the protocol server threw", StringComparison.Ordinal)), "The cut CONNECT was noted as a failure.");
+        Assert.IsTrue(log.Notes.Any(note => note.Contains("the exchange was cancelled before its login was judged", StringComparison.Ordinal)));
         Assert.IsEmpty(client.StreamSent(0).Data, "The cut CONNECT was answered.");
     }
 

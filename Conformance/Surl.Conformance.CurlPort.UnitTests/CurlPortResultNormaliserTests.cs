@@ -90,6 +90,20 @@ public sealed class CurlPortResultNormaliserTests
     }
 
     [TestMethod]
+    public void NormaliseStandardError_ReplacesTheElapsedMillisecondsOfAFailedConnection_AndNoOtherNumber()
+    {
+        Assert.AreEqual(
+            "curl: (7) Failed to connect to 127.0.0.1:<port> after <time> ms: Could not connect to server\n"
+            + "curl: (28) Connection timed out after 1001 milliseconds\n",
+            CurlPortResultNormaliser.NormaliseStandardError(
+                "curl: (7) Failed to connect to 127.0.0.1:50101 after 17 ms: Could not connect to server\n"
+                + "curl: (28) Connection timed out after 1001 milliseconds\n",
+                50101,
+                [],
+                ["curl: "]));
+    }
+
+    [TestMethod]
     public void NormaliseSurlNotes_ReplacesPortsBesideLoopbackAddressesAndTimeStamps()
     {
         Assert.AreEqual(

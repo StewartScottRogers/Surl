@@ -124,7 +124,9 @@ public sealed partial class QuicDatagramFlowServerTests
         {
             var stream = (await connection.AcceptStreamAsync(token))!;
             closesSent.Add(await connection.CloseAsync(0x100, token));
-            closesSent.Add(await connection.CloseAsync(0x101, token));
+            // After a close, not the application's token: the loop cancels it as soon as it sees the close, and a call
+            // given it would then throw, ending this script before it records what the test asserts (BL-3193).
+            closesSent.Add(await connection.CloseAsync(0x101, CancellationToken.None));
             writeAfterClose = await CatchAsync(() => connection.WriteAsync(stream, "x"u8.ToArray(), fin: false, CancellationToken.None).AsTask());
             readsAfterClose.Add(await connection.ReadAsync(stream, new byte[4], CancellationToken.None));
             readsAfterClose.Add(await connection.ReadAsync(stream, new byte[4], CancellationToken.None));

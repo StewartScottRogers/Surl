@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests]
 requirement: none
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-3208 — End a MASQUE Upgrade-path send delay made inside the capsule read when the client closes the connection
 
@@ -22,10 +22,15 @@ BL-3165 watches the connection only for a `receive` hold, because `MasqueFaultin
 
 ## Acceptance criteria
 
-- [ ] A test closes an upgraded `connect-ip` connection whose ICMP echo reply is delayed and sees the server end, with a test-side timeout.
+- [x] A test closes an upgraded `connect-ip` connection whose ICMP echo reply is delayed and sees the server end, with a test-side timeout.
 
 ## Notes
+
+- `MasqueClientDepartureWatch` watches the upgraded connection during any datagram hold (`receive` or `send`) while no capsule read is waiting on it; a read ends the watch first, and it starts again when the read returns with a hold still in place.
+- Coverage: 100% line and branch, 0 failing members in Surl.Extended.Protocol.Masque.UnitLibrary.
 
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. A send or receive fault delay on an upgraded MASQUE connection ends when the client closes or resets it

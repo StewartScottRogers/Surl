@@ -1,6 +1,7 @@
 using System.Net.Security;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using System.Text;
 using Surl.Cli;
 using Surl.Networking;
 using Surl.Output;
@@ -17,7 +18,9 @@ namespace Surl.Composition;
 /// <see cref="ServerTlsSettings.ForTlsSrp"/>'s settings, which carry a certificate only with
 /// <c>--cert</c> or <c>--self-signed</c>, and else the <c>--cert</c> certificate, or a throwaway one
 /// with <c>--self-signed</c>, with the <c>--cacert</c> trust anchors, the accepted TLS versions and the
-/// ECH keys of <c>--ech-key</c> or <c>--throwaway-ech-key</c> (ADR-0240).
+/// ECH keys of <c>--ech-key</c> or <c>--throwaway-ech-key</c> (ADR-0240). The throwaway certificate
+/// names every served ECH <c>public_name</c> beside the listen hosts, and a <c>--cert</c> certificate
+/// that does not cover one is warned about at start (ADR-0240 decision 6).
 /// It owns every certificate it loaded or made, and disposing it disposes them.
 /// </summary>
 public sealed class ServerTlsComposition : IDisposable
@@ -37,6 +40,9 @@ public sealed class ServerTlsComposition : IDisposable
         ThrowawayCertificatePem = throwawayCertificatePem;
         this.owned = owned;
     }
+
+    /// <summary>The served ECH public names the <c>--cert</c> certificate does not cover, each once (ADR-0240 decision 6).</summary>
+    private IReadOnlyList<string> EchPublicNamesNotCovered { get; init; } = [];
 
     /// <summary>
     /// The listen URL schemes whose server can upgrade a plaintext connection to TLS in the
@@ -116,7 +122,8 @@ public sealed class ServerTlsComposition : IDisposable
 
     /// <summary>
     /// Writes, from the info level up, the <c>ECHConfigList</c> served and the first configuration's public
-    /// name (ADR-0240 decision 4); then ADR-0122 decision 4's note, once per <c>--srp-groups</c> group outside
+    /// name (ADR-0240 decision 4), and one warning for each served public name the <c>--cert</c> certificate does not
+    /// cover (ADR-0240 decision 6); then ADR-0122 decision 4's note, once per <c>--srp-groups</c> group outside
     /// RFC 5054 Appendix A, from the verbose level up: OpenSSL's client, which upstream curl uses for TLS-SRP,
     /// refuses such a group, so a login against it fails however right the password is.
     /// </summary>
@@ -130,6 +137,11 @@ public sealed class ServerTlsComposition : IDisposable
             log.WriteLine($"surl: ECH configuration list (public name {Settings!.EchKeys[0].Config.Contents!.PublicName}): {echConfigList}");
         }
 
+        if (logLevel >= LogLevel.Info)
+        {
+            WriteUncoveredEchPublicNameWarnings(log);
+        }
+
         if (logLevel < LogLevel.Verbose)
         {
             return;
@@ -140,6 +152,23 @@ public sealed class ServerTlsComposition : IDisposable
             log.WriteLine($"* --srp-groups: the group with index {index} is not one of RFC 5054 Appendix A's; OpenSSL's client refuses it");
         }
     }
+
+    // A client whose ECH offer is rejected verifies the certificate for the public name (RFC 9849 section 6.1.6).
+    private void WriteUncoveredEchPublicNameWarnings(TextWriter log)
+    {
+        foreach (var publicName in EchPublicNamesNotCovered)
+        {
+            log.WriteLine($"surl: warning: the --cert certificate does not cover the ECH public name {publicName}; a client whose ECH offer is rejected will refuse it");
+        }
+    }
+
+    private static IEnumerable<string> EchPublicNamesOf(IReadOnlyList<EchServerKey> echKeys) =>
+        echKeys.Select(key => key.Config.Contents!.PublicName).Distinct(StringComparer.OrdinalIgnoreCase);
+
+    // A key file's public_name is any bytes; a certificate can name, and a client can verify, only an ASCII host name
+    // that is not an address (RFC 9849 section 6.1.7).
+    private static bool IsDnsName(string publicName) =>
+        Ascii.IsValid(publicName) && Uri.CheckHostName(publicName) == UriHostNameType.Dns;
 
     /// <summary>
     /// Finds the first listen URL, in command-line order, that requires a certificate and has none
@@ -305,7 +334,7 @@ public sealed class ServerTlsComposition : IDisposable
     private static QuicServerCertificate? ComposeOwnedQuicCertificate(
         SurlCommandLine commandLine, X509Certificate2 certificate, IReadOnlyList<X509Certificate2> intermediates, List<IDisposable> owned)
     {
-        var quicCertificate = ComposeQuicCertificate(commandLine, certificate, intermediates);
+        var quicCertificate = ComposeQuicCertificate(commandLine, certificate, intermediates, []);
         owned.AddRange(OwnedKey(quicCertificate));
         return quicCertificate;
     }
@@ -408,19 +437,22 @@ public sealed class ServerTlsComposition : IDisposable
                 TlsFileLoadFailure.ServerCertificateUnusable, $"{certificateFile}: {failure.Message}", failure);
         }
 
-        var quicCertificate = ComposeQuicCertificate(commandLine, loaded.Certificate, loaded.IntermediateCertificates);
+        var quicCertificate = ComposeQuicCertificate(commandLine, loaded.Certificate, loaded.IntermediateCertificates, echKeys);
 
-        return new ServerTlsComposition(settings, null, quicCertificate, [loaded, .. trustAnchors, .. OwnedKey(quicCertificate)], null, trustAnchors);
+        return new ServerTlsComposition(settings, null, quicCertificate, [loaded, .. trustAnchors, .. OwnedKey(quicCertificate)], null, trustAnchors)
+        {
+            EchPublicNamesNotCovered = [.. EchPublicNamesOf(echKeys).Where(name => !(IsDnsName(name) && loaded.Certificate.MatchesHostname(name)))],
+        };
     }
 
     private static ServerTlsComposition ComposeWithThrowaway(
         SurlCommandLine commandLine, IReadOnlyList<X509Certificate2> trustAnchors, IReadOnlyList<EchServerKey> echKeys, TimeProvider timeProvider)
     {
         var throwaway = ThrowawayServerCertificate.Create(
-            timeProvider, commandLine.ListenUrls.Select(listenUrl => listenUrl.Host));
+            timeProvider, commandLine.ListenUrls.Select(listenUrl => listenUrl.Host).Concat(EchPublicNamesOf(echKeys).Where(IsDnsName)));
         var settings = CreateSettings(commandLine, throwaway, [], trustAnchors, echKeys, timeProvider, null, null);
 
-        var quicCertificate = ComposeQuicCertificate(commandLine, throwaway, []);
+        var quicCertificate = ComposeQuicCertificate(commandLine, throwaway, [], echKeys);
 
         return new ServerTlsComposition(
             settings,
@@ -432,8 +464,13 @@ public sealed class ServerTlsComposition : IDisposable
     }
 
     private static QuicServerCertificate? ComposeQuicCertificate(
-        SurlCommandLine commandLine, X509Certificate2 certificate, IReadOnlyList<X509Certificate2> intermediateCertificates) =>
-        (commandLine.Http3 || commandLine.ListenUrls.Any(NeedsQuicCertificate)) ? QuicServerCertificate.From(certificate, intermediateCertificates) : null;
+        SurlCommandLine commandLine,
+        X509Certificate2 certificate,
+        IReadOnlyList<X509Certificate2> intermediateCertificates,
+        IReadOnlyList<EchServerKey> echKeys) =>
+        (commandLine.Http3 || commandLine.ListenUrls.Any(NeedsQuicCertificate))
+            ? QuicServerCertificate.From(certificate, intermediateCertificates) with { EchKeys = echKeys }
+            : null;
 
     // webtransport, masque (BL-2690), coaps, and the datagram side of dns that is TLS from the first byte (DNS over QUIC, BL-1019).
     private static bool NeedsQuicCertificate(ListenUrl listenUrl) =>

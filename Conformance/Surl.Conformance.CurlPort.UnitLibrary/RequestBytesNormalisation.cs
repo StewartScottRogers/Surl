@@ -10,7 +10,7 @@ namespace Surl.Conformance.CurlPort;
 /// <c>EPRT</c> name, the <c>User-Agent:</c> value and DICT's <c>CLIENT</c> text, the <c>Sec-WebSocket-Key:</c> value, the random part of curl's MQTT client identifier, every multipart boundary, Digest's <c>nonce</c> (surl's own, echoed), <c>cnonce</c> and the
 /// <c>response</c> computed from it (in a header or a base64 SASL <c>DIGEST-MD5</c> line), and the NTLM
 /// client challenge, time stamp and what is derived from them (raw, as SMB carries it, or base64, as HTTP
-/// and SASL carry it).
+/// and SASL carry it), and the two NTLMv1 responses of an SMB1 <c>SESSION_SETUP_ANDX</c>.
 /// </summary>
 internal static class RequestBytesNormalisation
 {
@@ -54,10 +54,25 @@ internal static class RequestBytesNormalisation
     private const int NtlmMicOffset = 72;
     private const int NtlmMicLength = 16;
 
+    // An SMB1 SESSION_SETUP_ANDX request (MS-CIFS 2.2.4.53.1) behind its 4-byte NetBIOS session header
+    // (RFC 1002 4.3.1): the 32-byte SMB header, a word count of 13, 26 bytes of parameters (the two
+    // password lengths at offsets 47 and 49 of the message), the byte count, then the two passwords at
+    // offset 61, which NTLM version 1 fills with its two 24-byte responses to surl's random challenge.
+    private const int NetBiosHeaderLength = 4;
+    private const int SmbWordCountOffset = 32;
+    private const int SmbSessionSetupWordCount = 13;
+    private const int SmbOemPasswordLengthOffset = 47;
+    private const int SmbUnicodePasswordLengthOffset = 49;
+    private const int SmbPasswordsOffset = 61;
+    private const int NtlmV1ResponseLength = 24;
+
+    private static readonly byte[] SmbSessionSetupSignature = [0xFF, (byte)'S', (byte)'M', (byte)'B', 0x73];
+
     public static string Normalise(byte[] requestBytes)
     {
         var bytes = (byte[])requestBytes.Clone();
         ClearNtlmRandomness(bytes);
+        ClearSmbNtlmV1Responses(bytes);
         var text = Encoding.Latin1.GetString(bytes);
         text = FtpPortCommand.Replace(text, "$1," + CurlPortResultNormaliser.PortPlaceholder);
         text = FtpEprtCommand.Replace(text, "${1}" + CurlPortResultNormaliser.PortPlaceholder + "|");
@@ -107,6 +122,36 @@ internal static class RequestBytesNormalisation
             ? Convert.ToBase64String(Encoding.Latin1.GetBytes(NormaliseDigest(text)))
             : token.Value;
     }
+
+    // Walks the NetBIOS session messages from the first byte, so bytes a client merely uploads are never
+    // read as a message: a connection that does not start with one is not SMB's.
+    private static void ClearSmbNtlmV1Responses(byte[] bytes)
+    {
+        var at = 0;
+        while (at + NetBiosHeaderLength <= bytes.Length && bytes[at] == 0)
+        {
+            var length = (int)(BinaryPrimitives.ReadUInt32BigEndian(bytes.AsSpan(at)) & 0xFFFFFF);
+            var start = at + NetBiosHeaderLength;
+            ClearSmbSessionSetupResponses(bytes.AsSpan(start, Math.Min(length, bytes.Length - start)));
+            at = start + length;
+        }
+    }
+
+    private static void ClearSmbSessionSetupResponses(Span<byte> message)
+    {
+        if (IsNtlmV1SessionSetup(message))
+        {
+            message.Slice(SmbPasswordsOffset, 2 * NtlmV1ResponseLength).Clear();
+        }
+    }
+
+    // Only two 24-byte passwords are replaced: any other lengths stay compared as the client sent them.
+    private static bool IsNtlmV1SessionSetup(ReadOnlySpan<byte> message) =>
+        message.Length >= SmbPasswordsOffset + (2 * NtlmV1ResponseLength)
+        && message.StartsWith(SmbSessionSetupSignature)
+        && message[SmbWordCountOffset] == SmbSessionSetupWordCount
+        && BinaryPrimitives.ReadUInt16LittleEndian(message[SmbOemPasswordLengthOffset..]) == NtlmV1ResponseLength
+        && BinaryPrimitives.ReadUInt16LittleEndian(message[SmbUnicodePasswordLengthOffset..]) == NtlmV1ResponseLength;
 
     private static void ClearNtlmRandomness(byte[] bytes)
     {

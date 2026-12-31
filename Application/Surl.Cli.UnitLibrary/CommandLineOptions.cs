@@ -100,7 +100,7 @@ internal static class CommandLineOptions
         "Asks for a throwaway Encrypted Client Hello (ECH) key for this public name, made at start, written nowhere "
         + "and gone with the server, so a test needs no RFC 9934 key file. It is not the default because no client "
         + "can know the key beforehand. It cannot be used with --ech-key, TLS-SRP or --tls-max below 1.3. TLS "
-        + "listeners over TCP serve ECH with it; QUIC and coaps listeners do not yet. surl writes the ECHConfigList "
+        + "and QUIC listeners serve ECH with it; coaps listeners do not. surl writes the ECHConfigList "
         + "a client is given to the start log, from the info log level up.";
 
     private const string ThrowawayHostKeyExplanation =

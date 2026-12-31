@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests, Conformance/Surl.Conformance.UnitTests, Documentation/Conformance, Gap]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3185 — Close GF-0011: Upstream test cases are skipped as unparsable
 
@@ -40,7 +40,7 @@ Make these cases run and pass, then update the pass-rate rows.
 
 ## Acceptance criteria
 
-- [ ] `unparsable` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
+- [x] `unparsable` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
 - [x] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
@@ -57,8 +57,18 @@ Still needed, a ci.yml run (attempts=2) on `factory/phase-1`: move the `linux-x6
 `linux-arm64` and `win-arm64` pass-rate rows from it, and on `linux-x64` check that 758, 1569 and 1570 pass and add
 them to `upstream-test-cases-passing.linux-x64.txt`. Then tick the first box.
 
+- 2026-12-31: [CI run 52938475663](https://github.com/StewartScottRogers/Surl/actions/runs/52938475663) (commit `1bff7638`) moved
+  the `linux-x64` and `osx-arm64` rows: `unparsable` is 0 on both and on `win-x64`, and 758, 1569 and 1570 pass on
+  `linux-x64` and are listed. The first box stays unticked: the `osx-x64`, `linux-arm64` and `win-arm64` rows still
+  count 4 and move only from the release workflow's conformance jobs.
+- 2026-12-31: [release run 52947345088](https://github.com/StewartScottRogers/Surl/actions/runs/52947345088) (commit `48f645f6`) moved the
+  last three rows: `unparsable` is 0 on `osx-x64`, `linux-arm64` and `win-arm64`, and so on all six. `Write-GapFindings.ps1 -DryRun` over the updated pass-rate page finds nothing
+  unmeasured on the finding's platforms; the finding itself closes at a later gap analysis.
+
 ## Log
 
 - 2026-12-30: Created.
 - 2026-12-31: Backlog -> Doing.
 - 2026-12-31: Doing -> Blocked. Needs a ci.yml run (attempts=2) on factory/phase-1: the pass-rate rows for linux-x64, osx-arm64, osx-x64, linux-arm64 and win-arm64 come from it, and linux-x64 must show 758, 1569 and 1570 passing
+- 2026-12-31: Blocked -> Doing.
+- 2026-12-31: Doing -> Done. Release run 52947345088 moved the osx-x64, linux-arm64 and win-arm64 rows; every case that ran passed.

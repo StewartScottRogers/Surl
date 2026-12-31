@@ -64,6 +64,25 @@ public sealed class UpstreamCurlBuildFeaturesTests
         }
     }
 
+    // runtests at curl-8_21_0 sets both from the one word: $feat =~ /\bDebug/.
+    [TestMethod]
+    public void For_BuildListingDebug_HasDebugAndTrackMemory()
+    {
+        var features = UpstreamCurlBuildFeatures.For(Pin("curl 8.21.0 libcurl/8.21.0", "Debug"));
+
+        Assert.Contains("Debug", features);
+        Assert.Contains("TrackMemory", features);
+    }
+
+    [TestMethod]
+    public void For_BuildListingOnlyATrackMemoryWord_HasNeitherDebugNorTrackMemory()
+    {
+        var features = UpstreamCurlBuildFeatures.For(Pin("curl 8.21.0 libcurl/8.21.0", "TrackMemory"));
+
+        Assert.DoesNotContain("Debug", features);
+        Assert.DoesNotContain("TrackMemory", features);
+    }
+
     [TestMethod]
     [DataRow("linux-x64")]
     [DataRow("osx-arm64")]

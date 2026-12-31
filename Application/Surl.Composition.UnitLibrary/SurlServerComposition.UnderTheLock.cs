@@ -203,10 +203,14 @@ public static partial class SurlServerComposition
         SurlCommandLine commandLine,
         CancellationToken cancellationToken) =>
         loaded.State is not null
-            && (await ContentStoreRegistration.LoadOwnersAsync(contentStore, commandLine.DataDirectory, cancellationToken)
-                ?? await ContentStoreRegistration.LoadLinksAsync(contentStore, commandLine.DataDirectory, cancellationToken)) is { } failure
+            && await LoadContentRecordsAsync(contentStore, commandLine.DataDirectory, cancellationToken) is { } failure
                 ? (null, failure)
                 : loaded;
+
+    // The owners, then the links; null, or why the first that cannot be loaded cannot. mcp+stdio: loads them by this too.
+    internal static async Task<string?> LoadContentRecordsAsync(ContentStore contentStore, string? dataDirectory, CancellationToken cancellationToken) =>
+        await ContentStoreRegistration.LoadOwnersAsync(contentStore, dataDirectory, cancellationToken)
+            ?? await ContentStoreRegistration.LoadLinksAsync(contentStore, dataDirectory, cancellationToken);
 
     // The host's own stores (ADR-0200 decision 4): created in list order after the built-ins, loaded by a walk of the
     // registry, and returned in the order a reset visits them (what each declares it depends on, then list order). A

@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using Surl.Tls13;
 
 namespace Surl.Composition;
 
@@ -11,6 +12,12 @@ namespace Surl.Composition;
 /// <param name="Key">The certificate's private key, ECDSA or RSA.</param>
 public sealed record QuicServerCertificate(IReadOnlyList<ReadOnlyMemory<byte>> Chain, AsymmetricAlgorithm Key)
 {
+    /// <summary>
+    /// The ECH configurations every QUIC server serves with the certificate (ADR-0240 decision 8), most preferred first;
+    /// empty, the default, ignores a client's offer.
+    /// </summary>
+    public IReadOnlyList<EchServerKey> EchKeys { get; init; } = [];
+
     /// <summary>
     /// Reads <paramref name="certificate"/>'s private key and the DER of it and its intermediates.
     /// </summary>

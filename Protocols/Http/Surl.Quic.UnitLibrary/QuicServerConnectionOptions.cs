@@ -78,6 +78,13 @@ public sealed class QuicServerConnectionOptions
 
 
     /// <summary>
+    /// The ECH configurations served, most preferred first, each with its private key (ADR-0240 decision 8); passed to the
+    /// TLS handshake as <c>TlsServerHandshakeOptions.EchKeys</c>. Empty - the default - ignores a ClientHello's
+    /// <c>encrypted_client_hello</c>.
+    /// </summary>
+    public IReadOnlyList<Surl.Tls13.EchServerKey> EchKeys { get; init; } = [];
+
+    /// <summary>
     /// Where the connection reports each STREAM and DATAGRAM frame payload it receives or sends, as
     /// <see cref="Surl.Protocol.Abstractions.ExchangeBytesLayer.Decrypted"/> bytes (ADR-0169 decision 1). CRYPTO, ACK and
     /// other control frames and every secret are never reported. Discards them by default.

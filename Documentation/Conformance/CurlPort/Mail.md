@@ -1,27 +1,25 @@
 # Phase 7 findings: SMTP, IMAP and POP3
 
-Run [45412760425](https://github.com/StewartScottRogers/Surl/actions/runs/45412760425) of `curl-port-phase-7` (2026-11-24, `factory/phase-1` at Surl commit `70828fe7e0becfaef1aeec787cdb7c42023732f7`, which contains BL-1622 and BL-1623; Curl port commit `74f3f45c47e86300b2b262dc1dacd43b508b09aa`) is the current outcome on linux-x64 and osx-arm64 and supersedes every earlier run named below. Both test jobs ran. This family: linux-x64 108 passed, 13 failed, 0 not executed; osx-arm64 121 passed, 0 failed, 0 not executed. A failing case is a real difference not yet listed in a family findings table; each is follow-up work (BL-1625 classifies osx-arm64, BL-1626 linux-x64), not a CI finding.
-
 What the Curl port does against `surl` over `smtp`, `smtps`, `imap`, `imaps`, `pop3` and `pop3s`
 (with `STARTTLS` and `STLS`), measured beside pinned upstream curl as
 [ADR-0089](../../Planning/Decisions/ADR-0089-how-phase-7-measures-the-curl-port-against-surl-beside-pinned-upstream-curl.md)
-decides. Upstream curl is right (ADR-0003 decision 6); a disagreement is the port's defect, and
-Surl is never changed to make the port pass.
+decides, by `Conformance/Surl.Conformance.CurlPort.UnitTests/CurlPortBesideUpstreamCurlOverMailTests.cs`.
+Upstream curl is right (ADR-0003 decision 6).
 
 ## Measured
 
 | What | Value |
 | --- | --- |
-| Curl port | commit `74f3f45c47e86300b2b262dc1dacd43b508b09aa`, `curl.exe` SHA-256 `7F4ED0559C543A1E2C415C8EC2C4C458F1906A54910907D3546479A42ECFE467` (`CurlPortBuilds.json`, `win-x64`) |
-| Upstream curl | SHA-256 `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778`, `curl 8.21.0 (x86_64-w64-mingw32) libcurl/8.21.0 Schannel zlib/1.3.2 brotli/1.2.0 zstd/1.5.7 libidn2/2.3.8 libpsl/0.21.5 libssh2/1.11.1 WinLDAP` (the Windows reference build, paired for every mail scheme) |
-| Surl | commit `8f7deb30dcc08acfdf922c9d5404e3456d223cc7` |
-| Platform | Windows (`win-x64`), 2026-11-05; re-run 2026-11-16 at port commit 74f3f45: every listed finding still holds, none fixed, none added |
-| Tests | `Conformance/Surl.Conformance.CurlPort.UnitTests/CurlPortBesideUpstreamCurlOverMailTests.cs`: 83 tests, 121 runs with their data rows, one per test of `UpstreamCurlSendsMailToSurlOverSmtpTests` (24), `UpstreamCurlReadsMailFromSurlOverImapTests` (31) and `UpstreamCurlReadsMailFromSurlOverPop3Tests` (28) |
+| Curl port | commit `b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99`; `win-x64` `curl.exe` SHA-256 `0231F0AB4D4A0FA7CC12E130453F32AE27A27F488C1C02D587058F314B307726` (`CurlPortBuilds.json`); `linux-x64` and `osx-arm64` built from the same commit |
+| Upstream curl | the reference build of each platform; on Windows `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778` (curl 8.21.0, Schannel) |
+| Surl | commit `1bff763882090e5b6f829950255cc59921ec100c` |
+| Date | 2026-12-31 (BL-3207); `linux-x64` and `osx-arm64` in run [52937723326](https://github.com/StewartScottRogers/Surl/actions/runs/52937723326) of `curl-port-phase-7` |
 
-Every run ended in **agreement**: exit code, standard output, the standard error lines each
-mirrored test asserts on, `surl`'s notes, the request bytes of every plaintext connection and the
-messages the stopped `surl`'s mail store holds are equal after normalisation. Upstream's own run
-was what every mirrored test asserts, so no Surl defect was found either.
+## Result
+
+121 cases on each of `win-x64`, `linux-x64` and `osx-arm64`: every one agrees. Exit code, standard output, the
+standard error lines each mirrored test asserts on, `surl`'s notes, the request bytes of every plaintext connection
+and the messages the stopped `surl`'s mail store holds are equal after normalisation.
 
 ## How the family is compared
 
@@ -45,50 +43,12 @@ a data row's case is the method name followed by its row's values, e.g.
   - the `CRAM-MD5` digest and the `APOP` digest, keyed by `surl`'s random challenge, and the
     `DIGEST-MD5` server `nonce` the client echoes, in request bytes and asserted standard error lines;
   - the port in `OAUTHBEARER`'s GS2 header (`port=`), which is the run's own listener.
+  - `surl`'s note of how a TLS connection ended is left out (ADR-0089 Amendment 1).
 
 ## Findings
 
-None. The table lists each Phase 7 finding by test; a test fails when a port defect appears that
+None. The table lists each Phase 7 finding by test; a test fails when a difference appears that
 the table does not list, and when a listed one stops appearing (ADR-0089 decision 5).
 
 | Test | Mirrors | Finding |
 | --- | --- | --- |
-
-### Findings (linux-x64)
-
-None. Run 44044472038 (BL-1343) listed 13 STARTTLS and IMAPS login cases (M-1) because `surl`'s `-v` note `Exchange N
-ended because the protocol server threw IOException: ... Broken pipe.` showed on upstream curl's run and not the port's.
-BL-1626 removed them: runs 45198867449 and 45412760425 showed none of the 13 (the note came and went from run to run),
-and the note is how a TLS connection ended, which ADR-0089 Amendment 1 leaves uncompared
-(`CurlPortRunSetup.WithoutTlsEndings`, now applied to this family). The exit code, output and stored mail still judge
-each case.
-
-## osx-arm64
-
-Run [45412760425](https://github.com/StewartScottRogers/Surl/actions/runs/45412760425) of `curl-port-phase-7` (2026-11-24, `factory/phase-1` at Surl commit `70828fe7e0becfaef1aeec787cdb7c42023732f7`, Curl port commit `74f3f45c47e86300b2b262dc1dacd43b508b09aa`, BL-1624) completed with the `Phase 7 families (osx-arm64)` job run. Its `phase-7-osx-arm64-results` artifact holds 489 results for all Phase 7 test classes.
-
-- **This family:** 121 passed, 0 failed, 0 not executed.
-- **Detail:** Every case passed.
-- **Cases compared.** The `UpstreamCurlBuilds.json` pin for `osx-arm64` (curl 8.21.0, SHA-256 `04E0E69B...EEBF`, pinned 2026-09-28) was found, and BL-1622 removed `UnpinnedCurlPortClientException` (357 of them in run 44044472038), so cases that reach the port compared it with upstream curl. An earlier statement that no upstream curl build is pinned for `osx-arm64` was false.
-- **Triaged by BL-1625.** No case of this family failed on osx-arm64, so nothing is added to its findings table. The Curl port is never an oracle (ADR-0003).
-
-## linux-x64
-
-Run [45412760425](https://github.com/StewartScottRogers/Surl/actions/runs/45412760425) of `curl-port-phase-7` (2026-11-24, `factory/phase-1` at Surl commit `70828fe7e0becfaef1aeec787cdb7c42023732f7`, Curl port commit `74f3f45c47e86300b2b262dc1dacd43b508b09aa`, BL-1624) completed. Its `Phase 7 families and OpenLdap_ cases (linux-x64)` job runs `continue-on-error`, so findings gate nothing. It supersedes run 44044472038 and the later scheduled run 45198867449 (2026-11-23).
-
-- **This family:** 108 passed, 13 failed, 0 not executed.
-- **Detail:** Failed: 13 cases, all SASL or STARTTLS logins: CRAM-MD5 authentication, `LOGIN` after STARTTLS (also with `--sasl-ir`), `PLAIN` after STARTTLS, the `LOGIN` command, `Smtp_Send_SslReqdWithSelfSigned_UpgradesWithStartTlsAndStoresTheMessage`, `Smtp_Send_ForcedBearerMechanismAfterStartTls_...` (OAUTHBEARER and XOAUTH2 rows), `Imap_Fetch_ImapsForcedBearerMechanism_...` (OAUTHBEARER and XOAUTH2 rows) and `Imap_Fetch_ImapsForcedNamedChoiceMechanism_...` (DIGEST-MD5).
-- **Triaged by BL-1626.** All 13 failures were stale listings of M-1 (a TLS-ending note, not compared by ADR-0089 Amendment 1): the findings table is now empty and the test applies `WithoutTlsEndings`. Run 45198867449 failed the same 13; run 44044472038 showed the note on all 13. Nothing was added.
-
-### Earlier run (44044472038, 2026-11-17)
-
-Run [44044472038](https://github.com/StewartScottRogers/Surl/actions/runs/44044472038) of `curl-port-phase-7`
-(2026-11-17, `factory/phase-1` at Surl commit `a5337bdf7e6d54fa3337c51008d5c66b814355e2`, BL-1339, BL-1307) completed.
-Its `Phase 7 families and OpenLdap_ cases (linux-x64)` job runs `continue-on-error`, so findings gate nothing.
-
-Findings:
-
-- **Cases compared.** The test job accepted the Curl port hash its own build job reproduced, so no
-  `UnpinnedCurlPortClientException` was thrown (it replaces run 44012635963, where nothing compared).
-- **This family:** 108 passed, 13 failed.
-- **Triaged by BL-1343.** The 13 failures are listed under "Findings (linux-x64)" above: one port defect (M-1).

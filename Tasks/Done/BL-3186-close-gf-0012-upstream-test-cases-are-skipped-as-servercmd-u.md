@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests, Conformance/Surl.Conformance.UnitTests, Documentation/Conformance, Gap]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3186 — Close GF-0012: Upstream test cases are skipped as servercmd-unsupported:<command>
 
@@ -35,7 +35,7 @@ Make these cases run and pass, then update the pass-rate rows.
 
 ## Acceptance criteria
 
-- [ ] `servercmd-unsupported:<command>` measures `match` on linux-x64, or is `excluded` with a reason recorded in an ADR.
+- [x] `servercmd-unsupported:<command>` measures `match` on linux-x64, or is `excluded` with a reason recorded in an ADR.
 - [x] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
@@ -45,8 +45,15 @@ Make these cases run and pass, then update the pass-rate rows.
 - Coverage measured 100% line and branch for the HTTP, RTSP and upstream-test-case libraries, no failing member.
 - Left open: criterion 1 needs a ci.yml run on this commit, then the pass-rate rows and passing lists are updated from its artifact and any of the 29 cases that fails gets a task.
 
+- 2026-12-31: [CI run 52938475663](https://github.com/StewartScottRogers/Surl/actions/runs/52938475663) (commit `1bff7638`): all 29
+  cases (571, 2300-2302, 2304, 2700-2723) pass on `linux-x64` and are listed; the row's
+  `servercmd-unsupported` count is 0, so the gap measurement, which reads that table, has no such item.
+  GF-0012 itself closes only at a later gap analysis.
+
 ## Log
 
 - 2026-12-30: Created.
 - 2026-12-31: Backlog -> Doing.
 - 2026-12-31: Doing -> Blocked. Needs a ci.yml run on factory/phase-1 (linux-x64 upstream test cases) to prove the upgrade and rtp: cases run; then update the pass-rate rows.
+- 2026-12-31: Blocked -> Doing.
+- 2026-12-31: Doing -> Done. CI run 52938475663: all 29 servercmd cases pass on linux-x64

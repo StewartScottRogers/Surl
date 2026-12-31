@@ -12,6 +12,7 @@ public sealed class UpstreamTestCaseDebugBuildCasesTests
     [TestMethod]
     [DataRow("<features>\nDebug\n</features>\n")]
     [DataRow("<features>\nhttp/2\nDebug\n</features>\n")]
+    [DataRow("<features>\nTrackMemory\n</features>\n")]
     public void UsesDebugBuild_CaseListingDebugOnAPlatformThatPinsOne_IsTrue(string client)
     {
         Assert.IsTrue(UpstreamTestCaseDebugBuildCases.UsesDebugBuild(Case(client), debugBuildPinned: true));
@@ -26,8 +27,8 @@ public sealed class UpstreamTestCaseDebugBuildCasesTests
     [TestMethod]
     [DataRow("")]
     [DataRow("<features>\nhttp/2\n</features>\n")]
-    [DataRow("<features>\nTrackMemory\n</features>\n")]
     [DataRow("<features>\n!Debug\n</features>\n")]
+    [DataRow("<features>\n!TrackMemory\n</features>\n")]
     public void UsesDebugBuild_CaseNotListingDebug_IsFalse(string client)
     {
         Assert.IsFalse(UpstreamTestCaseDebugBuildCases.UsesDebugBuild(Case(client), debugBuildPinned: true));

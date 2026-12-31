@@ -221,3 +221,16 @@ first record of every handshake but a TLS-SRP one, with or without keys, and rep
 a keyless listener therefore reports a GREASE offer as rejected on every platform. The handshake note
 of an implicit TLS listener ends `, ECH accepted, outer name <name>` or `, ECH rejected`, and is
 unchanged when no offer was seen. QUIC sessions do not report the outcome yet.
+
+### Amendment 3 (2026-12-31, BL-3136): QUIC listeners serve ECH, and what curl shows over QUIC
+
+Decided by Claude under Stewart's delegation. Decision 8's QUIC listeners are built: the keys go with the QUIC
+certificate to the HTTP/3, WebTransport, MASQUE and DNS over QUIC servers, and through
+`QuicServerConnectionOptions.EchKeys` to the handshake.
+
+Measured on Windows with the static 8.21.0 build against `surl --http3`
+(`UpstreamCurlUsesEncryptedClientHelloOverQuicWithSurlTests`): `--http3-only --ech hard` with the served list exits 0
+over HTTP/3, and `--ech grease` exits 0. Over QUIC curl writes no `ECH: result` line, and a stale list with `--ech hard
+-k` exits 60 (`SSL peer certificate or SSH remote key was not OK`), not the 101 it exits over TCP. So the accepted offer
+is shown by curl receiving the file with `--ech hard` against a certificate that does not name the public name. No other
+platform's build has been measured over QUIC.

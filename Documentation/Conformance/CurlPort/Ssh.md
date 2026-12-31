@@ -1,8 +1,6 @@
 # Phase 7 findings: SCP and SFTP
 
-Run [45412760425](https://github.com/StewartScottRogers/Surl/actions/runs/45412760425) of `curl-port-phase-7` (2026-11-24, `factory/phase-1` at Surl commit `70828fe7e0becfaef1aeec787cdb7c42023732f7`, which contains BL-1622 and BL-1623; Curl port commit `74f3f45c47e86300b2b262dc1dacd43b508b09aa`) is the current outcome on linux-x64 and osx-arm64 and supersedes every earlier run named below. Both test jobs ran. This family: linux-x64 71 passed, 1 failed, 7 not executed; osx-arm64 70 passed, 2 failed, 7 not executed. A failing case is a real difference not yet listed in a family findings table; each is follow-up work (BL-1625 classifies osx-arm64, BL-1626 linux-x64), not a CI finding.
-
-What `CurlPortBesideUpstreamCurlOverSshTests` in `Conformance/Surl.Conformance.UnitTests` found when it
+What `CurlPortBesideUpstreamCurlOverSshTests` in `Conformance/Surl.Conformance.CurlPort.UnitTests` found when it
 ran every SCP and SFTP conversation of `UpstreamCurlTransfersFilesWithSurlOverScpTests`,
 `UpstreamCurlTransfersFilesWithSurlOverSftpTests`, `UpstreamCurlLogsInToSurlOverSshTests`,
 `UpstreamCurlOffersSshAlgorithmsTests` and `UpstreamCurlAgreesWeakSshAlgorithmsWithSurlTests` through
@@ -13,24 +11,21 @@ pinned upstream curl and the pinned Curl port, each against its own fresh `surl`
 
 | What | Pin |
 | --- | --- |
-| Curl port | commit `74f3f45c47e86300b2b262dc1dacd43b508b09aa`, `curl.exe` SHA-256 `7F4ED0559C543A1E2C415C8EC2C4C458F1906A54910907D3546479A42ECFE467` (`CurlPortBuilds.json`, `win-x64`) |
-| Upstream curl, reference | SHA-256 `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778`, `curl 8.21.0 (x86_64-w64-mingw32) libcurl/8.21.0 Schannel zlib/1.3.2 brotli/1.2.0 zstd/1.5.7 libidn2/2.3.8 libpsl/0.21.5 libssh2/1.11.1 WinLDAP` (the Windows reference build; every case but those below) |
-| Upstream curl, OpenSSL | SHA-256 `589C8E4D297B4831C82ADF0261FC1CA57CE59D663B91B4106D2EE7DFF3972648`, `curl 8.21.0 (x86_64-w64-mingw32) libcurl/8.21.0 OpenSSL/4.0.1 zlib/1.3.2 brotli/1.2.0 zstd/1.5.7 c-ares/1.34.6 libidn2/2.3.8 libpsl/0.22.0 libssh2/1.11.1 nghttp2/1.69.0 ngtcp2/1.23.0 nghttp3/1.16.0` (the supplementary static-curl build of ADR-0063, paired with `KexInit_OpenSslWindowsBuild_ListsTheOpenSslAlgorithms` and every `UpstreamCurlAgreesWeakSshAlgorithmsWithSurlTests` case, as their mirrored tests run it; ADR-0089 decision 2) |
-| Surl | commit `4c5010959a6096d5ee8bfcdfbef890e9d6160653` |
-| Platform | Windows (`win-x64`); off Windows every case is Inconclusive until a port pin exists there (ADR-0089 decision 8) |
-| Date | 2026-11-05; re-run 2026-11-16 at port commit 74f3f45: every listed finding still holds, none fixed, none added |
+| Curl port | commit `b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99`; `win-x64` `curl.exe` SHA-256 `0231F0AB4D4A0FA7CC12E130453F32AE27A27F488C1C02D587058F314B307726` (`CurlPortBuilds.json`); `linux-x64` and `osx-arm64` built from the same commit |
+| Upstream curl, reference | SHA-256 `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778` (curl 8.21.0, Schannel, libssh2 1.11.1 on WinCNG; every Windows case but those below) |
+| Upstream curl, OpenSSL | SHA-256 `589C8E4D297B4831C82ADF0261FC1CA57CE59D663B91B4106D2EE7DFF3972648` (curl 8.21.0, OpenSSL 4.0.1; ADR-0063), paired with `KexInit_OpenSslWindowsBuild_ListsTheOpenSslAlgorithms` and every `UpstreamCurlAgreesWeakSshAlgorithmsWithSurlTests` case (ADR-0089 decision 2) |
+| Surl | commit `1bff763882090e5b6f829950255cc59921ec100c` |
+| Date | 2026-12-31 (BL-3207); `linux-x64` and `osx-arm64` in run [52937723326](https://github.com/StewartScottRogers/Surl/actions/runs/52937723326) of `curl-port-phase-7` |
 
 ## Result
 
-On 2026-12-31 (BL-3205, port commit `b2557fd`): 85 cases on Windows, 77 pass (agreements and the ten listed
-port defects of SSH-1, SSH-4 and SSH-5) and 8 are not executed, no Surl defect. The pin moved from `74f3f45` to
-`b2557fd` without this file being re-measured (ADR-0089 decision 10), which is why SSH-4 and SSH-5 showed as
-unlisted until then. The rest of this section describes the 2026-11-05 measurement.
+| Platform | Cases compared | Agreements | Port differences | Not executed |
+| --- | ---: | ---: | ---: | ---: |
+| `win-x64` | 77 | 67 | 10 (SSH-1, SSH-4, SSH-5) | 8 |
+| `linux-x64` | 74 | 73 | 1 (SSH-5) | 11 |
+| `osx-arm64` | 74 | 72 | 2 (SSH-3) | 11 |
 
-73 cases on Windows: 68 agreements, 5 port defects (one cause, below), no Surl defect, none not
-comparable. Six cases are excluded on Windows by the `[OSCondition]` their mirrored tests carry (the
-Linux and macOS `KEXINIT` lists, the two elliptic-curve host keys on OpenSSL builds, the account's own
-`known_hosts`, and the two macOS cipher crashes).
+No case showed a Surl defect. SSH-2, an `scp` teardown note, was removed earlier and does not return.
 
 Compared, per ADR-0089 decision 4 and its amendments: exit code, standard output, the `curl: (N)`
 standard error line, the files `surl` stored for each upload case, and `surl`'s `*` notes with each
@@ -67,8 +62,8 @@ port defect, and an unlisted case must agree. A data-driven case is named `Metho
 ### Findings (win-x64)
 
 SSH-1 shows on Windows only for its four cases here: the linux-x64 port build agrees with upstream curl on them
-(run 44044472038, BL-1343). SSH-4 and SSH-5 were measured on Windows alone (BL-3205). A heading that names a
-platform in parentheses applies on that platform alone.
+(run 44044472038, BL-1343, and again in run 52937723326). SSH-4 shows on Windows alone; SSH-5 also on
+`linux-x64`. A heading that names a platform in parentheses applies on that platform alone.
 
 | Phase 7 test | Mirrors | Finding |
 | --- | --- | --- |
@@ -84,15 +79,11 @@ platform in parentheses applies on that platform alone.
 
 ### Findings (linux-x64)
 
-None. Run 44044472038 (BL-1343) listed `Login_PublicKey_DownloadsTheFile[scp]` (SSH-2) because `surl`'s `-v` note
-`SSH channel 0 handler failed: The SSH channel was closed before the data was sent.` showed on upstream curl's run and
-not the port's. BL-1626 removed it: runs 45198867449 and 45412760425 did not show it, and it is an scp teardown note,
-which ADR-0089 Amendment 6 leaves uncompared (the test's `TeardownNote` now names it).
+| Phase 7 test | Mirrors | Finding |
+| --- | --- | --- |
+| `HostKey_NoPinAndNoKnownHostsFile_Exits2` | `UpstreamCurlLogsInToSurlOverSshTests.HostKey_NoPinAndNoKnownHostsFile_Exits2` | [SSH-5](#ssh-5-the-port-exits-60-where-curl-8210-exits-2-for-a-missing-known_hosts-file) |
 
 ### Findings (osx-arm64)
-
-Run 45412760425 (BL-1624), classified by BL-1625 from its `phase-7-osx-arm64-results` artifact. Upstream curl is the
-osx-arm64 reference build `04E0E69B…EEBF` (curl 8.21.0, libssh2 1.11.1).
 
 | Phase 7 test | Mirrors | Finding |
 | --- | --- | --- |
@@ -187,35 +178,8 @@ osx-arm64 reference build `04E0E69B…EEBF` (curl 8.21.0, libssh2 1.11.1).
 - **What is right:** the reference release is curl 8.21.0, which exits 2, as measured. This is a difference
   between releases that the port chose, listed here because the comparison is with 8.21.0.
 
-## osx-arm64
+## Not measurable
 
-Run [45412760425](https://github.com/StewartScottRogers/Surl/actions/runs/45412760425) of `curl-port-phase-7` (2026-11-24, `factory/phase-1` at Surl commit `70828fe7e0becfaef1aeec787cdb7c42023732f7`, Curl port commit `74f3f45c47e86300b2b262dc1dacd43b508b09aa`, BL-1624) completed with the `Phase 7 families (osx-arm64)` job run. Its `phase-7-osx-arm64-results` artifact holds 489 results for all Phase 7 test classes.
+not measurable on linux-x64: the cases under `[OSCondition(OperatingSystems.Windows)]` test Windows-only behaviour; the other platform's answer is pinned by its own `ConditionMode.Exclude` test where one exists, and that test is in the run (ADR-0089 Amendment 9).
 
-- **This family:** 70 passed, 2 failed, 7 not executed.
-- **Not measurable.** not measurable on osx-arm64: the cases under `[OSCondition(OperatingSystems.Windows)]` test Windows-only behaviour (Negotiate through SSPI, Windows-build answers); the other platform's answer is pinned by its own `ConditionMode.Exclude` test where one exists, and that test is in the run (ADR-0089 Amendment 9).
-- **Detail:** Failed: `Download_CipherOnlySurlOffersOnTheMacOsBuild_AgreesItAndCurlCrashes` (`cast128-cbc`, `blowfish-cbc`). Not executed: 3 with no message, 2 "Test is not supported on OSX", 1 "Test is only supported on Windows", 1 Inconclusive ("The account's own home directory holds .ssh/known_hosts, which curl falls back to.").
-- **Cases compared.** The `UpstreamCurlBuilds.json` pin for `osx-arm64` (curl 8.21.0, SHA-256 `04E0E69B...EEBF`, pinned 2026-09-28) was found, and BL-1622 removed `UnpinnedCurlPortClientException` (357 of them in run 44044472038), so cases that reach the port compared it with upstream curl. An earlier statement that no upstream curl build is pinned for `osx-arm64` was false.
-- **Triaged by BL-1625.** Both failures are one finding, SSH-3, now listed under `### Findings (osx-arm64)`. The Curl port is never an oracle (ADR-0003).
-
-## linux-x64
-
-Run [45412760425](https://github.com/StewartScottRogers/Surl/actions/runs/45412760425) of `curl-port-phase-7` (2026-11-24, `factory/phase-1` at Surl commit `70828fe7e0becfaef1aeec787cdb7c42023732f7`, Curl port commit `74f3f45c47e86300b2b262dc1dacd43b508b09aa`, BL-1624) completed. Its `Phase 7 families and OpenLdap_ cases (linux-x64)` job runs `continue-on-error`, so findings gate nothing. It supersedes run 44044472038 and the later scheduled run 45198867449 (2026-11-23).
-
-- **This family:** 71 passed, 1 failed, 7 not executed.
-- **Not measurable.** not measurable on linux-x64: the cases under `[OSCondition(OperatingSystems.Windows)]` test Windows-only behaviour (Negotiate through SSPI, Windows-build answers); the other platform's answer is pinned by its own `ConditionMode.Exclude` test where one exists, and that test is in the run (ADR-0089 Amendment 9).
-- **Detail:** Failed: `Login_PublicKey_DownloadsTheFile` (`scp`). Not executed: 3 with no message, 2 "Test is only supported on OSX", 1 "Test is only supported on Windows", 1 Inconclusive ("The account's own home directory holds no .ssh/known_hosts for curl to fall back to.").
-- **Triaged by BL-1626.** The one failure was a stale listing of SSH-2 (`SSH channel 0 handler failed: The SSH channel was closed before the data was sent.`, an scp teardown note, not compared by ADR-0089 Amendment 6): the row is removed and the test leaves that note out. Run 45198867449 failed the same case; run 44044472038 showed the note. Nothing was added.
-
-### Earlier run (44044472038, 2026-11-17)
-
-Run [44044472038](https://github.com/StewartScottRogers/Surl/actions/runs/44044472038) of `curl-port-phase-7`
-(2026-11-17, `factory/phase-1` at Surl commit `a5337bdf7e6d54fa3337c51008d5c66b814355e2`, BL-1339, BL-1307) completed.
-Its `Phase 7 families and OpenLdap_ cases (linux-x64)` job runs `continue-on-error`, so findings gate nothing.
-
-Findings:
-
-- **Cases compared.** The test job accepted the Curl port hash its own build job reproduced, so no
-  `UnpinnedCurlPortClientException` was thrown (it replaces run 44012635963, where nothing compared).
-- **This family:** 67 passed, 5 failed, 7 not executed.
-- **Triaged by BL-1343.** Of the 5 failures, four were SSH-1 cases that do not show on linux-x64 (now in a
-  win-x64-only table) and one is a new linux-x64 port defect (SSH-2).
+not measurable on osx-arm64: the cases under `[OSCondition(OperatingSystems.Windows)]` test Windows-only behaviour; the other platform's answer is pinned by its own `ConditionMode.Exclude` test where one exists, and that test is in the run (ADR-0089 Amendment 9).

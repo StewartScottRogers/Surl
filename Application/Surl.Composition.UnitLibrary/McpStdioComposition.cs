@@ -61,7 +61,8 @@ public static class McpStdioComposition
     /// Serves one session over <paramref name="input"/> and <paramref name="output"/> until the input ends or
     /// <paramref name="cancellationToken"/> is cancelled, over the content store the command line's exposure options give.
     /// <c>--max-message</c> bounds each message; 0, or more than <see cref="int.MaxValue"/>, is passed to the session
-    /// as <see cref="int.MaxValue"/>.
+    /// as <see cref="int.MaxValue"/>. With <c>--directory</c> the store's owner and link records are loaded first, as
+    /// the other modes load them (ADR-0241 decision 2, ADR-0242 decision 9).
     /// </summary>
     /// <param name="commandLine">The parsed command line, already past <see cref="FindRefusal"/>.</param>
     /// <param name="timeProvider">The clock the in-memory content store stamps with.</param>
@@ -75,26 +76,43 @@ public static class McpStdioComposition
     /// <see cref="ExchangeBytesEvent"/> for each chunk read or written, the store changes its tools make, and
     /// <see cref="ExchangeEndedEvent"/>; <see langword="null"/> publishes nothing.
     /// </param>
-    /// <returns>A task that completes when the session has ended.</returns>
-    public static async Task ServeAsync(
+    /// <param name="dataDirectoryFileSystem">The file system the <c>--directory</c> is read and written through;
+    /// <see langword="null"/> is a <see cref="DiskContentFileSystem"/>.</param>
+    /// <returns>
+    /// <see langword="null"/> when the session has ended, or, before anything is served, the
+    /// <see cref="SurlExitCode.CouldNotReadFile"/> failure of a record file that cannot be loaded.
+    /// </returns>
+    public static async Task<SurlStartFailure?> ServeAsync(
         SurlCommandLine commandLine,
         TimeProvider timeProvider,
         Stream input,
         Stream output,
         TextWriter log,
         CancellationToken cancellationToken,
-        ISurlEventPublisher? events = null)
+        ISurlEventPublisher? events = null,
+        IContentFileSystem? dataDirectoryFileSystem = null)
     {
         ArgumentNullException.ThrowIfNull(commandLine);
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(log);
 
         events ??= DiscardingSurlEventPublisher.Instance;
-        var store = SurlServerComposition.ComposeContentStore(
-            commandLine,
-            SurlServerComposition.ComposeContentFileSystem(commandLine, timeProvider, new DiskContentFileSystem()),
-            events,
-            EmptyFaultPlan.Instance);
+        ContentStore store;
+        try
+        {
+            (store, var failureMessage) = await ComposeSessionContentStoreAsync(
+                commandLine, timeProvider, events, dataDirectoryFileSystem ?? new DiskContentFileSystem(), cancellationToken);
+            if (failureMessage is not null)
+            {
+                return new SurlStartFailure(SurlExitCode.CouldNotReadFile, [failureMessage]);
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Stopped before serving began: the same clean stop as one while serving.
+            return null;
+        }
+
         SurlServerComposition.WritePeerLinksWarning(commandLine, log);
         if (commandLine.LogLevel >= LogLevel.Info)
         {
@@ -119,6 +137,25 @@ public static class McpStdioComposition
         {
             events.Publish(new ExchangeEndedEvent(SessionExchangeId, bytesLog.ReceivedByteCount, bytesLog.SentByteCount));
         }
+
+        return null;
+    }
+
+    // The session's content store, with the records under the data directory loaded; the failure message is the
+    // text after "surl: " when one cannot be loaded.
+    internal static async Task<(ContentStore Store, string? FailureMessage)> ComposeSessionContentStoreAsync(
+        SurlCommandLine commandLine,
+        TimeProvider timeProvider,
+        ISurlEventPublisher events,
+        IContentFileSystem dataDirectoryFileSystem,
+        CancellationToken cancellationToken)
+    {
+        var store = SurlServerComposition.ComposeContentStore(
+            commandLine,
+            SurlServerComposition.ComposeContentFileSystem(commandLine, timeProvider, dataDirectoryFileSystem),
+            events,
+            EmptyFaultPlan.Instance);
+        return (store, await SurlServerComposition.LoadContentRecordsAsync(store, commandLine.DataDirectory, cancellationToken));
     }
 
     // The session takes an int of at least 1, so --max-message 0, no limit, is the largest int, as over HTTP.

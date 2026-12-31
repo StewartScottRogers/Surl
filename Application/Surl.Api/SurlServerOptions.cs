@@ -357,8 +357,8 @@ public sealed class SurlServerOptions
 
     /// <summary>
     /// Turns on the content store's own links a peer makes (<c>--allow-peer-links</c>, ADR-0242), kept as records and never as
-    /// links on the host; off by default, and a start that turns it on warns in <see cref="Log"/>. No protocol server makes a
-    /// link yet, so SFTP's <c>SYMLINK</c> is answered <c>OP_UNSUPPORTED</c> with it too.
+    /// links on the host; off by default, and a start that turns it on warns in <see cref="Log"/>. With
+    /// <see cref="AllowUploads"/> too, SFTP's <c>SYMLINK</c> makes a link; with this off it is answered <c>OP_UNSUPPORTED</c>.
     /// </summary>
     public bool AllowPeerLinks { get; set; }
 

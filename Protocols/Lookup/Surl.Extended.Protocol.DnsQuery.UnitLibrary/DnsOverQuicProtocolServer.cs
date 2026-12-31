@@ -61,6 +61,9 @@ public sealed class DnsOverQuicProtocolServer : IGracefulCutDatagramProtocolServ
         this.idleTimeout = idleTimeout;
     }
 
+    /// <summary>The ECH configurations every QUIC handshake serves (ADR-0240 decision 8), most preferred first; empty, the default, ignores an offer.</summary>
+    public IReadOnlyList<Surl.Tls13.EchServerKey> EchKeys { get; init; } = [];
+
     /// <summary>The one scheme answered: <c>dns</c>.</summary>
     public IReadOnlyList<string> Schemes { get; } = Array.AsReadOnly(["dns"]);
 
@@ -121,6 +124,7 @@ public sealed class DnsOverQuicProtocolServer : IGracefulCutDatagramProtocolServ
         {
             CertificateChain = certificateChain,
             CertificateKey = certificateKey,
+            EchKeys = EchKeys,
             ApplicationProtocols = [ApplicationProtocol],
             IdleTimeout = idleTimeout,
             HandshakeTimeout = headTimeout == Timeout.InfiniteTimeSpan || headTimeout > MaxTimerDelay ? null : headTimeout,

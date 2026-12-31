@@ -134,6 +134,7 @@ public static partial class SurlServerComposition
             clientTrustAnchors.Count == 0 ? null : new QuicClientCertificateTrust(clientTrustAnchors, timeProvider).Trusts,
             commandLine.Cookies)
         {
+            EchKeys = quicCertificate.EchKeys,
             ScriptedResponses = scriptedResponses,
             ResponseHeaders = ComposeResponseHeaders(commandLine),
             ClientHintHeaders = ComposeClientHintHeaders(commandLine),
