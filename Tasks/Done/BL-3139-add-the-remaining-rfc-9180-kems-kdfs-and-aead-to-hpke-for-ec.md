@@ -8,7 +8,7 @@ depends-on: [BL-3104]
 touches: [Cryptography/Surl.Cryptography.Hpke.UnitLibrary, Cryptography/Surl.Cryptography.Hpke.UnitTests, Foundation/Surl.Networking.UnitLibrary, Foundation/Surl.Networking.UnitTests, Cryptography/Surl.Tls13.UnitLibrary, Cryptography/Surl.Tls13.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3139 — Add the remaining RFC 9180 KEMs, KDFs and AEAD to HPKE for ECH keys
 
@@ -39,3 +39,4 @@ Part of BL-3089; ADR-0240 decision 10. Missing: DHKEM over P-256, P-384, P-521 a
 
 - 2026-12-30: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. HPKE has every RFC 9180 base-mode KEM, KDF and AEAD, and an ECH key file may use any of them
