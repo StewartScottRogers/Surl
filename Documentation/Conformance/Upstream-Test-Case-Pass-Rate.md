@@ -39,11 +39,17 @@ decision 5). This is success criterion 2 of the
 | Platform | Commit | Date | Reference pin SHA-256 | Total | Runnable | Passed | Failed | Skipped | test-server-choice | Pass rate |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `win-x64` | `071783f5` | 2026-12-31 | `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778` | 2,013 | 1,233 | 1,233 | 0 | 780 | 34 | 100.0% |
-| `linux-x64` | `1bff7638` | 2026-12-31 | `153CA463957609117D21A848BE29B70691B85F9E5CC9370C7DAA037B839A4E45` | 2,013 | 1,649 | 1,649 | 0 | 364 | 34 | 100.0% |
+| `linux-x64` | `925b7cd9` | 2026-12-31 | `153CA463957609117D21A848BE29B70691B85F9E5CC9370C7DAA037B839A4E45` | 2,013 | 1,649 | 1,649 | 0 | 364 | 34 | 100.0% |
 | `osx-arm64` | `1bff7638` | 2026-12-31 | `04E0E69BCD3BD814EC093551A0447AC14EDEEA9D395B468A2025DCB3F766EEBF` | 2,013 | 1,337 | 1,337 | 0 | 676 | 34 | 100.0% |
 | `osx-x64` | `48f645f6` | 2026-12-31 | `D7FF98407835D4D54B6F6AA2164B63956073342E14A354C48166F01D169F4EBA` | 2,013 | 1,337 | 1,337 | 0 | 676 | 34 | 100.0% |
 | `linux-arm64` | `48f645f6` | 2026-12-31 | `1CD1DF1734854A9A427EA012E36306980F256C1A03AFED1F1F552D790FF474AE` | 2,013 | 1,339 | 1,339 | 0 | 674 | 34 | 100.0% |
 | `win-arm64` | `48f645f6` | 2026-12-31 | `AC672E4AF690B313C58CFB63537783604A7F28BF681CEA55B21F880D55D9736E` | 2,013 | 1,226 | 1,226 | 0 | 787 | 34 | 100.0% |
+
+BL-3224 (2026-12-31) moved `linux-x64` to commit `925b7cd9` from
+[CI run 52972568718](https://github.com/StewartScottRogers/Surl/actions/runs/52972568718) (`workflow_dispatch` on
+`factory/phase-1`, succeeded): 1,649 runnable, 1,649 passed, none failed, 364 skipped, the passing list unchanged. No
+case there skips `debug-build`: 96 and 558, which the row counted so, have the Debug build's `TrackMemory` (ADR-0245
+amendment 1) and skip `no-server-half`, which is 127. The other rows did not move.
 
 BL-3182, BL-3183 and BL-3185 (2026-12-31) moved `osx-x64`, `linux-arm64` and `win-arm64` to commit `48f645f6` from
 [release run 52947345088](https://github.com/StewartScottRogers/Surl/actions/runs/52947345088) (a `pull_request` run,
@@ -154,9 +160,8 @@ BL-1326 (2026-11-17) moved Linux to commit `4ac7b2c7` from [CI run 44068385591](
 
 [ADR-0245](../Planning/Decisions/ADR-0245-every-debug-case-runs-with-the-debug-build-where-one-is-pinned.md)
 (BL-3175) makes the `linux-x64` run play every case listing `Debug` with the Debug build, not only
-the six named below. The two still counted `debug-build` in its row (96 and 558) need `TrackMemory`,
-which the Debug build has (BL-3192, ADR-0245 amendment 1): from the next measurement they skip
-`no-server-half`.
+the six named below. Cases 96 and 558 need `TrackMemory`, which the Debug build has (BL-3192, ADR-0245
+amendment 1): they skip `no-server-half` there, as measured by BL-3224.
 
 [ADR-0248](../Planning/Decisions/ADR-0248-every-libtest-case-runs-where-the-libtests-binary-is-pinned.md)
 (BL-3178) makes the `linux-x64` run play every libtest case, not only those whose servers are
@@ -309,11 +314,11 @@ upstream's test-server greeting banner in a `-D` file, BL-776), TFTP 15 ran, 13 
 
 | Reason | `win-x64` | `linux-x64` | `osx-arm64` | `osx-x64` | `linux-arm64` | `win-arm64` |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `debug-build` | 50 | 2 | 50 | 50 | 50 | 50 |
+| `debug-build` | 50 | 0 | 50 | 50 | 50 | 50 |
 | `disabled-upstream` | 19 | 14 | 14 | 14 | 14 | 14 |
 | `feature-missing:<name>` | 116 | 71 | 16 | 16 | 16 | 127 |
 | `libtest` | 352 | 0 | 353 | 353 | 353 | 353 |
-| `no-server-half` | 91 | 125 | 91 | 91 | 91 | 91 |
+| `no-server-half` | 91 | 127 | 91 | 91 | 91 | 91 |
 | `perl-command` | 27 | 27 | 27 | 27 | 27 | 27 |
 | `postcheck` | 6 | 6 | 6 | 6 | 6 | 6 |
 | `precheck` | 3 | 1 | 3 | 3 | 1 | 3 |

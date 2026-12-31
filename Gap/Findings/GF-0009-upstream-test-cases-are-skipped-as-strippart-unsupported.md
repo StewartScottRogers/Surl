@@ -3,8 +3,8 @@ id: GF-0009
 title: Upstream test cases are skipped as strippart-unsupported
 area: behaviour
 severity: Medium
-status: open
-reason:
+status: closed
+reason: Run 2026-12-31_1615 measured every item match or excluded.
 platforms: win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64
 items: strippart-unsupported
 key: behaviour:strippart-unsupported
@@ -13,7 +13,7 @@ tasks: BL-3183
 found: 2026-12-30
 found-at: a5d97d56d6078fa0eff8114dc95e3985e11677fb
 regression: false
-closed:
+closed: 2026-12-31
 ---
 # GF-0009 - Upstream test cases are skipped as strippart-unsupported
 
@@ -37,8 +37,10 @@ Make these cases run and pass, then update the pass-rate rows.
 ## Measurements
 
 - 2026-12-30_2240: win-x64 strippart-unsupported unmeasured: 1 cases skipped as strippart-unsupported; linux-x64 strippart-unsupported unmeasured: 1 cases skipped as strippart-unsupported; osx-arm64 strippart-unsupported unmeasured: 1 cases skipped as strippart-unsupported; osx-x64 strippart-unsupported unmeasured: 1 cases skipped as strippart-unsupported; linux-arm64 strippart-unsupported unmeasured: 1 cases skipped as strippart-unsupported; win-arm64 strippart-unsupported unmeasured: 1 cases skipped as strippart-unsupported
+- 2026-12-31_1615: win-x64 strippart-unsupported match: 0 cases skipped as strippart-unsupported; linux-x64 strippart-unsupported match: 0 cases skipped as strippart-unsupported; osx-arm64 strippart-unsupported match: 0 cases skipped as strippart-unsupported; osx-x64 strippart-unsupported match: 0 cases skipped as strippart-unsupported; linux-arm64 strippart-unsupported match: 0 cases skipped as strippart-unsupported; win-arm64 strippart-unsupported match: 0 cases skipped as strippart-unsupported
 
 ## Log
 
 - 2026-12-30: filed open by run 2026-12-30_2240.
 - 2026-12-30: Filed BL-3183.
+- 2026-12-31: open -> closed. Run 2026-12-31_1615 measured every item match or excluded.
