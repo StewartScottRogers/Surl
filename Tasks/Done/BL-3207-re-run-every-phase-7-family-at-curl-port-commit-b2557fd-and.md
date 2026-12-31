@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Conformance/CurlPort]
 requirement: none
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-3207 — Re-run every Phase 7 family at Curl port commit b2557fd and update the findings files
 
@@ -41,3 +41,4 @@ Found by BL-3205. `CurlPortBuilds.json` pins the port at `b2557fd`, but the find
 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. Every Phase 7 family re-measured at b2557fd; follow-ups BL-3214 and BL-3215.
