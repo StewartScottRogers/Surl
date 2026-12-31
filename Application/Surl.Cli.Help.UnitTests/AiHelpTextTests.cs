@@ -1241,7 +1241,8 @@ public sealed partial class AiHelpTextTests
             "surl: (37) Could not open directory <path>",
             // Written by Surl.Composition when it opens a --share folder, whose tests pin it (BL-988).
             "surl: (37) Could not open directory <path> for share <name>",
-            "surl: (37) Could not read <file>: line <n>: <what>",
+            // Written by Surl.Composition's ServerTlsComposition, whose tests pin it (BL-3106).
+            "surl: ECH configuration list (public name <name>): <base64>",            "surl: (37) Could not read <file>: line <n>: <what>",
             // Written by Surl.Composition's LdapAccountSourceComposition, whose tests pin it (BL-673).
             "surl: (2) --user-ldap plaintext needs --allow-plaintext-auth",
             "surl: (45) Could not bind <scheme>://<address>:<port>/: <reason>",

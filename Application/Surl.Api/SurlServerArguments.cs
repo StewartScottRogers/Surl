@@ -450,6 +450,8 @@ internal static class SurlServerArguments
         AddValue(arguments, options.KeyPassphrase, "--pass");
         AddFlag(arguments, options.SelfSigned, "--self-signed");
         AddValue(arguments, options.CaCertificateFile, "--cacert");
+        AddItems(arguments, "--ech-key", options.EchKeyFiles);
+        AddValue(arguments, options.ThrowawayEchKeyPublicName, "--throwaway-ech-key");
         foreach (var hostKeyFile in options.HostKeyFiles)
         {
             arguments.AddRange(["--hostkey", hostKeyFile]);

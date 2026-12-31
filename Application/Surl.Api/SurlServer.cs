@@ -441,6 +441,14 @@ public sealed partial class SurlServer : IAsyncDisposable
     public string? SelfSignedCertificatePem => composedServing.ThrowawayCertificatePem;
 
     /// <summary>
+    /// The <c>ECHConfigList</c> the server's TLS listeners serve, in base64 as <c>curl --ech ecl:</c> takes it, at
+    /// every log level (ADR-0240 decision 4). <see langword="null"/> when the server serves no ECH: neither
+    /// <see cref="SurlServerOptions.EchKeyFiles"/> nor <see cref="SurlServerOptions.ThrowawayEchKeyPublicName"/> is
+    /// given, or no listen URL needs TLS. It holds public keys only, never a private key.
+    /// </summary>
+    public string? EchConfigListBase64 => composedServing.EchConfigListBase64;
+
+    /// <summary>
     /// The Windows named pipe the server listens on, <c>\\.\pipe\&lt;name&gt;</c> with a <c>*</c> in
     /// <see cref="SurlServerOptions.NamedPipe"/> replaced by the name chosen (ADR-0217, decision 7), or
     /// <see langword="null"/> when no listener is on a pipe. A test connects a <c>NamedPipeClientStream</c> to the

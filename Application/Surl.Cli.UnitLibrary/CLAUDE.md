@@ -38,8 +38,8 @@ and `Surl.Protocol.Abstractions.UnitLibrary`.
 - Encrypted Client Hello options (ADR-0240 decision 1, BL-3105): each `--ech-key <file>` adds a path to
   `EchKeyFiles`; `--throwaway-ech-key <public-name>` sets `ThrowawayEchKeyPublicName`, a repeat replacing it,
   read by `OptionArgumentReader.ReadEchPublicName`. `EchCombination` refuses both together, then either with
-  TLS-SRP, then either with `--tls-max` below 1.3. Parsing and help only: no other library reads either member
-  yet but `Surl.Mcp`'s `CommandLinePathMembers` (BL-3106 wires them).
+  TLS-SRP, then either with `--tls-max` below 1.3. `Surl.Composition`'s `EchKeyComposition` reads the files or
+  makes the key (BL-3106), and `Surl.Mcp`'s `CommandLinePathMembers` confines the files.
 - `--allow-peer-links` (ADR-0242 decision 1, BL-3116): a negatable flag, categories `security` and `ssh`, off by
   default, that sets `SurlCommandLine.AllowPeerLinks`. Parsing and help only: no other library reads it yet but
   `Surl.Mcp`'s `CommandLinePathMembers` (BL-3117 wires it, and the help, AI help and manual then say what it does).

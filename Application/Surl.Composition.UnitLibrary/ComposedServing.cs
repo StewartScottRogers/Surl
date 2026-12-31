@@ -140,6 +140,12 @@ public sealed class ComposedServing : IAsyncDisposable
     public string? ThrowawayCertificatePem => tls.ThrowawayCertificatePem;
 
     /// <summary>
+    /// The <c>ECHConfigList</c> the TLS listeners serve, in base64, or <see langword="null"/> when they serve no ECH
+    /// (ADR-0240 decision 4). It holds public keys only.
+    /// </summary>
+    public string? EchConfigListBase64 => tls.EchConfigListBase64;
+
+    /// <summary>
     /// The SHA-256 fingerprint of the throwaway certificate <c>--self-signed</c> made, or none when
     /// no certificate was made.
     /// </summary>
@@ -434,7 +440,8 @@ public sealed class ComposedServing : IAsyncDisposable
             WriteThrowawayCertificateLines(commandLine.LogLevel, fingerprint, log);
         }
 
-        // Each --srp-groups group outside RFC 5054 Appendix A, once, from verbose up (ADR-0122 decision 4).
+        // The ECHConfigList served, from info up (ADR-0240 decision 4), then each --srp-groups group outside
+        // RFC 5054 Appendix A, once, from verbose up (ADR-0122 decision 4).
         tls.WriteStartLines(commandLine.LogLevel, log);
 
         // The --throwaway-hostkey and --allow-weak-ssh-algorithms warnings, then each SSH host key's note
