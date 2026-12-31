@@ -29,3 +29,4 @@ BL-3112 added `StoreChange.LinkCreated` (ADR-0242 decision 9) and could not touc
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-31: Backlog -> Doing.
