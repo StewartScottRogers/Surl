@@ -348,6 +348,17 @@ public sealed class UpstreamCurlTransfersFilesWithSurlOverSftpTests
     }
 
     [TestMethod]
+    public async Task Quote_StatVfsWithUploadsOff_DownloadsTheFile()
+    {
+        await using var surl = await StartSurlAsync();
+
+        var result = await RunCurlAsync(surl, "-Q", "statvfs /", surl.UrlOf("a.txt"));
+
+        Assert.AreEqual(0, result.ExitCode, result.StandardError);
+        CollectionAssert.AreEqual(HelloWorld, result.StandardOutput);
+    }
+
+    [TestMethod]
     public async Task Quote_ModificationTime_SetsTheFilesTime()
     {
         await using var surl = await StartSurlAsync("--allow-uploads");

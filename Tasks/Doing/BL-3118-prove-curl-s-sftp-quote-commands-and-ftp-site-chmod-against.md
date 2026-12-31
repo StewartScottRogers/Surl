@@ -25,12 +25,17 @@ document naming a missing test, so keep the method name with a remaining refused
 
 ## Acceptance criteria
 
-- [ ] Each of the five SFTP commands exits 0 with the options ADR-0241 and ADR-0242 require.
-- [ ] A link made with `ln` downloads its target's bytes, and `symlink` without the links option exits 21.
-- [ ] `-Q "SITE CHMOD 644 a.txt"` over `ftp` exits 0 with `--allow-uploads` and 21 without.
-- [ ] The two test files pass with `dotnet test` on Windows, and the fast tests pass.
+- [x] Each of the five SFTP commands exits 0 with the options ADR-0241 and ADR-0242 require.
+- [x] A link made with `ln` downloads its target's bytes, and `symlink` without the links option exits 21.
+- [x] `-Q "SITE CHMOD 644 a.txt"` over `ftp` exits 0 with `--allow-uploads` and 21 without.
+- [x] The two test files pass with `dotnet test` on Windows, and the fast tests pass.
 
 ## Notes
+
+- BL-3110 and BL-3113 to BL-3117 had already added the rows for the five SFTP commands, the links and `SITE CHMOD`.
+  This task added only `Quote_StatVfsWithUploadsOff_DownloadsTheFile` (ADR-0241 decision 6: `statvfs` needs a login only).
+- Both files: 67 passed, 0 failed, with the pinned curl 8.21.0 on Windows. No product defect found.
+- `Quote_Unsupported_Exits21` keeps its name, with the `ln` and `symlink` rows without the links option.
 
 ## Log
 

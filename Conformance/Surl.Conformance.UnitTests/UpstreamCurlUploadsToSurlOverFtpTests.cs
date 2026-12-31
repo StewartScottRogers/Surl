@@ -214,6 +214,7 @@ public sealed class UpstreamCurlUploadsToSurlOverFtpTests
         Assert.AreEqual("curl: (70) Exceeded storage allocation", result.StandardError.Trim());
         Assert.IsFalse(File.Exists(ServedPath(surl, "b.txt")));
     }
+
     // Measured with the pinned upstream curl 8.21.0 build in UpstreamCurlBuilds.json (BL-2592): implicit FTPS takes the
     // same STOR path as plain FTP and curl exits 70.
     [TestMethod]
