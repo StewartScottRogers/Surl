@@ -33,6 +33,16 @@ public sealed class UpstreamTestCaseDebugBuildCasesTests
         Assert.IsFalse(UpstreamTestCaseDebugBuildCases.UsesDebugBuild(Case(client), debugBuildPinned: true));
     }
 
+    [TestMethod]
+    public void UsesDebugBuild_CaseWithoutAClientSection_IsFalse()
+    {
+        var testCase = UpstreamTestCaseParser.Parse(
+            UpstreamTestCaseText.Bytes("<testcase>\n<info>\n</info>\n</testcase>\n"),
+            UpstreamTestCaseText.Environment());
+
+        Assert.IsFalse(UpstreamTestCaseDebugBuildCases.UsesDebugBuild(testCase, debugBuildPinned: true));
+    }
+
     private static UpstreamTestCase Case(string client) =>
         UpstreamTestCaseParser.Parse(
             UpstreamTestCaseText.Bytes($"<testcase>\n<client>\n{client}</client>\n</testcase>\n"),
