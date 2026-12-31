@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.CurlPort.UnitLibrary, Conformance/Surl.Conformance.CurlPort.UnitTests, Documentation/Conformance/CurlPort]
 requirement: none
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-3214 — Leave SMB1 NTLMv1 responses and error-line timings out of the Curl port comparison
 
@@ -40,3 +40,4 @@ Found by BL-3207. `RequestBytesNormalisation` replaces the responses of NTLMSSP 
 - 2026-12-31: Doing -> Blocked. Waiting for run:52951870613 (curl-port-phase-7): remove the linux-x64 and osx-arm64 rows it shows agreeing
 - 2026-12-31: Blocked -> Backlog. curl-port-phase-7 run 52951870613 finished; read its results and finish
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. The Curl port comparison leaves out SMB1 NTLMv1 responses and elapsed milliseconds, and the findings files drop the rows run 52951870613 shows agreeing
