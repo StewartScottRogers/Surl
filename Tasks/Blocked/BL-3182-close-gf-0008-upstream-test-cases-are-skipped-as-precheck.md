@@ -55,3 +55,4 @@ Make these cases run and pass, then update the pass-rate rows.
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Blocked. Needs a ci.yml run of factory/phase-1 to move the linux-x64 and osx-arm64 pass-rate rows and first run cases 518, 537, 678 and 1960; the other three rows move from the release workflow. Coordinator: dispatch or name a run.
