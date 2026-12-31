@@ -93,5 +93,5 @@ parentheses applies on that platform alone. Each case mirrors the test of the sa
 - **Both:** exit 64 naming the verify result.
 - **Difference:** `surl` notes `TLS handshake failed: Cannot determine the frame size ...` for upstream and
   `Exchange 1 ended because the protocol server threw IOException: ...` for the port. This is how a refused TLS
-  connection ended; it is not shown to be a port defect, and is listed because the comparison still counts it for
-  `ldap` (ADR-0089 Amendment 1 leaves it out for `https` only).
+  connection ended; it is not a port defect, and ADR-0089 Amendment 11 (BL-3214) leaves it out of the comparison.
+  No `linux-x64` run has had that change yet, so the row stays until one shows the case agreeing.

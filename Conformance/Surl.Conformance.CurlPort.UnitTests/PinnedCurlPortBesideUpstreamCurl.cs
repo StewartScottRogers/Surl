@@ -62,19 +62,22 @@ internal static class PinnedCurlPortBesideUpstreamCurl
     /// <param name="surlPort">The port both runs' <c>surl</c> listens on; 0 for an ephemeral port each.</param>
     /// <param name="clientEnvironment">Variables set in both clients' environments, beside the empty home.</param>
     /// <param name="arrangeAsync">As in the overload without <paramref name="surlPort"/>.</param>
+    /// <param name="comparedNotes">As <see cref="CurlPortRunSetup.ComparedNotes"/>.</param>
     /// <returns>The verdict, and what each run's <c>surl</c> showed.</returns>
     public static Task<PinnedCurlPortMeasurement> MeasureOnPortAsync(
         TestContext testContext,
         CurlPortMeasurementCase measurementCase,
         int surlPort,
         IReadOnlyDictionary<string, string> clientEnvironment,
-        Func<SurlOnLoopback, CancellationToken, Task<IAsyncDisposable>>? arrangeAsync = null)
+        Func<SurlOnLoopback, CancellationToken, Task<IAsyncDisposable>>? arrangeAsync = null,
+        Func<string, string>? comparedNotes = null)
     {
         ArgumentNullException.ThrowIfNull(measurementCase);
         ArgumentNullException.ThrowIfNull(clientEnvironment);
         var setup = new CurlPortRunSetup
         {
             Environment = clientEnvironment,
+            ComparedNotes = comparedNotes,
             StartSurlAsync = cancellationToken => SurlOnLoopback.StartOnPortAsync(
                 measurementCase.SurlScheme, surlPort, measurementCase.Files, ParentDirectoriesOf(measurementCase.Files.Keys), measurementCase.SurlOptions, cancellationToken),
         };

@@ -21,25 +21,14 @@ platforms. Its `--version` still lists neither `smb` nor `smbs` under `Protocols
 
 | Platform | Cases compared | Agreements as the test judges | Listed differences | Not executed |
 | --- | ---: | ---: | ---: | ---: |
-| `win-x64` | 24 | 3 | 21 | 0 |
+| `win-x64` | 24 | 24 | 0 | 0 |
 | `linux-x64` | 24 | 4 | 20 | 0 |
 | `osx-arm64` | 24 | 4 | 20 | 0 |
 
-**The listed differences are not shown to be port defects.** They come from two values the comparison does not yet
-leave out:
-
-- **20 cases, every platform:** the request bytes differ first at offset 116 of connection 0. That is where the SMB
-  `SESSION_SETUP_ANDX` request carries the two 24-byte NTLMv1 responses, which are computed from the random
-  challenge each run's `surl` chooses. ADR-0089 decision 4 says such responses are replaced;
-  `RequestBytesNormalisation` replaces those of NTLMSSP messages only. With those 48 bytes zeroed in a local,
-  uncommitted change on `win-x64` (2026-12-31), all 20 agreed.
-- **`Smbs_SelfSignedCertificateNotTrusted_Exits60`, `win-x64` only:** `surl` notes
-  `TLS handshake failed: Received an unexpected EOF or 0 bytes from the transport stream.` for the port's connection
-  and nothing for upstream's. It is how a refused TLS connection ended, which ADR-0089 Amendment 1 leaves uncompared
-  on `https` only.
-
-The rows stay listed because the test fails on an unlisted difference. They are to be removed when the comparison
-leaves these two values out.
+BL-3214 (ADR-0089 Amendment 11) made the comparison leave out the two 24-byte NTLMv1 responses of the SMB
+`SESSION_SETUP_ANDX` request, computed from the random challenge each run's `surl` chooses, and how a refused TLS
+connection ended. Run again with that change on `win-x64` (2026-12-31), all 24 cases agree. `linux-x64` and
+`osx-arm64` have not been run with it, so their 20 rows are the ones run 52937723326 showed.
 
 ## Findings
 
@@ -47,6 +36,8 @@ The test reads the first column of each table (ADR-0089 decision 5): a listed ca
 and an unlisted case must agree. A data-driven case is named `Method[data row]`, the data row's values joined by
 `, `; each mirrors the test of the same name. A heading that names a platform in parentheses applies on that platform
 alone.
+
+### Findings (linux-x64)
 
 | Phase 7 test | Finding |
 | --- | --- |
@@ -71,8 +62,27 @@ alone.
 | `Download_NoAccountsOrNtlmV1NotAccepted_Exits67[-u, alice:secret]` | NTLMv1 response bytes |
 | `Download_AllowAnonymous_LetsAnyLoginIn` | NTLMv1 response bytes |
 
-### Findings (win-x64)
+### Findings (osx-arm64)
 
 | Phase 7 test | Finding |
 | --- | --- |
-| `Smbs_SelfSignedCertificateNotTrusted_Exits60` | how the refused TLS connection ended |
+| `Download_ServedFile_WritesItsBytes[files/hello.txt]` | NTLMv1 response bytes |
+| `Download_ServedFile_WritesItsBytes[files/big.bin]` | NTLMv1 response bytes |
+| `Download_UserWithDomain_LogsInAsTheUser[WORKGROUP/alice:secret]` | NTLMv1 response bytes |
+| `Download_UserWithDomain_LogsInAsTheUser[WORKGROUP\alice:secret]` | NTLMv1 response bytes |
+| `Download_WrongPasswordOrUserNameCase_Exits67[alice:wrong]` | NTLMv1 response bytes |
+| `Download_WrongPasswordOrUserNameCase_Exits67[ALICE:secret]` | NTLMv1 response bytes |
+| `Download_MissingShareOrFileHiddenShareOrDirectory_Exits78[nosuch/hello.txt]` | NTLMv1 response bytes |
+| `Download_MissingShareOrFileHiddenShareOrDirectory_Exits78[.hidden/x.txt]` | NTLMv1 response bytes |
+| `Download_MissingShareOrFileHiddenShareOrDirectory_Exits78[files/missing.txt]` | NTLMv1 response bytes |
+| `Download_MissingShareOrFileHiddenShareOrDirectory_Exits78[files/sub]` | NTLMv1 response bytes |
+| `Download_MissingShareOrFileHiddenShareOrDirectory_Exits78[files/]` | NTLMv1 response bytes |
+| `Download_DotDotPathAsIs_Exits78` | NTLMv1 response bytes |
+| `Upload_UploadsOff_Exits9AndStoresNothing` | NTLMv1 response bytes |
+| `Upload_UploadsOn_StoresTheBytes[up.txt, files/up.txt]` | NTLMv1 response bytes |
+| `Upload_UploadsOn_StoresTheBytes[big.bin, files/big2.bin]` | NTLMv1 response bytes |
+| `Upload_MissingShare_Exits78` | NTLMv1 response bytes |
+| `Upload_PastMaxFilesize_Exits25AndLeavesNoFile` | NTLMv1 response bytes |
+| `Download_NoAccountsOrNtlmV1NotAccepted_Exits67[--auth, ntlmv1]` | NTLMv1 response bytes |
+| `Download_NoAccountsOrNtlmV1NotAccepted_Exits67[-u, alice:secret]` | NTLMv1 response bytes |
+| `Download_AllowAnonymous_LetsAnyLoginIn` | NTLMv1 response bytes |

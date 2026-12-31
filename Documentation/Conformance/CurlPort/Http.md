@@ -72,7 +72,8 @@ parentheses applies on that platform alone.
 - **Exit code and output:** both 0 with the file's bytes.
 - **First differing surl note (line 12):** upstream `SFTP session ended: client EOF`; port
   `SSH disconnect received: 11 Shutdown`. This is the order of the two clients' teardown, which ADR-0089
-  Amendment 6 leaves uncompared for the SSH family but not for this one, so it may come and go from run to run.
+  Amendment 11 (BL-3214) leaves uncompared in this family too. No `osx-arm64` run has had that change yet, so the
+  row stays until one shows the case agreeing.
 
 ### 4. The port's Negotiate does not fall back to NTLM
 

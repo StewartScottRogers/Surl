@@ -514,3 +514,21 @@ upstream passing it, and a different failure still fails the test. Leaving it ou
 
 **Follow-up.** The comparison code is outside this task's files; BL-1647's Notes name the task filed to make
 `UpstreamTestCasePortComparison` apply this rule.
+
+## Amendment 11 (2026-12-31, BL-3214): SMB1 NTLMv1 responses, elapsed milliseconds, TLS endings and SSH teardown
+
+Decided by Claude under Stewart's delegation, in BL-3214, from BL-3207's runs.
+
+- **The two 24-byte NTLMv1 responses** of an SMB1 `SESSION_SETUP_ANDX` request are zeroed before request bytes
+  are compared, as decision 4 says of NTLM responses: each is computed from the challenge that run's `surl`
+  chose at random. Only two responses of 24 bytes each are replaced; the password lengths, the account,
+  domain and client names and every other byte stay compared, and so do the exit code and output, which show
+  whether `surl` accepted them.
+- **The number in curl's `Failed to connect to ... after <n> ms: ...` line** is replaced by `<time>` in the
+  asserted stderr lines: decision 4 never compares timing.
+- **`surl`'s note of how a TLS connection ended** (`TLS handshake failed: …`, or the `IOException` of a reset
+  connection) stays uncompared, and is left out of SMB's `smbs` cases and LDAP's `ldaps`, `--ssl` and
+  `--ssl-reqd` cases as amendment 1 leaves it out of `https`: it is what the client's TLS library and timing
+  do, not curl's. A case with no TLS keeps every note.
+- **The SSH teardown notes** amendment 6 lists stay uncompared on every SSH connection, the HTTP/1.1 and
+  HTTPS family's SFTP host-certificate cases included: they race the client's exit in any family.

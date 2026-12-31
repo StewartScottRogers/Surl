@@ -60,6 +60,6 @@ parentheses applies on that platform alone.
   writes `curl: (56) QUIC: recvfrom() unexpectedly returned -1 (errno=10054; Connection was reset)`.
 - **`linux-x64` and `osx-arm64`, not a port difference:** both exit (7) with
   `curl: (7) Failed to connect to 127.0.0.1:<port> after <n> ms: Could not connect to server`; only the elapsed
-  milliseconds differ (2 against 7 and 17). The comparison does not yet leave that number out, which ADR-0089
-  decision 4 says of timing, so the case is listed there to keep the test true of the code; it can agree on a run
-  where the two numbers match.
+  milliseconds differ (2 against 7 and 17). The comparison leaves that number out since BL-3214 (ADR-0089
+  Amendment 11). No `linux-x64` or `osx-arm64` run has had that change yet, so their rows stay until one shows the
+  case agreeing.

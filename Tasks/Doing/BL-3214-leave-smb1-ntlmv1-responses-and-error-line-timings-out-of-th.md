@@ -22,10 +22,14 @@ Found by BL-3207. `RequestBytesNormalisation` replaces the responses of NTLMSSP 
 
 ## Acceptance criteria
 
-- [ ] SMB1 NTLMv1 responses and the `after N ms` number are replaced before comparison, with unit tests.
+- [x] SMB1 NTLMv1 responses and the `after N ms` number are replaced before comparison, with unit tests.
 - [ ] The rows these made listed are removed from the findings files and the README sums match.
 
 ## Notes
+
+- Done: normalisation, unit tests, ADR-0089 Amendment 11 (TLS endings and SSH teardown stay uncompared). Coverage, complexity and CRAP: 0 failing members.
+- win-x64 (port b2557fd): all 24 SMB cases agree and their rows are removed. The 4 Azure extended cases fail as before (BL-3215).
+- Still to do when the curl-port-phase-7 run completes: remove the rows it shows agreeing on linux-x64 and osx-arm64 (Smb.md's two tables, Http3.md finding 3 off Windows, Ldap.md L-4 linux-x64, Http.md finding 2 osx-arm64), update those files' prose, Results tables and README.md's sums, then tick box 2.
 
 ## Log
 

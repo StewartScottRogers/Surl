@@ -69,6 +69,58 @@ public sealed class RequestBytesNormalisationTests
     }
 
     [TestMethod]
+    public void NormaliseRequestBytes_ZeroesTheNtlmV1ResponsesOfAnSmbSessionSetup_AndNothingElse()
+    {
+        var negotiate = NetBiosMessage([0xFF, (byte)'S', (byte)'M', (byte)'B', 0x72, .. new byte[30]]);
+        var upstream = Normalise([.. negotiate, .. NetBiosMessage(SmbSessionSetup(24, 0x11, "alice"))]);
+        var port = Normalise([.. negotiate, .. NetBiosMessage(SmbSessionSetup(24, 0x22, "alice"))]);
+
+        CollectionAssert.AreEqual(upstream, port);
+        CollectionAssert.AreEqual(
+            (byte[])[.. negotiate, .. NetBiosMessage(SmbSessionSetup(24, 0, "alice"))], upstream);
+        CollectionAssert.AreNotEqual(upstream, Normalise([.. negotiate, .. NetBiosMessage(SmbSessionSetup(24, 0x11, "bob"))]));
+    }
+
+    [TestMethod]
+    public void NormaliseRequestBytes_KeepsSmbPasswordsThatAreNotTwo24ByteResponses()
+    {
+        var otherLength = NetBiosMessage(SmbSessionSetup(23, 0x11, "alice"));
+        var otherSecondLength = NetBiosMessage(SmbSessionSetup(24, 0x11, "alice", secondLength: 25));
+        var otherWordCount = NetBiosMessage(SmbSessionSetup(24, 0x11, "alice", wordCount: 12));
+        var otherCommand = NetBiosMessage(SmbSessionSetup(24, 0x11, "alice", command: 0x75));
+        var cutShort = NetBiosMessage(SmbSessionSetup(24, 0x11, "alice"))[..80];
+
+        foreach (var bytes in (byte[][])[otherLength, otherSecondLength, otherWordCount, otherCommand, cutShort, [0, 0]])
+        {
+            CollectionAssert.AreEqual(bytes, Normalise(bytes));
+        }
+    }
+
+    [TestMethod]
+    public void NormaliseRequestBytes_KeepsASessionSetupThatOnlyOccursInsideOtherBytes()
+    {
+        byte[] uploaded = [(byte)'x', .. NetBiosMessage(SmbSessionSetup(24, 0x11, "alice"))];
+
+        CollectionAssert.AreEqual(uploaded, Normalise(uploaded));
+    }
+
+    private static byte[] Normalise(byte[] bytes) => CurlPortResultNormaliser.NormaliseRequestBytes(bytes, ClientFacingPort);
+
+    private static byte[] NetBiosMessage(byte[] message) => [0, 0, (byte)(message.Length >> 8), (byte)message.Length, .. message];
+
+    // MS-CIFS 2.2.4.53.1: the 32-byte header, 13 parameter words (the password lengths are its eighth and
+    // ninth), the byte count, the two passwords and the account name.
+    private static byte[] SmbSessionSetup(
+        int length, byte response, string account, int? secondLength = null, byte wordCount = 13, byte command = 0x73)
+    {
+        var parameters = new byte[26];
+        BinaryPrimitives.WriteUInt16LittleEndian(parameters.AsSpan(14), (ushort)length);
+        BinaryPrimitives.WriteUInt16LittleEndian(parameters.AsSpan(16), (ushort)(secondLength ?? length));
+        byte[] data = [.. Enumerable.Repeat(response, 48), .. Encoding.Latin1.GetBytes(account), 0];
+        return [0xFF, (byte)'S', (byte)'M', (byte)'B', command, .. new byte[27], wordCount, .. parameters, (byte)data.Length, 0, .. data];
+    }
+
+    [TestMethod]
     public void NormaliseRequestBytes_ReplacesDigestNonceCnonceAndResponse_KeepingEveryOtherParameter()
     {
         Assert.AreEqual(

@@ -61,6 +61,10 @@ public static class CurlPortResultNormaliser
     private static readonly Regex LoopbackPort = new(
         @"(?<=(?:127\.0\.0\.1|\[::1\]|localhost)(?::| port ))[0-9]+", RegexOptions.CultureInvariant);
 
+    // The elapsed time in curl's "Failed to connect to <host> port <port> after <n> ms: ..." line.
+    private static readonly Regex ElapsedMilliseconds = new(
+        @"(?<=Failed to connect to [^\r\n]* after )[0-9]+(?= ms: )", RegexOptions.CultureInvariant);
+
     private static readonly Regex TimeStamp = new(@"[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}", RegexOptions.CultureInvariant);
 
     private static readonly Regex WriteOutVariable = new(@"%\{([^}]*)\}", RegexOptions.CultureInvariant);
@@ -83,7 +87,8 @@ public static class CurlPortResultNormaliser
     /// <summary>
     /// Normalises the standard error lines the mirrored test asserts on, as standard output is
     /// normalised; every other line is dropped, so the port is not held to upstream's wording where
-    /// the mirrored test does not pin it.
+    /// the mirrored test does not pin it. The elapsed milliseconds of curl's <c>after &lt;n&gt; ms</c>
+    /// are a measured time, replaced by <c>&lt;time&gt;</c>.
     /// </summary>
     /// <param name="standardError">The text the client wrote to stderr.</param>
     /// <param name="surlPort">The port that run's <c>surl</c> listened on.</param>
@@ -100,7 +105,8 @@ public static class CurlPortResultNormaliser
             .Select(line => line.TrimEnd('\r'))
             .Where(line => assertedFragments.Any(fragment => line.Contains(fragment, StringComparison.Ordinal)));
         return string.Concat(kept.Select(line =>
-            LoopbackPort.Replace(NormaliseOutputText(line, surlPort, arguments), PortPlaceholder) + "\n"));
+            ElapsedMilliseconds.Replace(
+                LoopbackPort.Replace(NormaliseOutputText(line, surlPort, arguments), PortPlaceholder), TimePlaceholder) + "\n"));
     }
 
     /// <summary>
@@ -123,6 +129,7 @@ public static class CurlPortResultNormaliser
     /// value, every multipart boundary, Digest's <c>nonce</c> (surl's own, echoed), <c>cnonce</c> and <c>response</c> (also inside a base64
     /// SASL <c>DIGEST-MD5</c> line), and the NTLM client challenge, time stamp and what is derived from
     /// them (the LM and NT responses, the encrypted session key and the MIC are zeroed, raw or in base64),
+    /// the two 24-byte NTLMv1 responses of an SMB1 <c>SESSION_SETUP_ANDX</c>,
     /// the <c>Sec-WebSocket-Key:</c> value, and each WebSocket frame's masking key (the frames after an
     /// upgrade request are unmasked and their keys zeroed first, before any other rule reads them).
     /// </summary>

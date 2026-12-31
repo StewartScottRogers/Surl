@@ -79,6 +79,24 @@ internal sealed record CurlPortRunSetup
         string.Join('\n', notes.Split('\n').Where(line => !System.Text.RegularExpressions.Regex.IsMatch(line, @"^#\d+ [<>] ")));
 
     /// <summary>
+    /// The notes surl writes as the client closes the SSH connection, after the transfer curl reports:
+    /// how the client's SSH layer tears down (channel EOF and close before <c>SSH_MSG_DISCONNECT</c>, or
+    /// the disconnect alone, or the TCP connection dropped) and the SCP download's final acknowledgement,
+    /// which libssh2 sometimes closes the channel before sending.
+    /// </summary>
+    private static readonly System.Text.RegularExpressions.Regex SshTeardownNote = new(
+        @"^#\d+ \* (SSH disconnect received: |SSH channel \d+ ended: |SFTP session ended: |Exchange \d+ ended|SSH channel \d+ handler failed: The SSH channel was closed before the data was sent|SCP download \S+(: sent \d+ bytes| refused: read error: The SSH channel was closed before the data was sent))",
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// Gets <paramref name="notes"/> without the notes of how an SSH connection was torn down. They are
+    /// inside the encrypted transport and their order races the client's exit, so ADR-0089 amendments 6
+    /// and 11 leave them uncompared; the exit code, output and stored files carry the transfer's outcome.
+    /// </summary>
+    public static string WithoutSshTeardownNotes(string notes) =>
+        string.Join('\n', notes.Split('\n').Where(line => !SshTeardownNote.IsMatch(line)));
+
+    /// <summary>
     /// Gets <paramref name="notes"/> without the note of how a TLS connection ended when the client gave up
     /// on it (<c>TLS handshake failed: …</c>, or an <c>IOException</c> from a connection the client reset):
     /// which of the two <c>surl</c> sees depends on the client's TLS library and on timing, not on curl, and

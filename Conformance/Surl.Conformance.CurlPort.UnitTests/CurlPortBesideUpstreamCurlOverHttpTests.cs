@@ -501,7 +501,7 @@ public sealed class CurlPortBesideUpstreamCurlOverHttpTests
 
         await MeasureAsync(measurementCase, new CurlPortRunSetup
         {
-            ComparedNotes = CurlPortRunSetup.WithoutPacketDumps,
+            ComparedNotes = WithoutSshPacketDumpsAndTeardown,
             ArgumentsForRunAsync = (surl, baseUrl, _) => Task.FromResult<IReadOnlyList<string>>(
                 ["-sS", "--hostpubsha256", SshLogNotes.HostKeySha256(surl.Log, "ssh-rsa"), "-u", Credentials, new Uri(baseUrl, "a.txt").AbsoluteUri]),
         });
@@ -633,6 +633,9 @@ public sealed class CurlPortBesideUpstreamCurlOverHttpTests
             AssertedStandardErrorFragments = mirroredAssertions.StandardErrorContains is { } fragment ? [fragment] : [],
         };
 
+    private static string WithoutSshPacketDumpsAndTeardown(string notes) =>
+        CurlPortRunSetup.WithoutSshTeardownNotes(CurlPortRunSetup.WithoutPacketDumps(notes));
+
     private async Task<PinnedCurlPortMeasurement> MeasureAsync(CurlPortMeasurementCase measurementCase, CurlPortRunSetup? setup = null)
     {
         setup ??= CurlPortRunSetup.None;
@@ -703,7 +706,7 @@ public sealed class CurlPortBesideUpstreamCurlOverHttpTests
             measurementCase,
             setup with
             {
-                ComparedNotes = CurlPortRunSetup.WithoutPacketDumps,
+                ComparedNotes = WithoutSshPacketDumpsAndTeardown,
                 ArgumentsForRunAsync = async (surl, baseUrl, cancellationToken) =>
                 {
                     await File.WriteAllTextAsync(

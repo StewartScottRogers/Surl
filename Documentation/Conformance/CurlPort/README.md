@@ -53,19 +53,20 @@ agreements / listed differences". No case showed a Surl defect.
 | [DICT, Gopher, TELNET, TFTP and MQTT](Dict-Gopher-Telnet-Tftp-Mqtt.md) | 26 / 26 / 0 | 26 / 26 / 0 | 26 / 26 / 0 |
 | [WebSocket](WebSocket.md) | 20 / 20 / 0 | 20 / 20 / 0 | 20 / 20 / 0 |
 | [LDAP and LDAPS](Ldap.md) | 22 / 19 / 3 | 47 / 45 / 2 | not measurable |
-| [SMB and SMBS](Smb.md) | 24 / 3 / 21 | 24 / 4 / 20 | 24 / 4 / 20 |
+| [SMB and SMBS](Smb.md) | 24 / 24 / 0 | 24 / 4 / 20 | 24 / 4 / 20 |
 | [RTSP](Rtsp.md) | 16 / 16 / 0 | 16 / 16 / 0 | not measurable |
 | [HTTP/2](Http2.md) | 15 / 15 / 0 | 15 / 15 / 0 | 15 / 15 / 0 |
 | [HTTP/3](Http3.md) | 13 / 12 / 1 | 13 / 12 / 1 | 13 / 12 / 1 |
 | [libcurl rows](Libcurl.md) | 20 / 19 / 1 | not measurable | not measurable |
 | [Upstream test cases](Upstream-Test-Cases.md) (plus not comparable: 25, 16, 21) | 1,208 / 1,189 / 19 | 1,327 / 1,303 / 24 | 1,315 / 1,291 / 24 |
-| **All** | **1,658 / 1,599 / 59** | **1,762 / 1,714 / 48** | **1,687 / 1,639 / 48** |
+| **All** | **1,658 / 1,620 / 38** | **1,762 / 1,714 / 48** | **1,687 / 1,639 / 48** |
 
 What the listed differences are:
 
-- **SMB** is mostly not a port difference that has been shown: 20 cases differ only in the NTLMv1 response bytes,
-  which the comparison does not yet replace ([`Smb.md`](Smb.md)). At this commit the port speaks SMB.
-- **HTTP/3** on `linux-x64` and `osx-arm64` differs only in the milliseconds of an error line.
+- **SMB** agrees on `win-x64` since BL-3214 made the comparison leave out the NTLMv1 responses (ADR-0089
+  Amendment 11). The 20 `linux-x64` and `osx-arm64` rows are not yet run with that change ([`Smb.md`](Smb.md)).
+- **HTTP/3** on `linux-x64` and `osx-arm64` differs only in the milliseconds of an error line, which the comparison now leaves
+  out; those rows stay until a run on those platforms shows it.
 - The others are port differences, each in its family file.
 
 **The extended clients** ([`Extended.md`](Extended.md)) are measured by the extended track's own `Integration`

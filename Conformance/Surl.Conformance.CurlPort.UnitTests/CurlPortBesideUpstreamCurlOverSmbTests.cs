@@ -199,7 +199,7 @@ public sealed class CurlPortBesideUpstreamCurlOverSmbTests
 
     private async Task JudgeAsync(CurlPortMeasurementCase measurementCase)
     {
-        var measurement = await PinnedCurlPortBesideUpstreamCurl.MeasureAsync(TestContext, measurementCase, CreateEmptySubdirectoryAsync);
+        var measurement = await PinnedCurlPortBesideUpstreamCurl.MeasureAsync(TestContext, measurementCase, SetupFor(measurementCase), CreateEmptySubdirectoryAsync);
         var listed = (await ListedFindingsAsync()).Contains(measurementCase.Name);
         var verdict = measurement.Verdict;
 
@@ -213,6 +213,12 @@ public sealed class CurlPortBesideUpstreamCurlOverSmbTests
             Assert.IsFalse(listed, $"{FindingsFile} lists {measurementCase.Name}, but the port now agrees with upstream curl; remove the finding.");
         }
     }
+
+    // ADR-0089 amendment 11: how a TLS connection ended is the TLS library's, not curl's.
+    private static CurlPortRunSetup SetupFor(CurlPortMeasurementCase measurementCase) =>
+        measurementCase.SurlScheme == "smbs"
+            ? CurlPortRunSetup.None with { ComparedNotes = CurlPortRunSetup.WithoutTlsEndings }
+            : CurlPortRunSetup.None;
 
     /// <summary>
     /// Adds the empty <c>files/sub</c> folder the mirrored test serves, which no served file implies.
