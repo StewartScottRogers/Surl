@@ -59,7 +59,7 @@ internal sealed class MasqueUpgradeExchange(
         var isConnectUdp = upgrade == MasqueConnectUdpHandler.ProtocolName;
         var isConnectIp = upgrade == MasqueConnectIpHandler.ProtocolName;
         var session = authenticationPolicy.StartHttpConnection(connection.TlsSession, LoginExchange.Of(context));
-        var judge = new MasqueRequestJudge(new MasqueProxyAuthentication(session), context.ListenUrl.Path ?? string.Empty);
+        var judge = new MasqueRequestJudge(new MasqueProxyAuthentication(session, cancellationToken), context.ListenUrl.Path ?? string.Empty);
         var request = AsExtendedConnect(head);
         var verdict = await judge.JudgeAsync(request, isConnectUdp, cancellationToken, isConnectIp);
         var kind = isConnectUdp ? MasqueTunnelEvent.ConnectUdp : MasqueTunnelEvent.ConnectIp;

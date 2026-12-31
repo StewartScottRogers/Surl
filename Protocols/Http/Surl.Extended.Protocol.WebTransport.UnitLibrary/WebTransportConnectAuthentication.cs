@@ -17,7 +17,11 @@ namespace Surl.Extended.Protocol.WebTransport;
 /// with the challenges the request earns without them; no answer offers either scheme.
 /// </remarks>
 /// <param name="authentication">The connection's authentication session.</param>
-internal sealed class WebTransportConnectAuthentication(IHttpAuthenticationSession authentication)
+/// <param name="exchangeToken">
+/// The exchange's cancellation, which every login is judged with: closing the connection must not cut a failed
+/// login's refusal delay short, or passwords could be guessed faster.
+/// </param>
+internal sealed class WebTransportConnectAuthentication(IHttpAuthenticationSession authentication, CancellationToken exchangeToken)
 {
     private const string AuthorizationField = "authorization";
 
@@ -31,7 +35,9 @@ internal sealed class WebTransportConnectAuthentication(IHttpAuthenticationSessi
         IReadOnlyList<KeyValuePair<string, string>> fields = isConnectionBound
             ? [.. head.Fields.Where(field => field.Key != AuthorizationField)]
             : head.Fields;
-        var verdict = await authentication.JudgeAsync(new HttpAuthenticationRequest("CONNECT", head.Target, IsWrite: true, fields), cancellationToken);
+        var verdict = await authentication.JudgeAsync(new HttpAuthenticationRequest("CONNECT", head.Target, IsWrite: true, fields), exchangeToken);
+        // A connection that ended meanwhile gets no answer.
+        cancellationToken.ThrowIfCancellationRequested();
         QpackFieldLine[]? refusal = (isConnectionBound, verdict.Outcome) switch
         {
             (false, HttpAuthenticationOutcome.Proceed) => null,

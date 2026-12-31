@@ -6,16 +6,21 @@ This folder is a shared project, `Gap.shproj`, in `Surl.slnx`.
 
 ## Run a gap analysis
 
+The session Stewart talks to runs it from the [gap office skill](../.claude/skills/gap-office/SKILL.md), never a lane:
+measure, analyse, write findings, file tasks. The analysts `gap-behaviour` and `gap-protocols`
+(`.claude/agents/gap-*.md`) are read-only; they group new gaps by cause, following [Instructions/](Instructions/).
+The measuring step alone is:
+
 ```
 pwsh -NoProfile -File Gap/RunGapAnalysis.ps1
 ```
 
 It builds `surl`, measures this platform's schemes into `Measurements/protocols.json`, counts every
 area and platform, writes `Scorecards/<yyyy-MM-dd_HHmm>.md` and appends to `Scorecards/history.json`
-one entry per measured platform and stamp. A run with a stamp already there adds no entry. `-DryRun`
-prints the scorecard and leaves the repository's files as they were; `-SurlPath` measures a `surl`
-already built; `-SkipMeasurement` scores the measurements already committed. It commits and pushes
-nothing: commit what it wrote.
+one entry per measured platform and stamp. A platform that already has an entry with that stamp gets
+no second one. `-DryRun` prints the scorecard and leaves the repository's files as they were;
+`-SurlPath` measures a `surl` already built; `-SkipMeasurement` scores the measurements already in
+`Measurements/protocols.json`. It commits and pushes nothing: commit what it wrote.
 
 ## What is measured now
 
@@ -54,16 +59,48 @@ pwsh -NoProfile -File Gap/Tools/Export-GapDashboardData.ps1 -OutputPath <file>
 pwsh -NoProfile -File Gap/Tools/Test-ExportGapDashboardData.ps1
 ```
 
-The first writes ADR-0243's `data.json`, with `history` from `Scorecards/history.json`; the second checks it and `RunGapAnalysis.ps1`'s records against made-up fixtures in
+The first writes ADR-0243's `data.json`, with `history` from `Scorecards/history.json` and `open` from the open
+findings; the second checks it and `RunGapAnalysis.ps1`'s records against made-up fixtures in
 `Gap/Tools/Fixtures/`. Both also run under Windows PowerShell.
+
+The `gaps-page` job of [gource.yml](../.github/workflows/gource.yml) runs the first on a run of
+`factory/phase-1` and publishes its output as `gaps/data.json` on the `gource` branch, beside the dashboard
+page, [`.github/gaps/site/index.html`](../.github/gaps/site/index.html), as `gaps/index.html`. It publishes
+what is committed there; it measures nothing.
+
+## Findings
+
+```
+pwsh -NoProfile -File Gap/Tools/Write-GapFindings.ps1
+pwsh -NoProfile -File Gap/Tools/Test-WriteGapFindings.ps1
+```
+
+The first records every `gap` and `unmeasured` item as a finding in [`Findings/`](Findings/README.md), one per cause,
+and closes or reopens findings by what is measured; `-DryRun` writes nothing, `-ReportPath` groups by analysts'
+report blocks, and without one a cause is one area and reason. `behaviour`'s items are the skip reasons of the
+pass-rate file's second table, plus `failed`. It warns when a platform's reasons do not add to its Skipped. The
+second checks it on made-up measurements. `RunGapAnalysis.ps1` does not run it: run it after that. It commits
+nothing.
+
+## From a measurement to tasks
+
+A run goes in this order, from the repository root:
+
+```
+pwsh -NoProfile -File Gap/RunGapAnalysis.ps1
+pwsh -NoProfile -File Gap/Tools/Write-GapFindings.ps1
+pwsh -NoProfile -File Gap/Tools/New-TasksFromGaps.ps1
+```
+
+The third files a `Close GF-####` task for each open finding with no task, and `Re-close GF-####` for one whose tasks
+are all Done; `-WhatIf` lists them and changes nothing. [Triage.md](Triage.md) says how it decides. It files them with
+no `touches`, and a task whose `touches` name no files runs alone and stalls every other lane, so whoever files them
+adds `touches` before landing them.
+`pwsh -NoProfile -File Gap/Tools/Test-NewTasksFromGaps.ps1` checks it on a throwaway board.
 
 ## What is not measured
 
 - How Surl behaves in a scheme it listens for, beyond what `behaviour`'s test cases run.
 - Anything else about upstream curl, such as speed or size.
-
-## Not yet built
-
-There is no gap finding (`open` is written empty), and there are no gap analysts or skill.
 
 A lane changes this folder only when its task's `touches` names it.

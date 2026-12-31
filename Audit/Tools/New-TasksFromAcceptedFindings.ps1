@@ -1,12 +1,13 @@
 <#
 .SYNOPSIS
-    Files a board task for each accepted audit finding that has none, and writes the task's ID
-    into the finding.
+    Files a board task for each accepted audit finding that has none, and a Re-fix task for one a
+    re-audit still reproduces after its tasks were Done, and writes the task's ID into the finding.
 
 .DESCRIPTION
-    Audit/Triage.md (ADR-0243, BL-3143). For each AF-*.md in -FindingsFolder with
-    `status: accepted` and `task: none` (and `tasks` empty), it runs the board checkout's
-    task-board.ps1 new with:
+    Audit/Triage.md (ADR-0243, BL-3143, BL-3156). For each AF-*.md in -FindingsFolder with
+    `status: accepted`, its tasks are its `task`, its `tasks` list and every task on the board
+    (archives included) titled "Fix ..." or "Re-fix ..." that names its ID before the colon. For
+    a finding with no task it runs the board checkout's task-board.ps1 new with:
 
       -Title     "Fix AF-####: <the finding's title>"
       -Priority  High for a Critical or High finding, Normal for Medium, Low for Low
@@ -15,9 +16,16 @@
                  is gone); none when it names nothing in the checkout, so the task runs alone
 
     fills the task's Goal, Context and Acceptance criteria from the finding, and sets the
-    finding's `task` and `tasks` to the new ID. When the board already holds a task titled
-    "Fix AF-####: ..." for such a finding, it records that ID and files nothing. Every other
-    finding is left as it is. It commits and pushes nothing. Re-fixing is not done here.
+    finding's `task` and `tasks` to the new ID.
+
+    For a finding with tasks, it first records any the board holds and the finding does not list
+    (`tasks` in ID order, `task` the newest one not Done, else the newest), and files no "Fix"
+    task. When every one of its tasks is on the board and Done, and the latest line of its
+    `## Re-audits` says "reproduces: yes" with a date after the day the last task was completed,
+    it files "Re-fix AF-####: <title>" as above, with that line in the task's Context, and adds it
+    to `tasks`. With any task not Done, or not on the board, nothing is filed.
+
+    Every other finding is left as it is. It commits and pushes nothing.
 
     Keep this file ASCII only: Windows PowerShell 5.1 reads a script without a byte-order mark
     in the system code page.
@@ -81,6 +89,7 @@ function Read-Finding([string] $Path) {
         Location     = $location.Groups[1].Value
         Evidence     = ((Get-Section $text 'Evidence') -replace '(?m)^Location: `[^`]*`\r?\n?', '').Trim()
         Reproduction = Get-Section $text 'Reproduction'
+        Reaudits     = Get-Section $text 'Re-audits'
     }
 }
 
@@ -112,31 +121,81 @@ function Get-TaskTouches([string] $Location, [string] $Root) {
     return @($touches | Select-Object -Unique)
 }
 
-# The newest board task, archives included, already titled "Fix AF-####: ...", or ''.
-function Find-FiledTask([string] $FindingId, [string] $Root) {
-    $pattern = "(?m)^title:[ \t]*Fix $([regex]::Escape($FindingId)):"
-    $found = @(Get-ChildItem -LiteralPath (Join-Path $Root 'Tasks') -Recurse -File -Filter 'BL-*.md' |
-        Where-Object { [IO.File]::ReadAllText($_.FullName) -match $pattern } |
-        ForEach-Object { [regex]::Match($_.Name, '^BL-\d+').Value } |
-        Sort-Object { [int]($_ -replace '\D', '') })
-    if ($found.Count) { return $found[-1] }
-    return ''
+# Every task on the board, archives included: its ID, title, completion date and whether it is Done.
+function Read-BoardTasks([string] $Root) {
+    Get-ChildItem -LiteralPath (Join-Path $Root 'Tasks') -Recurse -File -Filter 'BL-*.md' | ForEach-Object {
+        $text = [IO.File]::ReadAllText($_.FullName)
+        [pscustomobject]@{
+            Id        = [regex]::Match($_.Name, '^BL-\d+').Value
+            Title     = [regex]::Match($text, '(?m)^title:[ \t]*([^\r\n]*)').Groups[1].Value.Trim()
+            Completed = [regex]::Match($text, '(?m)^completed:[ \t]*(\d{4}-\d{2}-\d{2})').Groups[1].Value
+            Done      = $_.FullName -match '[\\/]Tasks[\\/]Done[\\/]'
+        }
+    }
 }
 
-function Set-FindingTask($Finding, [string] $TaskId) {
-    $text = ([regex]'(?m)^task:[^\r\n]*').Replace($Finding.Text, "task: $TaskId", 1)
+function Get-ListedTasks($Finding) {
+    return @("$($Finding.Task),$($Finding.Tasks)" -split '[,\s]+' | Where-Object { $_ -match '^BL-\d+$' })
+}
+
+# The finding's tasks, in ID order: those it lists and those on the board whose title starts "Fix"
+# or "Re-fix" and names its ID before the colon.
+function Get-FindingTasks($Finding, [object[]] $Board) {
+    $pattern = "^(Fix|Re-fix)\b[^:]*\b$([regex]::Escape($Finding.Id))\b"
+    $titled = @($Board | Where-Object { $_.Title -match $pattern } | ForEach-Object { $_.Id })
+    return @(@(Get-ListedTasks $Finding) + $titled | Sort-Object { [int]($_ -replace '\D', '') } -Unique)
+}
+
+# The task the finding's `task` names: the newest one not Done, else the newest.
+function Get-CurrentTask([string[]] $TaskIds, [object[]] $Board) {
+    $open = @($TaskIds | Where-Object { $id = $_; @($Board | Where-Object { $_.Id -eq $id -and -not $_.Done }).Count })
+    if ($open.Count) { return $open[-1] }
+    return $TaskIds[-1]
+}
+
+# The Re-audits line that calls for a Re-fix, or '': every task is on the board and Done, and the
+# finding's latest re-audit says it still reproduces, dated after the day the last one was completed.
+# A re-audit of that same day does not count, since it may have audited a commit without the fix.
+function Get-RefixReaudit($Finding, [string[]] $TaskIds, [object[]] $Board) {
+    $lastCompleted = ''
+    foreach ($id in $TaskIds) {
+        $copies = @($Board | Where-Object { $_.Id -eq $id })
+        if (-not $copies.Count -or @($copies | Where-Object { -not $_.Done -or -not $_.Completed }).Count) { return '' }
+        foreach ($copy in $copies) {
+            if ([string]::CompareOrdinal($copy.Completed, $lastCompleted) -gt 0) { $lastCompleted = $copy.Completed }
+        }
+    }
+    # [string] so that a finding never re-audited gives '', not the nothing that -notmatch skips.
+    $latest = [string](@($Finding.Reaudits -split '\r?\n' | Where-Object { $_ -match '^- \d{4}-\d{2}-\d{2} \|' }) | Select-Object -Last 1)
+    if ($latest -notmatch '^- (\d{4}-\d{2}-\d{2}) \| [^|]+\| reproduces: yes \|') { return '' }
+    if ([string]::CompareOrdinal($Matches[1], $lastCompleted) -le 0) { return '' }
+    return $latest
+}
+
+function Set-FindingTask($Finding, [string[]] $TaskIds, [string] $Current) {
+    $list = $TaskIds -join ', '
+    $text = ([regex]'(?m)^task:[^\r\n]*').Replace($Finding.Text, "task: $Current", 1)
     $tasksLine = [regex]'(?m)^tasks:[^\r\n]*'
-    if ($tasksLine.IsMatch($text)) { $text = $tasksLine.Replace($text, "tasks: $TaskId", 1) }
+    if ($tasksLine.IsMatch($text)) { $text = $tasksLine.Replace($text, "tasks: $list", 1) }
     else {
         $newline = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
-        $text = ([regex]'(?m)^task:[^\r\n]*').Replace($text, "`$0${newline}tasks: $TaskId", 1)
+        $text = ([regex]'(?m)^task:[^\r\n]*').Replace($text, "`$0${newline}tasks: $list", 1)
     }
+    $Finding.Text = $text
     [IO.File]::WriteAllText($Finding.Path, $text, $Utf8NoBom)
 }
 
-function Set-TaskBody([string] $Path, $Finding) {
+function Set-TaskBody([string] $Path, $Finding, [string] $Reaudit, [string[]] $Earlier) {
     $goal = "The defect the audit office reported as $($Finding.Id) is fixed: its reproduction no longer reproduces, so a re-audit can close the finding."
-    $context = @(
+    $again = @()
+    if ($Reaudit) {
+        $again = @(
+            "Re-fix: the earlier task(s) $($Earlier -join ', ') reached Done, and a later re-audit by the $($Finding.Auditor) auditor found the reproduction still reproduces:"
+            ''
+            $Reaudit
+            '')
+    }
+    $context = @($again) + @(
         "Filed from audit finding $($Finding.Id) ($($Finding.Severity), $($Finding.Auditor) auditor), which Stewart accepted. The finding is ``Audit/Findings/$(Split-Path $Finding.Path -Leaf)`` on the ``audit`` branch."
         ''
         "Location: ``$($Finding.Location)``"
@@ -163,7 +222,7 @@ function Set-TaskBody([string] $Path, $Finding) {
 
 # Files the finding's task through the board checkout's own task-board.ps1, in this process, so
 # that a title holding quotes needs no escaping. Returns the new task's ID.
-function New-FindingTask($Finding, [hashtable] $NewTask, [string] $Root) {
+function New-FindingTask($Finding, [hashtable] $NewTask, [string] $Root, [string] $Reaudit, [string[]] $Earlier) {
     $boardScript = Join-Path $Root '.claude/skills/task-board/task-board.ps1'
     $savedProjectDirectory = $env:CLAUDE_PROJECT_DIR
     try {
@@ -173,7 +232,7 @@ function New-FindingTask($Finding, [hashtable] $NewTask, [string] $Root) {
     finally { $env:CLAUDE_PROJECT_DIR = $savedProjectDirectory }
     $filed = [regex]::Match($output, '(?m)^(BL-\d+)\s+(Tasks.+\.md)\s*$')
     if (-not $filed.Success) { throw "task-board.ps1 new filed no task for $($Finding.Id): $output" }
-    Set-TaskBody (Join-Path $Root $filed.Groups[2].Value) $Finding
+    Set-TaskBody (Join-Path $Root $filed.Groups[2].Value) $Finding $Reaudit $Earlier
     return $filed.Groups[1].Value
 }
 
@@ -198,20 +257,33 @@ foreach ($item in $wanted) {
     if (@($findings | Where-Object { $_.Id -eq $item }).Count -eq 0) { throw "There is no finding $item in $FindingsFolder." }
 }
 
+$board = @(Read-BoardTasks $BoardRoot)
 $filedCount = 0
 foreach ($finding in $findings) {
     if ($wanted.Count -and $wanted -notcontains $finding.Id) { continue }
-    if ($finding.Status -cne 'accepted' -or $finding.Task -ne 'none' -or $finding.Tasks) { continue }
+    if ($finding.Status -cne 'accepted') { continue }
 
-    $existing = Find-FiledTask $finding.Id $BoardRoot
-    if ($existing) {
-        if ($WhatIf) { Write-Output "would record $existing for $($finding.Id), already on the board" }
-        else { Set-FindingTask $finding $existing; Write-Output "recorded $existing for $($finding.Id), already on the board" }
-        continue
+    $history = @(Get-FindingTasks $finding $board)
+    $verb = 'Fix'
+    $reaudit = ''
+    if ($history.Count) {
+        $listed = @(Get-ListedTasks $finding)
+        $unlisted = @($history | Where-Object { $listed -notcontains $_ })
+        if ($unlisted.Count) {
+            $named = $unlisted -join ', '
+            if ($WhatIf) { Write-Output "would record $named for $($finding.Id), already on the board" }
+            else {
+                Set-FindingTask $finding $history (Get-CurrentTask $history $board)
+                Write-Output "recorded $named for $($finding.Id), already on the board"
+            }
+        }
+        $verb = 'Re-fix'
+        $reaudit = Get-RefixReaudit $finding $history $board
+        if (-not $reaudit) { continue }
     }
 
     $newTask = @{
-        Title    = "Fix $($finding.Id): $($finding.Title)"
+        Title    = "$verb $($finding.Id): $($finding.Title)"
         Priority = Get-TaskPriority $finding.Severity
         Pipeline = Get-TaskPipeline $finding.Auditor
     }
@@ -222,8 +294,8 @@ foreach ($finding in $findings) {
         Write-Output "would file: $($newTask.Title) [priority $($newTask.Priority), pipeline $($newTask.Pipeline), touches $($touches -join ', ')]"
         continue
     }
-    $taskId = New-FindingTask $finding $newTask $BoardRoot
-    Set-FindingTask $finding $taskId
+    $taskId = New-FindingTask $finding $newTask $BoardRoot $reaudit $history
+    Set-FindingTask $finding (@($history) + $taskId) $taskId
     Write-Output "filed $taskId for $($finding.Id)"
     $filedCount++
 }

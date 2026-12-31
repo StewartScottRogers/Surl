@@ -24,7 +24,8 @@ authority is the absolute-form target's, else `Host`. A request that is not an u
 
 `MasqueRequestJudge` follows ADR-0216 decision 3: (1) a `:scheme` other than `https` or no authority is `400`; (2) the login
 (`MasqueProxyAuthentication` reads `Proxy-Authorization` as `Authorization`; `407` with `proxy-authenticate` for a missing
-or wrong login, `403` only when the policy forbids with no challenge to offer; NTLM and Negotiate are never judged or offered); (3) `404` for a path outside both templates, `400` for a malformed
+or wrong login, `403` only when the policy forbids with no challenge to offer; NTLM and Negotiate are never judged or offered); the login is judged with the exchange's token, so closing the connection
+does not cut a refusal's delay short, and a request of an ended connection goes no further (BL-3127); (3) `404` for a path outside both templates, `400` for a malformed
 variable or the `ip` template on `connect-udp`, `405` for another method (`allow: CONNECT` on HTTP/3); then (4) the fault plan,
 then (5) the flow through `IUdpOriginConnector`, whose failure is `403`, `502` or `504`. Steps 3 and 5 carry
 `proxy-status: surl; error=<type>` (`MasqueProxyStatus`), and no refusal has a body unless a fault rule chose text.

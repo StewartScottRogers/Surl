@@ -22,6 +22,7 @@ $buildsFixture = Join-Path $fixtures 'upstream-curl-builds.json'
 $passRateFixture = Join-Path $fixtures 'pass-rate.md'
 $protocolsFixture = Join-Path $fixtures 'protocols.json'
 $historyFixture = Join-Path $fixtures 'history.json'
+$findingsFixture = Join-Path $fixtures 'findings'
 $runner = Join-Path (Split-Path -Parent $PSScriptRoot) 'RunGapAnalysis.ps1'
 $script:failures = 0
 $script:temporaryFiles = New-Object System.Collections.Generic.List[string]
@@ -45,7 +46,7 @@ function Read-Normalized([string]$Path) {
 function Invoke-Export([string]$PassRatePath, [string]$ProtocolsPath = $protocolsFixture) {
     $output = New-TemporaryPath 'data.json'
     try {
-        [void](& $exporter -OutputPath $output -PassRatePath $PassRatePath -BuildsPath $buildsFixture -ProtocolsPath $ProtocolsPath -HistoryPath $historyFixture)
+        [void](& $exporter -OutputPath $output -PassRatePath $PassRatePath -BuildsPath $buildsFixture -ProtocolsPath $ProtocolsPath -HistoryPath $historyFixture -FindingsPath $findingsFixture)
         return [pscustomobject]@{ Json = Read-Normalized $output; Error = $null; Path = $output }
     }
     catch {
@@ -77,7 +78,9 @@ try {
         Test-Check 'a platform with no protocols measurement is listed as null, never as zero' ($null -ne $noSchemes -and $null -eq $noSchemes.Value)
         $order = @($data.history | ForEach-Object { "$($_.stamp) $($_.platform)" }) -join ','
         Test-Check "history is filled oldest first, in the table's platform order ($order)" ($order -eq '2000-01-01_1200 win-x64,2000-01-02_1200 win-x64,2000-01-02_1200 linux-x64')
-        Test-Check 'open is an empty array' ($result.Json.Contains('"open": []'))
+        $open = @($data.open)
+        Test-Check 'open holds the open findings only, with their platforms and items' ($open.Length -eq 1 -and $open[0].id -eq 'GF-0001' -and @($open[0].platforms).Length -eq 2 -and @($open[0].items)[0] -eq 'made-up-reason')
+        Test-Check 'an open finding with no task has a null task and a false or true regression' ($null -eq $open[0].task -and $open[0].regression -eq $true)
         $bytes = [System.IO.File]::ReadAllBytes($result.Path)
         Test-Check 'the written file has no byte order mark and no carriage return' ($bytes[0] -eq 0x7B -and -not ($bytes -contains 13))
     }

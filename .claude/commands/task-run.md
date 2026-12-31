@@ -81,7 +81,8 @@ A. Outside the lock (as long as it takes; others keep landing meanwhile):
    2. dotnet build Surl.slnx -warnaserror must be clean; dotnet test Surl.slnx --filter
       "TestCategory!=Integration" green (count every project's Passed!/Failed! line; after
       any fix rerun the whole fast suite).
-   3. $verified = git rev-parse origin/factory/phase-1 (the head you rebased onto).
+   3. $verified = git merge-base HEAD origin/factory/phase-1 (the head you rebased onto; not rev-parse
+      of origin's ref, which another lane's fetch moves in every worktree).
 B. Queue, then acquire the lock (first come, first served; ADR-0202 Amendments 2 and 4). Foreground
    only, never a loop or background job. The script finds the queue and the lock itself, in
    <main checkout>.lanes, from any worktree:
