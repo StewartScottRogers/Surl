@@ -316,6 +316,19 @@ public sealed class ServerTlsCompositionTests
     }
 
     [TestMethod]
+    [DataRow(TlsFileLoadFailure.ServerCertificateUnusable, SurlExitCode.CertificateProblem, "(58) Could not load the server certificate: why")]
+    [DataRow(TlsFileLoadFailure.CaCertificateNotFound, SurlExitCode.FailedInit, "The file 'ca.pem' provided to --cacert does not exist")]
+    [DataRow(TlsFileLoadFailure.CaCertificateUnreadable, SurlExitCode.CaCertificateBadFile, "(77) Could not load the CA certificates: why")]
+    [DataRow(TlsFileLoadFailure.EchKeyUnusable, SurlExitCode.CertificateProblem, "(58) Could not load the ECH key: why")]
+    public void DescribeTlsFileFailure_EachFailure_HasItsExitCodeAndFirstLine(TlsFileLoadFailure failure, SurlExitCode exitCode, string firstLine)
+    {
+        var described = ServerTlsComposition.DescribeTlsFileFailure(new TlsFileLoadException(failure, "why", null), "ca.pem");
+
+        Assert.AreEqual(exitCode, described.ExitCode);
+        Assert.AreEqual(firstLine, described.Lines[0]);
+    }
+
+    [TestMethod]
     public void Compose_TheCertificateContextCannotBeBuilt_IsServerCertificateUnusableNamingTheCertFile()
     {
         using var files = TestCertificateFiles.Create();

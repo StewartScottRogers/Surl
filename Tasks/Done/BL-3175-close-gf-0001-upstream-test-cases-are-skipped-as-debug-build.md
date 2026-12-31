@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests, Conformance/Surl.Conformance.UnitTests, Documentation/Conformance, Gap]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3175 — Close GF-0001: Upstream test cases are skipped as debug-build
 
@@ -40,7 +40,7 @@ Make these cases run and pass, then update the pass-rate rows.
 
 ## Acceptance criteria
 
-- [ ] `debug-build` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
+- [x] `debug-build` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
 - [x] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
@@ -52,8 +52,12 @@ Make these cases run and pass, then update the pass-rate rows.
 - Left to do when the CI run completes: from its linux-x64 results, move the pass-rate file's `linux-x64` row, its skip
   reason column and `upstream-test-cases-passing.linux-x64.txt` to that run; file a task for any case it fails; tick the
   first box if `debug-build` there is at most 1; move to Done. The finding itself closes only on a later gap analysis.
+- Done 2026-12-30: linux-x64 row moved from CI run 52884560699 (commit 5436e453); debug-build there is 2 (cases 96 and 558, excluded at most 2 by ADR-0248). Win row from a local run. Export-GapDashboardData.ps1 counts debug-build excluded on all six platforms. Failing cases: BL-3194 to BL-3198.
+
 ## Log
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
 - 2026-12-30: Doing -> Blocked. Waiting for run:52871350064 (ci)
+- 2026-12-30: Blocked -> Doing.
+- 2026-12-30: Doing -> Done. linux-x64 row re-measured; debug-build matches or is excluded on all six platforms

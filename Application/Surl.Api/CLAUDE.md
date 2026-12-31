@@ -256,6 +256,7 @@ measures it by name.
   `end_stream`). `start_server` takes `--sse` in `arguments`, its file confined to the root, with no new field. Tests:
   `SurlServerTests.ServerSentEvents.cs`, `SurlServerArgumentsTests.ServerSentEvents.cs`, `StartServerToolTests` in `Surl.Mcp.UnitTests`.
 - Control endpoint (BL-1176, ADR-0124 decision 7): `ControlListenUrl` and `ControlTokenFile` are composed as `--control` and `--control-token-file` (so every refusal is `surl`'s, a `SurlServerStartException`); `SurlServer.ControlUrl` is `ComposedServing.ControlListenUrl` once bound, null without them. The token file is read through `ReadStartFile`.
+- ECH (BL-3106, ADR-0240 decision 4): `EchKeyFiles` and `ThrowawayEchKeyPublicName` are composed as `--ech-key` and `--throwaway-ech-key`; `SurlServer.EchConfigListBase64` is `ComposedServing.EchConfigListBase64`, the served list at every log level. Tests: `SurlServerTests.Ech.cs`.
 - `SurlServerHostSeams.ReadStartFile` is handed to the composition's `ReadStartFile`, so tests
   give the files it reads in memory (`ApiTestSeams.StartFiles`), the `--user-file`, `--hostkey`,
   `--cert`, `--key` and `--cacert` files among them; `SurlServerCompositionSeams.ReadStartFile`

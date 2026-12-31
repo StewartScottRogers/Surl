@@ -1,0 +1,31 @@
+---
+id: BL-3199
+title: Compose the RTSP server half for upstream's libtest cases 567-572, 577, 689 and 3100
+priority: Normal
+assignee: Claude
+pipeline: feature
+depends-on: []
+touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests]
+requirement: none
+created: 2026-12-30
+completed:
+---
+# BL-3199 — Compose the RTSP server half for upstream's libtest cases 567-572, 577, 689 and 3100
+
+## Goal
+
+Upstream cases 567, 568, 569, 570, 572, 577, 689 and 3100 run instead of skipping server-half-not-composed:rtsp on linux-x64.
+
+## Context
+
+Found by BL-3175 and BL-3178. Evidence: CI run 52884560699 (factory/phase-1, commit 5436e453, artifact upstream-test-case-results-linux-x64; its upstream-test-case-failures.linux-x64.txt holds curl stderr and the server log of each). ADR-0248 plays every libtest case where the libtests binary is pinned; these eight name the rtsp server half, which the suite does not compose.
+
+## Acceptance criteria
+
+- [ ] A ci.yml run of factory/phase-1 shows none of the eight skipped server-half-not-composed:rtsp, and any that fails has a task.
+
+## Notes
+
+## Log
+
+- 2026-12-30: Created.

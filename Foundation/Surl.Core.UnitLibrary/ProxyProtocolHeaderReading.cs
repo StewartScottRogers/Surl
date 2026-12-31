@@ -15,4 +15,7 @@ public sealed record ProxyProtocolHeaderReading(ProxyProtocolHeader? Header, str
 
     /// <summary>The header is over-long, cut off by a close, or breaks a rule of ADR-0239, decision 3.</summary>
     public const string MalformedReason = "proxy-header-malformed";
+
+    /// <summary>The header was not complete within the head timeout; the engine, which times the read, gives it.</summary>
+    public const string TimedOutReason = "proxy-header-timeout";
 }

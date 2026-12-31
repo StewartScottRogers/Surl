@@ -14,6 +14,7 @@ internal sealed class ControlEventMemberWriter(ControlEventJson head) : ISurlEve
         ["ListenUrl"] = (json, value) => json with { ListenUrl = value },
         ["Scheme"] = (json, value) => json with { Scheme = value },
         ["Client"] = (json, value) => json with { Client = value },
+        ["TransportClient"] = (json, value) => json with { TransportClient = value },
         ["Account"] = (json, value) => json with { Account = value },
         ["Mechanism"] = (json, value) => json with { Mechanism = value },
         ["Name"] = (json, value) => json with { Name = value },

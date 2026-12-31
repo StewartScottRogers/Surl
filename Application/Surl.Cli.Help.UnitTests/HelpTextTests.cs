@@ -368,8 +368,9 @@ public sealed class HelpTextTests
         "        name, made at start, written nowhere and gone with the server, so a",
         "        test needs no RFC 9934 key file. It is not the default because no",
         "        client can know the key beforehand. It cannot be used with --ech-key,",
-        "        TLS-SRP or --tls-max below 1.3. No listener serves ECH yet: the option",
-        "        is read and checked, and nothing else happens.",
+        "        TLS-SRP or --tls-max below 1.3. TLS listeners over TCP serve ECH with",
+        "        it; QUIC and coaps listeners do not yet. surl writes the ECHConfigList",
+        "        a client is given to the start log, from the info log level up.",
     ];
 
     private static readonly string[] ThrowawayHostKeyExplanationLines =
@@ -436,6 +437,7 @@ public sealed class HelpTextTests
             Row(38, "    --add-header <field>", "Add a response field (repeatable)"),
             Row(38, "    --aihelp <topic>", "Markdown help for AI agents"),
             Row(38, "    --allow-anonymous", "Accept most logins or none (warns)"),
+            Row(38, "    --allow-peer-links", "Let a peer make links"),
             Row(38, "    --allow-plaintext-auth", "Accept passwords in clear (warns)"),
             Row(38, "    --allow-tcp-forwarding", "Allow SSH TCP forwarding (warns)"),
             Row(38, "    --allow-uploads", "Accept uploads into served files"),
@@ -1239,6 +1241,7 @@ public sealed class HelpTextTests
             HelpText.Answer("ssh"),
             "ssh: SSH protocol",
             Row(43, "    --allow-anonymous", "Accept most logins or none (warns)"),
+            Row(43, "    --allow-peer-links", "Let a peer make links"),
             Row(43, "    --allow-tcp-forwarding", "Allow SSH TCP forwarding (warns)"),
             Row(43, "    --allow-uploads", "Accept uploads into served files"),
             Row(43, "    --allow-weak-ssh-algorithms", "Offer weak SSH algorithms (warns)"),
@@ -1266,6 +1269,7 @@ public sealed class HelpTextTests
             HelpText.Answer("security"),
             "security: Options that widen what a peer may do",
             Row(43, "    --allow-anonymous", "Accept most logins or none (warns)"),
+            Row(43, "    --allow-peer-links", "Let a peer make links"),
             Row(43, "    --allow-plaintext-auth", "Accept passwords in clear (warns)"),
             Row(43, "    --allow-tcp-forwarding", "Allow SSH TCP forwarding (warns)"),
             Row(43, "    --allow-uploads", "Accept uploads into served files"),

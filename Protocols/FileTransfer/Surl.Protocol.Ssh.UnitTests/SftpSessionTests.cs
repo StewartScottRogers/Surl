@@ -588,11 +588,11 @@ public sealed partial class SftpSessionTests
         var run = await RunAsync(
             Store(new(), clock),
             Request(20, 1, Text("/l.txt"), Text("/a.txt")),
-            Request(200, 2, Text("statvfs@openssh.com"), Text("/")));
+            Request(200, 2, Text("x@example.com"), Text("/")));
 
         CollectionAssert.AreEqual(Status(1, 8, "Symbolic links cannot be created"), run.Replies[0]);
         CollectionAssert.AreEqual(Status(2, 8, "Extension not supported"), run.Replies[1]);
-        CollectionAssert.Contains(run.Notes, "SFTP EXTENDED -> OP_UNSUPPORTED");
+        CollectionAssert.Contains(run.Notes, "SFTP EXTENDED x@example.com -> OP_UNSUPPORTED");
     }
 
     [TestMethod]

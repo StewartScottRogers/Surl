@@ -14,7 +14,7 @@ public sealed class ControlEventMemberWriterTests
 
     private static SurlEvent[] OneOfEveryKind() =>
     [
-        new ExchangeStartedEvent(1, "http://127.0.0.1:80", "http", ControlHarness.LoopbackPeer),
+        new ExchangeStartedEvent(1, "http://127.0.0.1:80", "http", ControlHarness.LoopbackPeer) { TransportClient = ControlHarness.LoopbackPeer },
         new ExchangeBytesEvent(2, ExchangeDirection.Sent, new byte[] { 1, 2 }) { Layer = ExchangeBytesLayer.Decrypted, StreamId = 4 },
         new ExchangeEndedEvent(3, 5, 6),
         new LoginJudgedEvent(4, "smtp", "alice", "PLAIN", IsAccepted: true, IsRefusedByFault: true),

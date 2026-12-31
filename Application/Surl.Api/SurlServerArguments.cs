@@ -263,6 +263,7 @@ internal static class SurlServerArguments
         AddValue(arguments, options.OtlpPathPrefix, "--otlp-path-prefix");
         ResumableUploadArguments.Add(arguments, options);
         AddFlag(arguments, options.FollowSymlinks, "--follow-symlinks");
+        AddFlag(arguments, options.AllowPeerLinks, "--allow-peer-links");
         AddFlag(arguments, options.ServeDotFiles, "--serve-dot-files");
         AddAuthentication(arguments, options);
         AddTls(arguments, options);
@@ -450,6 +451,8 @@ internal static class SurlServerArguments
         AddValue(arguments, options.KeyPassphrase, "--pass");
         AddFlag(arguments, options.SelfSigned, "--self-signed");
         AddValue(arguments, options.CaCertificateFile, "--cacert");
+        AddItems(arguments, "--ech-key", options.EchKeyFiles);
+        AddValue(arguments, options.ThrowawayEchKeyPublicName, "--throwaway-ech-key");
         foreach (var hostKeyFile in options.HostKeyFiles)
         {
             arguments.AddRange(["--hostkey", hostKeyFile]);

@@ -78,6 +78,22 @@ public sealed class SurlEventContractTests
     }
 
     [TestMethod]
+    public void ExchangeStartedEvent_WritesTransportClientOnlyWhenOneWasReplaced()
+    {
+        var plain = new ExchangeStartedEvent(1, "http://127.0.0.1:8080/", "http", new IPEndPoint(IPAddress.Loopback, 5));
+        var proxied = plain with { TransportClient = new IPEndPoint(IPAddress.Loopback, 6) };
+        var plainMembers = new RecordingSurlEventMemberWriter();
+        var proxiedMembers = new RecordingSurlEventMemberWriter();
+
+        plain.WriteMembers(plainMembers);
+        proxied.WriteMembers(proxiedMembers);
+
+        Assert.IsFalse(plainMembers.Members.Any(member => member.Name == "TransportClient"));
+        Assert.AreEqual("127.0.0.1:6", proxiedMembers.ValueOf("TransportClient"));
+        Assert.AreEqual(plainMembers.Members.Count + 1, proxiedMembers.Members.Count);
+    }
+
+    [TestMethod]
     public void DiscardingSurlEventPublisher_PublishesNothingAndAsksForNoBytes()
     {
         var publisher = DiscardingSurlEventPublisher.Instance;

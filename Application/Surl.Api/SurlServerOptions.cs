@@ -355,6 +355,13 @@ public sealed class SurlServerOptions
     /// <summary>Follows links that stay in the served root (<c>--follow-symlinks</c>); off by default.</summary>
     public bool FollowSymlinks { get; set; }
 
+    /// <summary>
+    /// Turns on the content store's own links a peer makes (<c>--allow-peer-links</c>, ADR-0242), kept as records and never as
+    /// links on the host; off by default, and a start that turns it on warns in <see cref="Log"/>. No protocol server makes a
+    /// link yet, so SFTP's <c>SYMLINK</c> is answered <c>OP_UNSUPPORTED</c> with it too.
+    /// </summary>
+    public bool AllowPeerLinks { get; set; }
+
     /// <summary>Serves names that start with a dot (<c>--serve-dot-files</c>); off by default.</summary>
     public bool ServeDotFiles { get; set; }
 
@@ -439,6 +446,20 @@ public sealed class SurlServerOptions
 
     /// <summary>The CA certificates client certificates are verified against (<c>--cacert</c>), or <see langword="null"/>, the default, for none.</summary>
     public string? CaCertificateFile { get; set; }
+
+    /// <summary>
+    /// The Encrypted Client Hello key files in RFC 9934 PEM form (<c>--ech-key</c>), in order; none by default. The TLS
+    /// listeners then serve ECH (ADR-0240). A file that cannot serve refuses the start with
+    /// <see cref="Protocol.Abstractions.SurlExitCode.CertificateProblem"/>.
+    /// </summary>
+    public IList<string> EchKeyFiles { get; } = [];
+
+    /// <summary>
+    /// The public name of a throwaway Encrypted Client Hello key made at start (<c>--throwaway-ech-key</c>), so a test
+    /// needs no key file, or <see langword="null"/>, the default, for none. Not with <see cref="EchKeyFiles"/>.
+    /// <see cref="SurlServer.EchConfigListBase64"/> is what the client is given.
+    /// </summary>
+    public string? ThrowawayEchKeyPublicName { get; set; }
 
     /// <summary>The SSH host private key files (<c>--hostkey</c>), in order; none by default.</summary>
     public IList<string> HostKeyFiles { get; } = [];

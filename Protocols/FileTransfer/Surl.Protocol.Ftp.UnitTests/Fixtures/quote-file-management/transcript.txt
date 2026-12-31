@@ -8,9 +8,9 @@
 > MKD x
 < 257 "/x" created
 > SITE CHMOD 644 a.txt
-< 504 SITE CHMOD is not supported
+< 200 SITE CHMOD command successful
 > EPSV
-< 229 Entering Extended Passive Mode (|||62270|)
+< 229 Entering Extended Passive Mode (|||51591|)
 > TYPE I
 < 200 Type set to I
 > SIZE a.txt

@@ -1,5 +1,5 @@
 {
-  "comment": "Skip reasons of upstream curl's test cases that give no verdict on Surl with the pinned builds, so that the behaviour area counts them as excluded (ADR-0243, ADR-0245, ADR-0246, ADR-0247, ADR-0248). Every entry states why. atMost limits an entry: a larger count is not excluded.",
+  "comment": "Skip reasons of upstream curl's test cases that give no verdict on Surl with the pinned builds, so that the behaviour area counts them as excluded (ADR-0243, ADR-0245, ADR-0246, ADR-0247, ADR-0248, ADR-0249, ADR-0250, ADR-0251, ADR-0252). Every entry states why. atMost limits an entry: a larger count is not excluded.",
   "exclusions": [
     {
       "reason": "debug-build",
@@ -25,6 +25,42 @@
       "why": "The cases run upstream's libtest programs and UpstreamCurlBuilds.json pins none for this platform (ADR-0174, ADR-0248)."
     },
     {
+      "reason": "no-server-half",
+      "platforms": ["win-x64", "linux-arm64", "win-arm64", "osx-arm64", "osx-x64"],
+      "atMost": 91,
+      "why": "The cases list no server but file or none, so upstream runs no server and there is nothing for Surl to answer (ADR-0249)."
+    },
+    {
+      "reason": "no-server-half",
+      "platforms": ["linux-x64"],
+      "atMost": 125,
+      "why": "As on the other platforms, with the libtest cases that list no server, which the pinned libtests binary reaches here (ADR-0248, ADR-0249)."
+    },
+    {
+      "reason": "perl-command",
+      "platforms": ["win-x64", "linux-x64", "linux-arm64", "win-arm64", "osx-arm64", "osx-x64"],
+      "atMost": 27,
+      "why": "The command is a script that checks curl's own source tree or tools, and no server is run, so there is nothing for Surl to answer (ADR-0250)."
+    },
+    {
+      "reason": "postcheck",
+      "platforms": ["win-x64", "linux-x64", "linux-arm64", "win-arm64", "osx-arm64", "osx-x64"],
+      "atMost": 6,
+      "why": "The postcheck checks what curl --version, --manual or --help printed, and no server is run, so there is nothing for Surl to answer (ADR-0251)."
+    },
+    {
+      "reason": "precheck",
+      "platforms": ["win-x64", "win-arm64", "osx-arm64", "osx-x64"],
+      "atMost": 3,
+      "why": "Case 307 needs the OpenSSL engine, which no pinned build of upstream curl has, and cases 241 and 1083 need the name ip6-localhost, which the machine does not resolve (ADR-0252)."
+    },
+    {
+      "reason": "precheck",
+      "platforms": ["linux-x64", "linux-arm64"],
+      "atMost": 1,
+      "why": "Case 307 needs the OpenSSL engine, which no pinned build of upstream curl has (ADR-0252)."
+    },
+    {
       "reason": "disabled-upstream",
       "platforms": ["win-x64"],
       "atMost": 19,
@@ -41,6 +77,12 @@
       "platforms": ["win-x64"],
       "atMost": 116,
       "why": "No pinned Windows build of upstream curl can run the cases: they rule out SSPI, win32 or IDN or IPv6, or need GSS-API or override-dns (ADR-0247)."
+    },
+    {
+      "reason": "feature-missing:<name>",
+      "platforms": ["linux-x64"],
+      "atMost": 71,
+      "why": "No pinned build of upstream curl for linux-x64 can run the cases: each needs or rules out a feature the build it is selected under lacks or has (ADR-0247, ADR-0248)."
     },
     {
       "reason": "feature-missing:<name>",

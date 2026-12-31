@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests, Conformance/Surl.Conformance.UnitTests, Documentation/Conformance, Gap]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3178 — Close GF-0004: Upstream test cases are skipped as libtest
 
@@ -40,7 +40,7 @@ Make these cases run and pass, then update the pass-rate rows.
 
 ## Acceptance criteria
 
-- [ ] `libtest` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
+- [x] `libtest` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
 - [x] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
@@ -49,8 +49,12 @@ Decided in ADR-0248. On `linux-x64`, where the libtests binary is pinned, every 
 
 The first box stays open for `linux-x64` only: its row (116) moves when a `ci.yml` run on `factory/phase-1` holds this change. Then copy that run's `upstream-test-cases-passing.linux-x64.txt` and update the row and skip table (Upstream-Test-Case-Pass-Rate.md, "To raise a platform's count"), and file tasks for stage 3 cases that fail. BL-3175 and BL-3177 wait for the same run.
 
+- Done 2026-12-30: linux-x64 row moved from CI run 52884560699 (commit 5436e453); no case there skips libtest. Failing newly-run cases: BL-3194 to BL-3198; RTSP server half: BL-3199.
+
 ## Log
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
 - 2026-12-30: Doing -> Blocked. Waiting for a ci.yml run on factory/phase-1 (not yet dispatched) to move the linux-x64 libtest row; the other five platforms count libtest excluded (ADR-0248)
+- 2026-12-30: Blocked -> Doing.
+- 2026-12-30: Doing -> Done. linux-x64 row re-measured; libtest is zero there and excluded elsewhere

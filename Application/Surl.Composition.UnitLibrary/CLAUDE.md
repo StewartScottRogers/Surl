@@ -197,6 +197,9 @@ The notes on the stores themselves (`ComposedStores`, reset, snapshot, restore, 
 - `ComposeContentFileSystem` and `ComposeContentStore` build the one content store
   (`DiskContentFileSystem` with `--directory`, a new `InMemoryContentFileSystem` without it,
   ADR-0031); `ComposeConnectionLimits` the serving engine's limits (ADR-0006).
+- `--allow-peer-links` (ADR-0242, BL-3117): `MapExposureOptions` sets the store's `AllowPeerLinks`, the start gives the
+  store the instance's `TimeProvider` as `LinkClock`, and `WritePeerLinksWarning` writes `PeerLinksWarning` from the info
+  level up, both for listeners (`ComposedServing`) and for `mcp+stdio:` (`McpStdioComposition`).
 - BL-2473, BL-2512, BL-2527: loading is two walks of the start's `StoreRegistry`, and `StoreLoadWalk` names no store: it
   calls only each store's `LoadAsync`, in `StoreOrdering.DeriveLoadOrder`'s order, stopping at the first failure
   (`StoreRegistrationException` is `(2)`, `StoreLoadException` `(37)`, a `MailRouteException` `(2)`). The first walk is
@@ -391,7 +394,12 @@ rather than writing it, and the warning writers take the log `TextWriter` they w
   the composition, and `CoapsDtlsCertificate`'s refusal is asked as ever (it is never reached: TLS-SRP
   already refuses a non-RSA key, `(58)`, and the loader an RSA key under 2048 bits). `IsTlsUpgradeAvailable` (a certificate, or
   TLS-SRP) is what makes the STARTTLS-style servers offer their upgrade.
-- `DataDirectoryProbe`, `DataDirectoryLock` and `DataDirectoryLockOutcome` (in `Surl.Composition.Stores` since BL-2556) - the `--directory`
+  ECH (ADR-0240, BL-3106): `EchKeyComposition` reads every `--ech-key` file through `ReadStartFile` (`EchKeyFileLoader`;
+  one that cannot serve is `(58) Could not load the ECH key: <why>`) or makes the `--throwaway-ech-key` one
+  (`ThrowawayEchKey`), only when a listen URL needs TLS, and the keys go to `ServerTlsSettings.EchKeys`, so every TCP
+  TLS listener serves ECH; QUIC and DTLS do not (BL-3136 is QUIC's). `EchConfigListBase64`, carried on
+  `ComposedServing`, is the served list, and `WriteStartLines` writes
+  `surl: ECH configuration list (public name <name>): <base64>` from info up. Tests: `EchCompositionTests`.- `DataDirectoryProbe`, `DataDirectoryLock` and `DataDirectoryLockOutcome` (in `Surl.Composition.Stores` since BL-2556) - the `--directory`
   probe and its `.surl/lock` (ADR-0031 decision 7). The start takes the same lock, through the same
   seam, on every writable (not `;readonly`) `--share` path too, in command-line order after the
   `--directory` one (ADR-0031 amendment, BL-1380): the first refusal releases the locks taken before

@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests, Conformance/Surl.Conformance.UnitTests, Documentation/Conformance, Gap]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3180 — Close GF-0006: Upstream test cases are skipped as perl-command
 
@@ -40,11 +40,17 @@ Make these cases run and pass, then update the pass-rate rows.
 
 ## Acceptance criteria
 
-- [ ] `perl-command` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] `perl-command` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
+- [x] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+All 27 cases (28 with disabled 1182) are perl scripts that check curl's own source tree, test runner or help text and start
+no server, so none was made to run: they are excluded on every platform (ADR-0250). `Write-GapFindings.ps1 -DryRun`
+would close GF-0006; the findings are written by the next gap analysis. No library changed, so no coverage to measure.
 
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. perl-command cases are excluded from the gap score on every platform (ADR-0250); GF-0006 closes at the next gap analysis

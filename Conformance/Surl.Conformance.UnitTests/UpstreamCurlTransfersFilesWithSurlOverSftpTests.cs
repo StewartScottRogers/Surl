@@ -295,7 +295,6 @@ public sealed class UpstreamCurlTransfersFilesWithSurlOverSftpTests
     [DataRow("chgrp 1000 /a.txt")]
     [DataRow("ln /a.txt /l.txt")]
     [DataRow("symlink /a.txt /l.txt")]
-    [DataRow("statvfs /")]
     public async Task Quote_Unsupported_Exits21(string command)
     {
         await using var surl = await StartSurlAsync("--allow-uploads");
@@ -308,6 +307,7 @@ public sealed class UpstreamCurlTransfersFilesWithSurlOverSftpTests
     [TestMethod]
     [DataRow("chmod 0600 /a.txt")]
     [DataRow("*chmod 0600 /a.txt")]
+    [DataRow("statvfs /")]
     [DataRow("*statvfs /")]
     [DataRow("pwd")]
     [DataRow("atime " + MtimeDate + " /a.txt")]

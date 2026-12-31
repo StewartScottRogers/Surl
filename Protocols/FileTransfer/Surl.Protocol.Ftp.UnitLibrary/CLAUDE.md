@@ -35,7 +35,12 @@ handshake before `ServeAsync`, so `FtpProtocolServer` claims `ftps` itself.
   listings (`LIST`, `NLST`, `MLSD` over a data connection and `MLST`, only with
   `--list-directories`, in the forms `FtpListingFormat` writes, decision 7); uploads and file
   management (`STOR`, `APPE`, `MKD`/`XMKD`, `RMD`/`XRMD`, `DELE`, `RNFR`/`RNTO`, only with
-  `--allow-uploads`, `550 Not permitted` otherwise; `SITE` always `504`, decision 8). `STOR` and
+  `--allow-uploads`, `550 Not permitted` otherwise, `SITE` included, decision 8).
+  `SITE CHMOD <mode> <path>` (ADR-0241 decision 4; mode one to four octal digits) is `200`: a mode without the owner
+  write bit marks the file read-only (`ContentStore.MarkFileReadOnly`), any other changes nothing and no mode lifts the
+  mark; `550 No such file` for a missing, hidden or forbidden path or a directory losing the bit, `550 Not permitted`
+  for a mark in a share the caller may not write, `501` for a bad mode or no path. Every other `SITE` word is
+  `504 SITE <word> is not supported`. `STOR` and
   `APPE`, a `REST` before either included, to a file the content store holds read-only are
   `550 Not permitted` before `150`, with no data connection used; one marked after `150` is
   `550 Not permitted` in place of `226`, the data connection closed, not reset; and `DELE` of a

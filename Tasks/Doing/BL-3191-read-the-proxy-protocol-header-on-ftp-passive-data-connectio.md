@@ -37,3 +37,4 @@ or a claimed address makes `surl` dial a third party. BL-3098 waits for this.
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.

@@ -41,10 +41,18 @@ Make these cases run and pass, then update the pass-rate rows.
 ## Acceptance criteria
 
 - [ ] `precheck` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+- Decided in ADR-0252. `win-x64` is measured by a local run of `c93ca6a4` (1,232 passed, 0 failed; `precheck` 3, all excluded).
+- Still to do, the first box: a `ci.yml` run of `factory/phase-1` must move the `linux-x64` and `osx-arm64` rows. On `linux-x64`
+  it is also the first run of cases 518, 537, 678 and 1960 after their libtest `check`; add any that pass to the passing list,
+  and file a task for any that fail. `osx-x64`, `linux-arm64` and `win-arm64` move only from the release workflow's
+  conformance jobs; their `precheck` count is expected to be at most the bound then.
 
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Blocked. Needs a ci.yml run of factory/phase-1 to move the linux-x64 and osx-arm64 pass-rate rows and first run cases 518, 537, 678 and 1960; the other three rows move from the release workflow. Coordinator: dispatch or name a run.

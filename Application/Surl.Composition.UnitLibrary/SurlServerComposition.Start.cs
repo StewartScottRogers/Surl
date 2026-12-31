@@ -203,7 +203,7 @@ public static partial class SurlServerComposition
             return Refuse(SurlExitCode.FailedInit, busFailureMessage!);
         }
 
-        var contentStore = ComposeContentStore(commandLine, fileSystem, instruments.Events, instruments.Faults, shares, buckets!, seams.TimeProvider);
+        var contentStore = ComposeContentStore(commandLine, fileSystem, instruments.Events, instruments.Faults, shares, buckets!, seams.TimeProvider, linkClock: seams.TimeProvider);
         if (ContentShareComposition.PrepareBucketFolders(commandLine, contentStore, fileSystem) is { } bucketFailure)
         {
             return Refuse(SurlExitCode.CouldNotReadFile, bucketFailure);

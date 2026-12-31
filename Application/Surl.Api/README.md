@@ -31,7 +31,8 @@ the extended servers off, `UnsupportedProtocol`, as `surl` does). Listen on `mcp
 - Every `surl` option can be given: most properties are spellings of one (`DataDirectory` is
   `--directory`, `AllowUploads` is `--allow-uploads`, `ListDirectories` is
   `--list-directories`, `FollowSymlinks` is `--follow-symlinks`, `ServeDotFiles` is
-  `--serve-dot-files`, `LogLevel` is `--log-level`), and `AdditionalArguments` takes any other
+  `--serve-dot-files`, `AllowPeerLinks` is `--allow-peer-links` (off by default, warned in `Log`; no protocol server makes a
+  link yet), `LogLevel` is `--log-level`), and `AdditionalArguments` takes any other
   option in `surl`'s own words. `surl --manual` describes them all. These properties are **not** `surl`
   options and add no word to the command line: `Files` (in-memory files), `Log` (where the warnings, status
   lines and exchange log go), `TimeProvider` (the clock every exchange and wait runs on),
@@ -52,6 +53,7 @@ the extended servers off, `UnsupportedProtocol`, as `surl` does). Listen on `mcp
   | `LowestTlsVersion`, `HighestTlsVersion` (`SslProtocols.Tls` to `Tls13`; null: TLS 1.2 and 1.3) | `--tlsv1.0` to `--tlsv1.3`, `--tls-max` |
   | `MaxRequestHeadBytes` (at least 1; null: 100 KiB) | `--max-request-head` |
   | `SelfSigned` | `--self-signed` |
+  | `EchKeyFiles` (in order), `ThrowawayEchKeyPublicName` | `--ech-key`, once each; `--throwaway-ech-key` |
   | `HostKeyFiles` (in order), `ThrowawayHostKey` | `--hostkey`, once each; `--throwaway-hostkey` |
   | `MaxConnections`, `MaxConnectionsPerAddress` | `--max-connections`, `--max-connections-per-address` |
   | `IdleTimeout`, `MaxTime` (`TimeSpan.Zero` or `Timeout.InfiniteTimeSpan`: no limit) | `--idle-timeout`, `--max-time`, in seconds |
@@ -114,6 +116,21 @@ the extended servers off, `UnsupportedProtocol`, as `surl` does). Listen on `mcp
   ```csharp
   var pinned = X509Certificate2.CreateFromPem(server.SelfSignedCertificatePem!);
   // trust only `pinned`: X509Chain with CustomRootTrust and pinned in CustomTrustStore
+  ```
+
+- With `EchKeyFiles` or `ThrowawayEchKeyPublicName`, the TLS listeners over TCP serve Encrypted Client Hello (QUIC
+  and `coaps` listeners do not yet), and `SurlServer.EchConfigListBase64` is the `ECHConfigList` they serve, in base64,
+  at every log level (`null` otherwise, and when no listen URL needs TLS). It holds public keys only:
+
+  ```csharp
+  var options = new SurlServerOptions
+  {
+      ListenUrls = { "https://127.0.0.1:0" },
+      SelfSigned = true,
+      ThrowawayEchKeyPublicName = "public.test",
+  };
+  await using var server = await SurlServer.StartAsync(options);
+  // curl -k --ech hard --ech ecl:<server.EchConfigListBase64> --resolve inner.test:<port>:127.0.0.1 https://inner.test:<port>/
   ```
 
 - Nothing is looser than `surl`: with only a listen URL and an account, anonymous logins,

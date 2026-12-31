@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests, Conformance/Surl.Conformance.UnitTests, Documentation/Conformance, Gap]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3177 — Close GF-0003: Upstream test cases are skipped as feature-missing:<name>
 
@@ -40,7 +40,7 @@ Make these cases run and pass, then update the pass-rate rows.
 
 ## Acceptance criteria
 
-- [ ] `feature-missing:<name>` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
+- [x] `feature-missing:<name>` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
 - [x] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
@@ -56,8 +56,12 @@ Left to do:
 1. `win-x64` row and `upstream-test-cases-passing.win-x64.txt` are NOT updated: the permission system refused the lane's command that copied the run's passing list over the committed one. Someone allowed to do it reruns `dotnet test -c Release Conformance/Surl.Conformance.UpstreamTestCases.UnitTests --filter "TestCategory=Integration&TestCategory=UpstreamTestCases"`, copies the run's list and updates the row. Until then 143 stays unmeasured.
 2. `linux-x64`: needs a `ci.yml` run of `factory/phase-1` (not dispatched by the lane: run 52871350064 was in progress). Then update its row and list and add its exclusion (`feature-missing:<name>`, `atMost` 69, ADR-0247 decision 4).
 
+- Done 2026-12-30: items 1 and 2 above. win-x64 row from a local run at 7d433689 (116 feature-missing, 1,232 passed); linux-x64 row from CI run 52884560699 (commit 5436e453) (71), excluded at most 71 (ADR-0248). The gap script counts it excluded on all six platforms.
+
 ## Log
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
 - 2026-12-30: Doing -> Blocked. Code and ADR-0247 landed. Waiting on the coordinator: (1) update the win-x64 pass-rate row and passing list from a local run (the lane's copy was refused by permission); (2) a ci.yml run of factory/phase-1 after run 52871350064 for the linux-x64 row, then add its exclusion.
+- 2026-12-30: Blocked -> Doing.
+- 2026-12-30: Doing -> Done. win-x64 and linux-x64 rows re-measured; feature-missing excluded on all six platforms

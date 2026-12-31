@@ -26,7 +26,8 @@ namespace Surl.Protocol.Ssh;
 /// <c>OPENDIR</c> (only with <c>--list-directories</c>; <c>NO_SUCH_FILE</c> otherwise, whatever is
 /// there), <c>READDIR</c> (at most <see cref="MaxNamesPerReply"/> names and
 /// <see cref="MaxNamesPacketBytes"/> bytes a reply, then <c>EOF</c>), <c>READLINK</c> (<c>FAILURE</c>
-/// <c>Not a symbolic link</c> for an entry that is there) and <c>CLOSE</c>. Hidden entries,
+/// <c>Not a symbolic link</c> for an entry that is there), <c>CLOSE</c> and <c>EXTENDED</c>
+/// <c>statvfs@openssh.com</c> (fixed figures that say nothing about the host, ADR-0241). Hidden entries,
 /// <c>/.surl</c> and refused mappings are answered exactly as missing: <c>NO_SUCH_FILE</c>.
 /// </para>
 /// <para>
@@ -38,7 +39,7 @@ namespace Surl.Protocol.Ssh;
 /// modification time. Permissions and owners are <c>OP_UNSUPPORTED</c>: the store keeps none. An
 /// upload past <c>--max-filesize</c> is discarded and answered <c>FAILURE</c> <c>File too large</c>.
 /// <c>SYMLINK</c> is <c>OP_UNSUPPORTED</c> <c>Symbolic links cannot be created</c>,
-/// <c>EXTENDED</c> <c>Extension not supported</c>, and any other type
+/// every other <c>EXTENDED</c> name <c>Extension not supported</c>, and any other type
 /// <c>Operation unsupported</c> (decision 10).
 /// </para>
 /// <para>
@@ -95,6 +96,7 @@ internal sealed partial class SftpSession(ContentStore store, ContentCaller call
         [SftpPacketType.ReadDirectory] = (session, request, _) => ValueTask.FromResult(session.AnswerReadDirectory(request)),
         [SftpPacketType.RealPath] = (session, request, _) => ValueTask.FromResult(session.AnswerRealPath(request)),
         [SftpPacketType.ReadLink] = (session, request, _) => ValueTask.FromResult(session.AnswerReadLink(request)),
+        [SftpPacketType.Extended] = (session, request, _) => ValueTask.FromResult(session.AnswerExtended(request)),
     };
 
     // The requests whose first field is a path, and those whose first field is a handle: what a
@@ -284,7 +286,6 @@ internal sealed partial class SftpSession(ContentStore store, ContentCaller call
     {
         SftpPacketType.Init => Refuse(request, string.Empty, SftpStatusCode.BadMessage, "Bad message"),
         SftpPacketType.SymbolicLink => Refuse(request, string.Empty, SftpStatusCode.OperationUnsupported, "Symbolic links cannot be created"),
-        SftpPacketType.Extended => Refuse(request, string.Empty, SftpStatusCode.OperationUnsupported, "Extension not supported"),
         _ => Refuse(request, string.Empty, SftpStatusCode.OperationUnsupported, "Operation unsupported"),
     };
 

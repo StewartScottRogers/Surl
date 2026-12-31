@@ -4,7 +4,8 @@ namespace Surl.Conformance.UpstreamTestCases;
 
 /// <summary>
 /// Decides whether a test case can run against Surl with one pinned build, or gives the one skip
-/// reason of ADR-0080 decision 3 that applies first, in the decision's order.
+/// reason of ADR-0080 decision 3 that applies first, in the decision's order, except that
+/// <c>precheck</c> is asked after <c>no-server-half</c> (ADR-0252).
 /// </summary>
 /// <param name="rules">The build's protocols and features and what Surl accepts today.</param>
 /// <remarks>
@@ -37,9 +38,9 @@ public sealed class UpstreamTestCaseSelector(UpstreamTestCaseSelectionRules rule
             () => When(NeedsAnotherBuild(facts), UpstreamTestCaseSkipReasons.DebugBuild),
             () => When(facts.HasScriptCommand, UpstreamTestCaseSkipReasons.PerlCommand),
             () => When(facts.NamesPerlOrOutsideFile, UpstreamTestCaseSkipReasons.NeedsPerl),
-            () => When(HasUnrecognisedPrecheck(number, testCase), UpstreamTestCaseSkipReasons.Precheck),
             () => When(HasUnrecognisedPostcheck(number, testCase), UpstreamTestCaseSkipReasons.Postcheck),
             () => When(facts.Servers.Count == 0, UpstreamTestCaseSkipReasons.NoServerHalf),
+            () => When(HasUnrecognisedPrecheck(number, testCase), UpstreamTestCaseSkipReasons.Precheck),
             () => FindServerNotBuilt(facts),
             () => FindProtocolMissing(facts),
             () => FindFeatureMissing(facts),
@@ -55,7 +56,8 @@ public sealed class UpstreamTestCaseSelector(UpstreamTestCaseSelectionRules rule
 
     private static bool HasUnrecognisedPrecheck(int number, UpstreamTestCase testCase) =>
         testCase.FindPart("client", "precheck") is { } part
-        && UpstreamTestCaseCheckLines.RecognisePrecheck(number, part) is null;
+        && UpstreamTestCaseCheckLines.RecognisePrecheck(number, part) is null
+        && !UpstreamTestCaseLibtests.IsCheckPrecheck(number, testCase);
 
     // Runtests stops at a <client><postcheck>, so none is recognised (ADR-0080, amendment of BL-2340).
     private static bool HasUnrecognisedPostcheck(int number, UpstreamTestCase testCase) =>

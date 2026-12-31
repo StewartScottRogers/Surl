@@ -5,6 +5,7 @@ using Surl.Cli;
 using Surl.Networking;
 using Surl.Output;
 using Surl.Protocol.Abstractions;
+using Surl.Tls13;
 using Surl.TlsSrp;
 
 namespace Surl.Composition;
@@ -15,7 +16,8 @@ namespace Surl.Composition;
 /// needs TLS (<see cref="Compose"/> says which do); otherwise, under TLS-SRP,
 /// <see cref="ServerTlsSettings.ForTlsSrp"/>'s settings, which carry a certificate only with
 /// <c>--cert</c> or <c>--self-signed</c>, and else the <c>--cert</c> certificate, or a throwaway one
-/// with <c>--self-signed</c>, with the <c>--cacert</c> trust anchors and the accepted TLS versions.
+/// with <c>--self-signed</c>, with the <c>--cacert</c> trust anchors, the accepted TLS versions and the
+/// ECH keys of <c>--ech-key</c> or <c>--throwaway-ech-key</c> (ADR-0240).
 /// It owns every certificate it loaded or made, and disposing it disposes them.
 /// </summary>
 public sealed class ServerTlsComposition : IDisposable
@@ -106,8 +108,16 @@ public sealed class ServerTlsComposition : IDisposable
     public IReadOnlyList<string> SrpGroupIndexesOutsideRfc5054 { get; }
 
     /// <summary>
-    /// Writes ADR-0122 decision 4's note, once per <c>--srp-groups</c> group outside RFC 5054
-    /// Appendix A, from the verbose level up: OpenSSL's client, which upstream curl uses for TLS-SRP,
+    /// The <c>ECHConfigList</c> the settings serve, in base64 as <c>curl --ech ecl:</c> takes it (ADR-0240
+    /// decision 4); <see langword="null"/> without <c>--ech-key</c> or <c>--throwaway-ech-key</c>, and when no
+    /// listen URL needs TLS.
+    /// </summary>
+    public string? EchConfigListBase64 => EchKeyComposition.ConfigListBase64(Settings?.EchKeys ?? []);
+
+    /// <summary>
+    /// Writes, from the info level up, the <c>ECHConfigList</c> served and the first configuration's public
+    /// name (ADR-0240 decision 4); then ADR-0122 decision 4's note, once per <c>--srp-groups</c> group outside
+    /// RFC 5054 Appendix A, from the verbose level up: OpenSSL's client, which upstream curl uses for TLS-SRP,
     /// refuses such a group, so a login against it fails however right the password is.
     /// </summary>
     /// <param name="logLevel">The log level.</param>
@@ -115,6 +125,11 @@ public sealed class ServerTlsComposition : IDisposable
     public void WriteStartLines(LogLevel logLevel, TextWriter log)
     {
         ArgumentNullException.ThrowIfNull(log);
+        if (logLevel >= LogLevel.Info && EchConfigListBase64 is { } echConfigList)
+        {
+            log.WriteLine($"surl: ECH configuration list (public name {Settings!.EchKeys[0].Config.Contents!.PublicName}): {echConfigList}");
+        }
+
         if (logLevel < LogLevel.Verbose)
         {
             return;
@@ -180,7 +195,7 @@ public sealed class ServerTlsComposition : IDisposable
     /// Under TLS-SRP it reads the <c>--srp-groups</c> and <c>--srp-verifiers</c> files and the
     /// <c>--cert</c> and <c>--key</c> ones, never <c>--cacert</c>, and makes a throwaway certificate
     /// only with <c>--self-signed</c>. Otherwise it reads the <c>--cacert</c>, <c>--cert</c> and
-    /// <c>--key</c> files given, and without <c>--cert</c> makes the throwaway certificate, which the
+    /// <c>--key</c> files given, and the <c>--ech-key</c> ones or a throwaway ECH key; without <c>--cert</c> it makes the throwaway certificate, which the
     /// caller allows only with <c>--self-signed</c> (<see cref="FindListenUrlWithoutCertificate"/>).
     /// </summary>
     /// <param name="commandLine">The parsed command line.</param>
@@ -189,7 +204,7 @@ public sealed class ServerTlsComposition : IDisposable
     /// <param name="createCertificateContext">Makes the served certificate context (see <see cref="ServerTlsSettings"/>); <see langword="null"/> makes the operating system's.</param>
     /// <param name="intermediateStoreLeases">Counts the intermediates put into the user's store across starts in one process (ADR-0208); <see langword="null"/> counts for this start alone.</param>
     /// <returns>The composition, which the caller disposes once serving has ended.</returns>
-    /// <exception cref="TlsFileLoadException">A <c>--cert</c>, <c>--key</c> or <c>--cacert</c> file cannot be loaded, or under TLS-SRP the <c>--cert</c> certificate's key is not RSA.</exception>
+    /// <exception cref="TlsFileLoadException">A <c>--cert</c>, <c>--key</c>, <c>--cacert</c> or <c>--ech-key</c> file cannot be loaded, or under TLS-SRP the <c>--cert</c> certificate's key is not RSA.</exception>
     /// <exception cref="TlsSrpAccountsException">A <c>--srp-verifiers</c> or <c>--srp-groups</c> file cannot be read or is malformed, or a TLS-SRP user is given twice.</exception>
     public static ServerTlsComposition Compose(
         SurlCommandLine commandLine,
@@ -208,6 +223,9 @@ public sealed class ServerTlsComposition : IDisposable
             return ComposeTlsSrp(commandLine, timeProvider, readFile);
         }
 
+        // Loaded first: the keys own nothing to dispose, so a refusal here leaves nothing behind.
+        var echKeys = EchKeyComposition.Compose(commandLine, readFile);
+
         var trustAnchors = commandLine.CaCertificateFile is { } caCertificateFile
             ? ClientTrustAnchorFileLoader.Load(caCertificateFile, readFile)
             : [];
@@ -215,8 +233,8 @@ public sealed class ServerTlsComposition : IDisposable
         try
         {
             return commandLine.CertificateFile is { } certificateFile
-                ? ComposeFromFiles(commandLine, certificateFile, trustAnchors, timeProvider, readFile, createCertificateContext, intermediateStoreLeases)
-                : ComposeWithThrowaway(commandLine, trustAnchors, timeProvider);
+                ? ComposeFromFiles(commandLine, certificateFile, trustAnchors, echKeys, timeProvider, readFile, createCertificateContext, intermediateStoreLeases)
+                : ComposeWithThrowaway(commandLine, trustAnchors, echKeys, timeProvider);
         }
         catch (TlsFileLoadException)
         {
@@ -312,7 +330,7 @@ public sealed class ServerTlsComposition : IDisposable
 
     /// <summary>
     /// Formats the message for a TLS option file that could not be loaded, after the
-    /// <c>surl: </c> prefix, and the exit code it ends surl with (ADR-0010 section 3, ADR-0020).
+    /// <c>surl: </c> prefix, and the exit code it ends surl with (ADR-0010 section 3, ADR-0020, ADR-0240 decision 2).
     /// </summary>
     /// <param name="failure">The failure the loader threw.</param>
     /// <param name="caCertificateFile">The <c>--cacert</c> file as given, named by the "does not exist" lines.</param>
@@ -325,6 +343,8 @@ public sealed class ServerTlsComposition : IDisposable
                 [$"The file '{caCertificateFile}' provided to --cacert does not exist", "option --cacert: is badly used here"]),
             TlsFileLoadFailure.CaCertificateUnreadable => (
                 SurlExitCode.CaCertificateBadFile, [$"(77) Could not load the CA certificates: {failure.Message}"]),
+            TlsFileLoadFailure.EchKeyUnusable => (
+                SurlExitCode.CertificateProblem, [$"(58) Could not load the ECH key: {failure.Message}"]),
             _ => (SurlExitCode.CertificateProblem, [$"(58) Could not load the server certificate: {failure.Message}"]),
         };
 
@@ -362,6 +382,7 @@ public sealed class ServerTlsComposition : IDisposable
         SurlCommandLine commandLine,
         string certificateFile,
         IReadOnlyList<X509Certificate2> trustAnchors,
+        IReadOnlyList<EchServerKey> echKeys,
         TimeProvider timeProvider,
         Func<string, byte[]>? readFile,
         Func<X509Certificate2, X509Certificate2Collection, SslStreamCertificateContext>? createCertificateContext,
@@ -377,7 +398,7 @@ public sealed class ServerTlsComposition : IDisposable
         ServerTlsSettings settings;
         try
         {
-            settings = CreateSettings(commandLine, loaded.Certificate, loaded.IntermediateCertificates, trustAnchors, timeProvider, createCertificateContext, intermediateStoreLeases);
+            settings = CreateSettings(commandLine, loaded.Certificate, loaded.IntermediateCertificates, trustAnchors, echKeys, timeProvider, createCertificateContext, intermediateStoreLeases);
         }
         catch (CryptographicException failure)
         {
@@ -393,11 +414,11 @@ public sealed class ServerTlsComposition : IDisposable
     }
 
     private static ServerTlsComposition ComposeWithThrowaway(
-        SurlCommandLine commandLine, IReadOnlyList<X509Certificate2> trustAnchors, TimeProvider timeProvider)
+        SurlCommandLine commandLine, IReadOnlyList<X509Certificate2> trustAnchors, IReadOnlyList<EchServerKey> echKeys, TimeProvider timeProvider)
     {
         var throwaway = ThrowawayServerCertificate.Create(
             timeProvider, commandLine.ListenUrls.Select(listenUrl => listenUrl.Host));
-        var settings = CreateSettings(commandLine, throwaway, [], trustAnchors, timeProvider, null, null);
+        var settings = CreateSettings(commandLine, throwaway, [], trustAnchors, echKeys, timeProvider, null, null);
 
         var quicCertificate = ComposeQuicCertificate(commandLine, throwaway, []);
 
@@ -427,12 +448,14 @@ public sealed class ServerTlsComposition : IDisposable
         X509Certificate2 certificate,
         IReadOnlyList<X509Certificate2> intermediateCertificates,
         IReadOnlyList<X509Certificate2> trustAnchors,
+        IReadOnlyList<EchServerKey> echKeys,
         TimeProvider timeProvider,
         Func<X509Certificate2, X509Certificate2Collection, SslStreamCertificateContext>? createCertificateContext,
         IntermediateStoreLeases? intermediateStoreLeases) =>
         new(certificate, intermediateCertificates, trustAnchors, timeProvider, createCertificateContext, intermediateStoreLeases)
         {
             AcceptedVersions = new TlsVersionRange(commandLine.LowestTlsVersion, commandLine.HighestTlsVersion),
+            EchKeys = echKeys,
         };
 
     private static void DisposeAll(IEnumerable<IDisposable> disposables)

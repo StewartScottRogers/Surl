@@ -29,5 +29,10 @@ public static partial class ManualText
         "    refuses) writes \"surl: --seed <store>:<operation>: <reason>\" and",
         "    exits 2. surl --aihelp testing says more.",
         "",
+        "    --allow-peer-links is for links a peer makes in the served content (SFTP",
+        "    \"ln\" and \"symlink\"). It is off by default. A start that gives it turns the",
+        "    content store's own links on and writes a warning, but no protocol server",
+        "    makes a link yet: curl still exits 21 on either command.",
+        "",
     ];
 }

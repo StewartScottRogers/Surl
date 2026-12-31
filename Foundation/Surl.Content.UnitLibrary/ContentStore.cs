@@ -1007,7 +1007,7 @@ public sealed partial class ContentStore
         if (!FileSystemOf(mapping).IsReadOnlyFile(location))
         {
             FileSystemOf(mapping).SetFileReadOnly(location, true);
-            eventsAndFaults.PublishChange(StoreChange.MadeReadOnly, PublishedNameOf(mapping, location), null);
+            eventsAndFaults.PublishChange(StoreChange.MadeReadOnly, PublishedNameOf(mapping, location), null, exchangeId: mapping.Caller!.ExchangeId);
         }
 
         return ContentChangeResult.Done;
@@ -1216,8 +1216,20 @@ public sealed partial class ContentStore
     private static bool IsContainerRoot(ContentPathMapping mapping, string location) =>
         IsSamePath(location, mapping.Container!.ResolvedRoot);
 
-    private bool PermitsWrites(ContentPathMapping mapping) =>
-        ExposureOptions.AllowUploads && !mapping.Container!.IsReadOnly && !mapping.DeniesWrites;
+    /// <summary>
+    /// Whether the configuration lets the mapping's caller write at its location:
+    /// <see cref="ContentExposureOptions.AllowUploads"/> is on, the share is not read-only and the
+    /// caller's share access grants writing. A file's read-only mark does not change the answer.
+    /// </summary>
+    /// <param name="mapping">A mapping this content store returned with
+    /// <see cref="ContentPathMapping.IsMapped"/> set.</param>
+    /// <returns>Whether writes are permitted there.</returns>
+    /// <exception cref="ArgumentException"><paramref name="mapping"/> is a refusal.</exception>
+    public bool PermitsWrites(ContentPathMapping mapping)
+    {
+        RequireLocation(mapping);
+        return ExposureOptions.AllowUploads && !mapping.Container!.IsReadOnly && !mapping.DeniesWrites;
+    }
 
     // The names of hidden shares lie in a folder made only when a permitted write is about to be
     // judged at one of them, so a store no such caller writes to never gains it (ADR-0194). A path

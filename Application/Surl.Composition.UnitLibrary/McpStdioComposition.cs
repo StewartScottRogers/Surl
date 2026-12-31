@@ -95,6 +95,7 @@ public static class McpStdioComposition
             SurlServerComposition.ComposeContentFileSystem(commandLine, timeProvider, new DiskContentFileSystem()),
             events,
             EmptyFaultPlan.Instance);
+        SurlServerComposition.WritePeerLinksWarning(commandLine, log);
         if (commandLine.LogLevel >= LogLevel.Info)
         {
             await log.WriteLineAsync("Listening on mcp+stdio:");
