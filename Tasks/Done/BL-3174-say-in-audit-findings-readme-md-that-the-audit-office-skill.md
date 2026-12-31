@@ -8,7 +8,7 @@ depends-on: []
 touches: [Audit/Findings/README.md]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3174 — Say in Audit/Findings/README.md that the audit-office skill runs an audit
 
@@ -32,3 +32,4 @@ Done directly by the lane (no subagents). Docs only, no `.cs` or project file, s
 
 - 2026-12-30: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. Audit/Findings/README.md names the audit-office skill
