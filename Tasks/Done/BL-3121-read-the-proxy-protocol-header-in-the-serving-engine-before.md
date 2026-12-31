@@ -8,7 +8,7 @@ depends-on: [BL-3120]
 touches: [Foundation/Surl.Core.UnitLibrary/ServingEngine.cs, Foundation/Surl.Core.UnitLibrary/ProxyProtocolConnection.cs, Foundation/Surl.Core.UnitLibrary/CLAUDE.md, Foundation/Surl.Core.UnitTests/ServingEngineTests.ProxyProtocol.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/ExchangeStartedEvent.cs, Foundation/Surl.Protocol.Abstractions.UnitLibrary/PeerRefusedEvent.cs]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3121 — Read the PROXY protocol header in the serving engine before TLS and the protocol
 
@@ -44,3 +44,4 @@ says. Each connection is its own, so there is nothing to seed or reset.
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. With ReadsProxyProtocolHeader set, the serving engine reads the PROXY protocol header before TLS and the protocol server, and the exchange knows the claimed client.
