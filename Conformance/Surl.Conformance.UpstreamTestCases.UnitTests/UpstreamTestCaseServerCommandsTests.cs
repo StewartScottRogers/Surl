@@ -17,12 +17,13 @@ public sealed class UpstreamTestCaseServerCommandsTests
     [DataRow("http", "auth_required", true)]
     [DataRow("http-ipv6", "idle", true)]
     [DataRow("http/2", "Testnum", true)]
-    [DataRow("http/2", "upgrade", false)]
+    [DataRow("http/2", "upgrade", true)]
     [DataRow("http/3", "Testnum", true)]
-    [DataRow("http/3", "upgrade", false)]
+    [DataRow("http/3", "upgrade", true)]
     [DataRow("https", "skip:", true)]
     [DataRow("https-mtls", "writedelay:", true)]
-    [DataRow("http", "upgrade", false)]
+    [DataRow("http", "upgrade", true)]
+    [DataRow("https", "upgrade", true)]
     [DataRow("http", "connection-monitor", true)]
     [DataRow("http", "skip", false)]
     [DataRow("http", "postcmd", true)]
@@ -50,6 +51,8 @@ public sealed class UpstreamTestCaseServerCommandsTests
     [DataRow("pop3", "DELAY", false)]
     [DataRow("imaps", "REPLY", false)]
     [DataRow("rtsp", "idle", false)]
+    [DataRow("rtsp", "rtp:", true)]
+    [DataRow("rtsp", "Testnum", true)]
     [DataRow("tftp", "writedelay:", true)]
     [DataRow("tftp", "Testnum", true)]
     [DataRow("tftp", "REPLY", false)]
@@ -111,6 +114,14 @@ public sealed class UpstreamTestCaseServerCommandsTests
         var table = UpstreamTestCaseServerCommands.Mqtt.Order(StringComparer.Ordinal).ToArray();
 
         CollectionAssert.AreEqual(MqttUpstreamTestCaseReplies.SupportedServerCommands.Order(StringComparer.Ordinal).ToArray(), table);
+    }
+
+    [TestMethod]
+    public void Rtsp_IsTheCommandsTheRtspServerHalfAccepts()
+    {
+        var table = UpstreamTestCaseServerCommands.Rtsp.Order(StringComparer.Ordinal).ToArray();
+
+        CollectionAssert.AreEqual(Surl.Protocol.Rtsp.RtspUpstreamTestCaseReplies.SupportedServerCommands.Order(StringComparer.Ordinal).ToArray(), table);
     }
 
     [TestMethod]

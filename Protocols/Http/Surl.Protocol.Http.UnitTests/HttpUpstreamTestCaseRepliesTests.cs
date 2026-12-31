@@ -16,7 +16,7 @@ public sealed class HttpUpstreamTestCaseRepliesTests
     [TestMethod]
     public void Constructor_AnUnsupportedServerCommand_Throws()
     {
-        Assert.ThrowsExactly<NotSupportedException>(() => new HttpUpstreamTestCaseReplies(new Dictionary<string, byte[]>(), ["upgrade"]));
+        Assert.ThrowsExactly<NotSupportedException>(() => new HttpUpstreamTestCaseReplies(new Dictionary<string, byte[]>(), ["stream"]));
     }
 
     [TestMethod]

@@ -17,6 +17,10 @@ namespace Surl.Protocol.Http;
 /// <param name="WriteDelay"><c>writedelay: [msecs]</c>: the pause between the reply's packets.</param>
 /// <param name="ConnectionMonitor"><c>connection-monitor</c>: <c>[DISCONNECT]</c> and a line feed are recorded once a connection ends.</param>
 /// <param name="SkippedBodyBytes"><c>skip: [num]</c>: how many bytes of a <c>POST</c> or <c>PUT</c> body are left unread.</param>
+/// <param name="Upgrade">
+/// <c>upgrade</c>: a request with an <c>Upgrade</c> field gets its reply, and the bytes that follow are
+/// no longer read as HTTP.
+/// </param>
 internal sealed record HttpUpstreamTestCaseServerCommands(
     bool AuthRequired,
     bool Idle,
@@ -24,7 +28,8 @@ internal sealed record HttpUpstreamTestCaseServerCommands(
     bool ClosesAfterReply,
     TimeSpan WriteDelay,
     long SkippedBodyBytes,
-    bool ConnectionMonitor)
+    bool ConnectionMonitor,
+    bool Upgrade)
 {
     // What each command does to the commands read so far, given its line and its argument.
     private static readonly Dictionary<string, Func<HttpUpstreamTestCaseServerCommands, string, string, HttpUpstreamTestCaseServerCommands>> Appliers = new(StringComparer.Ordinal)
@@ -34,6 +39,7 @@ internal sealed record HttpUpstreamTestCaseServerCommands(
         ["idle"] = static (commands, _, _) => commands with { Idle = true },
         ["no-expect"] = static (commands, _, _) => commands with { NoExpect = true },
         ["connection-monitor"] = static (commands, _, _) => commands with { ConnectionMonitor = true },
+        ["upgrade"] = static (commands, _, _) => commands with { Upgrade = true },
         ["swsclose"] = static (commands, _, _) => commands with { ClosesAfterReply = true },
         ["writedelay:"] = static (commands, line, argument) => commands with { WriteDelay = TimeSpan.FromMilliseconds(Number(line, argument)) },
         ["skip:"] = static (commands, line, argument) => commands with { SkippedBodyBytes = Number(line, argument) },
@@ -45,7 +51,7 @@ internal sealed record HttpUpstreamTestCaseServerCommands(
     /// </summary>
     public static readonly IReadOnlySet<string> Supported = new HashSet<string>(Appliers.Keys, StringComparer.Ordinal);
 
-    private static readonly HttpUpstreamTestCaseServerCommands None = new(false, false, false, false, TimeSpan.Zero, 0, false);
+    private static readonly HttpUpstreamTestCaseServerCommands None = new(false, false, false, false, TimeSpan.Zero, 0, false, false);
 
     /// <summary>
     /// Reads <paramref name="lines"/>; blank lines and lines starting <c>#</c> are skipped.

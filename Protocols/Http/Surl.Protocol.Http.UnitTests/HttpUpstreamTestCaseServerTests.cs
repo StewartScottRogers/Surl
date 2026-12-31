@@ -61,6 +61,81 @@ public sealed class HttpUpstreamTestCaseServerTests
         Assert.AreEqual("HTTP/1.1 401 swsbounce\r\nContent-Length: 0\r\n\r\n" + Data, Latin1(connection.WrittenBytes));
     }
 
+    private const string Switching = "HTTP/1.1 101 Switching to WebSockets\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n";
+
+    private const string UpgradeRequest = "GET /2300 HTTP/1.1\r\nHost: h\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n";
+
+    [TestMethod]
+    public async Task Upgrade_AfterTheReply_RecordsEveryByteUntilTheClientClosesAndAnswersNoMore()
+    {
+        const string laterRequest = "GET /1 HTTP/1.1\r\nHost: h\r\n\r\n";
+        var replies = Replies([("data", Switching)], "upgrade");
+
+        var (connection, _) = await ServeAsync(replies, [Ascii(UpgradeRequest + "one"), Ascii(laterRequest)]);
+
+        Assert.AreEqual(Switching, Latin1(connection.WrittenBytes));
+        Assert.AreEqual(UpgradeRequest + "one" + laterRequest, Latin1(replies.ReceivedBytes));
+        Assert.IsTrue(connection.WritesCompleted);
+    }
+
+    // sws waits one second for more websocket bytes, then closes.
+    [TestMethod]
+    public async Task Upgrade_ClientSilentForOneSecondOnTheExchangeClock_Closes()
+    {
+        var replies = Replies([("data", Switching)], "upgrade");
+        var connection = new InMemoryConnection([Ascii(UpgradeRequest), Ascii("frame")], peerHalfClosesWhenExhausted: false);
+        var clock = new ManualTimeProvider(Now);
+
+        var serving = new HttpUpstreamTestCaseServer(replies).ServeAsync(connection, Context(new RecordingExchangeLog(), clock, TestContext.CancellationToken));
+        await WaitForTimersAsync(clock, 1);
+        clock.Advance(TimeSpan.FromMilliseconds(999));
+        Assert.IsFalse(connection.WritesCompleted);
+        clock.Advance(TimeSpan.FromMilliseconds(1));
+        await serving;
+
+        Assert.IsTrue(connection.WritesCompleted);
+        Assert.AreEqual(UpgradeRequest + "frame", Latin1(replies.ReceivedBytes));
+    }
+
+    [TestMethod]
+    public async Task Upgrade_ReplyWithSwsclose_ClosesWithoutReadingWebSocketBytes()
+    {
+        const string data = "HTTP/1.1 101 Switching to WebSockets swsclose\r\n\r\n";
+        var replies = Replies([("data", data)], "upgrade");
+
+        var (connection, _) = await ServeAsync(replies, [Ascii(UpgradeRequest), Ascii("frame")]);
+
+        Assert.AreEqual(data, Latin1(connection.WrittenBytes));
+        Assert.AreEqual(UpgradeRequest, Latin1(replies.ReceivedBytes));
+        Assert.IsTrue(connection.WritesCompleted);
+    }
+
+    [TestMethod]
+    [DataRow("swsclose-never", UpgradeRequest)]
+    [DataRow("upgrade", "GET /1 HTTP/1.1\r\nHost: h\r\n\r\n")]
+    public async Task Upgrade_NotAllowedOrNotAskedFor_AnswersTheNextRequestOnTheSameConnection(string command, string request)
+    {
+        var replies = command == "upgrade" ? Replies([("data", Data)], command) : Replies(("data", Data));
+
+        var (connection, _) = await ServeAsync(replies, [Ascii(request), Ascii(request)]);
+
+        Assert.AreEqual(Data + Data, Latin1(connection.WrittenBytes));
+    }
+
+    [TestMethod]
+    [DataRow("", false)]
+    [DataRow("Authorization: Basic dTpw\r\n", true)]
+    public async Task Upgrade_UnderAuthRequired_NeedsAnAuthorizationField(string authorization, bool upgrades)
+    {
+        var request = "GET /2300 HTTP/1.1\r\nHost: h\r\n" + authorization + "Upgrade: websocket\r\n\r\n";
+        var replies = Replies([("data", Data)], "upgrade", "auth_required");
+
+        var (connection, _) = await ServeAsync(replies, [Ascii(request), Ascii(request)]);
+
+        Assert.AreEqual(upgrades ? Data : Data + Data, Latin1(connection.WrittenBytes));
+        Assert.AreEqual(upgrades, connection.WritesCompleted);
+    }
+
     [TestMethod]
     public async Task SwscloseServerCommand_ClosesAfterTheReplyAndReadsNoMoreRequests()
     {

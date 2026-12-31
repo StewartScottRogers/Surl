@@ -230,7 +230,7 @@ public sealed class UpstreamTestCaseSelectorTests
         var rules = UpstreamTestCaseSelectionRules.ForBuild(PinnedUpstreamCurl.ReferencePins()[0], new HashSet<int>(), new HashSet<int>());
 
         Assert.IsTrue(rules.SupportsServerCommand("http/3", "swsclose"));
-        Assert.IsFalse(rules.SupportsServerCommand("http/3", "upgrade"));
+        Assert.IsTrue(rules.SupportsServerCommand("http/3", "upgrade"));
     }
 
     // BL-1118: the http/2 gateway half (ADR-0154) is built, so the four runnable http/2 cases run on a pin with HTTP2.
@@ -269,7 +269,7 @@ public sealed class UpstreamTestCaseSelectorTests
         var rules = UpstreamTestCaseSelectionRules.ForBuild(PinnedUpstreamCurl.ReferencePins()[0], new HashSet<int>(), new HashSet<int>());
 
         Assert.IsTrue(rules.SupportsServerCommand("http/2", "swsclose"));
-        Assert.IsFalse(rules.SupportsServerCommand("http/2", "upgrade"));
+        Assert.IsTrue(rules.SupportsServerCommand("http/2", "upgrade"));
     }
 
     [TestMethod]
@@ -465,7 +465,7 @@ public sealed class UpstreamTestCaseSelectorTests
         Assert.IsFalse(rules.SupportsServerCommand("smtp", "SLOWDOWN"));
         Assert.IsFalse(rules.SupportsServerCommand("imaps", "REPLY"));
         Assert.IsTrue(rules.SupportsServerCommand("http", "writedelay:"));
-        Assert.IsFalse(rules.SupportsServerCommand("http", "upgrade"));
+        Assert.IsTrue(rules.SupportsServerCommand("http", "upgrade"));
         Assert.IsTrue(rules.SupportsStripLine("strip", "^Date:"));
         Assert.IsTrue(rules.SupportsStripLine("strippart", "s/^Date:.*//"));
         Assert.IsFalse(rules.SupportsStripLine("strippart", "chomp;"));
@@ -476,7 +476,8 @@ public sealed class UpstreamTestCaseSelectorTests
     [TestMethod]
     [DataRow("http", "<servercmd>\nwritedelay: 10\nskip: 4\n</servercmd>\n", null)]
     [DataRow("https", "<servercmd>\nauth_required\nswsclose\n</servercmd>\n", null)]
-    [DataRow("http", "<servercmd>\nupgrade\n</servercmd>\n", "servercmd-unsupported:upgrade")]
+    [DataRow("http", "<servercmd>\nupgrade\n</servercmd>\n", null)]
+    [DataRow("http", "<servercmd>\nstream\n</servercmd>\n", "servercmd-unsupported:stream")]
     [DataRow("http", "<servercmd>\nconnection-monitor\n</servercmd>\n", null)]
     [DataRow("ftp", "<servercmd>\nconnection-monitor\n</servercmd>\n", "servercmd-unsupported:connection-monitor")]
     [DataRow("http", "<postcmd>\nwait 1\n</postcmd>\n", null)]
@@ -496,7 +497,7 @@ public sealed class UpstreamTestCaseSelectorTests
     // BL-898: a command is supported when any named server's row implements it.
     [TestMethod]
     [DataRow("http\nimap", "AUTH", null)]
-    [DataRow("http\nimap", "upgrade", "servercmd-unsupported:upgrade")]
+    [DataRow("http\nimap", "stream", "servercmd-unsupported:stream")]
     [DataRow("imap\nhttp", "swsclose", null)]
     [DataRow("http\nimap", "DELAY", "servercmd-unsupported:DELAY")]
     public void FindSkipReason_SeveralServers_SupportsACommandAnyNamedServerImplements(string servers, string word, string? expected)

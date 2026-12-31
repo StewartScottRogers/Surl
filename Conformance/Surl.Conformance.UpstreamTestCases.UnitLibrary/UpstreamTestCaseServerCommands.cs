@@ -13,11 +13,17 @@ public static class UpstreamTestCaseServerCommands
     /// <summary>
     /// The HTTP server half's commands (BL-391), the same words
     /// <c>Surl.Protocol.Http</c>'s <c>HttpUpstreamTestCaseReplies.SupportedServerCommands</c> accepts.
-    /// <c>delay:</c>, <c>stream</c>, <c>rtp:</c> and <c>upgrade</c> are not.
+    /// <c>delay:</c>, <c>stream</c> and <c>rtp:</c> are not.
     /// </summary>
     public static readonly IReadOnlySet<string> Http = new HashSet<string>(
-        ["Testnum", "auth_required", "connection-monitor", "idle", "no-expect", "skip:", "swsclose", "writedelay:"],
+        ["Testnum", "auth_required", "connection-monitor", "idle", "no-expect", "skip:", "swsclose", "upgrade", "writedelay:"],
         StringComparer.Ordinal);
+
+    /// <summary>
+    /// The RTSP server half's commands (BL-3204), the same words <c>Surl.Protocol.Rtsp</c>'s
+    /// <c>RtspUpstreamTestCaseReplies.SupportedServerCommands</c> accepts.
+    /// </summary>
+    public static readonly IReadOnlySet<string> Rtsp = new HashSet<string>(["Testnum", "rtp:"], StringComparer.Ordinal);
 
     /// <summary>
     /// The FTP server half's commands (BL-394), the same words <c>Surl.Protocol.Ftp</c>'s
@@ -50,8 +56,7 @@ public static class UpstreamTestCaseServerCommands
     /// which FILEFORMAT gives none, TELNET's; Surl's own SCP, SFTP and SMB servers, which serve the case's files (BL-397) and to
     /// which FILEFORMAT gives none; and the <c>httptls+srp</c> server half, which answers every
     /// request with gnutls-serv's page (<see cref="UpstreamTestCaseGnuTlsServPage"/>, BL-568), as
-    /// gnutls-serv takes no commands; and the RTSP server half, which does not implement
-    /// <c>rtspd</c>'s <c>rtp:</c>.
+    /// gnutls-serv takes no commands.
     /// </summary>
     public static readonly IReadOnlySet<string> None = new HashSet<string>(StringComparer.Ordinal);
 
@@ -132,7 +137,7 @@ public static class UpstreamTestCaseServerCommands
         ["httptls+srp"] = None,
         ["httptls+srp-ipv6"] = None,
         ["dns"] = Dns,
-        ["rtsp"] = None,
+        ["rtsp"] = Rtsp,
     };
 
     /// <summary>

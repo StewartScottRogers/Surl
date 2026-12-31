@@ -13,8 +13,8 @@ namespace Surl.Protocol.Rtsp;
 /// <remarks>
 /// <para>
 /// A request whose head cannot be read ends the connection with no bytes, and so does one whose
-/// reply part the case does not have. The <c>rtp:</c> server command of upstream's <c>rtspd</c>
-/// is not implemented.
+/// reply part the case does not have. The frames of the case's <c>rtp:</c> server commands follow
+/// the reply of their part.
 /// </para>
 /// <para>
 /// Never composed by the shipped <c>surl</c>: <c>Surl.Conformance.UpstreamTestCases.UnitTests</c>
@@ -69,8 +69,10 @@ public sealed class RtspUpstreamTestCaseServer(RtspUpstreamTestCaseReplies repli
     {
         await ReadBodyAsync(HttpRequestBodyFraming.Of(head).ContentLength, reader, context.CancellationToken);
 
-        var reply = replies.ChooseReply(head) ?? [];
+        var (bytes, rtpFrames) = replies.ChooseReply(head);
+        var reply = bytes ?? [];
         await connection.WriteAsync(reply, context.CancellationToken);
+        await connection.WriteAsync(rtpFrames, context.CancellationToken);
         var closes = reply.Length == 0 || RtspUpstreamTestCaseReplies.Contains(reply, "swsclose");
         if (closes)
         {

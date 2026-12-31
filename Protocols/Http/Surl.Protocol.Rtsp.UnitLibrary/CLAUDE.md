@@ -76,7 +76,8 @@ its first `SETUP` made, so `PLAY`, `RECORD` and `TEARDOWN` are judged against th
 `RtspUpstreamTestCaseRecordingConnection` (BL-3199) are a separate test seam, never composed by
 `surl`: upstream test cases' RTSP server half, which answers as upstream's `rtspd.c` does - the
 case's `<data>` or `<dataNUM>` verbatim, `swsbounce` and `swsclose` honoured - reading requests
-with the same head reader. `rtspd`'s `rtp:` server command is not implemented.
+with the same head reader, and sending the interleaved frames of the case's `rtp:` server commands after
+their part's reply (BL-3204).
 
 The random source is the exchange's `ExchangeContext.Identifiers` (BL-2537), seeded under `--random-seed`; a test may inject a `RandomNumberGenerator`; the
 two-argument constructor injects none.

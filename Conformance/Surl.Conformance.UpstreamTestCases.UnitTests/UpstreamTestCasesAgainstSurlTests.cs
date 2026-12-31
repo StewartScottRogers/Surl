@@ -636,7 +636,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
                 proxyReplies = new HttpProxyUpstreamTestCaseReplies(ReplyParts(testCase), CommandsFor(HttpProxyFamily));
                 socksReplies = new SocksUpstreamTestCaseReplies(CommandsFor(SocksFamily));
                 dnsReplies = new DnsQueryUpstreamTestCaseReplies(DnsLines(testCase));
-                rtspReplies = new RtspUpstreamTestCaseReplies(ReplyParts(testCase));
+                rtspReplies = new RtspUpstreamTestCaseReplies(ReplyParts(testCase), CommandsFor(RtspFamily));
             }
             catch (FormatException exception)
             {
