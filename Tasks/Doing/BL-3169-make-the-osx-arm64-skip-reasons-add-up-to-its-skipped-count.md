@@ -29,3 +29,4 @@ Found by BL-3150: the `osx-arm64` skip reasons add to 697, its "Current" row say
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.

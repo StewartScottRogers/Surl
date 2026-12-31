@@ -61,3 +61,4 @@ Left to do:
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
 - 2026-12-30: Doing -> Blocked. Code and ADR-0247 landed. Waiting on the coordinator: (1) update the win-x64 pass-rate row and passing list from a local run (the lane's copy was refused by permission); (2) a ci.yml run of factory/phase-1 after run 52871350064 for the linux-x64 row, then add its exclusion.
+- 2026-12-30: Blocked -> Doing.

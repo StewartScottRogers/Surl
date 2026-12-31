@@ -57,3 +57,4 @@ Make these cases run and pass, then update the pass-rate rows.
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
 - 2026-12-30: Doing -> Blocked. Waiting for run:52871350064 (ci)
+- 2026-12-30: Blocked -> Doing.
