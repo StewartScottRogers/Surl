@@ -43,7 +43,7 @@ public sealed class CopyMoveAnswerer(ContentStore store, WebDavState? state = nu
     private const int Created = 201;
 
     private readonly ContentStore store = store ?? throw new ArgumentNullException(nameof(store));
-    private readonly WebDavLockGuard? guard = state is null ? null : new WebDavLockGuard(state);
+    private readonly WebDavLockGuard? guard = state is null ? null : new WebDavLockGuard(state, store);
 
     /// <summary>
     /// Answers a <c>COPY</c>.
@@ -209,10 +209,18 @@ public sealed class CopyMoveAnswerer(ContentStore store, WebDavState? state = nu
 
     private async Task<WebDavAnswer> MoveAsync(Job job, CancellationToken cancellationToken)
     {
+        bool isLink = store.GetPeerLinkStatus(job.Source) is not null;
+        string from = ResourceKeyOf(job.Request.RequestPath, job.Request.Caller);
+        string to = ResourceKeyOf(job.DestinationRequest.RequestPath, job.Request.Caller);
         if (store.RenameEntry(job.Source, job.Destination) == ContentChangeResult.Done)
         {
-            state?.MoveProperties(KeyOf(job.Request.RequestPath), KeyOf(job.DestinationRequest.RequestPath), job.Request.Caller.ExchangeId);
-            state?.Locks.DropTree(KeyOf(job.Request.RequestPath), job.Request.Caller.ExchangeId);
+            // A link's properties and locks are its target's, which stays where it is.
+            if (!isLink)
+            {
+                state?.MoveProperties(from, to, job.Request.Caller.ExchangeId);
+                state?.Locks.DropTree(from, job.Request.Caller.ExchangeId);
+            }
+
             return Succeeded(job);
         }
 
@@ -249,7 +257,7 @@ public sealed class CopyMoveAnswerer(ContentStore store, WebDavState? state = nu
         int code = status.Kind == ContentEntryKind.Directory
             ? await CopyFolderAsync(walk, sourcePath, destinationPath, source, destination, depth)
             : await CopyFileAsync(walk, source, destination, status.Length ?? 0);
-        bool propertiesFit = code != Created || state is null || state.CopyProperties(KeyOf(sourcePath), KeyOf(destinationPath), walk.Caller.ExchangeId);
+        bool propertiesFit = code != Created || state is null || state.CopyProperties(ResourceKeyOf(sourcePath, walk.Caller), ResourceKeyOf(destinationPath, walk.Caller), walk.Caller.ExchangeId);
         return propertiesFit ? code : 507;
     }
 
@@ -299,6 +307,8 @@ public sealed class CopyMoveAnswerer(ContentStore store, WebDavState? state = nu
 
         return Created;
     }
+
+    private string ResourceKeyOf(string requestPath, ContentCaller caller) => WebDavPlace.Of(store, requestPath, caller).ResourceKey;
 
     private static string KeyOf(string requestPath) => WebDavHref.KeyOf(WebDavHref.Of(requestPath, false));
 

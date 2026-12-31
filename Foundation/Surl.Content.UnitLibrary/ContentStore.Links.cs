@@ -103,6 +103,23 @@ public sealed partial class ContentStore
     }
 
     /// <summary>
+    /// The request path that names what <paramref name="requestPath"/> names once every peer-made link on the way, the
+    /// last segment's too, is followed for <paramref name="caller"/>: for a server that keeps something of its own
+    /// about a resource by its path, so that a link and its target share it (ADR-0242 decision 8).
+    /// </summary>
+    /// <param name="requestPath">A request path, percent-encoded.</param>
+    /// <param name="caller">Who asks.</param>
+    /// <returns>The percent-encoded path the links led to, a dangling one's too; <paramref name="requestPath"/> itself
+    /// when no link is followed, the path is refused, or it passes more links than are followed.</returns>
+    /// <exception cref="ArgumentNullException">An argument is null.</exception>
+    public string RequestPathThroughPeerLinks(string requestPath, ContentCaller caller)
+    {
+        ArgumentNullException.ThrowIfNull(requestPath);
+        ArgumentNullException.ThrowIfNull(caller);
+        return HasLinks ? MapRequestPathForCaller(requestPath, caller).PathThroughPeerLinks ?? requestPath : requestPath;
+    }
+
+    /// <summary>
     /// The kept target of the link <paramref name="mapping"/>'s path names, for an SFTP
     /// <c>READLINK</c>.
     /// </summary>
@@ -257,7 +274,7 @@ public sealed partial class ContentStore
         }
 
         ContentPathMapping reached = MapSegments(segments, namesADirectory, caller);
-        return followed == 0 ? reached : reached.ThroughPeerLink(lastSegmentLink);
+        return followed == 0 ? reached : reached.ThroughPeerLink(lastSegmentLink, "/" + string.Join('/', segments.Select(Uri.EscapeDataString)));
     }
 
     private (int Index, ContentPathMapping At, string Target)? FindFirstLink(string[] segments, ContentCaller caller)

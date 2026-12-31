@@ -63,14 +63,14 @@ public sealed class PropfindAnswerer(ContentStore store, WebDavState? state = nu
         }
 
         bool isCollection = status.Kind == ContentEntryKind.Directory;
-        var self = new WebDavResource(
-            WebDavHref.Of(request.RequestPath, isCollection),
-            WebDavHref.LastSegmentOf(request.RequestPath),
-            isCollection,
-            status.Length ?? 0,
-            status.LastModifiedUtc,
-            DeadPropertiesOf(WebDavHref.Of(request.RequestPath, isCollection)),
-            LockDiscoveryOf(WebDavHref.Of(request.RequestPath, isCollection)));
+        var self = WithState(
+            new WebDavResource(
+                WebDavHref.Of(request.RequestPath, isCollection),
+                WebDavHref.LastSegmentOf(request.RequestPath),
+                isCollection,
+                status.Length ?? 0,
+                status.LastModifiedUtc),
+            request.Caller);
         List<WebDavResource> resources = [self];
         if (isCollection && depth == WebDavDepth.One)
         {
@@ -80,25 +80,35 @@ public sealed class PropfindAnswerer(ContentStore store, WebDavState? state = nu
                 return Plain(507);
             }
 
-            resources.AddRange(members.Select(member => MemberOf(self, member)));
+            resources.AddRange(members.Select(member => MemberOf(self, member, request.Caller)));
         }
 
         byte[] body = MultistatusWriter.Write(resources.Select(resource => PropfindResponseBuilder.Build(resource, query)));
         return Xml(207, body);
     }
 
-    private WebDavResource MemberOf(WebDavResource folder, ContentDirectoryEntry member)
+    private WebDavResource MemberOf(WebDavResource folder, ContentDirectoryEntry member, ContentCaller caller)
     {
         bool isCollection = member.Kind == ContentEntryKind.Directory;
         string href = folder.Href + Uri.EscapeDataString(member.Name) + (isCollection ? "/" : string.Empty);
-        return new WebDavResource(href, member.Name, isCollection, member.Length ?? 0, member.LastModifiedUtc, DeadPropertiesOf(href), LockDiscoveryOf(href));
+        return WithState(new WebDavResource(href, member.Name, isCollection, member.Length ?? 0, member.LastModifiedUtc), caller);
     }
 
-    private XElement? LockDiscoveryOf(string href) =>
-        state is null ? null : WebDavLockXml.LockDiscovery(state.Locks.LocksCovering(WebDavHref.KeyOf(href)), state.Locks.Now);
+    // The dead properties and locks of what the href reaches, through any peer-made link.
+    private WebDavResource WithState(WebDavResource resource, ContentCaller caller)
+    {
+        if (state is null)
+        {
+            return resource;
+        }
 
-    private IReadOnlyList<XElement>? DeadPropertiesOf(string href) => state?.PropertiesOf(WebDavHref.KeyOf(href));
-
+        WebDavPlace place = WebDavPlace.Of(store, resource.Href, caller);
+        return resource with
+        {
+            DeadProperties = state.PropertiesOf(place.ResourceKey),
+            LockDiscovery = WebDavLockXml.LockDiscovery(place.LocksShown(state.Locks), state.Locks.Now),
+        };
+    }
     private static WebDavAnswer Plain(int statusCode) => new(statusCode, [], []);
 
     private static WebDavAnswer Xml(int statusCode, byte[] body) =>

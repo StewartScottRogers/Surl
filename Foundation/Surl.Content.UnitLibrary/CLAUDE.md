@@ -238,5 +238,7 @@ cannot be read or parsed is `LinkRecordsLoadException`. With `AllowPeerLinks` of
 followed or rewritten. Its bytes are pinned in `LinkRecordsFormat`'s remarks. The file is input no one vouches for: a
 key or target that is not a path the store could have written is refused, so a tampered file never leaves the root.
 
+`ContentStore.RequestPathThroughPeerLinks(requestPath, caller)` (BL-3222) says which request path names a resource once
+every peer-made link is followed; WebDAV keys dead properties and locks by it.
 `ContentStore.DoPlacesOverlap(source, followsSourceLink, destination)` (BL-3212, `ContentStore.Overlap.cs`) says whether
 a copy or a move would take an entry onto or into itself once peer-made links are followed; WebDAV `COPY` and `MOVE` use it.

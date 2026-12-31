@@ -42,7 +42,7 @@ public sealed class DeleteAnswerer(ContentStore store, WebDavState? state = null
     public const int MaxFailuresNamed = 10_000;
 
     private readonly ContentStore store = store ?? throw new ArgumentNullException(nameof(store));
-    private readonly WebDavLockGuard? guard = state is null ? null : new WebDavLockGuard(state);
+    private readonly WebDavLockGuard? guard = state is null ? null : new WebDavLockGuard(state, store);
 
     /// <summary>
     /// Answers a <c>DELETE</c>.
@@ -74,7 +74,7 @@ public sealed class DeleteAnswerer(ContentStore store, WebDavState? state = null
         }
 
         return isLink || status!.Kind == ContentEntryKind.File
-            ? WebDavWriteTarget.Plain(DeleteFileAndItsProperties(named, request.RequestPath, request.Caller.ExchangeId) ? 204 : 403)
+            ? WebDavWriteTarget.Plain(DeleteFileAndItsProperties(named, request.RequestPath, isLink, request.Caller) ? 204 : 403)
             : AnswerForWholeFolder(request, named, cancellationToken);
     }
 
@@ -121,10 +121,11 @@ public sealed class DeleteAnswerer(ContentStore store, WebDavState? state = null
             return false;
         }
 
+        string key = WebDavPlace.Of(store, requestPath, walk.Caller).ResourceKey;
         bool removed = store.RemoveEmptyDirectory(mapping) == ContentChangeResult.Done;
         if (removed)
         {
-            state?.DropTree(WebDavHref.Of(requestPath, false), walk.Caller.ExchangeId);
+            state?.DropTree(key, walk.Caller.ExchangeId);
         }
         else
         {
@@ -134,12 +135,14 @@ public sealed class DeleteAnswerer(ContentStore store, WebDavState? state = null
         return removed;
     }
 
-    private bool DeleteFileAndItsProperties(ContentPathMapping mapping, string requestPath, long? exchangeId)
+    // A link's properties and locks are its target's, which stays (ADR-0242 decision 8).
+    private bool DeleteFileAndItsProperties(ContentPathMapping mapping, string requestPath, bool isLink, ContentCaller caller)
     {
+        string key = WebDavPlace.Of(store, requestPath, caller).ResourceKey;
         bool removed = store.DeleteFile(mapping) == ContentChangeResult.Done;
-        if (removed)
+        if (removed && !isLink)
         {
-            state?.DropTree(WebDavHref.Of(requestPath, false), exchangeId);
+            state?.DropTree(key, caller.ExchangeId);
         }
 
         return removed;
@@ -156,7 +159,7 @@ public sealed class DeleteAnswerer(ContentStore store, WebDavState? state = null
             return RemoveFolder(walk, memberPath, mapping, depth);
         }
 
-        bool removed = DeleteFileAndItsProperties(mapping, memberPath, walk.Caller.ExchangeId);
+        bool removed = DeleteFileAndItsProperties(mapping, memberPath, member.IsPeerLink, walk.Caller);
         if (!removed)
         {
             walk.Fail(memberPath, false);

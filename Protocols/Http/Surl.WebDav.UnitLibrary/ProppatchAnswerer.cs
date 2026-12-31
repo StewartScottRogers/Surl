@@ -30,7 +30,7 @@ public sealed class ProppatchAnswerer(ContentStore store, WebDavState state)
 {
     private readonly ContentStore store = store ?? throw new ArgumentNullException(nameof(store));
     private readonly WebDavState state = state ?? throw new ArgumentNullException(nameof(state));
-    private readonly WebDavLockGuard guard = new(state);
+    private readonly WebDavLockGuard guard = new(state, store);
 
     /// <summary>
     /// Answers a <c>PROPPATCH</c>.
@@ -73,7 +73,8 @@ public sealed class ProppatchAnswerer(ContentStore store, WebDavState state)
             return statuses;
         }
 
-        int refused = state.Apply(WebDavHref.Of(request.RequestPath, false), instructions, exchangeId: request.Caller.ExchangeId);
+        string key = WebDavPlace.Of(store, request.RequestPath, request.Caller).ResourceKey;
+        int refused = state.Apply(key, instructions, exchangeId: request.Caller.ExchangeId);
         if (refused >= 0)
         {
             statuses[refused] = 507;

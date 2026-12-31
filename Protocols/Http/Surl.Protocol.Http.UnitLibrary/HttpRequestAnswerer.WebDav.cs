@@ -191,7 +191,7 @@ internal sealed partial class HttpRequestAnswerer
         }
 
         var webDavRequest = new WebDavRequest(RequestPath(request.Target), null, [], caller, IfField: FieldValue(request, "If"));
-        var refusal = new WebDavLockGuard(webDavState).RefusalOf(webDavRequest, replaces ? WebDavWriteKind.ChangesResource : WebDavWriteKind.AddsMember, LookUpFileStatus(mapping).Status?.StrongETag());
+        var refusal = new WebDavLockGuard(webDavState, contentStore).RefusalOf(webDavRequest, replaces ? WebDavWriteKind.ChangesResource : WebDavWriteKind.AddsMember, LookUpFileStatus(mapping).Status?.StrongETag());
         if (refusal is null)
         {
             return null;

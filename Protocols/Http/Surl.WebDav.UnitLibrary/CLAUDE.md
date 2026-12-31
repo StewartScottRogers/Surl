@@ -75,7 +75,11 @@ the Curl port is never a client.
   as a member; a folder `COPY` leaves it out; a folder `DELETE` removes every link in it, dangling ones too
   (`ContentStore.ListPeerLinksWhateverTheListingSwitchSays`), and leaves the targets. `DELETE` and `MOVE` of a link, live
   or dangling, with or without a trailing `/`, act on the link (`WebDavWriteTarget.OfLinkItselfOr`).
-- `PropfindBodyReader`, `WebDavDepthField`, `WebDavHref`, `WebDavResource`, `MultistatusWriter`, `WebDavNames` -
+- Peer-made links keep no state of their own (ADR-0242 amendment 2, BL-3222): dead properties and locks are kept under
+  the path the links lead to (`WebDavPlace`, `ContentStore.RequestPathThroughPeerLinks`), so a link and its target share
+  them. `DELETE` and `MOVE` of a link leave them with the target and need its lock token. A lock on a folder above a link
+  still stands in the way through the link. An answer never names a link's target: a lock is shown under the requested
+  path. `WebDavLockGuard` takes the store as an optional second argument; the HTTP server passes it for `PUT`.- `PropfindBodyReader`, `WebDavDepthField`, `WebDavHref`, `WebDavResource`, `MultistatusWriter`, `WebDavNames` -
   internal, visible to `Surl.WebDav.UnitTests` only.
 
 `System.Xml` only: `XmlReader` with `DtdProcessing.Prohibit` and no resolver, at most 1 MiB of body, 64 levels of
