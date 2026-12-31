@@ -31,7 +31,6 @@ internal sealed record EchDecryptedClientHello(EchOutcome Outcome, ClientHello C
 /// <summary>Opens a ClientHello's ECH offer with the server's keys (RFC 9849 sections 7.1 and 7.1.1, ADR-0240 decisions 5 and 7).</summary>
 internal static class EchServerDecryption
 {
-    private const ushort HkdfSha256 = 0x0001;
     private const int ExtensionHeaderLength = 4;
     private const int HandshakeHeaderLength = 4;
 
@@ -130,13 +129,12 @@ internal static class EchServerDecryption
     private static bool Serves(EchConfigContents contents, EchOuterClientHello offer) =>
         contents.ConfigId == offer.ConfigId
         && contents.CipherSuites.Contains(offer.CipherSuite)
-        && offer.CipherSuite.KdfId == HkdfSha256
-        && (HpkeAead)offer.CipherSuite.AeadId is HpkeAead.Aes128Gcm or HpkeAead.ChaCha20Poly1305;
+        && HpkeSuite.CanSealWith(offer.CipherSuite.KdfId, offer.CipherSuite.AeadId);
 
     /// <summary>The context <paramref name="key"/> shares with the offer's sender, or null when its enc gives none.</summary>
     private static HpkeContext? SetupContext(EchServerKey key, EchOuterClientHello offer)
     {
-        if (offer.EncapsulatedKey.Length != HpkeBaseMode.KeySize)
+        if (offer.EncapsulatedKey.Length != HpkeKeyPair.PublicKeySize(key.KeyPair.Kem))
         {
             return null;
         }
@@ -144,10 +142,11 @@ internal static class EchServerDecryption
         try
         {
             return HpkeBaseMode.SetupBaseR(
+                key.KeyPair,
+                (HpkeKdf)offer.CipherSuite.KdfId,
+                (HpkeAead)offer.CipherSuite.AeadId,
                 offer.EncapsulatedKey.Span,
-                key.PrivateKey.Span,
-                [.. "tls ech\0"u8, .. key.Config.Encoded.Span],
-                (HpkeAead)offer.CipherSuite.AeadId);
+                [.. "tls ech\0"u8, .. key.Config.Encoded.Span]);
         }
         catch (CryptographicException)
         {

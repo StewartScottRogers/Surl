@@ -3,7 +3,7 @@ namespace Surl.Cryptography.Hpke;
 [TestClass]
 public sealed class HpkeContextTests
 {
-    public static IEnumerable<Rfc9180Vector> Vectors => [Rfc9180Vector.A11, Rfc9180Vector.A21];
+    public static IEnumerable<Rfc9180Vector> Vectors => Rfc9180Vector.All;
 
     [TestMethod]
     [DynamicData(nameof(Vectors))]
@@ -137,5 +137,6 @@ public sealed class HpkeContextTests
     }
 
     private static HpkeContext ReceiverOf(Rfc9180Vector vector) =>
-        HpkeBaseMode.SetupBaseR(vector.PublicKeyEphemeral, vector.PrivateKeyReceiver, vector.Info, vector.Aead);
+        HpkeBaseMode.SetupBaseR(
+            new HpkeKeyPair(vector.Kem, vector.PrivateKeyReceiver), vector.Kdf, vector.Aead, vector.PublicKeyEphemeral, vector.Info);
 }

@@ -5,14 +5,16 @@ namespace Surl.Cryptography.Hpke;
 [TestClass]
 public sealed class HpkeBaseModeTests
 {
-    public static IEnumerable<Rfc9180Vector> Vectors => [Rfc9180Vector.A11, Rfc9180Vector.A21];
+    public static IEnumerable<Rfc9180Vector> Vectors => Rfc9180Vector.All;
 
     [TestMethod]
     [DynamicData(nameof(Vectors))]
     public void SetupBaseR_RfcVector_ReproducesKeyScheduleOutputs(Rfc9180Vector vector)
     {
+        HpkeKeyPair receiver = new(vector.Kem, vector.PrivateKeyReceiver);
+
         HpkeContext context = HpkeBaseMode.SetupBaseR(
-            vector.PublicKeyEphemeral, vector.PrivateKeyReceiver, vector.Info, vector.Aead);
+            receiver, vector.Kdf, vector.Aead, vector.PublicKeyEphemeral, vector.Info);
 
         CollectionAssert.AreEqual(vector.Key, context.Key);
         CollectionAssert.AreEqual(vector.BaseNonce, context.BaseNonce);
@@ -24,7 +26,7 @@ public sealed class HpkeBaseModeTests
     public void SetupBaseS_RfcVector_ReproducesEncAndKeyScheduleOutputs(Rfc9180Vector vector)
     {
         HpkeContext context = HpkeBaseMode.SetupBaseS(
-            vector.PublicKeyReceiver, vector.Info, vector.Aead, vector.PrivateKeyEphemeral, out byte[] enc);
+            vector.Suite, vector.PublicKeyReceiver, vector.Info, vector.PrivateKeyEphemeral, out byte[] enc);
 
         CollectionAssert.AreEqual(vector.PublicKeyEphemeral, enc);
         CollectionAssert.AreEqual(vector.Key, context.Key);
@@ -62,7 +64,7 @@ public sealed class HpkeBaseModeTests
         Rfc9180Vector vector = Rfc9180Vector.A11;
 
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => HpkeBaseMode.SetupBaseR(
-            vector.PublicKeyEphemeral, vector.PrivateKeyReceiver, vector.Info, (HpkeAead)2));
+            vector.PublicKeyEphemeral, vector.PrivateKeyReceiver, vector.Info, (HpkeAead)4));
     }
 
     [TestMethod]
@@ -71,7 +73,7 @@ public sealed class HpkeBaseModeTests
         Rfc9180Vector vector = Rfc9180Vector.A11;
 
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => HpkeBaseMode.SetupBaseS(
-            vector.PublicKeyReceiver, vector.Info, (HpkeAead)2, vector.PrivateKeyEphemeral, out _));
+            vector.PublicKeyReceiver, vector.Info, (HpkeAead)4, vector.PrivateKeyEphemeral, out _));
     }
 
     [TestMethod]

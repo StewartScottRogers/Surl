@@ -9,6 +9,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Fixtures\*.txt" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Surl.Cryptography.Hpke.UnitLibrary\Surl.Cryptography.Hpke.UnitLibrary.csproj" />
   </ItemGroup>
 

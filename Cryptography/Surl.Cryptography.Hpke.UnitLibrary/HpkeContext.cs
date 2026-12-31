@@ -9,7 +9,10 @@ namespace Surl.Cryptography.Hpke;
 /// </summary>
 public sealed class HpkeContext
 {
-    /// <summary>The largest <c>L</c> <see cref="Export" /> accepts: 255 times the hash size (RFC 9180 section 5.3).</summary>
+    /// <summary>
+    /// The largest <c>L</c> <see cref="Export" /> accepts from an HKDF-SHA256 context: 255 times the hash size (RFC 9180
+    /// section 5.3). A context of a longer hash accepts 255 times that hash size.
+    /// </summary>
     public const int MaxExportLength = 255 * 32;
 
     /// <summary>The sequence number a context refuses to use: 2^96 - 1, the largest a 12-byte nonce holds (RFC 9180 section 5.2).</summary>
@@ -17,15 +20,18 @@ public sealed class HpkeContext
 
     private readonly HpkeAead aead;
 
+    private readonly HpkeHkdf hkdf;
+
     private readonly byte[] key;
 
     private readonly byte[] baseNonce;
 
     private readonly byte[] exporterSecret;
 
-    internal HpkeContext(HpkeAead aead, byte[] key, byte[] baseNonce, byte[] exporterSecret)
+    internal HpkeContext(HpkeAead aead, HpkeHkdf hkdf, byte[] key, byte[] baseNonce, byte[] exporterSecret)
     {
         this.aead = aead;
+        this.hkdf = hkdf;
         this.key = key;
         this.baseNonce = baseNonce;
         this.exporterSecret = exporterSecret;
@@ -74,14 +80,14 @@ public sealed class HpkeContext
 
     /// <summary>The secret exporter interface (RFC 9180 section 5.3).</summary>
     /// <param name="exporterContext">The application-supplied context, of any length.</param>
-    /// <param name="length">How many bytes to export, 1 to <see cref="MaxExportLength" />.</param>
+    /// <param name="length">How many bytes to export, 1 to 255 times the KDF's hash size.</param>
     /// <returns>The exported secret.</returns>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="length" /> is outside 1 to <see cref="MaxExportLength" />.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="length" /> is outside that range.</exception>
     public byte[] Export(ReadOnlySpan<byte> exporterContext, int length)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(length, 1);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(length, MaxExportLength);
-        return HpkeBaseMode.LabeledExpand(HpkeBaseMode.HpkeSuiteId(aead), exporterSecret, "sec", exporterContext, length);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(length, 255 * hkdf.HashSize);
+        return hkdf.LabeledExpand(exporterSecret, "sec", exporterContext, length);
     }
 
     /// <summary>The base nonce exclusive-ored with the sequence number, big endian (RFC 9180 section 5.2).</summary>

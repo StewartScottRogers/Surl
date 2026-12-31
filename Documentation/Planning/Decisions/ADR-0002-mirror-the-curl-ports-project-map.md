@@ -36,6 +36,7 @@
 - **Amended:** decision 3's table by [ADR-0225](ADR-0225-the-websocket-server-speaks-a-subprotocol.md) (2026-12-12), which adds one library for the `graphql-transport-ws` WebSocket subprotocol, in `Protocols/Http/`: `Surl.WebSocketSubprotocol.GraphqlTransportWs.UnitLibrary`, referencing `Surl.Protocol.Abstractions.UnitLibrary`, `Surl.MessageBus.UnitLibrary` and `Surl.WebSocket.UnitLibrary`. BL-2765 creates the project; BL-2766 adds `Surl.WebSocketSubprotocol.Wamp.UnitLibrary` with the same three references and its row; BL-2767 adds `Surl.WebSocketSubprotocol.Stomp.UnitLibrary` with the same three references and its row. No protocol server references it; `Surl.Composition.UnitLibrary` will.
 - **Amended:** decision 3's table by [ADR-0223](ADR-0223-the-http-server-takes-dpop-bound-tokens.md) (2026-12-11), which adds one library for DPoP proof checking, in `Protocols/Http/`: `Surl.Dpop.UnitLibrary` (RFC 9449 proof checks, the replay set and the nonce source), referencing `Surl.Jose.UnitLibrary` only; and lets `Surl.Protocol.Http.UnitLibrary` and `Surl.OpenIdProvider.UnitLibrary` reference it. `Surl.Authentication.UnitLibrary` does not hold it, because no protocol server may reference that library. BL-2739 creates the project and its `ProtocolIsolationTests` row, BL-2740 adds the HTTP server's reference and BL-2822 the provider's.
 - **Amended:** decision 3's table by [ADR-0240](ADR-0240-how-surl-serves-encrypted-client-hello.md) (2026-12-30), which adds no library: `Surl.Tls13.UnitLibrary` and `Surl.Networking.UnitLibrary` may reference `Surl.Cryptography.Hpke.UnitLibrary` (ADR-0215) for Encrypted Client Hello. BL-3102 and BL-3104 add the references. No protocol server gains one.
+- **Amended:** decision 3's table by [ADR-0240](ADR-0240-how-surl-serves-encrypted-client-hello.md) amendment 1 (2026-12-31, BL-3139): `Surl.Cryptography.Hpke.UnitLibrary` also references `Surl.Cryptography.Curve448.UnitLibrary`, for DHKEM(X448).
 
 ## Context
 
@@ -88,7 +89,7 @@ Three questions followed:
    | `Surl.Cryptography.Curve448.UnitLibrary` (ADR-0147) | nothing |
    | `Surl.Cryptography.Dsa.UnitLibrary` (ADR-0235) | nothing |
    | `Surl.Cryptography.Ed25519.UnitLibrary` (ADR-0048) | `Surl.Cryptography.Curve25519.UnitLibrary` |
-   | `Surl.Cryptography.Hpke.UnitLibrary` (ADR-0215) | `Surl.Cryptography.ChaCha20.UnitLibrary`, `Surl.Cryptography.Curve25519.UnitLibrary`, `Surl.Cryptography.Poly1305.UnitLibrary` |
+   | `Surl.Cryptography.Hpke.UnitLibrary` (ADR-0215) | `Surl.Cryptography.ChaCha20.UnitLibrary`, `Surl.Cryptography.Curve25519.UnitLibrary`, `Surl.Cryptography.Curve448.UnitLibrary`, `Surl.Cryptography.Poly1305.UnitLibrary` |
    | `Surl.Cryptography.MlKem.UnitLibrary` (ADR-0082) | nothing |
    | `Surl.Cryptography.Noise.UnitLibrary` (ADR-0219) | `Surl.Cryptography.Blake2s.UnitLibrary`, `Surl.Cryptography.ChaCha20.UnitLibrary`, `Surl.Cryptography.Curve25519.UnitLibrary`, `Surl.Cryptography.Poly1305.UnitLibrary` |
    | `Surl.Cryptography.Poly1305.UnitLibrary` (ADR-0048) | nothing |
