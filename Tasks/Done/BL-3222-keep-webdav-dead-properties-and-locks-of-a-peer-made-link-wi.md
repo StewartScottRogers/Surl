@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.WebDav.UnitLibrary, Protocols/Http/Surl.WebDav.UnitTests, Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests, Foundation/Surl.Content.UnitLibrary, Foundation/Surl.Content.UnitTests]
 requirement: none
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-3222 — Keep WebDAV dead properties and locks of a peer-made link with its target
 
@@ -33,3 +33,4 @@ Found by reading the code in BL-3220; not reproduced. `ProppatchAnswerer`, `Prop
 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. WebDAV dead properties and locks of a peer-made link are kept with its target
