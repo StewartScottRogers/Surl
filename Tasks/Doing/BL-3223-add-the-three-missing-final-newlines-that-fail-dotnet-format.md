@@ -22,7 +22,7 @@ Found by BL-3217 (2026-12-31): the three files in `touches` lack a final newline
 
 ## Acceptance criteria
 
-- [ ] `dotnet format Surl.slnx --verify-no-changes` exits 0.
+- [x] `dotnet format Surl.slnx --verify-no-changes` exits 0.
 
 ## Notes
 
