@@ -22,9 +22,14 @@ Found by BL-3127 by reading the code, with no test: a login pending when the shu
 
 ## Acceptance criteria
 
-- [ ] A test shows a login pending at drain start is answered within the grace, with a test-side timeout, or the Notes say why this is not so for any host.
+- [x] A test shows a login pending at drain start is answered within the grace, with a test-side timeout, or the Notes say why this is not so for any host.
 
 ## Notes
+
+- Not so for any host: they do not differ. Every HTTP host judges a login with `ExchangeContext.CancellationToken` (HTTP/1.x, HTTP/2 and HTTP/3 in `HttpRequestAnswerer`, WebSocket, gRPC, MASQUE, WebTransport). The serving engine cancels that token at shutdown only after its own grace (`InFlightExchanges.WaitForAllAsync`), so a login pending when the stop begins has that grace everywhere, and is cut in every host when it ends.
+- WebTransport's further five-second drain starts at that cancellation; it serves what is already accepted. Letting a login run on into it would give WebTransport more than the other hosts have, so no production code changed.
+- `ServeSessionAsync_ExchangeCancelledWhileALoginIsPending_TheLoginIsCutAndNothingIsAnswered` pins it. It also showed one real difference: WebTransport resets the cut CONNECT `H3_INTERNAL_ERROR` and notes that the protocol server threw `TaskCanceledException`, which the other hosts do not. Filed as a follow-up.
+- No production code changed, so no coverage was measured.
 
 ## Log
 
