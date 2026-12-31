@@ -54,3 +54,4 @@ Make these cases run and pass, then update the pass-rate rows.
 - 2026-12-30: Backlog -> Doing.
 - 2026-12-30: Doing -> Backlog. Not started; a failing upstream case (BL-3194) is fixed first and they share files
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Blocked. Waiting for a ci.yml run of factory/phase-1 at d852dbf0 or later to add case 1286 to the linux-x64, osx-arm64, osx-x64, linux-arm64 and win-arm64 passing lists and rows; win-x64 done
