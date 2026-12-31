@@ -6,7 +6,8 @@ namespace Surl.Networking;
 /// Reads the first TLS record off a transport and says of a ClientHello in it whether it offers
 /// TLS 1.3 and no version below it (<see cref="OffersOnlyTls13"/>) and whether it offers TLS 1.3
 /// at all (<see cref="OffersTls13"/>), which a listener limited to TLS 1.3 goes by (ADR-0157,
-/// decision 1 and amendment 1). It keeps every byte it read so the chosen stream can have them
+/// decision 1 and amendment 1), and whether it offers ECH (<see cref="OffersEch"/>, ADR-0240
+/// decision 8). It keeps every byte it read so the chosen stream can have them
 /// replayed.
 /// </summary>
 internal sealed class ClientHelloPeek
@@ -38,6 +39,10 @@ internal sealed class ClientHelloPeek
 
     /// <summary>Whether the ClientHello lists TLS 1.3 among its supported versions, whatever else it lists.</summary>
     public bool OffersTls13 => ClientHello?.SupportedVersions is { } versions && versions.Contains(Tls13Version);
+
+    /// <summary>Whether the ClientHello carries <c>encrypted_client_hello</c> (RFC 9849).</summary>
+    public bool OffersEch =>
+        ClientHello?.Extensions.Any(extension => extension.Type == TlsExtensionType.EncryptedClientHello) == true;
 
     /// <summary>
     /// Reads the first record: its five-byte header and then its fragment, or as much as the transport

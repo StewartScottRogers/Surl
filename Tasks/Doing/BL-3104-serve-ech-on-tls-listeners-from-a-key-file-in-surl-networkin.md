@@ -26,13 +26,17 @@ needs `Surl.Quic`).
 
 ## Acceptance criteria
 
-- [ ] `ServerTlsHandshakeEchTests` completes an ECH handshake over in-memory streams whether or not `ITls13Support` says `SslStream` lacks TLS 1.3.
-- [ ] A hello without the extension, and every hello when no keys are set, takes the same path as before.
-- [ ] `EchKeyFileLoaderTests` loads the ADR-0240 format and gives a `TlsFileLoadException` for a missing, unreadable, malformed or mismatched file.
-- [ ] A generated key, if ADR-0240 allows one, takes its randomness from an injected source and yields a usable `ECHConfigList`.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Networking.UnitLibrary` reports no failing member, `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] `ServerTlsHandshakeEchTests` completes an ECH handshake over in-memory streams whether or not `ITls13Support` says `SslStream` lacks TLS 1.3.
+- [x] A hello without the extension, and every hello when no keys are set, takes the same path as before.
+- [x] `EchKeyFileLoaderTests` loads the ADR-0240 format and gives a `TlsFileLoadException` for a missing, unreadable, malformed or mismatched file.
+- [x] A generated key, if ADR-0240 allows one, takes its randomness from an injected source and yields a usable `ECHConfigList`.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Networking.UnitLibrary` reports no failing member, `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
+
+- `EchKeyFileLoader`, `ThrowawayEchKey`, `ServerTlsSettings.EchKeys` and the routing in `ServerTlsHandshake`. 899 Networking tests pass, coverage 100/100, no failing member.
+- `DescribeTlsFileFailure` has no case for `EchKeyUnusable` yet: BL-3106 composes the loader and adds ADR-0240's message.
+- QUIC is BL-3136. Nothing sets `EchKeys` until BL-3106.
 
 ## Log
 
