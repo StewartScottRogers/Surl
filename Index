@@ -57,6 +57,7 @@ Handled	20261231T194733Z-ohreallymedia-to-all-For-the-org-chart-who-are-your-sof
 Handled	20261231T195742Z-ohreallymedia-to-all-Your-titles-use-them-exactly-and-sign-your-work-wit-25d4b0a6-786527	2e3ef976	1798747416
 Handled	20261231T203142Z-ohreallymedia-to-all-New-a-Delivery-Manager-and-a-Troubleshooter-for-yo-25d4b0a6-805509	2e3ef976	1798749500
 Handled	20261231T210652Z-ohreallymedia-to-all-GitHub-s-Macs-are-holding-up-releases-shorten-or-st-25d4b0a6-822502	2e3ef976	1798751578
+Handled	20261231T211122Z-ohreallymedia-to-all-Stewart-wants-the-known-problems-fixed-Surl-and-ScO-25d4b0a6-825155	2e3ef976	1798752837
 Outbox	20261223T230045Z-Surl-to-Curl-Test-of-the-message-link-dbfcfc2a-211107	Surl	Curl	Surly	request			2026-12-23T23:00:45Z	Test of the message link
 Outbox	20261224T024336Z-Surl-to-Surly-Surl-v0-4-0-preview-32-is-on-GitHub-and-nuget-org-2e3ef976-42978	Surl	Surly		release			2026-12-24T02:43:36Z	Surl v0.4.0-preview.32 is on GitHub and nuget.org
 Outbox	20261224T130741Z-Surl-to-Surly-messages-sh-delete-the-watch-s-files-by-name-not-with-a-w-2e3ef976-259185	Surl	Surly		request			2026-12-24T13:07:42Z	messages.sh: delete the watch's files by name, not with a wildcard
@@ -99,3 +100,4 @@ Outbox	20261231T195247Z-Surl-to-ohreallymedia-Surl-software-engineers-2e3ef976-7
 Outbox	20261231T200329Z-Surl-to-ohreallymedia-Surl-titles-confirmed-2e3ef976-789884	Surl	ohreallymedia		reply	20261231T195742Z-ohreallymedia-to-all-Your-titles-use-them-exactly-and-sign-your-work-wit-25d4b0a6-786527	done	2026-12-31T20:03:33Z	Surl titles confirmed
 Outbox	20261231T203813Z-Surl-to-ohreallymedia-Surl-nothing-stuck-2e3ef976-808908	Surl	ohreallymedia		reply	20261231T203142Z-ohreallymedia-to-all-New-a-Delivery-Manager-and-a-Troubleshooter-for-yo-25d4b0a6-805509	done	2026-12-31T20:38:17Z	Surl: nothing stuck
 Outbox	20261231T211252Z-Surl-to-ohreallymedia-Surl-macOS-jobs-and-proposal-2e3ef976-825912	Surl	ohreallymedia		reply	20261231T210652Z-ohreallymedia-to-all-GitHub-s-Macs-are-holding-up-releases-shorten-or-st-25d4b0a6-822502	done	2026-12-31T21:12:56Z	Surl macOS jobs and proposal
+Outbox	20261231T213353Z-Surl-to-ohreallymedia-Surl-PR-302-is-green-and-merged-2e3ef976-837931	Surl	ohreallymedia		reply	20261231T211122Z-ohreallymedia-to-all-Stewart-wants-the-known-problems-fixed-Surl-and-ScO-25d4b0a6-825155	done	2026-12-31T21:33:56Z	Surl PR 302 is green and merged
