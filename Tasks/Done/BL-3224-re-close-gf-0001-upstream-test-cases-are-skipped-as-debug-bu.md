@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance, Documentation/Conformance, Documentation/Planning/Decisions, UpstreamCurlBuilds.json, Build-DebugUpstreamCurl.ps1]
 requirement: none
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-3224 — Re-close GF-0001: Upstream test cases are skipped as debug-build
 
@@ -42,12 +42,22 @@ Make these cases run and pass, then update the pass-rate rows.
 
 ## Acceptance criteria
 
-- [ ] `debug-build` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] `debug-build` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
+- [x] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+- The 2 `linux-x64` cases were 96 (`curl --version`) and 558 (`lib558`), counted `debug-build` only because the row
+  was measured at `1bff7638`, before BL-3192 (ADR-0245 amendment 1). No code change was needed.
+- CI run 52972568718 (`factory/phase-1`, `925b7cd9`, succeeded) had already measured them: both skip
+  `no-server-half` (ADR-0249), no `linux-x64` case skips `debug-build`, 1,649 passed, none failed. No new run was needed.
+- Updated the `linux-x64` pass-rate row and skip table. The other five platforms are `excluded` (ADR-0245).
+- `RunGapAnalysis.ps1 -DryRun -SkipMeasurement` and `Write-GapFindings.ps1 -DryRun` show GF-0001 would close.
+  `Gap/` is outside this task's `touches`, so the next gap analysis writes it.
+- No library changed, so there was no coverage to measure.
 
 ## Log
 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. linux-x64 row moved to 925b7cd9: no case skips debug-build; other platforms excluded (ADR-0245)
