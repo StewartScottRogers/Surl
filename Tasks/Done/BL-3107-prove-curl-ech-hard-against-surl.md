@@ -8,7 +8,7 @@ depends-on: [BL-3106]
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlUsesEncryptedClientHelloWithSurlTests.cs, Conformance/Surl.Conformance.UnitTests/TestCertificateAuthority.cs, Documentation/Planning/Decisions/ADR-0240-how-surl-serves-encrypted-client-hello.md]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3107 — Prove curl --ech hard against surl
 
@@ -38,3 +38,4 @@ using the pinned build with the `ECH` feature (the static one). A product defect
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. Pinned upstream curl completes --ech hard against surl, also through a HelloRetryRequest; stale list exits 101, grease 0
