@@ -40,10 +40,14 @@ Make these cases run and pass, then update the pass-rate rows.
 
 ## Acceptance criteria
 
-- [ ] `perl-command` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] `perl-command` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
+- [x] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+All 27 cases (28 with disabled 1182) are perl scripts that check curl's own source tree, test runner or help text and start
+no server, so none was made to run: they are excluded on every platform (ADR-0250). `Write-GapFindings.ps1 -DryRun`
+would close GF-0006; the findings are written by the next gap analysis. No library changed, so no coverage to measure.
 
 ## Log
 
