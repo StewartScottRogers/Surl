@@ -29,3 +29,4 @@ Found while working BL-3131 (2026-12-31). `mcp+stdio:` builds its content store 
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing.
