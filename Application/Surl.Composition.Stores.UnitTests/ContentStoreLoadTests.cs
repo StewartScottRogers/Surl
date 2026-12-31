@@ -115,6 +115,42 @@ public sealed class ContentStoreLoadTests
             () => LoadAsync(null!, new InMemoryContentFileSystem(TimeProvider.System)));
     }
 
+    [TestMethod]
+    public async Task LoadOwnersAsync_WithoutADataDirectory_KeepsTheOwnersInMemory()
+    {
+        var content = new ContentStore(Root, new InMemoryContentFileSystem(TimeProvider.System), new ContentExposureOptions());
+
+        Assert.IsNull(await ContentStoreRegistration.LoadOwnersAsync(content, null, TestContext.CancellationToken));
+        Assert.IsNull(content.OwnerRecordsPath);
+    }
+
+    [TestMethod]
+    public async Task LoadOwnersAsync_WithADataDirectory_KeepsTheOwnersInItsSurlFolder()
+    {
+        var content = new ContentStore(Root, new InMemoryContentFileSystem(TimeProvider.System), new ContentExposureOptions());
+
+        Assert.IsNull(await ContentStoreRegistration.LoadOwnersAsync(content, "data", TestContext.CancellationToken));
+        Assert.AreEqual(Path.Join(Root, ".surl", "owners"), content.OwnerRecordsPath);
+    }
+
+    [TestMethod]
+    public async Task LoadOwnersAsync_AMalformedFile_AnswersTheFileAndReason()
+    {
+        var fileSystem = new InMemoryContentFileSystem(TimeProvider.System);
+        var path = Path.Join(Root, ".surl", "owners");
+        fileSystem.CreateDirectory(Path.Join(Root, ".surl"));
+        await using (var stream = fileSystem.CreateFileForAsyncWrite(path))
+        {
+            await stream.WriteAsync("junk"u8.ToArray(), TestContext.CancellationToken);
+        }
+
+        var content = new ContentStore(Root, fileSystem, new ContentExposureOptions());
+
+        Assert.AreEqual(
+            $"(37) Could not read {path}: {ContentStore.MalformedOwnerRecordsReason}",
+            await ContentStoreRegistration.LoadOwnersAsync(content, "data", TestContext.CancellationToken));
+    }
+
     private sealed class UnreadableFolder(Exception failure, bool isDurable) : IStoreFolder
     {
         public bool IsDurable => isDurable;

@@ -53,8 +53,48 @@ public sealed class ContentStoreRegistration(ContentStore content, ObjectMetadat
     /// <inheritdoc />
     public Task LoadAsync(StoreLoadContext context, CancellationToken cancellationToken) => Task.CompletedTask;
 
-    /// <inheritdoc />
-    public Task SaveAsync(IStoreFolder folder, CancellationToken cancellationToken) => Task.CompletedTask;
+    /// <summary>
+    /// Writes the content store's owner records file again when its last rewrite failed
+    /// (<see cref="ContentStore.SaveUnsavedOwners"/>); every other change was written as it was made.
+    /// </summary>
+    /// <param name="folder">Not used: the content store knows where its file is.</param>
+    /// <param name="cancellationToken">Not used.</param>
+    /// <returns>A completed task.</returns>
+    /// <exception cref="IOException">The owner records still cannot be written.</exception>
+    public Task SaveAsync(IStoreFolder folder, CancellationToken cancellationToken)
+    {
+        content.SaveUnsavedOwners();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// With a data directory, loads <paramref name="content"/>'s owners and groups from
+    /// <c>&lt;data directory&gt;/.surl/owners</c> and keeps them there from then on
+    /// (<see cref="ContentStore.LoadAndPersistOwnersAsync"/>, ADR-0241 decision 2); without one does nothing.
+    /// </summary>
+    /// <param name="content">The content store.</param>
+    /// <param name="dataDirectory">The <c>--directory</c> path, or <see langword="null"/> when there is none.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns><see langword="null"/>, or the message after the <c>surl: </c> prefix when the file cannot be loaded.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="content"/> is <see langword="null"/>.</exception>
+    public static async Task<string?> LoadOwnersAsync(ContentStore content, string? dataDirectory, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        if (dataDirectory is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            await content.LoadAndPersistOwnersAsync(cancellationToken);
+            return null;
+        }
+        catch (OwnerRecordsLoadException failure)
+        {
+            return $"(37) Could not read {failure.FilePath}: {failure.Message}";
+        }
+    }
 
     /// <summary>
     /// Builds the object metadata index the content store holds from the <c>index</c> file its

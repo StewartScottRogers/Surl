@@ -22,12 +22,15 @@ ADR-0241 decision 2. BL-3111 keeps the records in memory. Load at start as `Obje
 
 ## Acceptance criteria
 
-- [ ] A record written by one content store is read by the next one over the same folder.
-- [ ] The file is rewritten through a temporary file and `MoveFileReplacing`; a malformed file stops the start with the same exit code as a malformed object metadata index.
-- [ ] Without `--directory` nothing is written.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass and `Measure-CodeQuality.ps1` reports no failing member for each library touched.
+- [x] A record written by one content store is read by the next one over the same folder.
+- [x] The file is rewritten through a temporary file and `MoveFileReplacing`; a malformed file stops the start with the same exit code as a malformed object metadata index.
+- [x] Without `--directory` nothing is written.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass and `Measure-CodeQuality.ps1` reports no failing member for each library touched.
 
 ## Notes
+
+- ContentStore.LoadAndPersistOwnersAsync turns writing on; bytes pinned in OwnerRecordsFormat. A failed rewrite keeps the change and is retried at save.
+- SurlServerComposition.UnderTheLock.cs (beyond touches) loads the file under the data-directory lock; owners is now a reserved store folder name (StoreFolderNames.cs).
 
 ## Log
 

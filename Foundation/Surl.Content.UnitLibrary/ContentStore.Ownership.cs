@@ -121,15 +121,17 @@ public sealed partial class ContentStore
             if (ownership == default)
             {
                 ownersByKey.Remove(key);
-                return OwnerRecording.Changed;
             }
-
-            if (!isRecorded && ownersByKey.Count >= MaxOwnerRecords)
+            else if (!isRecorded && ownersByKey.Count >= MaxOwnerRecords)
             {
                 return OwnerRecording.Refused;
             }
+            else
+            {
+                ownersByKey[key] = ownership;
+            }
 
-            ownersByKey[key] = ownership;
+            WriteOwnerRecords();
             return OwnerRecording.Changed;
         }
     }
@@ -167,11 +169,22 @@ public sealed partial class ContentStore
     {
         lock (ownersGate)
         {
-            foreach (string recorded in KeysAtOrBelow(key))
+            if (RemoveOwnersAtOrBelow(key))
             {
-                ownersByKey.Remove(recorded);
+                WriteOwnerRecords();
             }
         }
+    }
+
+    private bool RemoveOwnersAtOrBelow(string key)
+    {
+        string[] removed = KeysAtOrBelow(key);
+        foreach (string recorded in removed)
+        {
+            ownersByKey.Remove(recorded);
+        }
+
+        return removed.Length > 0;
     }
 
     // The records at and below the old name move to the new one, and those of a replaced target go.
@@ -180,11 +193,16 @@ public sealed partial class ContentStore
         lock (ownersGate)
         {
             KeyValuePair<string, Ownership>[] moving = [.. KeysAtOrBelow(fromKey).Select(key => KeyValuePair.Create(key, ownersByKey[key]))];
-            ForgetOwners(toKey);
-            ForgetOwners(fromKey);
+            bool replaced = RemoveOwnersAtOrBelow(toKey);
+            RemoveOwnersAtOrBelow(fromKey);
             foreach ((string key, Ownership ownership) in moving)
             {
                 ownersByKey[toKey + key[fromKey.Length..]] = ownership;
+            }
+
+            if (replaced || moving.Length > 0)
+            {
+                WriteOwnerRecords();
             }
         }
     }
@@ -210,6 +228,8 @@ public sealed partial class ContentStore
             {
                 ownersByKey.Add(key, ownership);
             }
+
+            WriteOwnerRecords();
         }
     }
 

@@ -19,10 +19,13 @@ public static class StoreFolderNames
     /// <summary>The DNS zones' folder under <c>.surl</c>: <c>dns</c>.</summary>
     public const string Dns = "dns";
 
+    /// <summary>The content store's owner records file under <c>.surl</c>: <c>owners</c>.</summary>
+    public const string OwnersFile = "owners";
+
     /// <summary>The data directory's lock file under <c>.surl</c>: <c>lock</c>.</summary>
     public const string LockFile = "lock";
 
-    // Each built-in store's folder, then the data directory lock's file. A built-in store with no folder of its own takes its
+    // Each built-in store's folder, then the owner records file and the data directory lock's file. A built-in store with no folder of its own takes its
     // name as the folder (the load walk's rule), so the well-known store names are reserved as folders too.
     private static readonly HashSet<string> Reserved = new(StringComparer.Ordinal)
     {
@@ -32,6 +35,7 @@ public static class StoreFolderNames
         ObjectMetadataIndex.ObjectsFolderName,
         Dns,
         Extended.Protocol.Amqp0.Amqp0ExchangeFiles.StateFolderName,
+        OwnersFile,
         LockFile,
     };
 
