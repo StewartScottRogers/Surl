@@ -38,7 +38,7 @@ decision 5). This is success criterion 2 of the
 
 | Platform | Commit | Date | Reference pin SHA-256 | Total | Runnable | Passed | Failed | Skipped | test-server-choice | Pass rate |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `win-x64` | `c4cb124f` | 2026-12-31 | `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778` | 2,013 | 1,233 | 1,233 | 0 | 780 | 34 | 100.0% |
+| `win-x64` | `071783f5` | 2026-12-31 | `0E773709C3A44DB47B88B71351D902027682ED87C3BD3821009E454BACCA8778` | 2,013 | 1,233 | 1,233 | 0 | 780 | 34 | 100.0% |
 | `linux-x64` | `686ee12f` | 2026-12-31 | `153CA463957609117D21A848BE29B70691B85F9E5CC9370C7DAA037B839A4E45` | 2,013 | 1,616 | 1,616 | 0 | 397 | 34 | 100.0% |
 | `osx-arm64` | `686ee12f` | 2026-12-31 | `04E0E69BCD3BD814EC093551A0447AC14EDEEA9D395B468A2025DCB3F766EEBF` | 2,013 | 1,336 | 1,336 | 0 | 677 | 34 | 100.0% |
 | `osx-x64` | `af88bd80` | 2026-12-26 | `D7FF98407835D4D54B6F6AA2164B63956073342E14A354C48166F01D169F4EBA` | 2,013 | 1,336 | 1,336 | 0 | 677 | 34 | 100.0% |
@@ -56,7 +56,7 @@ RTSP case 571 skips `servercmd-unsupported:rtp` (BL-3204). On `osx-arm64`: 1,336
 the passing list unchanged, and `precheck` is 3 (241, 307 and 1083). Case 1286 skips `strippart-unsupported` on both,
 since the run's commit is older than its fix. The `win-x64`, `osx-x64`, `linux-arm64` and `win-arm64` rows had no run.
 
-BL-3185 (2026-12-31) moved `win-x64` to commit `c4cb124f` from a local run with the pinned builds: 1,233 runnable,
+BL-3185 (2026-12-31) moved `win-x64` from a local run with the pinned builds of its changes on top of commit `071783f5`: 1,233 runnable,
 1,233 passed, 780 skipped, the passing list unchanged. No case skips `unparsable`: cases 758, 1569, 1570 and 1614 now
 parse ([ADR-0254](../Planning/Decisions/ADR-0254-a-part-outside-every-section-is-left-unread-as-upstream-leaves-it.md)),
 so 758, 1569 and 1570 skip `libtest` there and 1614 `unittest`. The other rows had no run.
