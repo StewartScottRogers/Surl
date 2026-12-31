@@ -22,9 +22,11 @@ The test gives the same answer on a slow runner as on a fast one.
 
 ## Acceptance criteria
 
-- [ ] The test depends on no real elapsed time, and the fast tests pass.
+- [x] The test depends on no real elapsed time, and the fast tests pass.
 
 ## Notes
+
+The fault was in the test. `InFlightExchanges` ends each grace period by the first of the server clock and the system clock (BL-2808, deliberate), so with the default 5 s an exchange that took over 5 real seconds to end after being given up had its lingering close ended. The test is now two: the default grace is seen as a 5 s timer on the server clock, and the lingering close is checked with a 77 min grace run out on the manual clock, which no run can spend on the system clock. The remaining real-time limits are hang guards. No production change.
 
 ## Log
 
