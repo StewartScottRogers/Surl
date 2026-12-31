@@ -291,6 +291,32 @@ public sealed class UpstreamCurlTransfersFilesWithSurlOverSftpTests
     }
 
     [TestMethod]
+    [DataRow("ln /a.txt /l.txt")]
+    [DataRow("symlink /a.txt /l.txt")]
+    public async Task Quote_LinkWithPeerLinksAllowed_DownloadsTheTargetThroughTheLink(string command)
+    {
+        await using var surl = await StartSurlAsync("--allow-uploads", "--allow-peer-links");
+
+        var result = await RunCurlAsync(surl, "-Q", command, surl.UrlOf("l.txt"));
+
+        Assert.AreEqual(0, result.ExitCode, result.StandardError);
+        CollectionAssert.AreEqual(HelloWorld, result.StandardOutput);
+    }
+
+    [TestMethod]
+    public async Task Listing_WithALink_NamesItsTarget()
+    {
+        await using var surl = await StartSurlAsync("--allow-uploads", "--allow-peer-links", "--list-directories");
+
+        var result = await RunCurlAsync(surl, "-Q", "ln /a.txt /l.txt", surl.UrlOf(string.Empty));
+
+        Assert.AreEqual(0, result.ExitCode, result.StandardError);
+        var listing = System.Text.Encoding.UTF8.GetString(result.StandardOutput);
+        StringAssert.Contains(listing, "lrwxrwxrwx 1 surl surl");
+        StringAssert.Contains(listing, " l.txt -> /a.txt\n");
+    }
+
+    [TestMethod]
     [DataRow("chown 1000 /a.txt")]
     [DataRow("chgrp 1000 /a.txt")]
     [DataRow("ln /a.txt /l.txt")]

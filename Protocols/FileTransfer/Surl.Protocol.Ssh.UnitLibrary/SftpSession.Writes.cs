@@ -27,7 +27,7 @@ internal sealed partial class SftpSession
     private static readonly HashSet<byte> WritingRequests =
     [
         SftpPacketType.Close, SftpPacketType.Write, SftpPacketType.SetStat, SftpPacketType.HandleSetStat, SftpPacketType.Remove,
-        SftpPacketType.MakeDirectory, SftpPacketType.RemoveDirectory, SftpPacketType.Rename,
+        SftpPacketType.MakeDirectory, SftpPacketType.RemoveDirectory, SftpPacketType.Rename, SftpPacketType.SymbolicLink,
     ];
 
     // Decision 10's answer for each change the store refuses.
@@ -413,7 +413,7 @@ internal sealed partial class SftpSession
         return ChangeRefusal(request, subject, SetLastWriteTime(handle.Mapping, modificationTime));
     }
 
-    // Decision 10: REMOVE deletes a file.
+    // Decision 10: REMOVE deletes a file, or a link and never its target (ADR-0242 decision 7).
     private byte[] AnswerRemove(SftpRequest request)
     {
         var path = request.ReadString();
@@ -426,12 +426,20 @@ internal sealed partial class SftpSession
 
         var mapping = Map(path, out _);
 
-        return StatusAt(mapping) switch
+        if (LinkAt(mapping) is null)
         {
-            null => Absent(request, subject),
-            { Kind: ContentEntryKind.Directory } => Refuse(request, subject, SftpStatusCode.Failure, "Is a directory"),
-            _ => ChangeRefusal(request, subject, store.DeleteFile(mapping!)) ?? Succeed(request, subject),
-        };
+            if (StatusAt(mapping) is not { } status)
+            {
+                return Absent(request, subject);
+            }
+
+            if (status.Kind == ContentEntryKind.Directory)
+            {
+                return Refuse(request, subject, SftpStatusCode.Failure, "Is a directory");
+            }
+        }
+
+        return ChangeRefusal(request, subject, store.DeleteFile(mapping!)) ?? Succeed(request, subject);
     }
 
     // Decision 10: MKDIR creates a directory inside an existing one; its attributes are not kept.
@@ -473,6 +481,10 @@ internal sealed partial class SftpSession
         }
 
         var mapping = Map(path, out _);
+        if (LinkAt(mapping) is not null)
+        {
+            return Refuse(request, subject, SftpStatusCode.Failure, "Not a directory");
+        }
 
         return StatusAt(mapping) switch
         {

@@ -18,6 +18,7 @@ internal static class SftpReply
     private const uint RegularFileMode = 0x81A4; // 0100644
     private const uint DirectoryMode = 0x41ED; // 040755
     private const uint ReadOnlyFileMode = 0x8124; // 0100444
+    private const uint LinkFileMode = 0xA1FF; // 0120777
 
     private static readonly string[] StatusNames =
         ["OK", "EOF", "NO_SUCH_FILE", "PERMISSION_DENIED", "FAILURE", "BAD_MESSAGE", "NO_CONNECTION", "CONNECTION_LOST", "OP_UNSUPPORTED"];
@@ -84,6 +85,16 @@ internal static class SftpReply
         Framed(SftpPacketType.Attributes, id, writer => WriteAttributes(writer, status.Kind, status.Length, status.LastModifiedUtc, status.IsReadOnly));
 
     /// <summary>
+    /// <c>SSH_FXP_ATTRS</c> carrying a peer link's own attributes (ADR-0242 decision 7): mode
+    /// <c>0120777</c>, the target's length and the time the link was made.
+    /// </summary>
+    /// <param name="id">The request's id.</param>
+    /// <param name="link">The link, of kind <see cref="ContentEntryKind.None"/>.</param>
+    /// <returns>The packet.</returns>
+    public static byte[] LinkAttributes(uint id, ContentDirectoryEntry link) =>
+        Framed(SftpPacketType.Attributes, id, writer => WriteAttributes(writer, link.Kind, link.Length, link.LastModifiedUtc, link.IsReadOnly));
+
+    /// <summary>
     /// <c>SSH_FXP_EXTENDED_REPLY</c> to <c>statvfs@openssh.com</c>: the eleven <c>uint64</c> fields
     /// of OpenSSH's <c>PROTOCOL</c> file, section 4.4, with ADR-0241 decision 1's constants. No
     /// host call is made and nothing the store holds is counted.
@@ -117,7 +128,8 @@ internal static class SftpReply
 
     /// <summary>
     /// <c>SSH_FXP_NAME</c> carrying one name whose file name and long name are both
-    /// <paramref name="path"/> and whose attributes are empty: <c>REALPATH</c>'s answer (decision 8).
+    /// <paramref name="path"/> and whose attributes are empty: <c>REALPATH</c>'s answer (decision 8)
+    /// and <c>READLINK</c>'s (ADR-0242 decision 7).
     /// </summary>
     /// <param name="id">The request's id.</param>
     /// <param name="path">The canonical path.</param>
@@ -173,7 +185,8 @@ internal static class SftpReply
     /// <summary>
     /// A <c>READDIR</c> long name: ADR-0052 decision 7's <c>LIST</c> line without its line ending,
     /// <c>-rw-r--r-- 1 surl surl &lt;size&gt; &lt;date&gt; &lt;name&gt;</c> for a file (<c>-r--r--r--</c> when read-only, ADR-0054 amendment 2) and
-    /// <c>drwxr-xr-x 1 surl surl 0 &lt;date&gt; &lt;name&gt;</c> for a directory, the size
+    /// <c>drwxr-xr-x 1 surl surl 0 &lt;date&gt; &lt;name&gt;</c> for a directory,
+    /// <c>lrwxrwxrwx 1 surl surl &lt;size&gt; &lt;date&gt; &lt;name&gt;</c> for a peer link, the size
     /// right-aligned in 12 columns, the date <c>MMM dd HH:mm</c> (day space-padded) for a write
     /// within <see cref="RecentWriteAge"/> before <paramref name="now"/>, else <c>MMM dd  yyyy</c>, in UTC.
     /// </summary>
@@ -187,7 +200,12 @@ internal static class SftpReply
         var timeOrYear = age >= TimeSpan.Zero && age <= RecentWriteAge
             ? written.ToString("HH:mm", CultureInfo.InvariantCulture)
             : written.ToString(" yyyy", CultureInfo.InvariantCulture);
-        var mode = entry.Kind == ContentEntryKind.Directory ? "drwxr-xr-x" : entry.IsReadOnly ? "-r--r--r--" : "-rw-r--r--";
+        var mode = entry.Kind switch
+        {
+            ContentEntryKind.Directory => "drwxr-xr-x",
+            ContentEntryKind.None => "lrwxrwxrwx",
+            _ => entry.IsReadOnly ? "-r--r--r--" : "-rw-r--r--",
+        };
 
         return string.Create(
             CultureInfo.InvariantCulture,
@@ -201,7 +219,12 @@ internal static class SftpReply
         var seconds = (uint)Math.Clamp(lastWrite.ToUnixTimeSeconds(), 0, uint.MaxValue);
         writer.WriteUInt32(SizePermissionsAndTimes);
         writer.WriteUInt64((ulong)(length ?? 0));
-        writer.WriteUInt32(kind == ContentEntryKind.Directory ? DirectoryMode : isReadOnly ? ReadOnlyFileMode : RegularFileMode);
+        writer.WriteUInt32(kind switch
+        {
+            ContentEntryKind.Directory => DirectoryMode,
+            ContentEntryKind.None => LinkFileMode,
+            _ => isReadOnly ? ReadOnlyFileMode : RegularFileMode,
+        });
         writer.WriteUInt32(seconds);
         writer.WriteUInt32(seconds);
     }

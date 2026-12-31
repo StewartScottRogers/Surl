@@ -31,8 +31,8 @@ public static partial class ManualText
         "",
         "    --allow-peer-links is for links a peer makes in the served content (SFTP",
         "    \"ln\" and \"symlink\"). It is off by default. A start that gives it turns the",
-        "    content store's own links on and writes a warning, but no protocol server",
-        "    makes a link yet: curl still exits 21 on either command.",
+        "    content store's own links on and writes a warning. With uploads allowed",
+        "    too, either command makes a link, kept by surl and never on the host.",
         "",
     ];
 }

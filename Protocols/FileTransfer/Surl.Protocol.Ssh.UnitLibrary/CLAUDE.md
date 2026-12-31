@@ -39,6 +39,12 @@ subsystem) are the glossary's, section "SSH, SCP and SFTP".
   an `exec` of an SCP command (`SshScpCommand`) handed to `ScpDownloadHandler` (`-f`) or
   `ScpUploadHandler` (`-t`; with `-r` a tree, ADR-0199), and the `sftp` subsystem to `SftpSession`, all serving the
   content store through `SshContentChannelHandlers` and `SshContentPath`.
+- **Peer links** (`SftpSession.Links.cs`;
+  [ADR-0242](../../../Documentation/Planning/Decisions/ADR-0242-links-a-peer-makes-are-kept-in-the-content-store.md)):
+  with `--allow-peer-links` (and, to make one, `--allow-uploads`) `SYMLINK`, target first, makes
+  a record in the content store, never a link on the host; `LSTAT` and `READDIR` report it,
+  `READLINK` answers its virtual target, `REMOVE` and `RENAME` act on the link, and every other
+  request follows it. The store judges the target and follows it; nothing here does.
 - **`statvfs`** (`SftpSession.Statvfs.cs`;
   [ADR-0241](../../../Documentation/Planning/Decisions/ADR-0241-statvfs-ownership-and-site-chmod-without-exposing-the-host.md)
   decision 1): `EXTENDED` `statvfs@openssh.com` for a path that is there is answered
