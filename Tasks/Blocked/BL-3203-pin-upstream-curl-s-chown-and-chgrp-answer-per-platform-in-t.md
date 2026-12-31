@@ -38,3 +38,4 @@ Likely cause, to verify against `curl-8_21_0` `lib/vssh` before pinning: curl re
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-31: Doing -> Blocked. Needs a ci.yml run of factory/phase-1 to pass the Conformance tests on ubuntu-latest and macos-latest (third box); the coordinator dispatches it. The second box waits on BL-3205.
