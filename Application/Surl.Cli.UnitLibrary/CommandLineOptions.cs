@@ -278,6 +278,8 @@ internal static class CommandLineOptions
             new(null, "Answer directory listings", ["azure-storage", "content", "ftp", "gopher", "gs", "http", "s3", "security", "ssh", "websocket"], IsInShortList: true, Default: "off")),
         Flag("follow-symlinks", null, negatable: true, (c, on) => c with { FollowSymlinks = on },
             new(null, "Follow links that stay in the root", ["content", "dict", "ftp", "gopher", "http", "security", "smb", "ssh", "tftp"], IsInShortList: false, Default: "off")),
+        Flag("allow-peer-links", null, negatable: true, (c, on) => c with { AllowPeerLinks = on },
+            new(null, "Let a peer make links", ["security", "ssh"], IsInShortList: false, Default: "off")),
         Flag("serve-dot-files", null, negatable: true, (c, on) => c with { ServeDotFiles = on },
             new(null, "Serve names that start with a dot", ["content", "dict", "ftp", "gopher", "http", "security", "smb", "ssh", "tftp"], IsInShortList: false, Default: "off")),
         Flag("allow-zone-transfer", null, negatable: true, (c, on) => c with { AllowZoneTransfer = on },

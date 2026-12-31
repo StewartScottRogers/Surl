@@ -114,6 +114,12 @@ public sealed record SurlCommandLine
     /// </summary>
     public bool FollowSymlinks { get; init; }
 
+    /// <summary>
+    /// <c>--allow-peer-links</c>: let a peer make links in the content store (ADR-0242 decision 1). Off by
+    /// default. It neither needs nor implies <see cref="AllowUploads"/> or <see cref="FollowSymlinks"/>.
+    /// </summary>
+    public bool AllowPeerLinks { get; init; }
+
     /// <summary><c>--serve-dot-files</c>: serve paths with a segment starting with <c>.</c>. Off by default.</summary>
     public bool ServeDotFiles { get; init; }
 

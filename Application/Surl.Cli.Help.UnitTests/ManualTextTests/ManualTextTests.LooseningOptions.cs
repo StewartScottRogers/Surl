@@ -28,6 +28,10 @@ public sealed partial class ManualTextTests
         "    refuses) writes \"surl: --seed <store>:<operation>: <reason>\" and",
         "    exits 2. surl --aihelp testing says more.",
         "",
+        "    --allow-peer-links is for links a peer makes in the served content (SFTP",
+        "    \"ln\" and \"symlink\"). It is off by default. surl reads it and does not act",
+        "    on it yet: no link is made, and curl exits 21 on either command.",
+        "",
     ];
 
     [TestMethod]

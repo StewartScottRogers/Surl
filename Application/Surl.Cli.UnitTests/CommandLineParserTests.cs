@@ -16,6 +16,7 @@ public sealed class CommandLineParserTests
         ["allow-uploads"] = c => c.AllowUploads,
         ["list-directories"] = c => c.ListDirectories,
         ["follow-symlinks"] = c => c.FollowSymlinks,
+        ["allow-peer-links"] = c => c.AllowPeerLinks,
         ["serve-dot-files"] = c => c.ServeDotFiles,
         ["allow-zone-transfer"] = c => c.AllowZoneTransfer,
         ["mail-delivered-to"] = c => c.DeliveredTo,
@@ -317,6 +318,7 @@ public sealed class CommandLineParserTests
     [DataRow("allow-uploads", "--allow-uploads")]
     [DataRow("list-directories", "--list-directories")]
     [DataRow("follow-symlinks", "--follow-symlinks")]
+    [DataRow("allow-peer-links", "--allow-peer-links")]
     [DataRow("serve-dot-files", "--serve-dot-files")]
     [DataRow("allow-zone-transfer", "--allow-zone-transfer")]
     [DataRow("mail-delivered-to", "--mail-delivered-to")]
@@ -337,6 +339,7 @@ public sealed class CommandLineParserTests
     [DataRow("allow-uploads")]
     [DataRow("list-directories")]
     [DataRow("follow-symlinks")]
+    [DataRow("allow-peer-links")]
     [DataRow("serve-dot-files")]
     [DataRow("allow-zone-transfer")]
     [DataRow("mail-delivered-to")]

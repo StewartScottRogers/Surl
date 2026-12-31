@@ -40,6 +40,9 @@ and `Surl.Protocol.Abstractions.UnitLibrary`.
   read by `OptionArgumentReader.ReadEchPublicName`. `EchCombination` refuses both together, then either with
   TLS-SRP, then either with `--tls-max` below 1.3. Parsing and help only: no other library reads either member
   yet but `Surl.Mcp`'s `CommandLinePathMembers` (BL-3106 wires them).
+- `--allow-peer-links` (ADR-0242 decision 1, BL-3116): a negatable flag, categories `security` and `ssh`, off by
+  default, that sets `SurlCommandLine.AllowPeerLinks`. Parsing and help only: no other library reads it yet but
+  `Surl.Mcp`'s `CommandLinePathMembers` (BL-3117 wires it, and the help, AI help and manual then say what it does).
 - Proxy configuration (ADR-0088 decision 7 and Amendment 5, BL-1002): `SurlCommandLine.ProxyListenUrls`,
   `ProxyAccounts`, `ProxyUserFile` and `ProxyAllowedOrigins`, with their readers:
   `ListenUrlParser.ParseProxy` (`http`, `https`, `socks4`, `socks4a`, `socks5` or `socks5h` only;
