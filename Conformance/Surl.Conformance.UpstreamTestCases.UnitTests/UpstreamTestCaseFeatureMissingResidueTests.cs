@@ -59,7 +59,7 @@ public sealed class UpstreamTestCaseFeatureMissingResidueTests
     private static int ExcludedCount(string platform) => platform switch
     {
         "win-x64" => 116,
-        "linux-x64" => 69,
+        "linux-x64" => 71,
         "win-arm64" => 127,
         _ => 16,
     };
@@ -71,7 +71,7 @@ public sealed class UpstreamTestCaseFeatureMissingResidueTests
         try
         {
             selected = reference.Parse(source);
-            if (debug is not null && (UpstreamTestCaseLibtests.AdmittedNumbers.Contains(number) || UpstreamTestCaseDebugBuildCases.UsesDebugBuild(selected, true)))
+            if (debug is not null && (UpstreamTestCaseLibtests.IsLibtestProgram(UpstreamTestCaseLibtests.ProgramName(selected, number)) || UpstreamTestCaseDebugBuildCases.UsesDebugBuild(selected, true)))
             {
                 build = debug;
                 selected = debug.Parse(source);

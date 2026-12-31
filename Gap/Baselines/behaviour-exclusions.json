@@ -1,5 +1,5 @@
 {
-  "comment": "Skip reasons of upstream curl's test cases that give no verdict on Surl with the pinned builds, so that the behaviour area counts them as excluded (ADR-0243, ADR-0245, ADR-0246, ADR-0247). Every entry states why. atMost limits an entry: a larger count is not excluded.",
+  "comment": "Skip reasons of upstream curl's test cases that give no verdict on Surl with the pinned builds, so that the behaviour area counts them as excluded (ADR-0243, ADR-0245, ADR-0246, ADR-0247, ADR-0248). Every entry states why. atMost limits an entry: a larger count is not excluded.",
   "exclusions": [
     {
       "reason": "debug-build",
@@ -9,8 +9,20 @@
     {
       "reason": "debug-build",
       "platforms": ["linux-x64"],
-      "atMost": 1,
-      "why": "Case 96 needs TrackMemory, which no pinned build of upstream curl has; every case listing Debug runs with the pinned Debug build (ADR-0245)."
+      "atMost": 2,
+      "why": "Cases 96 and 558 need TrackMemory, which no pinned build of upstream curl has; every case listing Debug runs with the pinned Debug build (ADR-0245, ADR-0248)."
+    },
+    {
+      "reason": "libtest",
+      "platforms": ["win-x64"],
+      "atMost": 349,
+      "why": "The cases run upstream's libtest programs and UpstreamCurlBuilds.json pins none for this platform (ADR-0174, ADR-0248)."
+    },
+    {
+      "reason": "libtest",
+      "platforms": ["linux-arm64", "win-arm64", "osx-arm64", "osx-x64"],
+      "atMost": 350,
+      "why": "The cases run upstream's libtest programs and UpstreamCurlBuilds.json pins none for this platform (ADR-0174, ADR-0248)."
     },
     {
       "reason": "disabled-upstream",

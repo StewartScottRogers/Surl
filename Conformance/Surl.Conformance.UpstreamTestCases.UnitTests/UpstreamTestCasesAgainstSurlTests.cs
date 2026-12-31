@@ -27,7 +27,7 @@ namespace Surl.Conformance.UpstreamTestCases;
 /// reference build, except that an smb case runs with the build
 /// <see cref="UpstreamCurlLocator.LocateForProtocol"/> pairs with smb and, where the platform pins a
 /// supplementary Debug build, every case listing <c>Debug</c> runs with it (ADR-0173, ADR-0245)
-/// and the admitted libtest cases with its features and the pinned <c>libtests</c> binary (ADR-0174)
+/// and the libtest cases with its features and the pinned <c>libtests</c> binary (ADR-0174)
 /// (ADR-0080 decisions 2, 5 and 6; BL-392, BL-394, BL-396, BL-397, BL-879).
 /// Each case gets its own server halves on ephemeral ports, its own
 /// <c>%LOGDIR</c> and the command line runtests builds (<see cref="UpstreamTestCaseCommandLine"/>);
@@ -153,7 +153,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
         // release that has what it needs, where the platform pins one (ADR-0247).
         var otherLocations = locator.LocateOtherBuildsOfRelease(pins, UpstreamCurlLocator.CurrentPlatform, location.Build!);
 
-        // The libtest cases ADR-0174 admits run their program from the pinned libtests binary where the platform pins one (Linux).
+        // The libtest cases run their program (ADR-0174, ADR-0248) from the pinned libtests binary where the platform pins one (Linux).
         var libtestLocation = locator.LocateLibtest(pins, UpstreamCurlLocator.CurrentPlatform);
 
         // Beside the test assembly rather than in the temporary folder, whose path may hold a
@@ -418,7 +418,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
         /// <summary>
         /// Plays each case twice, each time with its own fresh server halves and its own folder: with
         /// the client upstream's run pairs it with (the reference build, the smb build, the Debug build,
-        /// an admitted libtest case's program from the <c>libtests</c> binary, or another build of the
+        /// a libtest case's program from the <c>libtests</c> binary, or another build of the
         /// release that has what the reference build lacks), then with
         /// <paramref name="port"/> (ADR-0089 decisions 1(b) and 2).
         /// </summary>
@@ -460,18 +460,18 @@ public sealed class UpstreamTestCasesAgainstSurlTests
         }
 
         /// <summary>
-        /// Makes the client for an admitted libtest case: the Debug build's features and protocols
+        /// Makes the client for a libtest case: the Debug build's features and protocols
         /// with the pinned <c>libtests</c> binary as the program. Returns null for any other case.
         /// </summary>
         private CaseClient? LibtestClientFor(int number, byte[] source)
         {
-            if (libtestLocation is null || !UpstreamTestCaseLibtests.AdmittedNumbers.Contains(number))
+            if (libtestLocation is null)
             {
                 return null;
             }
 
             var program = UpstreamTestCaseLibtests.ProgramName(UpstreamTestCaseParser.Parse(source, SelectionEnvironment(debug!.Features)), number);
-            if (program.Length == 0)
+            if (!UpstreamTestCaseLibtests.IsLibtestProgram(program))
             {
                 return null;
             }
@@ -510,7 +510,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
                 }
                 else if (onlyClient is null && debug is not null && LibtestClientFor(number, source) is { } libtestClient)
                 {
-                    // An admitted libtest case runs its program from the pinned libtests binary, selected with the Debug build's features (ADR-0174).
+                    // A libtest case runs its program from the pinned libtests binary, selected with the Debug build's features (ADR-0174).
                     client = libtestClient;
                     selected = UpstreamTestCaseParser.Parse(source, SelectionEnvironment(client.Features));
                 }

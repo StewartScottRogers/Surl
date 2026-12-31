@@ -40,7 +40,8 @@ The office runs no test case to get it; the rows are only as new as the commit a
 Those reasons, their platforms and why are in
 [Baselines/behaviour-exclusions.json](Baselines/behaviour-exclusions.json)
 ([ADR-0245](../Documentation/Planning/Decisions/ADR-0245-every-debug-case-runs-with-the-debug-build-where-one-is-pinned.md));
-today they are `debug-build` (ADR-0245), `feature-missing:<name>`
+today they are `debug-build` (ADR-0245), `libtest`
+([ADR-0248](../Documentation/Planning/Decisions/ADR-0248-every-libtest-case-runs-where-the-libtests-binary-is-pinned.md)), `feature-missing:<name>`
 ([ADR-0247](../Documentation/Planning/Decisions/ADR-0247-a-case-the-reference-build-lacks-a-feature-for-runs-with-another-pinned-build-of-the-release.md)) and `disabled-upstream`
 ([ADR-0246](../Documentation/Planning/Decisions/ADR-0246-the-cases-upstream-disables-are-excluded-from-the-gap-score.md)).
 

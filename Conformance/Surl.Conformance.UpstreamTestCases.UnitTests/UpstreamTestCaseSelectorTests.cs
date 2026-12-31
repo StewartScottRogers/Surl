@@ -53,13 +53,21 @@ public sealed class UpstreamTestCaseSelectorTests
     [DataRow(2402, UpstreamLibtestAvailability.Present, null)]
     [DataRow(2402, UpstreamLibtestAvailability.NotPinned, "libtest")]
     [DataRow(2402, UpstreamLibtestAvailability.PinnedButAbsent, "libtest-not-built:lib2402")]
-    [DataRow(42, UpstreamLibtestAvailability.Present, "libtest")]
-    [DataRow(42, UpstreamLibtestAvailability.PinnedButAbsent, "libtest")]
-    public void FindSkipReason_LibTestCase_RunsOnlyWhenAdmittedAndPresent(int number, UpstreamLibtestAvailability availability, string? expected)
+    [DataRow(42, UpstreamLibtestAvailability.Present, null)]
+    [DataRow(42, UpstreamLibtestAvailability.PinnedButAbsent, "libtest-not-built:lib42")]
+    public void FindSkipReason_LibTestCase_RunsOnlyWhereTheProgramsArePresent(int number, UpstreamLibtestAvailability availability, string? expected)
     {
         var rules = Rules() with { Libtests = availability };
 
         Assert.AreEqual(expected, new UpstreamTestCaseSelector(rules).FindSkipReason(number, Case(Server("http") + "<tool>\nlib%TESTNUMBER\n</tool>\n")));
+    }
+
+    [TestMethod]
+    public void FindSkipReason_ToolThatIsNoLibtestProgram_SkipsLibTestThoughTheProgramsArePresent()
+    {
+        var rules = Rules() with { Libtests = UpstreamLibtestAvailability.Present };
+
+        Assert.AreEqual("libtest", new UpstreamTestCaseSelector(rules).FindSkipReason(Number, Case(Server("http") + "<tool>\ntool%TESTNUMBER\n</tool>\n")));
     }
 
     [TestMethod]

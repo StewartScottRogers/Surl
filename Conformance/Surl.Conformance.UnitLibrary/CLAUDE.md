@@ -307,13 +307,11 @@ Running the http and https cases is built (BL-392):
   - where the platform's supplementary Debug build is present (pinned for `linux-x64` only), every
     case whose features list `Debug` (`UpstreamTestCaseDebugBuildCases.UsesDebugBuild`) runs with
     it, selected under its features (ADR-0173, ADR-0245); without it they skip `debug-build`;
-  - there too, the libtest cases in `UpstreamTestCaseLibtests.AdmittedNumbers` (ADR-0174
-    decision 5's stage 1, 2402, 2404, 2407 and 2502, and stage 2, the 231 cases whose servers
-    are only `http` and `https`) are selected under the Debug build's features, and
-    `UpstreamLibtestTestCaseClient` runs each one's program from the pinned `libtests` binary as
-    `libtests <program> <arguments>` (ADR-0174). With the Debug build but no `libtests` file
-    they skip `libtest-not-built:<program>`; without the Debug build, `libtest`. Every other
-    libtest case skips `libtest`.
+  - there too, every case whose tool is a `lib` program (`UpstreamTestCaseLibtests.IsLibtestProgram`;
+    ADR-0174, ADR-0248) is selected under the Debug build's features, and
+    `UpstreamLibtestTestCaseClient` runs its program from the pinned `libtests` binary as
+    `libtests <program> <arguments>`. With the Debug build but no `libtests` file such a case
+    skips `libtest-not-built:<program>`; without the Debug build, `libtest`.
 
 Playing the ftp, ftp-ipv6 and ftps cases is built (BL-394): `UpstreamTestCaseServerCommands.Ftp`
 is the FTP row, the same words as `Surl.Protocol.Ftp`'s

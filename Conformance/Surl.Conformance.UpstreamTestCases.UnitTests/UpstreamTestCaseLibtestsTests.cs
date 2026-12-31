@@ -44,6 +44,22 @@ public sealed class UpstreamTestCaseLibtestsTests
     }
 
     [TestMethod]
+    [DataRow("lib505", true)]
+    [DataRow("tool1394", false)]
+    [DataRow("unit1300", false)]
+    [DataRow("", false)]
+    public void IsLibtestProgram_IsTrueOnlyForALibProgram(string programName, bool expected)
+    {
+        Assert.AreEqual(expected, UpstreamTestCaseLibtests.IsLibtestProgram(programName));
+    }
+
+    [TestMethod]
+    public void IsLibtestProgram_NullName_Throws()
+    {
+        Assert.ThrowsExactly<ArgumentNullException>(() => UpstreamTestCaseLibtests.IsLibtestProgram(null!));
+    }
+
+    [TestMethod]
     public void LibTestNotBuilt_NamesTheProgram()
     {
         Assert.AreEqual("libtest-not-built:lib2402", UpstreamTestCaseSkipReasons.LibTestNotBuilt("lib2402"));

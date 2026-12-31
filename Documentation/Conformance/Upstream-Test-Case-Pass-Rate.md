@@ -88,6 +88,10 @@ BL-1326 (2026-11-17) moved Linux to commit `4ac7b2c7` from [CI run 44068385591](
 (BL-3175) makes the `linux-x64` run play every case listing `Debug` with the Debug build, not only
 the six named below. The `linux-x64` row above was measured before that change.
 
+[ADR-0248](../Planning/Decisions/ADR-0248-every-libtest-case-runs-where-the-libtests-binary-is-pinned.md)
+(BL-3178) makes the `linux-x64` run play every libtest case, not only those whose servers are
+`http` and `https`. The `linux-x64` row above was measured before that change.
+
 [ADR-0173](../Planning/Decisions/ADR-0173-a-debug-upstream-curl-8-21-0-build-from-source-for-the-http-2-and-http-3-test-cases-that-need-one.md)
 (BL-1312) is why `debug-build` falls from 50 to 44 on `linux-x64`: the Linux job builds a Debug curl
 and the suite plays the six cases that need it (2400, 2401, 2406, 2501, 358 and 359) with that
