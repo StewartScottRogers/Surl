@@ -56,3 +56,4 @@ Make these cases run and pass, then update the pass-rate rows.
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Blocked. Waiting for BL-3169 to re-measure the osx-arm64 pass-rate row; ADR-0251 and the postcheck exclusion landed
