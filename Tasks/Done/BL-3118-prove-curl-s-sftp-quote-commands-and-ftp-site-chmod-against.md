@@ -8,7 +8,7 @@ depends-on: [BL-3110, BL-3113, BL-3114, BL-3115, BL-3117]
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlTransfersFilesWithSurlOverSftpTests.cs, Conformance/Surl.Conformance.UnitTests/UpstreamCurlUploadsToSurlOverFtpTests.cs]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3118 — Prove curl's SFTP quote commands and FTP SITE CHMOD against surl
 
@@ -41,3 +41,4 @@ document naming a missing test, so keep the method name with a remaining refused
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. Live rows prove curl's SFTP statvfs, ln, symlink, chown, chgrp and FTP SITE CHMOD against surl
