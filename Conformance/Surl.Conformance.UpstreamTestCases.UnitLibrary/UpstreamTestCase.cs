@@ -11,6 +11,12 @@ public sealed record UpstreamTestCase(
     IReadOnlyList<UpstreamTestCaseSection> Sections)
 {
     /// <summary>
+    /// The parts that sit outside every section, in file order. Upstream's <c>getpart</c> reads a
+    /// part only inside its section, so nothing runs or checks these (ADR-0254).
+    /// </summary>
+    public IReadOnlyList<UpstreamTestCasePart> UnreadParts { get; init; } = [];
+
+    /// <summary>
     /// Finds the first section named <paramref name="name"/>.
     /// </summary>
     /// <param name="name">The section's tag name, such as <c>reply</c>.</param>

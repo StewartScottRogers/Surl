@@ -1,5 +1,5 @@
 {
-  "comment": "Skip reasons of upstream curl's test cases that give no verdict on Surl with the pinned builds, so that the behaviour area counts them as excluded (ADR-0243, ADR-0245, ADR-0246, ADR-0247, ADR-0248, ADR-0249, ADR-0250, ADR-0251, ADR-0252, ADR-0253). Every entry states why. atMost limits an entry: a larger count is not excluded.",
+  "comment": "Skip reasons of upstream curl's test cases that give no verdict on Surl with the pinned builds, so that the behaviour area counts them as excluded (ADR-0243, ADR-0245, ADR-0246, ADR-0247, ADR-0248, ADR-0249, ADR-0250, ADR-0251, ADR-0252, ADR-0253, ADR-0254). Every entry states why. atMost limits an entry: a larger count is not excluded.",
   "exclusions": [
     {
       "reason": "debug-build",
@@ -15,13 +15,13 @@
     {
       "reason": "libtest",
       "platforms": ["win-x64"],
-      "atMost": 349,
+      "atMost": 352,
       "why": "The cases run upstream's libtest programs and UpstreamCurlBuilds.json pins none for this platform (ADR-0174, ADR-0248)."
     },
     {
       "reason": "libtest",
       "platforms": ["linux-arm64", "win-arm64", "osx-arm64", "osx-x64"],
-      "atMost": 350,
+      "atMost": 353,
       "why": "The cases run upstream's libtest programs and UpstreamCurlBuilds.json pins none for this platform (ADR-0174, ADR-0248)."
     },
     {
@@ -63,7 +63,7 @@
     {
       "reason": "unittest",
       "platforms": ["win-x64", "linux-x64", "linux-arm64", "win-arm64", "osx-arm64", "osx-x64"],
-      "atMost": 81,
+      "atMost": 82,
       "why": "The cases run upstream's unit test programs, which call functions inside curl in place of the curl command, and list no server, so there is nothing for Surl to answer (ADR-0253)."
     },
     {

@@ -192,13 +192,13 @@ build it. Parsing is built (BL-388):
   `ContentWithNewlineAttributes(UpstreamTestCaseNewlineRule)` (`nonewline` and `crlf` in the
   order and form runtests uses for that kind of part, set by Perl truthiness). A missing
   `%include` file includes as nothing, as upstream's does. Tags are matched by their start
-  as upstream's `getpart` matches them; anything `getpart` would silently lose - a part outside
-  every section, a part or section left open, a stray closing tag - is an
+  as upstream's `getpart` matches them. A part outside every section, which `getpart` never reads,
+  is kept apart in `UpstreamTestCase.UnreadParts` (ADR-0254). Anything else `getpart` would
+  silently lose - a part or section left open, a stray closing tag - is an
   `UpstreamTestCaseFormatException` naming the source line. `mode="text"` and the `<upload>`
   double cut are verification rules, applied by the verify checker below.
 - `Surl.Conformance.UnitTests`' `UpstreamTestCaseCorpusTests` parses all 2,013 imported cases;
-  4 (758, 1569, 1570, 1614) are listed there with their reasons: each has a part outside every
-  section.
+  every one parses. 4 (758, 1569, 1570, 1614) are listed there with the part each leaves unread.
 
 Selection is built (BL-389):
 

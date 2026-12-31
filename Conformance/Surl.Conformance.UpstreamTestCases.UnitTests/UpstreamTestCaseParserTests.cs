@@ -116,13 +116,33 @@ public sealed class UpstreamTestCaseParserTests
     }
 
     [TestMethod]
-    public void Parse_PartOutsideEverySection_ReportsTheLine()
+    public void Parse_PartOutsideEverySection_IsKeptUnreadWhereNoSectionHoldsIt()
+    {
+        var testCase = Parse("<testcase>\n<verify>\n</verify>\n<stdout>\nx\n</stdout>\n</testcase>\n");
+
+        Assert.IsNull(testCase.FindPart("verify", "stdout"));
+        var unread = testCase.UnreadParts.Single();
+        Assert.AreEqual("stdout", unread.Name);
+        Assert.AreEqual("x\n", string.Concat(unread.Lines));
+        Assert.AreEqual("verify", testCase.Sections.Single().Name);
+    }
+
+    [TestMethod]
+    public void Parse_PartOutsideEverySectionLeftOpen_ReportsTheLine()
     {
         var exception = Assert.ThrowsExactly<UpstreamTestCaseFormatException>(
-            () => Parse("<testcase>\n<verify>\n</verify>\n<stdout>\nx\n</stdout>\n</testcase>\n"));
+            () => Parse("<testcase>\n<errorcode>\n0\n</testcase>\n"));
 
         Assert.AreEqual(4, exception.LineNumber);
-        StringAssert.StartsWith(exception.Problem, "<stdout> is outside every section");
+        Assert.AreEqual("missing </errorcode> tag before </testcase>", exception.Problem);
+    }
+
+    [TestMethod]
+    public void Parse_EveryPartInsideASection_LeavesNoneUnread()
+    {
+        var testCase = Parse("<testcase>\n<verify>\n<stdout>\nx\n</stdout>\n</verify>\n</testcase>\n");
+
+        Assert.IsEmpty(testCase.UnreadParts);
     }
 
     [TestMethod]

@@ -16,12 +16,13 @@ namespace Surl.Conformance.UpstreamTestCases;
 /// <c>&lt;command&gt; # no --insecure</c>, test 2070's <c>&lt;/info&gt;type</c>); and its
 /// attributes are read with the same pattern. Text inside a section but outside its parts is
 /// kept as the section's <see cref="UpstreamTestCaseSection.Lines"/>. A self-closing
-/// <c>&lt;name/&gt;</c> is read as an empty part; <c>getpart</c> has no such form. Where <c>getpart</c>
-/// silently reads nothing - a part outside every section (FILEFORMAT's <c>info</c>,
-/// <c>reply</c>, <c>client</c>, <c>disable</c> and <c>verify</c>), a section or part left open,
-/// a closing tag that closes nothing, text outside <c>&lt;testcase&gt;</c> - this parser throws
-/// an <see cref="UpstreamTestCaseFormatException"/> naming the source line, so a case never runs
-/// with part of it silently lost.
+/// <c>&lt;name/&gt;</c> is read as an empty part; <c>getpart</c> has no such form. A part outside
+/// every section (FILEFORMAT's <c>info</c>, <c>reply</c>, <c>client</c>, <c>disable</c> and
+/// <c>verify</c>) is never read by <c>getpart</c>, so it is kept apart in
+/// <see cref="UpstreamTestCase.UnreadParts"/> where nothing runs or checks it (ADR-0254). Where
+/// <c>getpart</c> silently reads nothing else - a section or part left open, a closing tag that
+/// closes nothing, text outside <c>&lt;testcase&gt;</c> - this parser throws an
+/// <see cref="UpstreamTestCaseFormatException"/> naming the source line.
 /// </remarks>
 public static class UpstreamTestCaseParser
 {
@@ -53,14 +54,22 @@ public static class UpstreamTestCaseParser
         var reader = new LineReader(lines);
         var attributes = ReadUntilTestcase(reader);
         var sections = new List<UpstreamTestCaseSection>();
+        var unreadParts = new List<UpstreamTestCasePart>();
 
         for (var line = reader.NextStructuralLine(); !IsClosing(line, "testcase"); line = reader.NextStructuralLine())
         {
-            sections.Add(ReadSection(reader, line));
+            if (MainSections.Contains(RequireOpening(line).Name))
+            {
+                sections.Add(ReadSection(reader, line));
+            }
+            else
+            {
+                unreadParts.Add(ReadPart(reader, line, "testcase"));
+            }
         }
 
         RequireNothingAfter(reader);
-        return new UpstreamTestCase(attributes, sections);
+        return new UpstreamTestCase(attributes, sections) { UnreadParts = unreadParts };
     }
 
     /// <summary>
@@ -102,13 +111,6 @@ public static class UpstreamTestCaseParser
     private static UpstreamTestCaseSection ReadSection(LineReader reader, UpstreamTestCaseLine opening)
     {
         var tag = RequireOpening(opening);
-        if (!MainSections.Contains(tag.Name))
-        {
-            throw new UpstreamTestCaseFormatException(
-                opening.SourceLineNumber,
-                $"<{tag.Name}> is outside every section (info, reply, client, disable, verify), where upstream's getpart never reads it");
-        }
-
         var parts = new List<UpstreamTestCasePart>();
         var lines = new List<string>();
 
