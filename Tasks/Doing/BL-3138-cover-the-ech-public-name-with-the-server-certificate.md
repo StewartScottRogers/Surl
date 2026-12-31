@@ -32,3 +32,4 @@ Part of BL-3089; ADR-0240 decision 6. `ServerTlsComposition` passes hosts to `Th
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-31: Backlog -> Doing.
