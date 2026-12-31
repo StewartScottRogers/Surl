@@ -255,7 +255,9 @@ internal sealed class CommandLineRunner(
 
         var failure = await McpStdioComposition.ServeAsync(
             commandLine, timeProvider, openStandardInput(), openStandardOutput(), error, cancellationToken,
-            dataDirectoryFileSystem: dataDirectoryFileSystem);
+            dataDirectoryFileSystem: dataDirectoryFileSystem,
+            canOpenDataDirectory: canOpenDataDirectory,
+            takeDataDirectoryLock: takeDataDirectoryLock);
         return failure is null ? SurlExitCode.Ok : WriteFailure(error, failure);
     }
 

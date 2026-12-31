@@ -22,9 +22,11 @@ Found while working BL-3206 (2026-12-31). `McpStdioComposition.ServeAsync` takes
 
 ## Acceptance criteria
 
-- [ ] A composition test shows `mcp+stdio:` refuses a `--directory` another instance holds, with the exit code and line the other modes give, and releases the lock when the session ends; `dotnet build -warnaserror` and the fast tests are clean.
+- [x] A composition test shows `mcp+stdio:` refuses a `--directory` another instance holds, with the exit code and line the other modes give, and releases the lock when the session ends; `dotnet build -warnaserror` and the fast tests are clean.
 
 ## Notes
+
+`McpStdioComposition.ServeAsync` now probes `--directory` (37), takes its lock (124, 23) and holds it for the session, through optional seams the disk fills by default; `surl` passes its own. The probe was added with the lock, since taking the lock alone would create a missing directory (ADR-0031 decision 3). Tests: `McpStdioDirectoryLockTests`, `CommandLineRunnerMcpStdioTests`. Coverage: Surl.Composition and Surl.Console, 0 failing members.
 
 ## Log
 

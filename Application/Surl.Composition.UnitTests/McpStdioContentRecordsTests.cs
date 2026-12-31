@@ -1,5 +1,6 @@
 using System.Text;
 using Surl.Cli;
+using Surl.Composition.Stores;
 using Surl.Content;
 using Surl.Output;
 using Surl.Protocol.Abstractions;
@@ -95,7 +96,8 @@ public sealed class McpStdioContentRecordsTests
 
         var failure = await McpStdioComposition.ServeAsync(
             Parse("mcp+stdio:", "--directory", "served"), TimeProvider.System, input, output, log,
-            new CancellationToken(canceled: true), dataDirectoryFileSystem: dataDirectory);
+            new CancellationToken(canceled: true), dataDirectoryFileSystem: dataDirectory,
+            canOpenDataDirectory: _ => true, takeDataDirectoryLock: _ => DataDirectoryLockOutcome.NoLock);
 
         Assert.IsNull(failure);
         Assert.AreEqual(0L, output.Length);
@@ -134,7 +136,8 @@ public sealed class McpStdioContentRecordsTests
 
         var failure = await McpStdioComposition.ServeAsync(
             Parse(["mcp+stdio:", "--directory", "served", .. options]), TimeProvider.System, input, output, log,
-            TestContext.CancellationToken, dataDirectoryFileSystem: dataDirectory);
+            TestContext.CancellationToken, dataDirectoryFileSystem: dataDirectory,
+            canOpenDataDirectory: _ => true, takeDataDirectoryLock: _ => DataDirectoryLockOutcome.NoLock);
 
         return (failure, Encoding.UTF8.GetString(output.ToArray()).Split('\n', StringSplitOptions.RemoveEmptyEntries), log.ToString());
     }
