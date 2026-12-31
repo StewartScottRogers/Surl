@@ -41,11 +41,23 @@ Make these cases run and pass, then update the pass-rate rows.
 ## Acceptance criteria
 
 - [ ] `feature-missing:<name>` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+Done and on `factory/phase-1` (ADR-0247):
+
+- A case the reference build skips `feature-missing:` now runs with another pinned build of the release (static build on `win-x64`, OpenLDAP build on `linux-x64`); CI's Linux upstream-test-case job builds the OpenLDAP build.
+- Local `win-x64` run of the change: 1,232 run, 1,232 passed, 0 failed, 781 skipped, 116 of them `feature-missing` (was 1,205 passed, 143).
+- `behaviour-exclusions.json` excludes what no pin can run: 116 `win-x64`, 127 `win-arm64`, 16 `linux-arm64` and macOS.
+
+Left to do:
+
+1. `win-x64` row and `upstream-test-cases-passing.win-x64.txt` are NOT updated: the permission system refused the lane's command that copied the run's passing list over the committed one. Someone allowed to do it reruns `dotnet test -c Release Conformance/Surl.Conformance.UpstreamTestCases.UnitTests --filter "TestCategory=Integration&TestCategory=UpstreamTestCases"`, copies the run's list and updates the row. Until then 143 stays unmeasured.
+2. `linux-x64`: needs a `ci.yml` run of `factory/phase-1` (not dispatched by the lane: run 52871350064 was in progress). Then update its row and list and add its exclusion (`feature-missing:<name>`, `atMost` 69, ADR-0247 decision 4).
 
 ## Log
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Blocked. Code and ADR-0247 landed. Waiting on the coordinator: (1) update the win-x64 pass-rate row and passing list from a local run (the lane's copy was refused by permission); (2) a ci.yml run of factory/phase-1 after run 52871350064 for the linux-x64 row, then add its exclusion.
