@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests, Conformance/Surl.Conformance.UnitTests, Documentation/Conformance, Gap]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3184 — Close GF-0010: Upstream test cases are skipped as unittest
 
@@ -58,3 +58,4 @@ so no coverage was measured.
 
 - 2026-12-30: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. unittest cases are excluded from the gap score (ADR-0253); the finding closes when a later gap analysis records it
