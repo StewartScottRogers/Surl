@@ -29,3 +29,4 @@ Found by BL-3175 and BL-3178. Evidence: CI run 52884560699 (factory/phase-1, com
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
