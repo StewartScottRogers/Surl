@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Conformance/CurlPort]
 requirement: none
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-3215 — Trace the four Azure extended-client failures at Curl port commit b2557fd
 
@@ -35,3 +35,4 @@ Found by BL-3207. At port `b2557fd` on win-x64 the port's client fails four `az:
 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. All four failures are stale test URLs: the port now reads az:// on an IP address as path-style; follow-up BL-3219.
