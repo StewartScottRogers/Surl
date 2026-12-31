@@ -8,12 +8,14 @@
     --enable-debug, and no published build is one. So this script builds one from source,
     the same bytes every time, exactly as Build-OpenLdapUpstreamCurl.ps1 does:
 
-      1. downloads, unless already in WorkDirectory, five source tarballs and refuses each
+      1. downloads, unless already in WorkDirectory, six source tarballs and refuses each
          whose SHA-256 is not the one pinned below: curl-8.21.0.tar.xz (tag curl-8_21_0,
-         unpatched), openssl-3.5.9.tar.gz, nghttp2-1.69.0.tar.xz, nghttp3-1.16.0.tar.xz and
-         ngtcp2-1.23.0.tar.xz (the library releases stunnel/static-curl 8.21.0 lists);
+         unpatched), openssl-3.5.9.tar.gz, libssh2-1.11.1.tar.xz, nghttp2-1.69.0.tar.xz,
+         nghttp3-1.16.0.tar.xz and ngtcp2-1.23.0.tar.xz (the library releases stunnel/static-curl
+         8.21.0 lists);
       2. in a Docker container of the Alpine image pinned below by digest, with the build
-         tools pinned below by version, builds OpenSSL, nghttp2, nghttp3 and ngtcp2 as static
+         tools pinned below by version, builds OpenSSL, libssh2 (over OpenSSL, for SCP and SFTP),
+         nghttp2, nghttp3 and ngtcp2 as static
          libraries, then curl with --enable-debug statically linked against musl and all of
          them, stripped, with SOURCE_DATE_EPOCH set to curl 8.21.0's release date so no build
          date or build host reaches the binary. In the same tree it also runs
@@ -56,6 +58,7 @@ $packages = 'binutils=2.44-r3 gcc=14.2.0-r6 linux-headers=6.14.2-r0 make=4.4.1-r
 $sources = @(
     @{ Name = 'curl-8.21.0.tar.xz'; Url = 'https://curl.se/download/curl-8.21.0.tar.xz'; Sha256 = 'AA1B66A70EACE83DC624508745646C08AE561DE512AB403ADFFB93AC87FC72E6' },
     @{ Name = 'openssl-3.5.9.tar.gz'; Url = 'https://github.com/openssl/openssl/releases/download/openssl-3.5.9/openssl-3.5.9.tar.gz'; Sha256 = '603F5602E2EEF00D77FBD429D34DCD5822BB301757A1BC9CDB24C670F1EB859A' },
+    @{ Name = 'libssh2-1.11.1.tar.xz'; Url = 'https://libssh2.org/download/libssh2-1.11.1.tar.xz'; Sha256 = '9954CB54C4F548198A7CBEBAD248BDC87DD64BD26185708A294B2B50771E3769' },
     @{ Name = 'nghttp2-1.69.0.tar.xz'; Url = 'https://github.com/nghttp2/nghttp2/releases/download/v1.69.0/nghttp2-1.69.0.tar.xz'; Sha256 = '1FB324B6EC2C56F6BDE0658F4139FFD8209FA9E77CE98FD7A5F63AF8D0E508AD' },
     @{ Name = 'nghttp3-1.16.0.tar.xz'; Url = 'https://github.com/ngtcp2/nghttp3/releases/download/v1.16.0/nghttp3-1.16.0.tar.xz'; Sha256 = '776F59A99905C9A348846807B2E5AC9BB3485FC0F8C0250BA803018D5238A16E' },
     @{ Name = 'ngtcp2-1.23.0.tar.xz'; Url = 'https://github.com/ngtcp2/ngtcp2/releases/download/v1.23.0/ngtcp2-1.23.0.tar.xz'; Sha256 = '59D5B4211E96970F2D3D5E6876F73DCE03414800BA04AA56835B132FCE8DE730' }
@@ -86,6 +89,7 @@ for attempt in 1 2 3 4 5; do
 done
 mkdir -p /build && cd /build
 tar -xzf /sources/openssl-3.5.9.tar.gz
+tar -xJf /sources/libssh2-1.11.1.tar.xz
 tar -xJf /sources/nghttp2-1.69.0.tar.xz
 tar -xJf /sources/nghttp3-1.16.0.tar.xz
 tar -xJf /sources/ngtcp2-1.23.0.tar.xz
@@ -96,6 +100,12 @@ cd /build/openssl-3.5.9
 ./Configure linux-x86_64 no-shared no-tests no-docs no-module --prefix=/build/prefix --libdir=lib --openssldir=/etc/ssl >/dev/null
 make -s -j"$(nproc)" >/dev/null
 make -s install_sw >/dev/null
+cd /build/libssh2-1.11.1
+./configure -q --prefix=/build/prefix --disable-shared --enable-static --disable-examples-build \
+  --disable-docker-tests --disable-sshd-tests --with-crypto=openssl --with-libssl-prefix=/build/prefix \
+  --without-libz >/dev/null
+make -s -j"$(nproc)" >/dev/null
+make -s install >/dev/null
 cd /build/nghttp2-1.69.0
 ./configure -q --prefix=/build/prefix --disable-shared --enable-static --enable-lib-only >/dev/null
 make -s -j"$(nproc)" >/dev/null
@@ -114,7 +124,7 @@ cd /build/curl-8.21.0
   --with-openssl=/build/prefix --with-nghttp2=/build/prefix --with-nghttp3=/build/prefix \
   --with-ngtcp2=/build/prefix --enable-alt-svc \
   --without-libpsl --without-zlib --without-brotli --without-zstd --without-libidn2 \
-  --without-libssh2 --disable-ldap --disable-ldaps --with-ca-bundle=/etc/ssl/certs/ca-certificates.crt \
+  --with-libssh2=/build/prefix --disable-ldap --disable-ldaps --with-ca-bundle=/etc/ssl/certs/ca-certificates.crt \
   LDFLAGS='-static -L/build/prefix/lib' CPPFLAGS=-I/build/prefix/include
 # libtool drops a bare -static when it links the program; -all-static is what keeps it.
 make -s -j"$(nproc)" LDFLAGS='-static -all-static -L/build/prefix/lib' >/dev/null

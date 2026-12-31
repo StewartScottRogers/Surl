@@ -72,11 +72,11 @@
     {
       "platform": "linux-x64",
       "role": "supplementary",
-      "origin": "Built from source by Build-DebugUpstreamCurl.ps1: curl-8.21.0.tar.xz (tag curl-8_21_0 of upstream curl, unpatched) configured with --enable-debug, statically linked against musl, OpenSSL 3.5.9, nghttp2 1.69.0, ngtcp2 1.23.0 and nghttp3 1.16.0; used only for the upstream test cases whose features list Debug (ADR-0173)",
+      "origin": "Built from source by Build-DebugUpstreamCurl.ps1: curl-8.21.0.tar.xz (tag curl-8_21_0 of upstream curl, unpatched) configured with --enable-debug, statically linked against musl, OpenSSL 3.5.9, libssh2 1.11.1, nghttp2 1.69.0, ngtcp2 1.23.0 and nghttp3 1.16.0; used only for the upstream test cases whose features list Debug (ADR-0173, ADR-0256)",
       "defaultPath": "/opt/upstream-curl/8.21.0-debug/curl",
-      "sha256": "098D65D93586BA90C33B23EBE39990DA3EBC0F3D2AD5AC45095F0AA3E20DF9A0",
-      "version": "curl 8.21.0 (x86_64-pc-linux-musl) libcurl/8.21.0 OpenSSL/3.5.9 nghttp2/1.69.0 ngtcp2/1.23.0 nghttp3/1.16.0",
-      "protocols": "dict file ftp ftps gopher gophers http https imap imaps ipfs ipns mqtt mqtts pop3 pop3s rtsp smtp smtps telnet tftp ws wss",
+      "sha256": "041F726D4537BED855167465C80E311D8DEF4FBACE7DC2EBC3332F9C6838B667",
+      "version": "curl 8.21.0 (x86_64-pc-linux-musl) libcurl/8.21.0 OpenSSL/3.5.9 libssh2/1.11.1 nghttp2/1.69.0 ngtcp2/1.23.0 nghttp3/1.16.0",
+      "protocols": "dict file ftp ftps gopher gophers http https imap imaps ipfs ipns mqtt mqtts pop3 pop3s rtsp scp sftp smtp smtps telnet tftp ws wss",
       "features": "alt-svc AsynchDNS Debug HSTS HTTP2 HTTP3 HTTPS-proxy IPv6 Largefile SSL threadsafe TLS-SRP UnixSockets",
       "pinned": "2026-12-31"
     },
@@ -87,7 +87,7 @@
       "origin": "Built from source by Build-DebugUpstreamCurl.ps1 beside the Debug curl above: make -k -C tests/libtest of the same curl-8.21.0 tree against its static Debug libcurl, stripped. curl 8.21.0 links every libtest into the one multi-program binary libtests, so one program is pinned; never run as a curl, run by the conformance runner only after its hash matches (ADR-0174 decisions 2 and 4)",
       "defaultPath": "/opt/upstream-curl/8.21.0-debug/libtest",
       "programs": {
-        "libtests": "C22C66A5465A0BBC1760042CC9F293C020C830D11C90C95C7B28932AC4E54BCE"
+        "libtests": "2B6159A7C05BCF7839B18C38B614C4033B3A8DE243A879185B45B84FF39476CA"
       },
       "pinned": "2026-12-31"
     },
