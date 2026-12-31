@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.CurlPort.UnitTests, Protocols/Http/Surl.Http3.UnitLibrary, Protocols/Http/Surl.Quic.UnitLibrary]
 requirement: none
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-3216 — Find why the HTTP/3 GET comparison once reported a Surl defect
 
@@ -45,3 +45,4 @@ attempt that fails still falls back and fails the test. With the option it passe
 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. The Phase 7 --http3 GET gives both clients the mirrored test's long happy-eyeballs timeout, so TCP no longer beats QUIC; not a surl defect
