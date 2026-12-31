@@ -29,3 +29,4 @@ At tag `curl-8_21_0`, `runner.pm` sets `CURL_MEMDEBUG` to `%LOGDIR/memdump` and 
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing.
