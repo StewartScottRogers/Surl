@@ -69,13 +69,13 @@ internal sealed class MasqueUpgradeExchange(
             return;
         }
 
-        if (await MasqueConnectFaults.FindAsync(context, request.Target, verdict.AccountName) is { } fault)
+        if (await MasqueConnectFaults.FindAsync(context, request.Target, verdict.AccountName, connection) is { } fault)
         {
             await AnswerFaultAsync(fault, kind, verdict.Path.TargetText, cancellationToken);
             return;
         }
 
-        var stream = new MasqueFaultingTunnelStream(new Http1MasqueTunnelStream(connection, reader), context, request.Target, verdict.AccountName);
+        var stream = new MasqueFaultingTunnelStream(new Http1MasqueTunnelStream(connection, reader), context, request.Target, verdict.AccountName, upgradedConnection: connection);
         await (isConnectUdp
             ? ServeConnectUdpAsync(stream, verdict, cancellationToken)
             : ServeConnectIpAsync(stream, verdict, cancellationToken));
@@ -202,6 +202,11 @@ internal sealed class MasqueUpgradeExchange(
 
     private async Task AnswerFaultAsync(MasqueConnectFaults.Answer fault, string tunnelKind, string target, CancellationToken cancellationToken)
     {
+        if (fault.IsAbandoned)
+        {
+            return;
+        }
+
         context.Events.Publish(new MasqueTunnelEvent(context.ExchangeId, tunnelKind, target, MasqueTunnelEvent.Refused, 0, 0, 0, 0));
         if (fault.IsDrop)
         {

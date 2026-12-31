@@ -39,7 +39,8 @@ public sealed class MasqueUpgradeProtocolServerTests
         IAuthenticationPolicy? policy = null,
         IFaultPlan? faults = null,
         InMemoryUdpOriginConnector? origin = null,
-        MasqueIpSettings? ipSettings = null)
+        MasqueIpSettings? ipSettings = null,
+        TimeProvider? clock = null)
     {
         var cancel = CancellationTokenSource.CreateLinkedTokenSource(Token);
         var log = new RecordingExchangeLog();
@@ -53,7 +54,7 @@ public sealed class MasqueUpgradeProtocolServerTests
             new IPEndPoint(IPAddress.Loopback, 18050),
             new IPEndPoint(IPAddress.Loopback, 50000),
             log,
-            TimeProvider.System,
+            clock ?? TimeProvider.System,
             cancel.Token)
         {
             Events = events,
@@ -405,6 +406,128 @@ public sealed class MasqueUpgradeProtocolServerTests
         redactor.Flush(output);
         var text = Encoding.Latin1.GetString(output.WrittenSpan);
         Assert.DoesNotContain("c2VjcmV0", text);
+    }
+
+    private Run StartDelayed(string command, UnitTestTimerRecordingClock clock, bool peerHalfCloses, params byte[][] afterRequest)
+    {
+        var rule = new FaultRule("f4", FaultKind.Delay) { Scheme = "masque", Stage = FaultStage.Command, Command = command, DelayMilliseconds = 60_000 };
+        return Start([Bytes(UpgradeRequest(UdpPath)), .. afterRequest], peerHalfCloses, faults: new ScriptedFaultPlan(rule), clock: clock);
+    }
+
+    private Task UntilServedAsync(Run run) => run.Serving.WaitAsync(TimeSpan.FromSeconds(15), Token);
+
+    [TestMethod]
+    public async Task Connect_Delayed_EndsWhenTheClientClosesTheConnection()
+    {
+        var run = StartDelayed("CONNECT", new UnitTestTimerRecordingClock(), peerHalfCloses: true);
+
+        await UntilServedAsync(run);
+
+        Assert.IsEmpty(run.Connection.WrittenBytes);
+        Assert.IsEmpty(run.Server.Origin.Requests);
+        Assert.IsEmpty(run.Server.Tunnels);
+    }
+
+    [TestMethod]
+    public async Task Connect_Delayed_EndsWhenTheClientResetsTheConnectionDuringTheHold()
+    {
+        var clock = new UnitTestTimerRecordingClock();
+        var run = StartDelayed("CONNECT", clock, peerHalfCloses: false);
+        await UntilAsync(() => clock.HasTimerSetFor(TimeSpan.FromSeconds(60)));
+        Assert.IsFalse(run.Serving.IsCompleted, "The answer is held.");
+
+        run.Connection.Abort();
+        await UntilServedAsync(run);
+
+        Assert.IsEmpty(run.Connection.WrittenBytes);
+        Assert.IsEmpty(run.Server.Tunnels);
+    }
+
+    [TestMethod]
+    public async Task Connect_Delayed_IsAnsweredOnceTheDelayElapsesWhileTheClientStays()
+    {
+        var clock = new UnitTestTimerRecordingClock();
+        var run = StartDelayed("CONNECT", clock, peerHalfCloses: false);
+        await UntilAsync(() => clock.HasTimerSetFor(TimeSpan.FromSeconds(60)));
+
+        clock.Advance(TimeSpan.FromSeconds(60));
+        await UntilAsync(() => run.Server.Tunnels.Count == 1);
+        await run.Cancel.CancelAsync();
+        await UntilServedAsync(run);
+
+        Assert.StartsWith("HTTP/1.1 101 ", Text(run.Connection));
+    }
+
+    [TestMethod]
+    public async Task Datagram_Delayed_EndsWhenTheClientClosesTheConnection()
+    {
+        var run = StartDelayed(MasqueFaultingTunnelStream.ReceiveCommand, new UnitTestTimerRecordingClock(), peerHalfCloses: true, Capsule(0x00, "00AA"));
+
+        await UntilServedAsync(run);
+
+        Assert.IsEmpty(run.Server.Origin.Flows.Single().SentDatagrams);
+        Assert.AreEqual(MasqueTunnelEvent.Closed, run.Server.Tunnels.Last().State);
+    }
+
+    [TestMethod]
+    public async Task Datagram_Delayed_EndsWhenTheClientResetsTheConnectionDuringTheHold()
+    {
+        var clock = new UnitTestTimerRecordingClock();
+        var run = StartDelayed(MasqueFaultingTunnelStream.ReceiveCommand, clock, peerHalfCloses: false, Capsule(0x00, "00AA"));
+        await UntilAsync(() => clock.HasTimerSetFor(TimeSpan.FromSeconds(60)));
+        Assert.IsFalse(run.Serving.IsCompleted, "The datagram is held.");
+
+        run.Connection.Abort();
+        await UntilServedAsync(run);
+
+        Assert.IsEmpty(run.Server.Origin.Flows.Single().SentDatagrams);
+        Assert.IsTrue(run.Server.Origin.Flows.Single().Disposed);
+    }
+
+    [TestMethod]
+    public async Task Datagram_Delayed_IsRelayedOnceTheDelayElapsesWhileTheClientStays()
+    {
+        var clock = new UnitTestTimerRecordingClock();
+        var run = StartDelayed(MasqueFaultingTunnelStream.ReceiveCommand, clock, peerHalfCloses: false, Capsule(0x00, "00AA"));
+        await UntilAsync(() => clock.HasTimerSetFor(TimeSpan.FromSeconds(60)));
+
+        clock.Advance(TimeSpan.FromSeconds(60));
+        await UntilAsync(() => run.Server.Origin.Flows.Single().SentDatagrams.Count == 1);
+        await run.Cancel.CancelAsync();
+        await UntilServedAsync(run);
+
+        CollectionAssert.AreEqual(Convert.FromHexString("AA"), run.Server.Origin.Flows.Single().SentDatagrams[0]);
+    }
+
+    [TestMethod]
+    public async Task Datagram_DelayedWithMoreUnreadThanTheWatchHolds_IsStillRelayedAfterTheDelay()
+    {
+        var clock = new UnitTestTimerRecordingClock();
+        // A capsule of an unknown type (0x21), 70000 bytes long, which is past the watch's 64 KiB read-ahead.
+        byte[] longCapsule = [0x21, 0x80, 0x01, 0x11, 0x70, .. new byte[70_000]];
+        var run = StartDelayed(MasqueFaultingTunnelStream.ReceiveCommand, clock, peerHalfCloses: true, Capsule(0x00, "00AA"), longCapsule);
+        await UntilAsync(() => clock.HasTimerSetFor(TimeSpan.FromSeconds(60)));
+        Assert.IsFalse(run.Serving.IsCompleted, "The datagram is held.");
+
+        clock.Advance(TimeSpan.FromSeconds(60));
+        await UntilServedAsync(run);
+
+        CollectionAssert.AreEqual(Convert.FromHexString("AA"), run.Server.Origin.Flows.Single().SentDatagrams.Single());
+    }
+
+    [TestMethod]
+    public async Task Reply_Delayed_IsSentOnceTheDelayElapses()
+    {
+        var clock = new UnitTestTimerRecordingClock();
+        var run = StartDelayed(MasqueFaultingTunnelStream.SendCommand, clock, peerHalfCloses: false);
+        await UntilAsync(() => run.Server.Tunnels.Count == 1);
+        run.Server.Origin.Flows.Single().DeliverFromOrigin(Convert.FromHexString("010203"));
+        await UntilAsync(() => clock.HasTimerSetFor(TimeSpan.FromSeconds(60)));
+
+        clock.Advance(TimeSpan.FromSeconds(60));
+        await UntilAsync(() => run.Connection.WrittenBytes.AsSpan().IndexOf(Capsule(0x00, "00010203")) >= 0);
+        await run.Cancel.CancelAsync();
+        await UntilServedAsync(run);
     }
 
     private async Task UntilAsync(Func<bool> condition)
