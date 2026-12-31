@@ -8,7 +8,7 @@ depends-on: [BL-3111]
 touches: [Application/Surl.Composition.Stores.UnitLibrary/ComposedStores.Content.cs, Application/Surl.Composition.Stores.UnitLibrary/ComposedFolderEntry.cs, Application/Surl.Composition.UnitLibrary/ComposedControlTarget.cs, Application/Surl.Api, Application/Surl.Api.UnitTests, Application/Surl.Control.UnitLibrary, Application/Surl.Control.UnitTests, Application/Surl.Mcp.UnitLibrary, Application/Surl.Mcp.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3132 — Let a test set an entry's owner through Surl.Api, the control endpoint and Surl.Mcp
 
@@ -37,3 +37,4 @@ ADR-0241 decision 6: `SurlServerFiles.SetOwnerAsync`, `SurlFolderEntry.OwnerId` 
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. A test sets an entry's owner and group through Surl.Api, the control endpoint and set_file_owner, and Surl.Api listings show them.
