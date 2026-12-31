@@ -37,3 +37,4 @@ case is BL-3103: until then a hello needing one is handled as `Surl.Tls13/CLAUDE
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
