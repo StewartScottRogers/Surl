@@ -50,7 +50,8 @@ public static class UpstreamTestCaseServerCommands
     /// which FILEFORMAT gives none, TELNET's; Surl's own SCP, SFTP and SMB servers, which serve the case's files (BL-397) and to
     /// which FILEFORMAT gives none; and the <c>httptls+srp</c> server half, which answers every
     /// request with gnutls-serv's page (<see cref="UpstreamTestCaseGnuTlsServPage"/>, BL-568), as
-    /// gnutls-serv takes no commands.
+    /// gnutls-serv takes no commands; and the RTSP server half, which does not implement
+    /// <c>rtspd</c>'s <c>rtp:</c>.
     /// </summary>
     public static readonly IReadOnlySet<string> None = new HashSet<string>(StringComparer.Ordinal);
 
@@ -131,6 +132,7 @@ public static class UpstreamTestCaseServerCommands
         ["httptls+srp"] = None,
         ["httptls+srp-ipv6"] = None,
         ["dns"] = Dns,
+        ["rtsp"] = None,
     };
 
     /// <summary>

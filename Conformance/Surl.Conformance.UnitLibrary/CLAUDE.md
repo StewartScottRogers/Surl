@@ -205,8 +205,8 @@ Selection is built (BL-389):
 - `UpstreamTestCaseServers` is decision 2's table: each `<server>` name's `UpstreamTestCaseServer`
   row - its scheme and its `IsBuilt` flag, which lets a case naming the server past the selector's
   `server-not-built:<name>` skip - and `NoServerHalf` (`file`, `none`). `IsBuilt` true does not by
-  itself mean the upstream test-case run composes a server half: it composes none for the `rtsp`
-  and `rtsp-ipv6` rows, which are true (ADR-0080's 2026-11-27 amendment).
+  itself mean the upstream test-case run composes a server half: it composes none for the
+  `rtsp-ipv6` row, which is true and no case at the tag names (ADR-0080's 2026-12-30 amendment).
 - `UpstreamCurlBuildFeatures.For(pin)` derives a pin's features as runtests'
   `checksystemfeatures` does: the `Features:` words runtests reads (`PinnedUpstreamCurlBuild.Features`,
   from the pin's `features` line), the TLS backend and libraries of the version line, `win32`,
@@ -329,8 +329,8 @@ Playing the dict, gopher, gopher-ipv6, gophers, mqtt, mqtts, telnet and tftp cas
 words as `TftpUpstreamTestCaseReplies.SupportedServerCommands`), and `UpstreamTestCaseServerCommands.None`
 the row of the Gopher, DICT and TELNET server halves, which implement no command. The MQTT half's
 `Mqtt` row (BL-1139, BL-1140, ADR-0155) holds `Testnum`, `error-CONNACK`, `remlen-CONNACK`,
-`PINGRESP-as-CONNACK`, `PUBLISH-before-SUBACK`, `short-PUBLISH`, `DISCONNECT-malformed` and `excessive-remaining`. Every `rtsp` case at the tag is a libtest, so no RTSP server
-half is composed.
+`PINGRESP-as-CONNACK`, `PUBLISH-before-SUBACK`, `short-PUBLISH`, `DISCONNECT-malformed` and `excessive-remaining`. The RTSP server half (`Surl.Protocol.Rtsp`'s
+`RtspUpstreamTestCaseServer`, BL-3199) implements no command, so its `rtsp` row is `None`.
 
 Playing the scp, sftp and smb cases is built (BL-397): their rows in
 `UpstreamTestCaseServerCommands` are `None`, since FILEFORMAT gives these servers no commands. The
@@ -448,7 +448,7 @@ instead (ADR-0080's 2026-11-26 amendment):
   `https-proxy`, `socks4`, `socks5`, `httptls+srp`, `httptls+srp-ipv6` and `dns` rows, and
   `UpstreamTestCasesAgainstSurlTests`' `RunEnvironment` reads those names from the table. It
   names the other port variables it gives (`%HTTPPORT`, `%FTPPORT`, ...) itself, each with its
-  server half's port, and gives `%NOLISTENPORT` the fixed 47; it gives no value for `%RTSPPORT`,
+  server half's port, and gives `%NOLISTENPORT` the fixed 47; it gives no value for
   `%RTSP6PORT`, `%SMBSPORT` or `%TFTP6PORT`. `UpstreamTestCaseVariables` here lists every
   variable name.
 - SSH keys. The tests' `UpstreamTestCaseFileServers` makes the run's host key and client key

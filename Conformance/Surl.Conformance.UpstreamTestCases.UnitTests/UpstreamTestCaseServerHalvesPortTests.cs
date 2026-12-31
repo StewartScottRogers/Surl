@@ -27,7 +27,7 @@ public sealed class UpstreamTestCaseServerHalvesPortTests
         int[] bound =
         [
             halves.HttpPort, halves.HttpIPv6Port, halves.HttpsPort, halves.FtpIPv6Port, halves.GopherIPv6Port,
-            halves.ImapIPv6Port, halves.Pop3IPv6Port, halves.SmtpIPv6Port, halves.TftpPort, halves.DnsPort, halves.Http3Port,
+            halves.ImapIPv6Port, halves.Pop3IPv6Port, halves.SmtpIPv6Port, halves.TftpPort, halves.DnsPort, halves.Http3Port, halves.RtspPort,
         ];
         CollectionAssert.IsSubsetOf(bound, reserved);
         Assert.AreEqual(bound.Length, bound.Distinct().Count());

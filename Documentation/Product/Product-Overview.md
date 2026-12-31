@@ -623,9 +623,9 @@ The server halves are in three places:
 `Surl.Conformance.UnitTests` composes them (`UpstreamTestCaseServerHalves`,
 `UpstreamTestCaseFileServers` and `UpstreamTestCaseTlsSrpServerHalf`), never
 `Surl.Composition`, so the shipped `surl` has no replay mode. Every server name in
-`UpstreamTestCaseServers`' table is marked built, `rtsp` among them, although no RTSP server
-half is composed: every case naming an RTSP server at the tag is a libtest, and none is among
-the admitted ones. The names are the HTTP and HTTPS family (mutual TLS, IPv6 and
+`UpstreamTestCaseServers`' table is marked built, `rtsp-ipv6` among them, although no case names
+it and no server half is composed for it. Every case naming an `rtsp` server at the tag is a
+libtest, played where the libtests binary is pinned. The names are the HTTP and HTTPS family (mutual TLS, IPv6 and
 Unix-socket forms included), RTSP, FTP and FTPS, IMAP, POP3 and SMTP in plaintext and behind
 implicit TLS (BL-1120), DICT, Gopher, TELNET, MQTT, TFTP, SCP, SFTP, SMB, the HTTP and HTTPS
 proxies, SOCKS, `httptls+srp`, `dns`, and the `http/2` and `http/3` gateway halves that play
