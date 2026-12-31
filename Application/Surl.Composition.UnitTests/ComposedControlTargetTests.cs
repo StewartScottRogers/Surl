@@ -231,6 +231,48 @@ public sealed class ComposedControlTargetTests
     }
 
     [TestMethod]
+    public async Task SetFileOwnerAsync_ASeededFile_ListsTheOwnerAndAMissingPathIsFalse()
+    {
+        await using var serving = await ComposeAsync();
+        var target = TargetOf(serving);
+        await target.WriteFileAsync("/a/b.txt", "bytes"u8.ToArray(), TestContext.CancellationToken);
+
+        var set = await target.SetFileOwnerAsync("/a/b.txt", 1000, 2000, TestContext.CancellationToken);
+        var entry = serving.Stores.ListFolder("/a", null, 10, TestContext.CancellationToken).Value!.Entries.Single();
+        var absent = await target.SetFileOwnerAsync("/a/missing.txt", 1, 1, TestContext.CancellationToken);
+        var badPath = await Assert.ThrowsExactlyAsync<ControlRefusalException>(
+            () => target.SetFileOwnerAsync("/../x", 1, 1, TestContext.CancellationToken));
+
+        Assert.IsTrue(set);
+        Assert.AreEqual(1000u, entry.OwnerId);
+        Assert.AreEqual(2000u, entry.GroupId);
+        Assert.IsFalse(absent);
+        Assert.AreEqual("/../x is not a path a request may name", badPath.Message);
+    }
+
+    [TestMethod]
+    public async Task SetFileOwnerAsync_OneEntryPastTheOwnerRecordBound_IsAConflict()
+    {
+        await using var serving = await ComposeAsync();
+        var target = TargetOf(serving);
+        for (var index = 0; index <= ContentStore.MaxOwnerRecords; index++)
+        {
+            serving.Stores.SeedFolder("/d" + index);
+        }
+
+        for (var index = 0; index < ContentStore.MaxOwnerRecords; index++)
+        {
+            await serving.Stores.SetFileOwnerAsync("/d" + index, 1, 1);
+        }
+
+        var refused = await Assert.ThrowsExactlyAsync<ControlRefusalException>(
+            () => target.SetFileOwnerAsync("/d" + ContentStore.MaxOwnerRecords, 1, 1, TestContext.CancellationToken));
+
+        Assert.AreEqual(ControlRefusalKind.Conflict, refused.Kind);
+        Assert.AreEqual($"the content store records no more owners, so none was set at /d{ContentStore.MaxOwnerRecords}", refused.Message);
+    }
+
+    [TestMethod]
     public async Task WriteFileAsync_ANotPermittedPathATooLargeFileOrABadPath_IsRefusedByKind()
     {
         await using var serving = await ComposeAsync("--max-filesize", "2");

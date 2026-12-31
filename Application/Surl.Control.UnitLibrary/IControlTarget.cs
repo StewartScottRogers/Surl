@@ -102,6 +102,14 @@ public interface IControlTarget
     /// <returns>Whether a file was at that path; nothing, a folder or a hidden path is <see langword="false"/>.</returns>
     Task<bool> SetFileReadOnlyAsync(string path, bool isReadOnly, CancellationToken cancellationToken);
 
+    /// <summary>Sets the owner and group of a stored file or folder (ADR-0241 decision 6).</summary>
+    /// <param name="path">The entry's path, starting with <c>/</c>.</param>
+    /// <param name="ownerId">The owner's ID.</param>
+    /// <param name="groupId">The group's ID.</param>
+    /// <param name="cancellationToken">Cancels the change.</param>
+    /// <returns>Whether anything was at that path.</returns>
+    Task<bool> SetFileOwnerAsync(string path, uint ownerId, uint groupId, CancellationToken cancellationToken);
+
     /// <summary>Publishes or enqueues a message on the message bus as a seed.</summary>
     /// <param name="message">The message and where it goes.</param>
     /// <param name="cancellationToken">Cancels the publication.</param>

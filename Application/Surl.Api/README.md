@@ -363,6 +363,9 @@ await server.Files.PutAsync("/reports/a.txt", "contents"u8.ToArray());
 await server.Files.DeleteAsync("/reports/a.txt");              // a test deletes it again; no file there throws Absent
                                                                 // (/reports stays, empty, as after a client's delete;
                                                                 // ResetAsync returns the store to its configured state)
+await server.Files.PutAsync("/reports/b.txt", "contents"u8.ToArray());
+await server.Files.SetReadOnlyAsync("/reports/b.txt", true);   // clients can read it, and every write is refused
+await server.Files.SetOwnerAsync("/reports/b.txt", 1000, 100);  // owner and group SFTP and FTP listings report; grants nothing
 await server.Messages.PublishAsync("sensors/1", "21.5"u8.ToArray(), retain: true);
 await server.Messages.EnqueueAsync("jobs", "job 1"u8.ToArray());   // the queue must already exist
 server.Accounts.Add("bob", "builder");                              // Remove("bob") takes it away
@@ -567,7 +570,7 @@ last, and returns a copy; they throw `ObjectDisposedException` once the server i
 | `Mail.ListMessagesAsync(owner, mailbox, afterUid = 0, limit = 100)` | `SurlMessagePage` (`Messages` of `Uid`, `Size`, `Flags`, `InternalDate`; `HasMore`) |
 | `Mail.ReadMessageAsync(owner, mailbox, uid)` | `SurlMailMessage` (`Summary`, `Bytes`) |
 | `Files.ReadAsync(path)` | `SurlFileContents` (`Bytes`, `ByteCount`, `ModifiedAt`, `ContentType`) |
-| `Files.ListAsync(path, afterName = null, limit = 100)` | `SurlFolderPage` (`Entries` of `Name`, `IsFolder`, `ByteCount`; `HasMore`) |
+| `Files.ListAsync(path, afterName = null, limit = 100)` | `SurlFolderPage` (`Entries` of `Name`, `IsFolder`, `ByteCount`, `IsReadOnly`, `OwnerId`, `GroupId`; `HasMore`) |
 | `Messages.BrowseQueueAsync(queue, afterPosition = -1, limit = 100)` | `SurlQueuePage` (`Messages`, `ReadyCount`, `InFlightCount`, `HasMore`) |
 | `Messages.ReadRetainedAsync(topic)` | `SurlRetainedMessage?`, `null` when none |
 | `Messages.ReadLogAsync(topic, fromOffset = 0, limit = 100)` | `SurlLogPage` (`Records`, `NextOffset`, `HasMore`) |

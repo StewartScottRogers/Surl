@@ -22,12 +22,16 @@ ADR-0241 decision 6: `SurlServerFiles.SetOwnerAsync`, `SurlFolderEntry.OwnerId` 
 
 ## Acceptance criteria
 
-- [ ] Each of the three surfaces sets an owner that a following SFTP `STAT` or store listing reports.
-- [ ] A missing path is refused on each surface as the read-only call refuses it.
-- [ ] `Surl.Api`'s `README.md` names the new members, and the AI help or tool descriptions that list the control routes and MCP tools include them.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass and `Measure-CodeQuality.ps1` reports no failing member for each library touched.
+- [x] Each of the three surfaces sets an owner that a following SFTP `STAT` or store listing reports.
+- [x] A missing path is refused on each surface as the read-only call refuses it.
+- [x] `Surl.Api`'s `README.md` names the new members, and the AI help or tool descriptions that list the control routes and MCP tools include them.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass and `Measure-CodeQuality.ps1` reports no failing member for each library touched.
 
 ## Notes
+
+- Proved through the store listing (`SurlServerFiles.ListAsync` and `ComposedStores.ListFolder`), which carries `OwnerId` and `GroupId`; SFTP `STAT` reading the same store record is BL-3111's tests. The control endpoint's folder listing and `list_files` are unchanged, as ADR-0241 decision 6 names only `SurlFolderEntry`.
+- Unlike the read-only call, a folder has an owner too, so only nothing at the path is refused.
+- Past `ContentStore.MaxOwnerRecords` the control endpoint answers `409`, `Surl.Api` throws with `Refusal` `NotPermitted`, and `set_file_owner` is an error result with that exception's text.
 
 ## Log
 

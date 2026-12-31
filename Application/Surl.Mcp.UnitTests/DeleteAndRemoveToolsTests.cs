@@ -93,6 +93,44 @@ public sealed class DeleteAndRemoveToolsTests
     }
 
     [TestMethod]
+    public async Task SetFileOwner_AStoredFile_ListsTheOwnerAndAnswersPathOwnerAndGroup()
+    {
+        await using var host = await StartHostAsync("http://127.0.0.1:0");
+        await CallAsync(host.PutFile, """{"server_id": "s1", "path": "/a.txt", "text": "seeded"}""");
+        var files = host.Servers.Find("s1")!.Server.Files;
+
+        var set = await CallAsync(host.SetFileOwner, """{"server_id": "s1", "path": "/a.txt", "owner": 1000.0, "group": 4294967295}""");
+        var listed = await files.ListAsync("/", null, 100, TestContext.CancellationToken);
+
+        StoreToolsTests.AssertResult(set, """{"path":"/a.txt","owner":1000,"group":4294967295}""");
+        Assert.AreEqual(1000u, listed.Entries.Single().OwnerId);
+        Assert.AreEqual(uint.MaxValue, listed.Entries.Single().GroupId);
+    }
+
+    [TestMethod]
+    public async Task SetFileOwner_NothingAtThePath_IsAnErrorNamingThePath()
+    {
+        await using var host = await StartHostAsync("http://127.0.0.1:0");
+
+        var result = await CallAsync(host.SetFileOwner, """{"server_id": "s1", "path": "/none.txt", "owner": 1, "group": 1}""");
+
+        StoreToolsTests.AssertFailure(result, "no file at /none.txt");
+    }
+
+    [TestMethod]
+    [DataRow("reports/b.txt", "path reports/b.txt must start with /")]
+    [DataRow("/../x.txt", "path /../x.txt may not hold a . or .. segment")]
+    public async Task SetFileOwner_AtAPathNoRequestMayName_IsAnErrorNamingThePathAndTheReason(string path, string expected)
+    {
+        await using var host = await StartHostAsync("http://127.0.0.1:0");
+
+        var result = await CallAsync(host.SetFileOwner, $$"""{"server_id": "s1", "path": "{{path}}", "owner": 1, "group": 1}""");
+
+        Assert.IsTrue(result.IsError);
+        Assert.AreEqual(expected, Assert.ContainsSingle(result.TextContent));
+    }
+
+    [TestMethod]
     public async Task RemoveAccount_AfterAddAccount_MakesALoginFailAndNeverEchoesThePassword()
     {
         await using var host = await StartHostAsync("pop3://127.0.0.1:0", "--user", "alice:secret", "--allow-plaintext-auth");

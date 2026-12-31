@@ -133,6 +133,16 @@ internal sealed class ComposedControlTarget(SurlEventStream events, FaultPlan fa
         RefusingABadPath(path, async () => await stores.SetFileReadOnlyAsync(path, isReadOnly) == ContentChangeResult.Done);
 
     /// <inheritdoc/>
+    public Task<bool> SetFileOwnerAsync(string path, uint ownerId, uint groupId, CancellationToken cancellationToken) =>
+        RefusingABadPath(path, async () =>
+        {
+            var result = await stores.SetFileOwnerAsync(path, ownerId, groupId);
+            return result == ContentChangeResult.NotPermitted
+                ? throw new ControlRefusalException(ControlRefusalKind.Conflict, $"the content store records no more owners, so none was set at {path}")
+                : result == ContentChangeResult.Done;
+        });
+
+    /// <inheritdoc/>
     public async Task PublishMessageAsync(ControlMessage message, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(message);

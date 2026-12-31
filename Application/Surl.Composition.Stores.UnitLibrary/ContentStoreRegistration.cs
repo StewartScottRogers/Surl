@@ -139,6 +139,14 @@ public sealed class ContentStoreRegistration(ContentStore content, ObjectMetadat
     public Task<ContentChangeResult> SetFileReadOnlyAsync(string requestPath, bool isReadOnly) =>
         Task.FromResult(content.SetFileReadOnlyForTheTest(requestPath, isReadOnly));
 
+    /// <summary>Sets an entry's owner and group as <c>ComposedStores.SetFileOwnerAsync</c> does.</summary>
+    /// <param name="requestPath">The entry's path, as a request path.</param>
+    /// <param name="ownerId">The owner's ID.</param>
+    /// <param name="groupId">The group's ID.</param>
+    /// <returns>What happened.</returns>
+    public Task<ContentChangeResult> SetFileOwnerAsync(string requestPath, uint ownerId, uint groupId) =>
+        Task.FromResult(content.SetOwnerForTheTest(requestPath, ownerId, groupId));
+
     /// <summary>Creates a folder as <c>ComposedStores.SeedFolder</c> does.</summary>
     /// <param name="requestPath">The folder's path, as a request path.</param>
     /// <returns>What happened.</returns>
@@ -208,7 +216,7 @@ public sealed class ContentStoreRegistration(ContentStore content, ObjectMetadat
             .OrderBy(entry => entry.Name, StringComparer.Ordinal)
             .ToList();
         var page = after.Take(limit)
-            .Select(entry => new ComposedFolderEntry(entry.Name, entry.Kind == ContentEntryKind.Directory, entry.Length) { IsReadOnly = entry.IsReadOnly })
+            .Select(entry => new ComposedFolderEntry(entry.Name, entry.Kind == ContentEntryKind.Directory, entry.Length) { IsReadOnly = entry.IsReadOnly, OwnerId = entry.OwnerId, GroupId = entry.GroupId })
             .ToList();
         return ComposedReadResult<ComposedFolderPage>.Of(new(page, after.Count > limit));
     }
