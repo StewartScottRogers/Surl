@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3133 — End a fault rule's delay on an HTTP server HTTP/3 stream when the client resets it
 
@@ -33,3 +33,4 @@ The delay alone runs under `Http3RequestStream.UntilClientAbandonsAsync` (`Http3
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. A client's RESET_STREAM or STOP_SENDING ends a fault rule's delay on an HTTP/3 request stream
