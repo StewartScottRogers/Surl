@@ -18,7 +18,7 @@ public sealed partial class ContentStore
 
     // Both are read and written only under ownersGate.
     private string? ownerRecordsPath;
-    private string? ownerRecordsWriteFailure;
+    private Exception? ownerRecordsWriteFailure;
 
     /// <summary>
     /// The full path of the file the owner records are kept in; <see langword="null"/> while they are
@@ -78,7 +78,7 @@ public sealed partial class ContentStore
             WriteOwnerRecords();
             if (ownerRecordsWriteFailure is not null)
             {
-                throw new IOException($"The owner records file {ownerRecordsPath} could not be written: {ownerRecordsWriteFailure}");
+                throw new IOException($"The owner records file {ownerRecordsPath} could not be written.", ownerRecordsWriteFailure);
             }
         }
     }
@@ -133,7 +133,7 @@ public sealed partial class ContentStore
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            ownerRecordsWriteFailure = exception.Message;
+            ownerRecordsWriteFailure = exception;
             DeleteTemporaryOwnerRecords(temporaryPath);
         }
     }

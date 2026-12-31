@@ -175,7 +175,8 @@ public sealed class ContentStoreOwnerPersistenceTests
         Assert.AreEqual(ContentChangeResult.Done, store.SetOwner(store.MapRequestPath("/a.txt"), 4, 5));
         var exception = Assert.ThrowsExactly<IOException>(store.SaveUnsavedOwners);
 
-        Assert.AreEqual($"The owner records file {OwnersPath} could not be written: disk full", exception.Message);
+        Assert.AreEqual($"The owner records file {OwnersPath} could not be written.", exception.Message);
+        Assert.AreSame(failing.MoveFailure, exception.InnerException);
         Assert.AreEqual((4u, 5u), OwnerOf(store, "/a.txt"));
         failing.MoveFailure = null;
         store.SaveUnsavedOwners();
