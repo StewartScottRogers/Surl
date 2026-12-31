@@ -32,3 +32,4 @@ Part of BL-3090; ADR-0242 decision 9. They persist in `<data directory>/.surl/li
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-31: Backlog -> Doing.
