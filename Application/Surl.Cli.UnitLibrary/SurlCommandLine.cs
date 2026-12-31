@@ -196,6 +196,18 @@ public sealed record SurlCommandLine
     public string? KeyPassphrase { get; init; }
 
     /// <summary>
+    /// The Encrypted Client Hello key files from every <c>--ech-key</c>, as given, in command-line order
+    /// (ADR-0240 decision 1). None by default.
+    /// </summary>
+    public IReadOnlyList<string> EchKeyFiles { get; init; } = [];
+
+    /// <summary>
+    /// <c>--throwaway-ech-key</c>: the public name of the Encrypted Client Hello key to make at start
+    /// (ADR-0240 decisions 1 and 3); a repeat replaces the earlier name. None by default.
+    /// </summary>
+    public string? ThrowawayEchKeyPublicName { get; init; }
+
+    /// <summary>
     /// <c>--cacert</c>: the file of trust anchors that verify a client certificate, as given;
     /// none by default.
     /// </summary>

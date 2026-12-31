@@ -96,6 +96,12 @@ internal static class CommandLineOptions
         + "from anyone else on the path. It cannot be used with --cert. surl warns when it makes the certificate, "
         + "from the info log level up.";
 
+    private const string ThrowawayEchKeyExplanation =
+        "Asks for a throwaway Encrypted Client Hello (ECH) key for this public name, made at start, written nowhere "
+        + "and gone with the server, so a test needs no RFC 9934 key file. It is not the default because no client "
+        + "can know the key beforehand. It cannot be used with --ech-key, TLS-SRP or --tls-max below 1.3. No "
+        + "listener serves ECH yet: the option is read and checked, and nothing else happens.";
+
     private const string ThrowawayHostKeyExplanation =
         "Makes a throwaway RSA 3072-bit SSH host key at start for an scp or sftp listen URL when no --hostkey is "
         + "given; without it, and without --hostkey, such a URL is refused at start. A test uses it to serve "
@@ -341,6 +347,11 @@ internal static class CommandLineOptions
             new("<file>", "TLS-SRP accounts, GnuTLS tpasswd file", ["auth", "tls"], IsInShortList: false, Default: "none")),
         WithArgument<string>("srp-groups", null, OptionArgumentReader.Path, (c, v) => c with { SrpGroupFile = v },
             new("<file>", "TLS-SRP groups, GnuTLS tpasswd.conf", ["auth", "tls"], IsInShortList: false, Default: "none")),
+        WithArgument<string>("ech-key", null, OptionArgumentReader.Path, (c, v) => c with { EchKeyFiles = [.. c.EchKeyFiles, v] },
+            new("<file>", "ECH key file, RFC 9934 (repeatable)", ["tls"], IsInShortList: false, Default: "none")),
+        WithArgument<string>("throwaway-ech-key", null, OptionArgumentReader.EchPublicName, (c, v) => c with { ThrowawayEchKeyPublicName = v },
+            new("<public-name>", "Throwaway ECH key for a name", ["security", "testing", "tls"], IsInShortList: false, Default: "none",
+                ThrowawayEchKeyExplanation)),
         WithArgument<CommandLineAccount>("user", 'u', OptionArgumentReader.Account, (c, v) => c with { Accounts = [.. c.Accounts, v] },
             new("<user:password>", "Add an account (repeatable)", ["amqp", "amqp1", "auth", "azure-storage", "coap", "dns", "ftp", "grpc", "gs", "http", "imap", "kafka", "ldap", "mcp", "memcached", "mqtt", "mqtt5", "nats", "oci", "pop3", "redis", "rtsp", "s3", "signalr", "smb", "smtp", "socketio", "ssh", "stomp", "websocket", "webtransport", "xmpp"], IsInShortList: true, Default: "no accounts"))
             with { ArgumentHoldsSecret = true },

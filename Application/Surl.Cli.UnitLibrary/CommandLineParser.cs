@@ -955,11 +955,12 @@ public static class CommandLineParser
 
     /// <summary>
     /// Refuses the TLS-SRP options in a combination that cannot work (<see cref="TlsSrpCombination"/>,
-    /// ADR-0122 decision 6), then <c>--http3</c> in one (<see cref="RefuseHttp3Combination"/>); null when neither is.
+    /// ADR-0122 decision 6), then the ECH options (<see cref="EchCombination"/>, ADR-0240 decision 1),
+    /// then <c>--http3</c> in one (<see cref="RefuseHttp3Combination"/>); null when none is.
     /// </summary>
     private static CommandLineParseResult? RefuseTlsServingCombination(CommandLineReading reading) =>
-        TlsSrpCombination.Refuse(reading.CommandLine, reading.ListenUrls) is { } refusedTlsSrp
-            ? CommandLineParseResult.Refused(refusedTlsSrp)
+        (TlsSrpCombination.Refuse(reading.CommandLine, reading.ListenUrls) ?? EchCombination.Refuse(reading.CommandLine)) is { } refused
+            ? CommandLineParseResult.Refused(refused)
             : RefuseHttp3Combination(reading);
 
     /// <summary>

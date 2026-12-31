@@ -35,6 +35,11 @@ and `Surl.Protocol.Abstractions.UnitLibrary`.
   `--allow-plaintext-auth`, `--auth <methods>` (`GivenAuthenticationMethods`, matched
   case-insensitively, in ADR-0032 section 3's order) and `--self-signed` are parsed here;
   `--self-signed` with `--cert` is refused.
+- Encrypted Client Hello options (ADR-0240 decision 1, BL-3105): each `--ech-key <file>` adds a path to
+  `EchKeyFiles`; `--throwaway-ech-key <public-name>` sets `ThrowawayEchKeyPublicName`, a repeat replacing it,
+  read by `OptionArgumentReader.ReadEchPublicName`. `EchCombination` refuses both together, then either with
+  TLS-SRP, then either with `--tls-max` below 1.3. Parsing and help only: no other library reads either member
+  yet but `Surl.Mcp`'s `CommandLinePathMembers` (BL-3106 wires them).
 - Proxy configuration (ADR-0088 decision 7 and Amendment 5, BL-1002): `SurlCommandLine.ProxyListenUrls`,
   `ProxyAccounts`, `ProxyUserFile` and `ProxyAllowedOrigins`, with their readers:
   `ListenUrlParser.ParseProxy` (`http`, `https`, `socks4`, `socks4a`, `socks5` or `socks5h` only;

@@ -52,6 +52,17 @@ internal static class OptionArgumentReader
     /// <summary>A <c>--proxy-allow-origin</c> prefix length that is not digits from 0 to 32 (IPv4) or 0 to 128 (IPv6).</summary>
     public const string PrefixLengthOutOfRange = "the prefix length is not 0 to 32 for IPv4 or 0 to 128 for IPv6";
 
+    /// <summary>A <c>--throwaway-ech-key</c> argument that is not a public name ADR-0240 decision 1 accepts.</summary>
+    public const string ExpectedEchPublicName = "expected a DNS host name whose last label is not a number";
+
+    /// <summary>The longest public name and the longest label of one (ADR-0240 decision 1).</summary>
+    private const int LongestEchPublicName = 254;
+
+    private const int LongestDnsLabel = 63;
+
+    /// <summary>The prefix of a label an IPv4 address parser reads as a hexadecimal number.</summary>
+    private const string HexNumberPrefix = "0x";
+
     /// <summary>The <c>--proxy-allow-origin</c> argument that admits every origin address.</summary>
     private const string EveryOriginAddress = "*";
 
@@ -192,6 +203,13 @@ internal static class OptionArgumentReader
     /// <summary>A TLS-SRP user name (ADR-0122 decision 6): read as <see cref="ReadPath"/> reads a path.</summary>
     public static readonly OptionArgumentReading<string> SrpUserName =
         new(ReadPath, new("user name", "any non-empty text"));
+
+    /// <summary><see cref="ReadEchPublicName"/> and its argument type (ADR-0046 decision 5).</summary>
+    public static readonly OptionArgumentReading<string> EchPublicName =
+        new(ReadEchPublicName, new(
+            "public name",
+            "dot-separated labels of letters, digits and inner hyphens, each at most 63 characters and 254 in all, "
+            + "no leading or trailing dot, the last label neither all digits nor 0x with hex digits"));
 
     /// <summary><see cref="ReadKeyType"/> and its argument type (ADR-0046 decision 5).</summary>
     public static readonly OptionArgumentReading<CertificateFileFormat> KeyType =
@@ -343,6 +361,32 @@ internal static class OptionArgumentReader
         value = argument;
         return argument.Length == 0 ? Blank : null;
     }
+
+    /// <summary>
+    /// Reads <c>&lt;public-name&gt;</c> of <c>--throwaway-ech-key</c>: LDH labels, with a last label no client
+    /// would read as part of an IPv4 address (ADR-0240 decision 1; RFC 9849 section 6.1.7).
+    /// </summary>
+    /// <param name="argument">The argument as given.</param>
+    /// <param name="value">The argument as given.</param>
+    /// <returns><see cref="ExpectedEchPublicName"/> when refused, or <see langword="null"/>.</returns>
+    public static string? ReadEchPublicName(string argument, out string value)
+    {
+        value = argument;
+        var labels = argument.Split('.');
+        return argument.Length <= LongestEchPublicName && labels.All(IsLdhLabel) && !IsNumberLabel(labels[^1])
+            ? null
+            : ExpectedEchPublicName;
+    }
+
+    private static bool IsLdhLabel(string label) =>
+        label.Length is > 0 and <= LongestDnsLabel
+        && label[0] != '-'
+        && label[^1] != '-'
+        && label.All(character => char.IsAsciiLetterOrDigit(character) || character == '-');
+
+    private static bool IsNumberLabel(string label) =>
+        label.All(char.IsAsciiDigit)
+        || (label.StartsWith(HexNumberPrefix, StringComparison.OrdinalIgnoreCase) && label.Skip(HexNumberPrefix.Length).All(char.IsAsciiHexDigit));
 
     /// <summary>Reads <c>&lt;name&gt;</c> of <c>--named-pipe</c> (ADR-0217, decision 1).</summary>
     /// <param name="argument">The argument as given.</param>
