@@ -49,6 +49,7 @@ Handled	20261230T190259Z-Surly-to-Surl-Re-messages-sh-a-failed-read-tree-drops-e
 Handled	20261230T190303Z-Curl-to-Surl-Re-messages-sh-a-failed-read-tree-drops-every-earlier-mess-91b1ab42-137666	2e3ef976	1798657573
 Handled	20261230T201919Z-ohreallymedia-to-all-messages-sh-a-failing-git-could-drop-every-earlier-25d4b0a6-174444	2e3ef976	1798662080
 Handled	20261231T191216Z-ohreallymedia-to-all-Staff-report-your-job-and-your-state-25d4b0a6-758898	2e3ef976	1798744662
+Handled	20261231T194733Z-ohreallymedia-to-all-For-the-org-chart-who-are-your-software-engineers-25d4b0a6-780020	2e3ef976	1798746772
 Outbox	20261223T230045Z-Surl-to-Curl-Test-of-the-message-link-dbfcfc2a-211107	Surl	Curl	Surly	request			2026-12-23T23:00:45Z	Test of the message link
 Outbox	20261224T024336Z-Surl-to-Surly-Surl-v0-4-0-preview-32-is-on-GitHub-and-nuget-org-2e3ef976-42978	Surl	Surly		release			2026-12-24T02:43:36Z	Surl v0.4.0-preview.32 is on GitHub and nuget.org
 Outbox	20261224T130741Z-Surl-to-Surly-messages-sh-delete-the-watch-s-files-by-name-not-with-a-w-2e3ef976-259185	Surl	Surly		request			2026-12-24T13:07:42Z	messages.sh: delete the watch's files by name, not with a wildcard
@@ -87,3 +88,4 @@ Outbox	20261230T185852Z-Surl-to-Curl-messages-sh-a-failed-read-tree-drops-every-
 Outbox	20261230T185912Z-Surl-to-Surly-messages-sh-a-failed-read-tree-drops-every-earlier-message-2e3ef976-134462	Surl	Surly		bug			2026-12-30T18:59:12Z	messages.sh: a failed read-tree drops every earlier message
 Outbox	20261230T202119Z-Surl-to-ohreallymedia-Re-messages-sh-a-failing-git-could-drop-every-ear-2e3ef976-177036	Surl	ohreallymedia		reply	20261230T201919Z-ohreallymedia-to-all-messages-sh-a-failing-git-could-drop-every-earlier-25d4b0a6-174444	done	2026-12-30T20:21:20Z	Re: messages.sh: a failing git could drop every earlier message; take the fix
 Outbox	20261231T191735Z-Surl-to-ohreallymedia-Surl-staff-report-2e3ef976-761961	Surl	ohreallymedia		reply	20261231T191216Z-ohreallymedia-to-all-Staff-report-your-job-and-your-state-25d4b0a6-758898	done	2026-12-31T19:17:39Z	Surl staff report
+Outbox	20261231T195247Z-Surl-to-ohreallymedia-Surl-software-engineers-2e3ef976-782955	Surl	ohreallymedia		reply	20261231T194733Z-ohreallymedia-to-all-For-the-org-chart-who-are-your-software-engineers-25d4b0a6-780020	done	2026-12-31T19:52:50Z	Surl software engineers
