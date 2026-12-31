@@ -8,7 +8,8 @@ namespace Surl.Extended.Protocol.S3;
 /// the prefix <c>x/</c>, and a folder no key under <c>prefix</c> can lie in not entered. A folder
 /// is a key, <c>x/</c>, only when a client put it as an object, which the object metadata index
 /// records; any other folder, empty or not, is not. What the store hides from a listing -
-/// dot-files, links not followed - is left out.
+/// dot-files, links not followed - is left out. A folder reached through a peer-made link is never
+/// entered (ADR-0242 decision 5).
 /// </summary>
 /// <param name="store">The content store.</param>
 /// <param name="caller">Who lists, and on which scheme.</param>
@@ -50,7 +51,7 @@ internal sealed class S3BucketWalk(ContentStore store, ContentCaller caller, IRe
         }
 
         // A folder holds keys under the prefix when one starts with the other.
-        var inside = key.StartsWith(prefix, StringComparison.Ordinal) || prefix.StartsWith(key, StringComparison.Ordinal)
+        var inside = !entry.IsPeerLink && (key.StartsWith(prefix, StringComparison.Ordinal) || prefix.StartsWith(key, StringComparison.Ordinal))
             ? Walk(bucket, $"{folderPath}{Uri.EscapeDataString(entry.Name)}/", key, cancellationToken)
             : [];
 

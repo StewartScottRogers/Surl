@@ -150,9 +150,25 @@ public sealed partial class ContentStore
     /// <exception cref="ArgumentException"><paramref name="mapping"/> is a refusal.</exception>
     public IReadOnlyList<ContentDirectoryEntry> ListPeerLinks(ContentPathMapping mapping, CancellationToken cancellationToken)
     {
+        RequireLocation(mapping);
+        cancellationToken.ThrowIfCancellationRequested();
+        return ExposureOptions.ListDirectories ? ListPeerLinksWhateverTheListingSwitchSays(mapping, cancellationToken) : [];
+    }
+
+    /// <summary>
+    /// <see cref="ListPeerLinks(ContentPathMapping, CancellationToken)"/> even while
+    /// <see cref="ContentExposureOptions.ListDirectories"/> is off, for a recursive delete, which has
+    /// to remove the dangling links a listing leaves out (a WebDAV collection <c>DELETE</c>).
+    /// </summary>
+    /// <param name="mapping">A mapping this content store returned.</param>
+    /// <param name="cancellationToken">Checked before the links are looked at.</param>
+    /// <returns>The links in ordinal order of their names; none when the location is no directory.</returns>
+    /// <exception cref="ArgumentException"><paramref name="mapping"/> is a refusal.</exception>
+    public IReadOnlyList<ContentDirectoryEntry> ListPeerLinksWhateverTheListingSwitchSays(ContentPathMapping mapping, CancellationToken cancellationToken)
+    {
         string location = RequireLocation(mapping);
         cancellationToken.ThrowIfCancellationRequested();
-        if (!ExposureOptions.ListDirectories || CurrentEntryKind(mapping, location) != ContentEntryKind.Directory)
+        if (CurrentEntryKind(mapping, location) != ContentEntryKind.Directory)
         {
             return [];
         }

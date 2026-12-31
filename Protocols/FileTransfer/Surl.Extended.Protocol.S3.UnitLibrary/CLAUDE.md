@@ -43,7 +43,7 @@ What it serves now (BL-418, BL-419, BL-712, BL-713), path style or virtual-hoste
   (`ObjectMetadataIndex.StoreFolderObjectAsync`; ADR-0108 Amendment 3, BL-728): the listing reads
   every folder object once and the walk yields `x/` just before the keys inside it. Every other
   folder - empty, made for a deeper key, made by another protocol, or in a share the caller reads -
-  is not a key.
+  is not a key. The walk never enters a folder reached through a peer-made link (ADR-0242 decision 5).
 - DeleteObject (`DELETE /<bucket>/<key>`, `S3DeleteObject`): needs `--allow-uploads` (off: `403`
   `AccessDenied`) and a login; removes the file, or for a key ending in `/` the folder only when it
   is empty; `204` for every key that holds no object (missing, a folder without the `/`, a key the

@@ -10,6 +10,10 @@ namespace Surl.WebDav;
 /// </summary>
 /// <remarks>
 /// <para>
+/// A peer-made link is deleted as itself, whatever it names, and a walk never enters one: a folder's links, dangling ones
+/// too, are removed and their targets left (ADR-0242 decisions 5 and 8).
+/// </para>
+/// <para>
 /// <c>204</c> when everything went. A missing path is <c>404</c>; the served root is <c>403</c> before anything is
 /// removed. A folder is emptied member by member and removed last, by a loop here: the content store has no recursive
 /// delete, so FTP's <c>RMD</c> keeps refusing a full folder. When a member cannot be removed (a read-only file, a folder
@@ -55,22 +59,27 @@ public sealed class DeleteAnswerer(ContentStore store, WebDavState? state = null
             return refusal;
         }
 
-        ContentEntryStatus? status = store.GetEntryStatus(mapping);
-        if (status is null)
+        ContentPathMapping named = WebDavWriteTarget.OfLinkItselfOr(store, request, mapping);
+        bool isLink = store.GetPeerLinkStatus(named) is not null;
+        ContentEntryStatus? status = store.GetEntryStatus(named);
+        if (status is null && !isLink)
         {
             return WebDavWriteTarget.Plain(404);
         }
 
-        if (guard?.RefusalOf(request, WebDavWriteKind.RemovesTree, WebDavWriteTarget.ETagOf(status), descendantLocksAsMultistatus: true) is { } locked)
+        string? eTag = status is null ? null : WebDavWriteTarget.ETagOf(status);
+        if (guard?.RefusalOf(request, WebDavWriteKind.RemovesTree, eTag, descendantLocksAsMultistatus: true) is { } locked)
         {
             return locked;
         }
 
-        if (status.Kind == ContentEntryKind.File)
-        {
-            return WebDavWriteTarget.Plain(DeleteFileAndItsProperties(mapping, request.RequestPath, request.Caller.ExchangeId) ? 204 : 403);
-        }
+        return isLink || status!.Kind == ContentEntryKind.File
+            ? WebDavWriteTarget.Plain(DeleteFileAndItsProperties(named, request.RequestPath, request.Caller.ExchangeId) ? 204 : 403)
+            : AnswerForWholeFolder(request, named, cancellationToken);
+    }
 
+    private WebDavAnswer AnswerForWholeFolder(WebDavRequest request, ContentPathMapping mapping, CancellationToken cancellationToken)
+    {
         if (WebDavHref.LastSegmentOf(request.RequestPath).Length == 0)
         {
             return WebDavWriteTarget.Plain(403);
@@ -98,7 +107,10 @@ public sealed class DeleteAnswerer(ContentStore store, WebDavState? state = null
         }
 
         bool contentsGone = true;
-        foreach (ContentDirectoryEntry member in store.ListDirectoryWhateverTheListingSwitchSays(mapping, walk.CancellationToken).Entries)
+        // The links first, dangling ones too, each removed as itself; then everything that is no link.
+        IEnumerable<ContentDirectoryEntry> members = store.ListPeerLinksWhateverTheListingSwitchSays(mapping, walk.CancellationToken)
+            .Concat(store.ListDirectoryWhateverTheListingSwitchSays(mapping, walk.CancellationToken).Entries.Where(entry => !entry.IsPeerLink));
+        foreach (ContentDirectoryEntry member in members)
         {
             string memberPath = requestPath.TrimEnd('/') + "/" + Uri.EscapeDataString(member.Name);
             contentsGone &= RemoveMember(walk, memberPath, member, depth + 1);

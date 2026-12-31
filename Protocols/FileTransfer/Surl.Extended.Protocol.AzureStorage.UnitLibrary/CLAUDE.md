@@ -98,7 +98,9 @@ What the Blob endpoint serves now (BL-424, BL-425, BL-715, BL-716), on `az`:
   off or share access refusing it `403 AuthorizationPermissionMismatch`.
 - List Blobs (`AzureListBlobs`) on `GET /<container>?restype=container&comp=list`: a listing in
   ADR-0006's sense, as ADR-0108 holds for S3's, so it needs `--list-directories` (off: `403
-  AuthorizationPermissionMismatch`). `AzureContainerWalk` yields blob names in UTF-8 byte order;
+  AuthorizationPermissionMismatch`). `AzureContainerWalk` yields blob names in UTF-8 byte order
+  (neither it nor `AzureFilesystemWalk` enters a directory reached through a peer-made link, and a Data Lake delete of a
+  link removes the link, a recursive delete every link inside, dangling ones too: ADR-0242 decisions 5 and 8);
   `AzureListPage` takes `maxresults` (default and cap 5000, below 1 `400
   OutOfRangeQueryParameterValue`, no integer `400 InvalidQueryParameterValue`) blobs and
   `BlobPrefix`es after the `marker` (`AzureListMarker`: base64url of the last name returned).

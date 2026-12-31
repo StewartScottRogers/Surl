@@ -123,3 +123,6 @@ Expected bytes come from a build pinned in `UpstreamCurlBuilds.json`, measured w
 proof against a live `surl` lives in `Surl.Conformance.UnitTests`
 (`UpstreamCurlLogsInToSurlOverFtpTests`, `UpstreamCurlFetchesFromSurlOverFtpTests`,
 `UpstreamCurlUploadsToSurlOverFtpTests`, the cases of ADR-0052 decision 12).
+
+Peer-made links (ADR-0242 decision 8, BL-3188): `DELE` and `RNFR`/`RNTO` act on the link itself, a dangling one
+too, and `RMD` answers a directory link as a missing directory; every other command sees the target.

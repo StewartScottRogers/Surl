@@ -70,6 +70,10 @@ the Curl port is never a client.
   gained `untaggedListsApply`).
 - `WebDavRequest`, `WebDavAnswer`, `DeadPropertyInstruction` - public. No `HttpRequest`, no `HttpAnswer`, no socket: the library never learns
   which HTTP version carried the request.
+- Peer-made links (ADR-0242 decisions 5 and 8, BL-3188): no walk enters a folder reached through one. `PROPFIND` lists it
+  as a member; a folder `COPY` leaves it out; a folder `DELETE` removes every link in it, dangling ones too
+  (`ContentStore.ListPeerLinksWhateverTheListingSwitchSays`), and leaves the targets. `DELETE` and `MOVE` of a link, live
+  or dangling, with or without a trailing `/`, act on the link (`WebDavWriteTarget.OfLinkItselfOr`).
 - `PropfindBodyReader`, `WebDavDepthField`, `WebDavHref`, `WebDavResource`, `MultistatusWriter`, `WebDavNames` -
   internal, visible to `Surl.WebDav.UnitTests` only.
 
