@@ -33,3 +33,4 @@ false. Also update `Surl.Composition.UnitLibrary/CLAUDE.md` if it says the same.
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-31: Backlog -> Doing.
