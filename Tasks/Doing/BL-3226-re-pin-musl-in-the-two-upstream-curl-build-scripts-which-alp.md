@@ -30,3 +30,4 @@ Found by BL-3225 (2026-12-31): `Build-DebugUpstreamCurl.ps1` and `Build-OpenLdap
 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Blocked. Waiting for Stewart to allow downloading musl 1.2.5-r14
+- 2026-12-31: Blocked -> Doing.
