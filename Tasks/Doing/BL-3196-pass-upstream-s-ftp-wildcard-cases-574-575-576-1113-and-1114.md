@@ -26,6 +26,15 @@ Found by BL-3175 and BL-3178. Evidence: CI run 52884560699 (factory/phase-1, com
 
 ## Notes
 
+Cause: the cases CWD into `fully_simulated/UNIX` or `/DOS`, where upstream's `ftpserver.pl` lists and serves a
+made-up tree of its own (`tests/directories.pm`, tag `curl-8_21_0`). Surl's FTP server half sent the case's
+`<data>`, which these cases have none of, so the listing was empty and curl exited 78.
+
+Fix: `FtpUpstreamTestCaseSimulatedDirectories` ports that tree; below `/fully_simulated` `LIST`, `SIZE` and `RETR`
+answer from it. One difference: upstream sends nothing to `RETR` of a name the tree lacks, Surl answers `550`; no
+case does that. The FTP library measures 100% line and branch coverage, 0 failing members. libtest programs are
+pinned for Linux only, so the pass itself is unproven until a ci.yml run.
+
 ## Log
 
 - 2026-12-30: Created.
