@@ -111,6 +111,13 @@ internal static class CommandLineOptions
         + "It cannot be used with --hostkey. surl warns when it makes the key, from the info log level up, naming "
         + "the hash to pin.";
 
+    private const string HaproxyProtocolExplanation =
+        "surl reads this option and does not act on it yet: no listener reads a PROXY protocol header, so "
+        + "curl --haproxy-protocol still fails against surl. Once it is acted on, every connection must start with "
+        + "that header and surl trusts the client address the peer claims in it, so anything that can reach a "
+        + "listener can claim any address. It is not the default because only a listener that nothing but your "
+        + "proxy reaches can believe that address.";
+
     private const string S3PlaintextExplanation =
         "Serves every s3 listen URL as plain HTTP/1.1 instead of TLS from the first byte, so it needs no --cert "
         + "or --self-signed. A test uses it for an S3 client pointed at an http:// custom endpoint "
@@ -427,7 +434,10 @@ internal static class CommandLineOptions
         Flag("throwaway-hostkey", null, negatable: true, (c, on) => c with { ThrowawayHostKey = on },
             new(null, "Throwaway SSH host key (warns)", ["security", "ssh", "testing"], IsInShortList: false, Default: "off",
                 ThrowawayHostKeyExplanation)),
-        WithArgument<ConfiguredFault>("fault", null, ConfiguredFaultReader.Reading, (c, v) => c with { Faults = [.. c.Faults, v] },
+        Flag("haproxy-protocol", null, negatable: true, (c, on) => c with { HaproxyProtocol = on },
+            new(null, "Trust PROXY headers (not yet active)", ["security", "testing"], IsInShortList: false, Default: "off",
+                HaproxyProtocolExplanation)),
+        WithArgument<ConfiguredFault>("fault", null,ConfiguredFaultReader.Reading, (c, v) => c with { Faults = [.. c.Faults, v] },
             new("<kind>[;<key>=<value>]", "Misbehave on purpose (repeatable)", ["security", "testing"], IsInShortList: false, Default: "no faults",
                 FaultExplanation)),
         WithArgument<ConfiguredSeed>("seed", null, ConfiguredSeedReader.Reading, (c, v) => c with { Seeds = [.. c.Seeds, v] },

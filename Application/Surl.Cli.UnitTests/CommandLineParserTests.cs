@@ -19,6 +19,7 @@ public sealed class CommandLineParserTests
         ["allow-peer-links"] = c => c.AllowPeerLinks,
         ["serve-dot-files"] = c => c.ServeDotFiles,
         ["allow-zone-transfer"] = c => c.AllowZoneTransfer,
+        ["haproxy-protocol"] = c => c.HaproxyProtocol,
         ["mail-delivered-to"] = c => c.DeliveredTo,
         ["allow-anonymous"] = c => c.AllowAnonymous,
         ["allow-plaintext-auth"] = c => c.AllowPlaintextAuthentication,
@@ -321,6 +322,7 @@ public sealed class CommandLineParserTests
     [DataRow("allow-peer-links", "--allow-peer-links")]
     [DataRow("serve-dot-files", "--serve-dot-files")]
     [DataRow("allow-zone-transfer", "--allow-zone-transfer")]
+    [DataRow("haproxy-protocol", "--haproxy-protocol")]
     [DataRow("mail-delivered-to", "--mail-delivered-to")]
     [DataRow("allow-anonymous", "--allow-anonymous")]
     [DataRow("allow-plaintext-auth", "--allow-plaintext-auth")]
@@ -342,6 +344,7 @@ public sealed class CommandLineParserTests
     [DataRow("allow-peer-links")]
     [DataRow("serve-dot-files")]
     [DataRow("allow-zone-transfer")]
+    [DataRow("haproxy-protocol")]
     [DataRow("mail-delivered-to")]
     [DataRow("allow-anonymous")]
     [DataRow("allow-plaintext-auth")]

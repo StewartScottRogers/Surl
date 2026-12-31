@@ -33,6 +33,13 @@ public sealed partial class ManualTextTests
         "    content store's own links on and writes a warning. With uploads allowed",
         "    too, either command makes a link, kept by surl and never on the host.",
         "",
+        "    --haproxy-protocol is for a PROXY protocol header (curl",
+        "    --haproxy-protocol, or a load balancer in front). It is off by default.",
+        "    surl reads the option and does not act on it yet, so curl",
+        "    --haproxy-protocol still fails. Once it is acted on, surl trusts the",
+        "    client address each peer claims in its header, so let only your proxy",
+        "    reach those listeners.",
+        "",
     ];
 
     [TestMethod]
