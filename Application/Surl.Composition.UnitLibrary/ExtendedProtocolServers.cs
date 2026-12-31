@@ -163,7 +163,7 @@ public static class ExtendedProtocolServers
         // that offers no UDP seam (nothing is served through it) gets one that connects nowhere.
         new([MasqueHttp3ProtocolServer.Scheme], services => new MasqueHttp3ProtocolServer(
             services.ProxyAuthenticationPolicy,
-            () => services.QuicCertificate.Certificate is { } certificate ? new MasqueServerCertificate(certificate.Chain, certificate.Key) : null,
+            () => MasqueCertificateFrom(services.QuicCertificate),
             services.UdpOriginConnector ?? new InMemoryUdpOriginConnector(),
             services.IdleTimeout,
             services.MasqueTunnel?.Settings,
@@ -227,7 +227,7 @@ public static class ExtendedProtocolServers
         new(["syslog", "syslogs"], services => new SyslogConnectionProtocolServer(services.GetStore<MessageBus.MessageBus>())) { MakesLogin = false },
         new([WebTransportProtocolServer.Scheme], services => new WebTransportProtocolServer(
             services.AuthenticationPolicyFor(WebTransportProtocolServer.Scheme),
-            () => services.QuicCertificate.Certificate is { } certificate ? new WebTransportServerCertificate(certificate.Chain, certificate.Key) : null,
+            () => WebTransportCertificateFrom(services.QuicCertificate),
             services.IdleTimeout)
         {
             ShutdownGrace = ComposeWebTransportShutdownGrace(services.ShutdownGracePeriod),
@@ -329,8 +329,23 @@ public static class ExtendedProtocolServers
         var certificate = services.QuicCertificate.Certificate
             ?? throw new InvalidOperationException("DNS over QUIC needs the served certificate, which the start refuses to go without.");
         return new DnsOverQuicProtocolServer(
-            services.GetStore<DnsZoneSet>(), certificate.Chain, certificate.Key, services.IdleTimeout, services.AllowsZoneTransfer);
+            services.GetStore<DnsZoneSet>(), certificate.Chain, certificate.Key, services.IdleTimeout, services.AllowsZoneTransfer)
+        {
+            EchKeys = certificate.EchKeys,
+        };
     }
+
+    // What the MASQUE and WebTransport servers serve in QUIC's TLS 1.3 once server TLS has filled the source: the
+    // certificate and the ECH keys that go with it (ADR-0240 decision 8).
+    internal static MasqueServerCertificate? MasqueCertificateFrom(QuicCertificateSource source) =>
+        source.Certificate is { } certificate
+            ? new MasqueServerCertificate(certificate.Chain, certificate.Key) { EchKeys = certificate.EchKeys }
+            : null;
+
+    internal static WebTransportServerCertificate? WebTransportCertificateFrom(QuicCertificateSource source) =>
+        source.Certificate is { } certificate
+            ? new WebTransportServerCertificate(certificate.Chain, certificate.Key) { EchKeys = certificate.EchKeys }
+            : null;
 
     /// <summary>
     /// Who may read and write over <c>coap</c> and <c>coaps</c> (ADR-0097 decision 6): <c>--allow-anonymous</c>, and whether a

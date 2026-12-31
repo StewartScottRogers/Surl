@@ -1,7 +1,9 @@
 using System.Buffers;
 using System.Net;
+using Surl.Cryptography.Hpke;
 using Surl.Protocol.Abstractions;
 using Surl.Quic;
+using Surl.Tls13;
 
 namespace Surl.Extended.Protocol.Masque;
 
@@ -275,6 +277,48 @@ public sealed class MasqueHttp3ProtocolServerTests
         Assert.Contains("proxy-authorization: ****", logged);
     }
 
+    [TestMethod]
+    public async Task ServeAsync_EchKeysOfTheCertificate_ReachTheHandshake()
+    {
+        using var client = new Http3TestQuicClient(OfferUnknownEchType);
+        var certificate = new MasqueServerCertificate([client.SelfSignedCertificate()], client.Key) { EchKeys = [EchKey()] };
+        var time = new ManualTimeProvider(Now);
+
+        await AssertTheEchOfferIsReadAsync(client, time, NewServer(() => certificate).ServeAsync(client.Flow, NewContext(time, Token)));
+    }
+
+    // The recorded psk_key_exchange_modes made into an encrypted_client_hello of a type RFC 9849 does not define, as long:
+    // a server given ECH keys reads it and aborts, and one without them ignores it.
+    private static byte[] OfferUnknownEchType(byte[] hello)
+    {
+        var copy = hello.ToArray();
+        var at = copy.AsSpan().IndexOf(Convert.FromHexString("002d00020101"));
+        Assert.IsGreaterThanOrEqualTo(0, at, "The recorded ClientHello holds no psk_key_exchange_modes.");
+        Convert.FromHexString("fe0d00020201").CopyTo(copy, at);
+        return copy;
+    }
+
+    private static EchServerKey EchKey()
+    {
+        var privateKey = new byte[HpkeBaseMode.KeySize];
+        privateKey[0] = 8;
+        var contents = new EchConfigContents(7, 0x0020, HpkeBaseMode.ComputePublicKey(privateKey), [new EchCipherSuite(1, 1)], 64, "public.test", []);
+        return new EchServerKey(EchConfig.Create(contents), privateKey);
+    }
+
+    private async Task AssertTheEchOfferIsReadAsync(Http3TestQuicClient client, ManualTimeProvider time, Task serving)
+    {
+        await client.UntilAsync(
+            () =>
+            {
+                time.Advance(TimeSpan.FromSeconds(1));
+                return serving.IsCompleted;
+            },
+            Token);
+
+        var failure = await Assert.ThrowsExactlyAsync<TlsHandshakeException>(() => serving);
+        StringAssert.Contains(failure.OperatorReason, "ECHClientHello type 2");
+    }
     private static MasqueHttp3ProtocolServer NewServer(Func<MasqueServerCertificate?> certificate, IUdpOriginConnector? connector = null, TimeSpan idleTimeout = default) =>
         new(new AnonymousAuthenticationPolicy(), certificate, connector ?? new InMemoryUdpOriginConnector(), idleTimeout);
 

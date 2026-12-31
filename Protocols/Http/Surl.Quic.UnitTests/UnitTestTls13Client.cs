@@ -146,7 +146,17 @@ internal sealed class UnitTestTls13Client
     /// <summary>The ALPN protocol the server selected in EncryptedExtensions (RFC 7301 section 3.1): a list of one name.</summary>
     public string ApplicationProtocol => System.Text.Encoding.ASCII.GetString(EncryptedExtension(0x0010).AsSpan(3));
 
+    /// <summary>The data of EncryptedExtensions' encrypted_client_hello, the retry_configs (RFC 9849 section 7.1), or null when it has none.</summary>
+    public byte[]? RetryConfigs() => FindEncryptedExtension(0xFE0D);
+
     private byte[] EncryptedExtension(ushort wanted)
+    {
+        var found = FindEncryptedExtension(wanted);
+        Assert.IsNotNull(found, $"EncryptedExtensions carries no extension 0x{wanted:x4}.");
+        return found;
+    }
+
+    private byte[]? FindEncryptedExtension(ushort wanted)
     {
         var extensions = EncryptedExtensions.AsSpan(6);
         while (!extensions.IsEmpty)
@@ -161,8 +171,7 @@ internal sealed class UnitTestTls13Client
             extensions = extensions[(4 + length)..];
         }
 
-        Assert.Fail($"EncryptedExtensions carries no extension 0x{wanted:x4}.");
-        return [];
+        return null;
     }
 
     /// <summary>

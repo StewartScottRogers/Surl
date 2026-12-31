@@ -305,7 +305,7 @@ public sealed class ServerTlsComposition : IDisposable
     private static QuicServerCertificate? ComposeOwnedQuicCertificate(
         SurlCommandLine commandLine, X509Certificate2 certificate, IReadOnlyList<X509Certificate2> intermediates, List<IDisposable> owned)
     {
-        var quicCertificate = ComposeQuicCertificate(commandLine, certificate, intermediates);
+        var quicCertificate = ComposeQuicCertificate(commandLine, certificate, intermediates, []);
         owned.AddRange(OwnedKey(quicCertificate));
         return quicCertificate;
     }
@@ -408,7 +408,7 @@ public sealed class ServerTlsComposition : IDisposable
                 TlsFileLoadFailure.ServerCertificateUnusable, $"{certificateFile}: {failure.Message}", failure);
         }
 
-        var quicCertificate = ComposeQuicCertificate(commandLine, loaded.Certificate, loaded.IntermediateCertificates);
+        var quicCertificate = ComposeQuicCertificate(commandLine, loaded.Certificate, loaded.IntermediateCertificates, echKeys);
 
         return new ServerTlsComposition(settings, null, quicCertificate, [loaded, .. trustAnchors, .. OwnedKey(quicCertificate)], null, trustAnchors);
     }
@@ -420,7 +420,7 @@ public sealed class ServerTlsComposition : IDisposable
             timeProvider, commandLine.ListenUrls.Select(listenUrl => listenUrl.Host));
         var settings = CreateSettings(commandLine, throwaway, [], trustAnchors, echKeys, timeProvider, null, null);
 
-        var quicCertificate = ComposeQuicCertificate(commandLine, throwaway, []);
+        var quicCertificate = ComposeQuicCertificate(commandLine, throwaway, [], echKeys);
 
         return new ServerTlsComposition(
             settings,
@@ -432,8 +432,13 @@ public sealed class ServerTlsComposition : IDisposable
     }
 
     private static QuicServerCertificate? ComposeQuicCertificate(
-        SurlCommandLine commandLine, X509Certificate2 certificate, IReadOnlyList<X509Certificate2> intermediateCertificates) =>
-        (commandLine.Http3 || commandLine.ListenUrls.Any(NeedsQuicCertificate)) ? QuicServerCertificate.From(certificate, intermediateCertificates) : null;
+        SurlCommandLine commandLine,
+        X509Certificate2 certificate,
+        IReadOnlyList<X509Certificate2> intermediateCertificates,
+        IReadOnlyList<EchServerKey> echKeys) =>
+        (commandLine.Http3 || commandLine.ListenUrls.Any(NeedsQuicCertificate))
+            ? QuicServerCertificate.From(certificate, intermediateCertificates) with { EchKeys = echKeys }
+            : null;
 
     // webtransport, masque (BL-2690), coaps, and the datagram side of dns that is TLS from the first byte (DNS over QUIC, BL-1019).
     private static bool NeedsQuicCertificate(ListenUrl listenUrl) =>

@@ -83,6 +83,9 @@ public sealed class Http3ProtocolServer : IGracefulCutDatagramProtocolServer, ID
     /// </summary>
     public IReadOnlyList<Func<ExchangeContext, IHttpAuthenticationSession, IHttp3ExtendedConnectHandler>>? ExtendedConnectHandlerFactories { get; init; }
 
+    /// <summary>The ECH configurations every QUIC handshake serves (ADR-0240 decision 8), most preferred first; empty, the default, ignores an offer.</summary>
+    public IReadOnlyList<Surl.Tls13.EchServerKey> EchKeys { get; init; } = [];
+
     /// <summary>The scripted answers a test added (ADR-0201); <see langword="null"/> for none.</summary>
     public ScriptedHttpResponses? ScriptedResponses { get; init; }
 
@@ -188,6 +191,7 @@ public sealed class Http3ProtocolServer : IGracefulCutDatagramProtocolServer, ID
             IdleTimeout = idleTimeout,
             HandshakeTimeout = headTimeout == Timeout.InfiniteTimeSpan ? null : headTimeout,
             TrustsClientCertificateChain = trustsClientCertificateChain,
+            EchKeys = EchKeys,
             DecryptedBytes = context.DecryptedBytes,
         };
         using var random = RandomNumberGenerator.Create();

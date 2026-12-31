@@ -405,7 +405,8 @@ rather than writing it, and the warning writers take the log `TextWriter` they w
   ECH (ADR-0240, BL-3106): `EchKeyComposition` reads every `--ech-key` file through `ReadStartFile` (`EchKeyFileLoader`;
   one that cannot serve is `(58) Could not load the ECH key: <why>`) or makes the `--throwaway-ech-key` one
   (`ThrowawayEchKey`), only when a listen URL needs TLS, and the keys go to `ServerTlsSettings.EchKeys`, so every TCP
-  TLS listener serves ECH; QUIC and DTLS do not (BL-3136 is QUIC's). `EchConfigListBase64`, carried on
+  TLS listener serves ECH, and `QuicServerCertificate.EchKeys` carries them to every QUIC server
+  (HTTP/3, WebTransport, MASQUE, DNS over QUIC; BL-3136, `EchQuicCompositionTests`); DTLS does not. `EchConfigListBase64`, carried on
   `ComposedServing`, is the served list, and `WriteStartLines` writes
   `surl: ECH configuration list (public name <name>): <base64>` from info up. Tests: `EchCompositionTests`.- `DataDirectoryProbe`, `DataDirectoryLock` and `DataDirectoryLockOutcome` (in `Surl.Composition.Stores` since BL-2556) - the `--directory`
   probe and its `.surl/lock` (ADR-0031 decision 7). The start takes the same lock, through the same

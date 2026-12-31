@@ -119,8 +119,8 @@ the extended servers off, `UnsupportedProtocol`, as `surl` does). Listen on `mcp
   // trust only `pinned`: X509Chain with CustomRootTrust and pinned in CustomTrustStore
   ```
 
-- With `EchKeyFiles` or `ThrowawayEchKeyPublicName`, the TLS listeners over TCP serve Encrypted Client Hello (QUIC
-  and `coaps` listeners do not yet), and `SurlServer.EchConfigListBase64` is the `ECHConfigList` they serve, in base64,
+- With `EchKeyFiles` or `ThrowawayEchKeyPublicName`, the TLS listeners, over TCP and QUIC, serve Encrypted Client Hello
+  (`coaps` listeners do not), and `SurlServer.EchConfigListBase64` is the `ECHConfigList` they serve, in base64,
   at every log level (`null` otherwise, and when no listen URL needs TLS). It holds public keys only:
 
   ```csharp

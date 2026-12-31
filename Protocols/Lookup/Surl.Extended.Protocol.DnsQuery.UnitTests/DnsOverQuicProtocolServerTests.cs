@@ -1,6 +1,8 @@
 using System.Net;
+using Surl.Cryptography.Hpke;
 using Surl.Protocol.Abstractions;
 using Surl.Quic;
+using Surl.Tls13;
 using static Surl.Extended.Protocol.DnsQuery.DnsTestQueries;
 
 namespace Surl.Extended.Protocol.DnsQuery;
@@ -95,6 +97,21 @@ public sealed class DnsOverQuicProtocolServerTests
         Assert.IsNull(options.MaxDatagramFrameSize);
         Assert.AreEqual(TimeSpan.FromSeconds(120), options.IdleTimeout);
         Assert.AreEqual(TimeSpan.FromSeconds(30), options.HandshakeTimeout);
+    }
+
+    [TestMethod]
+    public void Options_EchKeys_AreTheServers()
+    {
+        using var client = new DnsOverQuicTestClient();
+        var privateKey = new byte[HpkeBaseMode.KeySize];
+        privateKey[0] = 8;
+        var key = new EchServerKey(
+            EchConfig.Create(new EchConfigContents(7, 0x0020, HpkeBaseMode.ComputePublicKey(privateKey), [new EchCipherSuite(1, 1)], 64, "public.test", [])),
+            privateKey);
+        var server = new DnsOverQuicProtocolServer(DnsTestZones.LoadExample(), [client.SelfSignedCertificate()], client.Key, TimeSpan.Zero) { EchKeys = [key] };
+
+        CollectionAssert.AreEqual(new[] { key }, server.Options(Context()).EchKeys.ToArray());
+        Assert.IsEmpty(Server(client).Options(Context()).EchKeys);
     }
 
     [TestMethod]

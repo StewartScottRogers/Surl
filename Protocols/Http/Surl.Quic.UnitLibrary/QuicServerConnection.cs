@@ -433,6 +433,7 @@ public sealed partial class QuicServerConnection : IDisposable
                 ApplicationProtocols = options.ApplicationProtocols,
                 QuicTransportParameters = ServerTransportParameters().ToBytes(),
                 TrustsClientCertificateChain = options.TrustsClientCertificateChain,
+                EchKeys = options.EchKeys,
             },
             random);
     }

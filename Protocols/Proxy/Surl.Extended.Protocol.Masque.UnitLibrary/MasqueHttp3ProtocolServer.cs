@@ -96,6 +96,7 @@ public sealed class MasqueHttp3ProtocolServer : IGracefulCutDatagramProtocolServ
         {
             CertificateChain = certificate.Chain,
             CertificateKey = certificate.Key,
+            EchKeys = certificate.EchKeys,
             IdleTimeout = idleTimeout,
             HandshakeTimeout = headTimeout == Timeout.InfiniteTimeSpan ? null : headTimeout,
             DecryptedBytes = context.DecryptedBytes,
