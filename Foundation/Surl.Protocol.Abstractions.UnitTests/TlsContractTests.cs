@@ -7,6 +7,15 @@ namespace Surl.Protocol.Abstractions;
 public sealed class TlsContractTests
 {
     [TestMethod]
+    public void TlsSession_EchNotSet_IsNotOfferedWithNoOuterName()
+    {
+        var session = new TlsSession(SslProtocols.Tls13, TlsCipherSuite.TLS_AES_128_GCM_SHA256, null, "localhost", null);
+
+        Assert.AreEqual(TlsEchOutcome.NotOffered, session.EchOutcome);
+        Assert.IsNull(session.EchOuterServerName);
+    }
+
+    [TestMethod]
     [DataRow("https")]
     [DataRow("wss")]
     [DataRow("ftps")]

@@ -22,9 +22,9 @@ Part of BL-3089; ADR-0240 decision 9. `TlsSession` gains the outcome (not offere
 
 ## Acceptance criteria
 
-- [ ] `TlsSession` carries the outcome and outer name, set by `ServerTlsHandshake`, with tests for all three outcomes.
-- [ ] The verbose log or recorded exchange names the outcome and the outer name.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] `TlsSession` carries the outcome and outer name, set by `ServerTlsHandshake`, with tests for all three outcomes.
+- [x] The verbose log or recorded exchange names the outcome and the outer name.
+- [x] `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
 

@@ -212,3 +212,12 @@ base-mode KEM, KDF and sealing AEAD, so decision 2 is widened:
 3's table). NIST ECDH is the base class library's; the public point of a NIST private key is
 computed by hand in the HPKE library, because not every platform imports a private key without
 it. That arithmetic is not constant-time and runs once, when the key is loaded.
+
+### Amendment 2 (2026-12-31, BL-3137): how the outcome is known
+
+Decided by Claude under Stewart's delegation. `TlsSession.EchOutcome` and `EchOuterServerName` carry
+decision 9. `SslStream` does not show a ClientHello's extensions, so `ServerTlsHandshake` now reads the
+first record of every handshake but a TLS-SRP one, with or without keys, and replays it to `SslStream`;
+a keyless listener therefore reports a GREASE offer as rejected on every platform. The handshake note
+of an implicit TLS listener ends `, ECH accepted, outer name <name>` or `, ECH rejected`, and is
+unchanged when no offer was seen. QUIC sessions do not report the outcome yet.

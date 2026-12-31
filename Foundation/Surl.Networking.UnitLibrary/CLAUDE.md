@@ -250,10 +250,15 @@ protocol server.
   PKCS #8 `PRIVATE KEY` block holding an X25519, X448, P-256, P-384 or P-521 key, then one `ECHCONFIG` block whose suites use any RFC 9180 KDF and sealing AEAD) into the `EchServerKey`s it serves; every failure is a
   `TlsFileLoadException` with `EchKeyUnusable`, and no message holds key material. `ThrowawayEchKey.Create` (public) makes
   one for a public name from an injected `RandomNumberGenerator`. `ServerTlsSettings.EchKeys` holds them (empty unless
-  set). With any, and settings that can serve the hand-built stream (below), `ServerTlsHandshake` reads the first record
-  on every platform and gives a ClientHello that carries `encrypted_client_hello` and offers TLS 1.3 to
+  set). With any, and settings that can serve the hand-built stream (below), `ServerTlsHandshake` gives, on every
+  platform, a ClientHello that carries `encrypted_client_hello` and offers TLS 1.3 to
   `Tls13ServerStream`; every other hello takes the path it takes without keys. `ServerTlsHandshakeEchTests` shake hands
-  with a scripted ECH client (`UnitTestEchClient`). This is why the project references `Surl.Cryptography.Hpke`.
+  with a scripted ECH client (`UnitTestEchClient`).
+  Except on a TLS-SRP listener, `ServerTlsHandshake` reads the first record (`ClientHelloPeek`) of every handshake, so
+  `TlsSession.EchOutcome` (ADR-0240 decision 9) is true on either stream: `Accepted`, with `EchOuterServerName` the
+  outer SNI, when the hand-built stream went on with the ClientHelloInner; `Rejected` for any other offer, GREASE and
+  an offer to a listener without keys included; `NotOffered` when no offer was seen (TLS-SRP, or a ClientHello split
+  over several records). QUIC and DTLS sessions do not set it. This is why the project references `Surl.Cryptography.Hpke`.
   On 2026-12-30 no command-line option sets `EchKeys` (BL-3105 and BL-3106), and QUIC does not take them (BL-3136).
 - The TLS tests run real `SslStream` handshakes over `InMemoryDuplexStream` (test project)
   with certificates made by `CertificateRequest`, so they are fast tests on every platform;
@@ -316,12 +321,12 @@ protocol server.
   or cancelled handshake drops the transport. Tests: `TlsClientConnectorTests`, over in-memory
   pipes with one loopback-socket case.
 - TLS 1.3 where `SslStream` cannot serve it (ADR-0157 decisions 1 to 3 and amendment 1;
-  BL-1147; for ECH offers see the Encrypted Client Hello bullet above, which also reads the first record).
+  BL-1147; for ECH offers see the Encrypted Client Hello bullet above).
   `ServerTlsHandshake` looks for TLS-SRP first: settings with `TlsSrpAccounts` go to
   `TlsSrpServer` and none of this applies. Otherwise, when `ITls13Support`
   (`PlatformTls13Support`: macOS only) says `SslStream` has no TLS 1.3 server, the settings serve
-  a certificate and `AcceptedVersions` includes TLS 1.3, it reads the first record
-  (`ClientHelloPeek`) and chooses by it:
+  a certificate and `AcceptedVersions` includes TLS 1.3, it chooses by the first record
+  (`ClientHelloPeek`):
   - A parsed ClientHello whose `supported_versions` lists TLS 1.3 and nothing from SSL 3.0 to
     TLS 1.2 goes to `Surl.Tls13Stream`'s `Tls13ServerStream`.
   - On a listener limited to TLS 1.3 (`AcceptedVersions.Lowest` is TLS 1.3), every parsed
@@ -339,9 +344,9 @@ protocol server.
   `Tls13ServerStream` gets the bytes read through its `alreadyRead`; `TlsSession` is filled from
   the stream, its client certificate the verified leaf; with `--cacert` the stream requests a
   client certificate and `ClientCertificateVerifier.IsChainTrusted` (asked through the handshake's `ClientCertificateCheck`) verifies it, the chain's
-  intermediates as extra store only (BL-1470). Without TLS-SRP and ECH keys, where any of the three
-  conditions for reading the first record is false, the handshake is `SslStream`'s and nothing is
-  read ahead. On such a connection `CompleteWritesAsync` sends close_notify through
+  intermediates as extra store only (BL-1470). Without TLS-SRP and ECH keys, where any of those three
+  conditions is false, the handshake is `SslStream`'s, given the first record replayed. On a `Tls13ServerStream`
+  connection `CompleteWritesAsync` sends close_notify through
   `Tls13ServerStream.ShutdownAsync` before FIN (BL-1887; `StreamConnectionTls13Tests`). This is
   why the project references `Surl.Tls13Stream.UnitLibrary`; tests use
   `ClientHelloBytes` and fake `ITls13Support`.

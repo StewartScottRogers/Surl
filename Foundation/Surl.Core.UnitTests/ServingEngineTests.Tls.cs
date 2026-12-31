@@ -40,6 +40,33 @@ public sealed partial class ServingEngineTests
     }
 
     [TestMethod]
+    [DataRow(TlsEchOutcome.Accepted, "public.test", ", ECH accepted, outer name public.test")]
+    [DataRow(TlsEchOutcome.Accepted, null, ", ECH accepted, outer name none")]
+    [DataRow(TlsEchOutcome.Rejected, null, ", ECH rejected")]
+    public async Task ServeAsync_ImplicitHandshakeWithAnEchOffer_NotesTheOutcome(TlsEchOutcome outcome, string? outerName, string expected)
+    {
+        var factory = new FakeListenerFactory();
+        var logs = new FakeExchangeLogFactory();
+        var server = new FakeConnectionProtocolServer("https");
+        var engine = CreateEngine(factory, new ManualTimeProvider(), logs, server);
+        var session = new TlsSession(SslProtocols.Tls13, TlsCipherSuite.TLS_AES_128_GCM_SHA256, null, "inner.test", null)
+        {
+            EchOutcome = outcome,
+            EchOuterServerName = outerName,
+        };
+        using var stop = new CancellationTokenSource();
+        var serving = engine.ServeAsync([HttpsListenUrl], stop.Token);
+
+        factory.ListenerFor(HttpsListenUrl).Connect(new InMemoryConnection([], upgradeTlsSession: session));
+        await server.NextExchangeAsync();
+        await stop.CancelAsync();
+        await serving.WaitAsync(Patience.Timeout);
+
+        CollectionAssert.Contains(
+            logs.LogOf(1).Notes.ToList(), "TLS handshake completed: Tls13, TLS_AES_128_GCM_SHA256, ALPN none" + expected);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_PlaintextScheme_NeverStartsAHandshake()
     {
         var factory = new FakeListenerFactory();
