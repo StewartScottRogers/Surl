@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests, Conformance/Surl.Conformance.UnitTests, Documentation/Conformance, Gap, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3176 — Close GF-0002: Upstream test cases are skipped as disabled-upstream
 
@@ -51,3 +51,4 @@ The cases are excluded, not run (ADR-0246): upstream lists them in `tests/data/D
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. disabled-upstream counts excluded in the gap score on all six platforms (ADR-0246); GF-0002 closes at the next gap measurement
