@@ -37,3 +37,4 @@ https://www.haproxy.org/download/3.0/doc/proxy-protocol.txt. No shared store; th
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
