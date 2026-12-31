@@ -29,3 +29,4 @@ BL-3165 watches the connection only for a `receive` hold, because `MasqueFaultin
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing.
