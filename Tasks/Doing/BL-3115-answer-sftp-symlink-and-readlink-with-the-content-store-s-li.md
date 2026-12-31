@@ -24,13 +24,17 @@ second pointing to the first (ADR-0054, Context table). Today `SYMLINK` is `OP_U
 
 ## Acceptance criteria
 
-- [ ] `SftpSessionTests.Links` creates a link with curl's argument order and downloads the target's bytes through it.
-- [ ] `READLINK` answers only the virtual target, and `LSTAT`, `STAT` and `READDIR` report links as ADR-0242 says.
-- [ ] With the option off, or without `--allow-uploads`, each request answers as ADR-0242 says and nothing is created.
-- [ ] `REMOVE` and `RENAME` of a link act as ADR-0242 says.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Protocol.Ssh.UnitLibrary` reports no failing member, `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] `SftpSessionTests.Links` creates a link with curl's argument order and downloads the target's bytes through it.
+- [x] `READLINK` answers only the virtual target, and `LSTAT`, `STAT` and `READDIR` report links as ADR-0242 says.
+- [x] With the option off, or without `--allow-uploads`, each request answers as ADR-0242 says and nothing is created.
+- [x] `REMOVE` and `RENAME` of a link act as ADR-0242 says.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Protocol.Ssh.UnitLibrary` reports no failing member, `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
+
+The link requests are in `SftpSession.Links.cs`; the content store judges and follows every link. Proved live: the pinned curl build
+exits 0 for `ln` and `symlink` with `--allow-peer-links --allow-uploads` and lists `l.txt -> /a.txt`. The conformance rows that
+expect 21 give no `--allow-peer-links`, so they are unchanged. The help and manual texts that said no server makes a link were updated.
 
 ## Log
 
