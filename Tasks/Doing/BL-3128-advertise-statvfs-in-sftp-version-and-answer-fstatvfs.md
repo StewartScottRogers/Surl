@@ -22,12 +22,16 @@ ADR-0241 decision 1. BL-3113 answers `statvfs`. The `VERSION` bytes are ADR-0054
 
 ## Acceptance criteria
 
-- [ ] `VERSION` carries both extension pairs, asserted byte for byte.
-- [ ] `fstatvfs@openssh.com` on an open handle answers the same `EXTENDED_REPLY` as `statvfs`; an invalid handle is `FAILURE` `Invalid handle`.
-- [ ] Pinned upstream curl still completes an SFTP download, run as an `Integration` test.
-- [ ] `dotnet build -warnaserror` is clean, the fast tests pass and `Measure-CodeQuality.ps1` reports no failing member for each library touched.
+- [x] `VERSION` carries both extension pairs, asserted byte for byte.
+- [x] `fstatvfs@openssh.com` on an open handle answers the same `EXTENDED_REPLY` as `statvfs`; an invalid handle is `FAILURE` `Invalid handle`.
+- [x] Pinned upstream curl still completes an SFTP download, run as an `Integration` test.
+- [x] `dotnet build -warnaserror` is clean, the fast tests pass and `Measure-CodeQuality.ps1` reports no failing member for each library touched.
 
 ## Notes
+
+- `UpstreamCurlTransfersFilesWithSurlOverSftpTests` (49 cases, downloads included) passed against the pinned Windows build.
+- No conformance fixture or upstream test case file pins the `VERSION` bytes; only the SSH tests' `SftpTestPackets.Version3` did.
+- On a discarded upload handle `fstatvfs` gets the discard's answer (ADR-0054 decision 9).
 
 ## Log
 
