@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3165 — End a MASQUE Upgrade-path fault delay when the client closes the connection
 
@@ -35,3 +35,4 @@ BL-3134 and BL-3140 end such delays on HTTP/3. On the Upgrade path `MasqueConnec
 
 - 2026-12-30: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. An Upgrade-path fault delay on a MASQUE CONNECT or received datagram ends when the client closes or resets the connection
