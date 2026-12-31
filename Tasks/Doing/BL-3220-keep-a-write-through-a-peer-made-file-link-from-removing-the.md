@@ -1,7 +1,7 @@
 ---
 id: BL-3220
 title: Keep a write through a peer-made file link from removing the link and losing metadata
-priority: Normal
+priority: High
 assignee: Claude
 pipeline: feature
 depends-on: []
@@ -30,3 +30,4 @@ Found by reading the code in BL-3211; not reproduced by a test. The write paths 
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing.
