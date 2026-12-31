@@ -13,7 +13,8 @@ namespace Surl.WebDav;
 /// <c>Destination</c> is required (<c>400</c>); another authority is <c>502</c>. <c>Overwrite</c> is <c>T</c> (default) or
 /// <c>F</c> (<c>400</c> otherwise). <c>201</c> over a missing destination, <c>204</c> over one that is replaced, <c>412</c>
 /// over an existing destination with <c>Overwrite: F</c>, <c>409</c> when the destination's folder is missing, <c>403</c>
-/// when source and destination are one resource or one is inside the other, <c>404</c> for a missing source. A replaced
+/// when source and destination are one resource or one is inside the other, also once peer-made links are followed
+/// (<see cref="ContentStore.DoPlacesOverlap"/>), <c>404</c> for a missing source. A replaced
 /// destination is first deleted as <see cref="DeleteAnswerer"/> does, and its answer is returned if it did not all go.
 /// <c>Depth</c> on a folder: <c>COPY</c> takes <c>0</c> (an empty folder is made, with its dead properties) or
 /// <c>infinity</c> (the default); <c>MOVE</c> takes only <c>infinity</c>; anything else is <c>400</c>. A file ignores it.
@@ -42,7 +43,7 @@ public sealed class CopyMoveAnswerer(ContentStore store, WebDavState? state = nu
     private const int Created = 201;
 
     private readonly ContentStore store = store ?? throw new ArgumentNullException(nameof(store));
-    private readonly WebDavLockGuard? guard = state is null ? null : new WebDavLockGuard(state);
+    private readonly WebDavLockGuard? guard = state is null ? null : new WebDavLockGuard(state, store);
 
     /// <summary>
     /// Answers a <c>COPY</c>.
@@ -147,7 +148,8 @@ public sealed class CopyMoveAnswerer(ContentStore store, WebDavState? state = nu
     {
         string sourceKey = KeyOf(job.Request.RequestPath);
         string destinationKey = KeyOf(job.DestinationRequest.RequestPath);
-        if (IsWithin(sourceKey, destinationKey) || IsWithin(destinationKey, sourceKey))
+        if (IsWithin(sourceKey, destinationKey) || IsWithin(destinationKey, sourceKey)
+            || store.DoPlacesOverlap(job.Source, followsSourceLink: !job.IsMove, job.Destination))
         {
             return WebDavWriteTarget.Plain(403);
         }
@@ -207,15 +209,29 @@ public sealed class CopyMoveAnswerer(ContentStore store, WebDavState? state = nu
 
     private async Task<WebDavAnswer> MoveAsync(Job job, CancellationToken cancellationToken)
     {
+        bool isLink = store.GetPeerLinkStatus(job.Source) is not null;
+        string from = ResourceKeyOf(job.Request.RequestPath, job.Request.Caller);
+        string to = ResourceKeyOf(job.DestinationRequest.RequestPath, job.Request.Caller);
         if (store.RenameEntry(job.Source, job.Destination) == ContentChangeResult.Done)
         {
-            state?.MoveProperties(KeyOf(job.Request.RequestPath), KeyOf(job.DestinationRequest.RequestPath), job.Request.Caller.ExchangeId);
-            state?.Locks.DropTree(KeyOf(job.Request.RequestPath), job.Request.Caller.ExchangeId);
+            // A link's properties and locks are its target's, which stays where it is.
+            if (!isLink)
+            {
+                state?.MoveProperties(from, to, job.Request.Caller.ExchangeId);
+                state?.Locks.DropTree(from, job.Request.Caller.ExchangeId);
+            }
+
             return Succeeded(job);
         }
 
         // A dangling link that cannot be renamed has nothing to copy.
         if (job.SourceStatus.Kind == ContentEntryKind.None)
+        {
+            return WebDavWriteTarget.Plain(403);
+        }
+
+        // The copy reads through a link the rename would have taken itself, so it could copy into itself after all.
+        if (store.DoPlacesOverlap(job.Source, followsSourceLink: true, job.Destination))
         {
             return WebDavWriteTarget.Plain(403);
         }
@@ -241,7 +257,7 @@ public sealed class CopyMoveAnswerer(ContentStore store, WebDavState? state = nu
         int code = status.Kind == ContentEntryKind.Directory
             ? await CopyFolderAsync(walk, sourcePath, destinationPath, source, destination, depth)
             : await CopyFileAsync(walk, source, destination, status.Length ?? 0);
-        bool propertiesFit = code != Created || state is null || state.CopyProperties(KeyOf(sourcePath), KeyOf(destinationPath), walk.Caller.ExchangeId);
+        bool propertiesFit = code != Created || state is null || state.CopyProperties(ResourceKeyOf(sourcePath, walk.Caller), ResourceKeyOf(destinationPath, walk.Caller), walk.Caller.ExchangeId);
         return propertiesFit ? code : 507;
     }
 
@@ -291,6 +307,8 @@ public sealed class CopyMoveAnswerer(ContentStore store, WebDavState? state = nu
 
         return Created;
     }
+
+    private string ResourceKeyOf(string requestPath, ContentCaller caller) => WebDavPlace.Of(store, requestPath, caller).ResourceKey;
 
     private static string KeyOf(string requestPath) => WebDavHref.KeyOf(WebDavHref.Of(requestPath, false));
 

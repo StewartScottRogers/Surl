@@ -18,7 +18,7 @@ namespace Surl.WebDav;
 public sealed class MkcolAnswerer(ContentStore store, WebDavState? state = null)
 {
     private readonly ContentStore store = store ?? throw new ArgumentNullException(nameof(store));
-    private readonly WebDavLockGuard? guard = state is null ? null : new WebDavLockGuard(state);
+    private readonly WebDavLockGuard? guard = state is null ? null : new WebDavLockGuard(state, store);
 
     /// <summary>
     /// Answers a <c>MKCOL</c>.

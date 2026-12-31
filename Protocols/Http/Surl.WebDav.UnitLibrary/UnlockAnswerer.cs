@@ -38,8 +38,15 @@ public sealed class UnlockAnswerer(ContentStore store, WebDavState state)
             return WebDavWriteTarget.Plain(400);
         }
 
-        string key = WebDavHref.KeyOf(WebDavHref.Of(request.RequestPath, false));
-        return state.Locks.Release(key, token, request.Caller.AccountName, request.Caller.ExchangeId) switch
+        WebDavPlace place = WebDavPlace.Of(store, request.RequestPath, request.Caller);
+        WebDavUnlock released = state.Locks.Release(place.ResourceKey, token, request.Caller.AccountName, request.Caller.ExchangeId);
+        if (released == WebDavUnlock.NoSuchLock)
+        {
+            // A lock on a folder above a link reaches the link's name and not its target.
+            released = state.Locks.Release(place.NameKey, token, request.Caller.AccountName, request.Caller.ExchangeId);
+        }
+
+        return released switch
         {
             WebDavUnlock.Released => WebDavWriteTarget.Plain(204),
             WebDavUnlock.NotYours => WebDavWriteTarget.Plain(403),

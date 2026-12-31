@@ -1,4 +1,5 @@
 using Surl.Cli;
+using Surl.Composition.Stores;
 using Surl.Content;
 using Surl.Core;
 using Surl.Extended.Protocol.McpServer;
@@ -61,8 +62,9 @@ public static class McpStdioComposition
     /// Serves one session over <paramref name="input"/> and <paramref name="output"/> until the input ends or
     /// <paramref name="cancellationToken"/> is cancelled, over the content store the command line's exposure options give.
     /// <c>--max-message</c> bounds each message; 0, or more than <see cref="int.MaxValue"/>, is passed to the session
-    /// as <see cref="int.MaxValue"/>. With <c>--directory</c> the store's owner and link records are loaded first, as
-    /// the other modes load them (ADR-0241 decision 2, ADR-0242 decision 9).
+    /// as <see cref="int.MaxValue"/>. With <c>--directory</c> the directory is probed, its <c>.surl/lock</c> taken and
+    /// held until this returns, and the store's owner and link records loaded, as the other modes do (ADR-0031
+    /// decisions 3, 4 and 7, ADR-0241 decision 2, ADR-0242 decision 9).
     /// </summary>
     /// <param name="commandLine">The parsed command line, already past <see cref="FindRefusal"/>.</param>
     /// <param name="timeProvider">The clock the in-memory content store stamps with.</param>
@@ -78,9 +80,15 @@ public static class McpStdioComposition
     /// </param>
     /// <param name="dataDirectoryFileSystem">The file system the <c>--directory</c> is read and written through;
     /// <see langword="null"/> is a <see cref="DiskContentFileSystem"/>.</param>
+    /// <param name="canOpenDataDirectory">Tells whether the <c>--directory</c> can be opened;
+    /// <see langword="null"/> is <see cref="DataDirectoryProbe.CanOpen"/>. Not called without <c>--directory</c>.</param>
+    /// <param name="takeDataDirectoryLock">Takes the <c>--directory</c>'s lock;
+    /// <see langword="null"/> is <see cref="DataDirectoryLock.Take"/>. Not called without <c>--directory</c>.</param>
     /// <returns>
-    /// <see langword="null"/> when the session has ended, or, before anything is served, the
-    /// <see cref="SurlExitCode.CouldNotReadFile"/> failure of a record file that cannot be loaded.
+    /// <see langword="null"/> when the session has ended, or, before anything is served: the
+    /// <see cref="SurlExitCode.CouldNotReadFile"/> failure of a directory that cannot be opened or a record file
+    /// that cannot be loaded, or the lock's refusal (<see cref="SurlExitCode.DataDirectoryInUse"/> or
+    /// <see cref="SurlExitCode.CouldNotWriteFile"/>).
     /// </returns>
     public static async Task<SurlStartFailure?> ServeAsync(
         SurlCommandLine commandLine,
@@ -90,18 +98,63 @@ public static class McpStdioComposition
         TextWriter log,
         CancellationToken cancellationToken,
         ISurlEventPublisher? events = null,
-        IContentFileSystem? dataDirectoryFileSystem = null)
+        IContentFileSystem? dataDirectoryFileSystem = null,
+        Func<string, bool>? canOpenDataDirectory = null,
+        Func<string, DataDirectoryLockOutcome>? takeDataDirectoryLock = null)
     {
         ArgumentNullException.ThrowIfNull(commandLine);
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(log);
 
-        events ??= DiscardingSurlEventPublisher.Instance;
+        var directoryLock = TakeDirectoryLock(
+            commandLine.DataDirectory,
+            canOpenDataDirectory ?? DataDirectoryProbe.CanOpen,
+            takeDataDirectoryLock ?? DataDirectoryLock.Take);
+        if (directoryLock.FailureMessage is { } lockFailure)
+        {
+            return new SurlStartFailure(directoryLock.ExitCode, [lockFailure]);
+        }
+
+        using var heldLock = directoryLock.Holder;
+        return await ServeSessionAsync(
+            commandLine, timeProvider, input, output, log, events ?? DiscardingSurlEventPublisher.Instance,
+            dataDirectoryFileSystem ?? new DiskContentFileSystem(), cancellationToken);
+    }
+
+    // The probe (37), then the lock (124, 23), as the other modes order them (ADR-0031 decisions 3 and 7).
+    private static (SurlExitCode ExitCode, string? FailureMessage, IDisposable? Holder) TakeDirectoryLock(
+        string? dataDirectory, Func<string, bool> canOpen, Func<string, DataDirectoryLockOutcome> takeLock)
+    {
+        if (dataDirectory is null)
+        {
+            return (SurlExitCode.Ok, null, null);
+        }
+
+        if (!canOpen(dataDirectory))
+        {
+            return (SurlExitCode.CouldNotReadFile, $"(37) Could not open directory {dataDirectory}", null);
+        }
+
+        var outcome = takeLock(dataDirectory);
+        return (outcome.ExitCode, outcome.FailureMessage, outcome.Holder);
+    }
+
+    // The session itself, run while the caller holds the directory's lock.
+    private static async Task<SurlStartFailure?> ServeSessionAsync(
+        SurlCommandLine commandLine,
+        TimeProvider timeProvider,
+        Stream input,
+        Stream output,
+        TextWriter log,
+        ISurlEventPublisher events,
+        IContentFileSystem dataDirectoryFileSystem,
+        CancellationToken cancellationToken)
+    {
         ContentStore store;
         try
         {
             (store, var failureMessage) = await ComposeSessionContentStoreAsync(
-                commandLine, timeProvider, events, dataDirectoryFileSystem ?? new DiskContentFileSystem(), cancellationToken);
+                commandLine, timeProvider, events, dataDirectoryFileSystem, cancellationToken);
             if (failureMessage is not null)
             {
                 return new SurlStartFailure(SurlExitCode.CouldNotReadFile, [failureMessage]);

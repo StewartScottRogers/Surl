@@ -57,4 +57,18 @@ internal static class S3IndexKey
     /// <returns>The index key, or <see langword="null"/> when <see cref="Of"/> gives none for the folder.</returns>
     public static string? OfFolderObject(ContentStore store, string bucket, string key, ContentCaller caller) =>
         Of(store, bucket, key[..^1], caller) is { } folderKey ? folderKey + "/" : null;
+
+    /// <summary>
+    /// <see cref="OfFolderObject"/> for the folder <paramref name="mapping"/> reaches: behind a
+    /// peer-made link, the target's key (ADR-0242 decision 8).
+    /// </summary>
+    /// <param name="store">The content store, whose shares and bucket names are read.</param>
+    /// <param name="mapping">The mapping of the folder object's path, not a refusal.</param>
+    /// <param name="target">The bucket and key, ending in <c>/</c>, as the client sent them.</param>
+    /// <param name="caller">Who asks, on <c>s3</c>.</param>
+    /// <returns>The index key, or <see langword="null"/> when the index does not key the folder.</returns>
+    public static string? OfFolderObjectReached(ContentStore store, ContentPathMapping mapping, S3RequestTarget target, ContentCaller caller) =>
+        store.ObjectMetadataKeyAfterLinks(mapping, OfRaw(store, target.RawBucket, target.RawKey.TrimEnd('/'), caller)) is { } folderKey
+            ? folderKey + "/"
+            : null;
 }

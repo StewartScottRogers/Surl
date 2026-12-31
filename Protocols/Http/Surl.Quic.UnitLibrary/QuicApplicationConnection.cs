@@ -62,6 +62,15 @@ public sealed class QuicApplicationConnection
     /// </summary>
     public IReadOnlyList<ReadOnlyMemory<byte>>? ClientCertificateChain => connection.ClientCertificateChain;
 
+    /// <summary>What became of the client's ECH offer, as <see cref="QuicServerConnection.EchOutcome"/>.</summary>
+    public TlsEchOutcome EchOutcome => connection.EchOutcome;
+
+    /// <summary>The outer SNI host name of an accepted ECH offer, as <see cref="QuicServerConnection.EchOuterServerName"/>.</summary>
+    public string? EchOuterServerName => connection.EchOuterServerName;
+
+    /// <summary>The SNI host name of the ClientHello the handshake ran on, as <see cref="QuicServerConnection.ServerName"/>.</summary>
+    public string? ServerName => connection.ServerName;
+
     /// <summary>The client's transport parameters.</summary>
     public QuicTransportParameters PeerTransportParameters => connection.PeerTransportParameters!;
 

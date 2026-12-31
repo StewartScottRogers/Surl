@@ -225,7 +225,7 @@ internal sealed class AzurePathUpdate(ContentStore store, ObjectMetadataIndex in
             return reply.Error(AzureRefusal.Of(AzureError.InvalidFlushPosition));
         }
 
-        var indexKey = AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob, caller);
+        var indexKey = store.ObjectMetadataKeyAfterLinks(mapping, AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob, caller));
         var before = await properties.ReadAsync(mapping, indexKey, cancellationToken);
         if (staged is not null && await CommitAsync(key, staged, mapping, position, IsRetainRequested(target), cancellationToken) is { } commitRefusal)
         {

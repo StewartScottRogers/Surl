@@ -17,11 +17,12 @@ public sealed class CommandLineRunnerMcpStdioTests
     public TestContext TestContext { get; set; } = null!;
 
     private static CommandLineRunner CreateRunner(
-        IEnvironmentVariableReader environmentVariables, Stream input, Stream standardOutput, IContentFileSystem? dataDirectoryFileSystem = null) =>
+        IEnvironmentVariableReader environmentVariables, Stream input, Stream standardOutput, IContentFileSystem? dataDirectoryFileSystem = null,
+        Func<string, DataDirectoryLockOutcome>? takeDataDirectoryLock = null) =>
         new(
             _ => new FakeListenerFactory(),
             _ => true,
-            _ => DataDirectoryLockOutcome.NoLock,
+            takeDataDirectoryLock ?? (_ => DataDirectoryLockOutcome.NoLock),
             TimeProvider.System,
             dataDirectoryFileSystem ?? new UnitTestReadOnlyContentFileSystem(),
             environmentVariables: environmentVariables,
@@ -121,6 +122,23 @@ public sealed class CommandLineRunnerMcpStdioTests
 
         Assert.AreEqual(SurlExitCode.CouldNotReadFile, exitCode);
         Assert.AreEqual($"surl: (37) Could not read {path}: {ContentStore.MalformedOwnerRecordsReason}" + NewLine, error.ToString());
+        Assert.AreEqual(0L, standardOutput.Length);
+    }
+
+    [TestMethod]
+    public async Task RunAsync_McpStdioOverADirectoryAnotherInstanceHolds_ExitsDataDirectoryInUseAndServesNothing()
+    {
+        using var input = new MemoryStream(Encoding.UTF8.GetBytes(InitializeLine));
+        using var standardOutput = new MemoryStream();
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        var runner = CreateRunner(
+            FakeEnvironmentVariableReader.Empty, input, standardOutput, takeDataDirectoryLock: DataDirectoryLockOutcome.InUse);
+
+        var exitCode = await runner.RunAsync(["--directory", "served", "mcp+stdio:"], output, error, TestContext.CancellationToken);
+
+        Assert.AreEqual(SurlExitCode.DataDirectoryInUse, exitCode);
+        Assert.AreEqual("surl: (124) Directory served is in use by another surl process" + NewLine, error.ToString());
         Assert.AreEqual(0L, standardOutput.Length);
     }
 

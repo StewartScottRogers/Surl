@@ -99,9 +99,13 @@ public sealed class ContentPathMapping
     /// <summary>Whether any segment of the request path was a peer-made link that was followed.</summary>
     internal bool FollowedPeerLink { get; private init; }
 
+    /// <summary>The percent-encoded request path the peer-made links led to; <see langword="null"/> when none was
+    /// followed, or more than may be.</summary>
+    internal string? PathThroughPeerLinks { get; private init; }
+
     // The same mapping, marked as reached through a peer-made link; link is the one its last segment named.
-    internal ContentPathMapping ThroughPeerLink(ContentPathMapping? link) =>
-        new(Location, EntryKind, Refusal, IsAnsweredAsAbsent, NamesADirectory, Container, Caller, DeniesWrites) { PeerLink = link, FollowedPeerLink = true };
+    internal ContentPathMapping ThroughPeerLink(ContentPathMapping? link, string? pathReached = null) =>
+        new(Location, EntryKind, Refusal, IsAnsweredAsAbsent, NamesADirectory, Container, Caller, DeniesWrites) { PeerLink = link, FollowedPeerLink = true, PathThroughPeerLinks = pathReached };
 
     internal static ContentPathMapping Mapped(string location, ContentEntryKind entryKind, bool namesADirectory, ContentContainer container, ContentCaller caller, bool deniesWrites) =>
         new(location, entryKind, ContentPathRefusal.None, isAnsweredAsAbsent: false, namesADirectory, container, caller, deniesWrites);

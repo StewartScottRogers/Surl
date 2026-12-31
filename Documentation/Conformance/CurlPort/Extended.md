@@ -20,39 +20,19 @@ port's output is never an expected value.
 | Curl port | commit `b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99`, `curl.exe` SHA-256 `0231F0AB4D4A0FA7CC12E130453F32AE27A27F488C1C02D587058F314B307726` (`CurlPortBuilds.json`, `win-x64`), the pin the extended `Integration` tests use (ADR-0089 decision 10) |
 | Upstream curl | none: no upstream build has these schemes |
 | Judged by | each protocol's specification, as each `Integration` task names it |
-| Surl | commit `1bff763882090e5b6f829950255cc59921ec100c` |
-| Date | 2026-12-31 (BL-3207), `win-x64` |
+| Surl | commit `6d3d90463fa133d578eb7b68673bacf02ac9ffc2` |
+| Date | 2026-12-31 (BL-3219), `win-x64` |
 
 ## Result at this commit
 
-The extended-client tests were run on `win-x64`: 145 tests, 141 passed, 4 failed. All four are Azure cases that
-passed at port `74f3f45`, where the port's client now ends with an error:
+The extended-client tests were run on `win-x64`: 145 tests, 145 passed (BL-3219).
 
-| Test | Port's exit code |
-| --- | ---: |
-| `CurlPortClientTransfersBlobsAndFilesWithSurlOverAzureTests.AzGet_OfAStoredBlob_ReturnsTheStoredBytes` | 22 |
-| `CurlPortClientTransfersBlobsAndFilesWithSurlOverAzureTests.AzPut_UnderAllowUploads_StoresTheSentBytes` | 3 |
-| `CurlPortClientTransfersBlobsAndFilesWithSurlOverAzureTests.AzList_OfAContainer_NamesEveryBlob` | 3 |
-| `CurlPortClientReadsFilesSharedAcrossSurlProtocolsTests.FtpUpload_ThenAzGetBlob_ReturnsTheUploadedBytes` | 22 |
-
-Each uses an `az://127.0.0.1/<container>/...` URL; the three `abfss://` cases pass.
-
-**Cause (BL-3215), one for all four: the tests' command lines are stale. It is neither a Surl defect nor a port
-defect**, so there is no EXT row and nothing in the handoff. At `b2557fd` the port reads an `az://` URL whose host
-is an IP address or `localhost` as path-style, `az://<host>/<account>/<container>/<blob>` (its ADR-1291), so
-`box` is now the account and the next segment the container:
-
-| Test | What the port does with the old URL |
-| --- | --- |
-| `AzGet_...`, `FtpUpload_ThenAzGetBlob_...` | Takes `hello.txt` or `up.txt` for a container and lists it: `GET /box/hello.txt?restype=container&comp=list&...` for `hello.txt`. Surl answers `400 InvalidQueryParameterValue`, as ADR-0109 has it for an operation it does not serve; the port exits 22 |
-| `AzPut_...` | Has a container `up.txt` and no blob name to upload to; exits 3 with no request |
-| `AzList_...` | Has an account `box` and no container; exits 3 with no request |
-
-The path-style form is the Blob service's addressing for an IP address, so the port may send it; Surl reads the
-first segment as an account only when it is a named account (ADR-0109 decision 2). Checked on 2026-12-31 at Surl
-`2187f82164`: with `az://127.0.0.1/devacct/box/...` and `--user devacct:unused` added to `surl` (not committed), the
-four tests and the class's other four passed. BL-3188 is not the cause: it came after the measured Surl commit, and
-no failing request reaches a walk or a delete. Changing the tests is a follow-up task.
+Four Azure cases had failed here before BL-3219. BL-3215 traced them to the tests' command lines, neither a Surl
+defect nor a port defect, so there is no EXT row and nothing in the handoff. At `b2557fd` the port reads an `az://`
+URL whose host is an IP address or `localhost` as path-style, `az://<host>/<account>/<container>/<blob>` (its
+ADR-1291), the Blob service's addressing for an IP address. Surl reads the first segment as an account only when it
+is a named account (ADR-0109 decision 2). The tests' `az://` URLs are now path-style, and their `surl` is given that
+account with `--user`.
 
 not measurable on linux-x64: the extended clients are judged by specification (ADR-0089 decision 9) with no upstream counterpart to run beside; `curl-port-phase-7` does not run their tests (ADR-0089 Amendment 9).
 

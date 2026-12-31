@@ -74,6 +74,10 @@ internal sealed class AzurePathRename(ContentStore store, ObjectMetadataIndex in
         }
 
         var sourceIndexKey = AzureIndexKey.OfRaw(store, source.RawContainer, source.RawBlob, caller);
+        // Both read before the move: a link moves as itself, and the destination's mapping, made
+        // while nothing was there, does not follow it to its target.
+        var movesALink = store.GetPeerLinkStatus(sourceMapping) is not null;
+        var lastModified = store.GetEntryStatus(sourceMapping)!.LastModifiedUtc;
         var kept = await properties.ReadAsync(sourceMapping, sourceIndexKey, cancellationToken);
         var moved = IsExclusive(request.Fields) ? store.RenameEntryWithoutReplacing(sourceMapping, destination) : store.RenameEntry(sourceMapping, destination);
         if (MoveRefusal(moved) is { } moveRefusal)
@@ -84,9 +88,13 @@ internal sealed class AzurePathRename(ContentStore store, ObjectMetadataIndex in
         await staging.DiscardInTurnAsync(AzurePathUpdate.KeyOf(source), cancellationToken);
         await staging.DiscardInTurnAsync(AzurePathUpdate.KeyOf(target), cancellationToken);
 
-        return kept is null
-            ? Created(reply, store.GetEntryStatus(destination)!.LastModifiedUtc, eTag: null)
-            : await FileCreatedAsync(reply, target, destination, kept, caller, cancellationToken);
+        // A moved link leaves its target's metadata where it is.
+        if (kept is not null && !movesALink)
+        {
+            await KeepMetadataAsync(target, destination, kept, caller, cancellationToken);
+        }
+
+        return Created(reply, lastModified, kept?.ETag);
     }
 
     // The source must hold something and a directory may not move inside itself; the destination
@@ -120,9 +128,9 @@ internal sealed class AzurePathRename(ContentStore store, ObjectMetadataIndex in
         AzureRequestFields.Value(fields, "If-None-Match") == "*";
 
     // The renamed file's header fields and properties, stored again under its new name.
-    private async Task<HttpAnswer> FileCreatedAsync(AzureReply reply, AzureBlobTarget target, ContentPathMapping destination, ObjectProperties kept, ContentCaller caller, CancellationToken cancellationToken)
+    private async Task KeepMetadataAsync(AzureBlobTarget target, ContentPathMapping destination, ObjectProperties kept, ContentCaller caller, CancellationToken cancellationToken)
     {
-        if (AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob, caller) is { } indexKey)
+        if (store.ObjectMetadataKeyAfterLinks(destination, AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob, caller)) is { } indexKey)
         {
             var stored = await index.StoreAsync(
                 indexKey,
@@ -143,8 +151,6 @@ internal sealed class AzurePathRename(ContentStore store, ObjectMetadataIndex in
                 log.Note($"The object metadata index could not be written: {failure}");
             }
         }
-
-        return Created(reply, store.GetFileStatus(destination)!.LastModifiedUtc, kept.ETag);
     }
 
     // 201 with the tag - a directory's from its last write time - and the date, and no body.

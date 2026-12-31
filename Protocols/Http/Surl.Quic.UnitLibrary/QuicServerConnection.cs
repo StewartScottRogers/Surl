@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
+using Surl.Protocol.Abstractions;
 using Surl.Tls13;
 
 namespace Surl.Quic;
@@ -115,6 +116,20 @@ public sealed partial class QuicServerConnection : IDisposable
 
     /// <summary>The TLS 1.3 cipher suite agreed, or null before it is.</summary>
     public TlsCipherSuite? CipherSuite => tls?.CipherSuite;
+
+    /// <summary>What became of the client's ECH offer (ADR-0240 decision 9): an offer not opened, keys served or not, is rejected.</summary>
+    public TlsEchOutcome EchOutcome => tls switch
+    {
+        { IsEchAccepted: true } => TlsEchOutcome.Accepted,
+        { IsEchOffered: true } => TlsEchOutcome.Rejected,
+        _ => TlsEchOutcome.NotOffered,
+    };
+
+    /// <summary>The outer SNI host name of an accepted ECH offer; otherwise null.</summary>
+    public string? EchOuterServerName => tls?.EchOuterServerName;
+
+    /// <summary>The SNI host name of the ClientHello the handshake ran on - the inner one when an ECH offer was accepted - or null when it named none, or before it is accepted.</summary>
+    public string? ServerName => tls?.ClientHello?.ServerName;
 
     /// <summary>
     /// The client's certificate chain (DER, end-entity certificate first) once the handshake has

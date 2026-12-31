@@ -23,7 +23,14 @@ internal sealed class UnitTestAuthenticationPolicy(bool allowAnonymous) : IAuthe
     public ValueTask<PasswordLoginVerdict> CheckPasswordLoginAsync(PasswordLogin login, CancellationToken cancellationToken) =>
         throw new NotSupportedException("WebTransport judges HTTP requests only.");
 
-    public IHttpAuthenticationSession StartHttpConnection(TlsSession? tlsSession) => this;
+    /// <summary>The TLS session of each connection started, in order.</summary>
+    public List<TlsSession?> StartedTlsSessions { get; } = [];
+
+    public IHttpAuthenticationSession StartHttpConnection(TlsSession? tlsSession)
+    {
+        StartedTlsSessions.Add(tlsSession);
+        return this;
+    }
 
     public ValueTask<HttpAuthenticationVerdict> JudgeAsync(HttpAuthenticationRequest request, CancellationToken cancellationToken)
     {

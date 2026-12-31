@@ -21,7 +21,10 @@ and the closing and draining states (BL-608), which the flow loop holds a served
   size with Version Negotiation, and drops everything else before it starts. The handshake is
   `Surl.Tls13`'s `TlsServerHandshake` in `CRYPTO` frames, reassembled by `QuicCryptoReassembly`
   (64 KiB ahead at most); `QuicServerConnectionOptions.EchKeys` is the handshake's `EchKeys`, so a connection serves
-  Encrypted Client Hello as TCP does (ADR-0240 decision 8, BL-3136; empty, the default, ignores an offer); the
+  Encrypted Client Hello as TCP does (ADR-0240 decision 8, BL-3136; empty, the default, ignores an offer), and
+  `ServerName` is the SNI of the ClientHello the handshake ran on (BL-3221), and `EchOutcome` and `EchOuterServerName` (all three on the
+  connection and on `QuicApplicationConnection`) say what became of
+  an offer, one to a server without keys being rejected as over TCP (BL-3210); the
   client's transport parameters are checked (RFC 9000 sections 7.3 and
   18.2, RFC 9368) and the server's are its options' (ADR-0082 decision 4's by default).
   `QuicServerConnectionOptions.TrustsClientCertificateChain`, when set, is the handshake's

@@ -97,6 +97,15 @@ public sealed class TlsServerHandshake : IDisposable
     /// </summary>
     public ClientHello? ClientHello { get; private set; }
 
+    /// <summary>Whether the first ClientHello carried <c>encrypted_client_hello</c>, opened or not, keys served or not.</summary>
+    public bool IsEchOffered { get; private set; }
+
+    /// <summary>Whether that offer was opened, so the handshake goes on with the ClientHelloInner.</summary>
+    public bool IsEchAccepted => echOutcome == EchOutcome.Accepted;
+
+    /// <summary>The ClientHelloOuter's SNI host name when <see cref="IsEchAccepted"/>; otherwise, or when it named none, null.</summary>
+    public string? EchOuterServerName { get; private set; }
+
     /// <summary>The negotiated cipher suite, or null before a ServerHello or HelloRetryRequest is written.</summary>
     public TlsCipherSuite? CipherSuite => negotiation?.CipherSuite;
 
@@ -214,12 +223,15 @@ public sealed class TlsServerHandshake : IDisposable
 
     private void ReceiveFirstClientHello(byte[] message, Flight flight)
     {
-        var decrypted = EchServerDecryption.Open(ClientHello.Read(message), message, options.EchKeys);
+        var outer = ClientHello.Read(message);
+        var decrypted = EchServerDecryption.Open(outer, message, options.EchKeys);
         var hello = decrypted.ClientHello;
         var chosen = TlsServerNegotiation.Choose(hello, options, keyScheme);
         var share = TlsServerNegotiation.ChooseKeyShare(hello);
         echOutcome = decrypted.Outcome;
         echAcceptedOffer = decrypted.Accepted;
+        IsEchOffered = TlsExtensionBlock.Find(outer.Extensions, TlsExtensionType.EncryptedClientHello) is not null;
+        EchOuterServerName = IsEchAccepted ? outer.ServerName : null;
         negotiation = chosen;
         transcript = new TlsTranscript(TlsKeySchedule.HashAlgorithmOf(chosen.CipherSuite));
         transcript.Append(decrypted.Message);

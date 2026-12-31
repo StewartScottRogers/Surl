@@ -6,7 +6,8 @@ namespace Surl.Conformance.CurlPort;
 /// fetch the same bytes back; the port's <c>s3</c> client uploads and the pinned upstream curl fetches them over
 /// <c>http</c>. Every expected value is the bytes the sending side was given, never what the port printed
 /// (ADR-0083 decisions 1 to 3, ADR-0003). Inconclusive when a pinned build is absent, or, for <c>az</c>, when
-/// this machine will not let surl listen on port 443, the only port the port's Azure client connects to.
+/// this machine will not let surl listen on port 443, the only port the port's Azure client connects to. The <c>az</c>
+/// URL is path-style and names an account surl is given, which is how surl reads it as an account (ADR-0109 decision 2).
 /// </summary>
 [TestClass]
 [TestCategory("Integration")]
@@ -14,6 +15,8 @@ public sealed class CurlPortClientReadsFilesSharedAcrossSurlProtocolsTests
 {
     private const string Bucket = "box";
     private const string AzureTlsPort = "443";
+    private const string AzureAccount = "devacct";
+    private const string AzureAccountPassword = "test-account-password";
 
     private static readonly byte[] Content = "shared across surl protocols\n"u8.ToArray();
 
@@ -56,7 +59,7 @@ public sealed class CurlPortClientReadsFilesSharedAcrossSurlProtocolsTests
         await using var surl = await StartOnAzurePortOrInconclusiveAsync();
         await UploadOverFtpAsync(surl);
 
-        var fetched = await RunPortAsync(new Dictionary<string, string>(), "-s", "-k", $"az://127.0.0.1/{Bucket}/up.txt");
+        var fetched = await RunPortAsync(new Dictionary<string, string>(), "-s", "-k", $"az://127.0.0.1/{AzureAccount}/{Bucket}/up.txt");
 
         Assert.AreEqual(0, fetched.ExitCode, Diagnostics(fetched, surl));
         CollectionAssert.AreEqual(Content, fetched.StandardOutput, Diagnostics(fetched, surl));
@@ -123,7 +126,7 @@ public sealed class CurlPortClientReadsFilesSharedAcrossSurlProtocolsTests
             return await SurlOnLoopback.StartOverDirectoryOnUrlsAsync(
                 ["ftp://127.0.0.1:0/", $"az://127.0.0.1:{AzureTlsPort}/"],
                 NewDataDirectory(),
-                ["--allow-anonymous", "--allow-uploads", "--self-signed"],
+                ["--allow-anonymous", "--allow-uploads", "--self-signed", "--user", $"{AzureAccount}:{AzureAccountPassword}"],
                 TestContext.CancellationToken);
         }
         catch (InvalidOperationException exception)

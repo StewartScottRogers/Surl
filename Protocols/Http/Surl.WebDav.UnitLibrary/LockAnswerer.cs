@@ -30,7 +30,7 @@ public sealed class LockAnswerer(ContentStore store, WebDavState state)
 {
     private readonly ContentStore store = store ?? throw new ArgumentNullException(nameof(store));
     private readonly WebDavState state = state ?? throw new ArgumentNullException(nameof(state));
-    private readonly WebDavLockGuard guard = new(state);
+    private readonly WebDavLockGuard guard = new(state, store);
 
     /// <summary>
     /// Answers a <c>LOCK</c>.
@@ -59,10 +59,10 @@ public sealed class LockAnswerer(ContentStore store, WebDavState state)
         }
 
         ContentEntryStatus? status = store.GetEntryStatus(mapping);
-        string key = WebDavHref.KeyOf(WebDavHref.Of(request.RequestPath, false));
+        WebDavPlace place = WebDavPlace.Of(store, request.RequestPath, request.Caller);
         if (request.Body.Length == 0)
         {
-            return status is null ? WebDavWriteTarget.Plain(404) : Refresh(request, key);
+            return status is null ? WebDavWriteTarget.Plain(404) : Refresh(request, place);
         }
 
         if (LockInfoReader.Read(request.Body) is not { } info)
@@ -70,30 +70,42 @@ public sealed class LockAnswerer(ContentStore store, WebDavState state)
             return WebDavWriteTarget.Plain(400);
         }
 
+        if (IsLockedAboveTheLink(place, info))
+        {
+            return WebDavWriteTarget.Locked(place.RequestKey);
+        }
+
         return status is null
-            ? await MakeFileAndLockAsync(request, mapping, key, info, cancellationToken).ConfigureAwait(false)
-            : Grant(request, key, info, status.Kind == ContentEntryKind.Directory && depth == WebDavDepth.Infinity, 200, out _);
+            ? await MakeFileAndLockAsync(request, mapping, place, info, cancellationToken).ConfigureAwait(false)
+            : Grant(request, place, info, status.Kind == ContentEntryKind.Directory && depth == WebDavDepth.Infinity, 200, out _);
     }
 
-    private WebDavAnswer Refresh(WebDavRequest request, string key)
+    // The table judges a lock at the link's target; a lock on a folder above the link reaches the name asked for as well.
+    private bool IsLockedAboveTheLink(WebDavPlace place, LockInfo info) =>
+        place.IsLink && state.Locks.LocksCovering(place.NameKey).Any(held => held.IsExclusive || info.IsExclusive);
+
+    private WebDavAnswer Refresh(WebDavRequest request, WebDavPlace place)
     {
         if (request.IfField is null || WebDavIfField.Parse(request.IfField) is not { } lists)
         {
             return WebDavWriteTarget.Plain(400);
         }
 
-        WebDavLock? refreshed = state.Locks.Refresh(key, WebDavIfField.PositiveTokens(lists), WebDavTimeoutField.Read(request.TimeoutField), request.Caller.ExchangeId);
-        return refreshed is null ? WebDavWriteTarget.Plain(412) : Answered(200, refreshed, withToken: false);
+        IReadOnlyList<string> tokens = WebDavIfField.PositiveTokens(lists);
+        int seconds = WebDavTimeoutField.Read(request.TimeoutField);
+        WebDavLock? refreshed = state.Locks.Refresh(place.ResourceKey, tokens, seconds, request.Caller.ExchangeId)
+            ?? state.Locks.Refresh(place.NameKey, tokens, seconds, request.Caller.ExchangeId);
+        return refreshed is null ? WebDavWriteTarget.Plain(412) : Answered(200, refreshed, place, withToken: false);
     }
 
-    private async Task<WebDavAnswer> MakeFileAndLockAsync(WebDavRequest request, ContentPathMapping mapping, string key, LockInfo info, CancellationToken cancellationToken)
+    private async Task<WebDavAnswer> MakeFileAndLockAsync(WebDavRequest request, ContentPathMapping mapping, WebDavPlace place, LockInfo info, CancellationToken cancellationToken)
     {
         if (guard.RefusalOf(request, WebDavWriteKind.AddsMember, null) is { } locked)
         {
             return locked;
         }
 
-        WebDavAnswer answer = Grant(request, key, info, false, 201, out WebDavLock? granted);
+        WebDavAnswer answer = Grant(request, place, info, false, 201, out WebDavLock? granted);
         if (granted is null)
         {
             return answer;
@@ -105,14 +117,14 @@ public sealed class LockAnswerer(ContentStore store, WebDavState state)
             return answer;
         }
 
-        state.Locks.Release(key, granted.Token, request.Caller.AccountName, request.Caller.ExchangeId);
+        state.Locks.Release(place.ResourceKey, granted.Token, request.Caller.AccountName, request.Caller.ExchangeId);
         return WebDavWriteTarget.Plain(written == ContentUploadResult.TooLarge ? 507 : ParentIsMissing(request) ? 409 : 403);
     }
 
-    private WebDavAnswer Grant(WebDavRequest request, string key, LockInfo info, bool deep, int successStatus, out WebDavLock? granted)
+    private WebDavAnswer Grant(WebDavRequest request, WebDavPlace place, LockInfo info, bool deep, int successStatus, out WebDavLock? granted)
     {
         WebDavLockGrant result = state.Locks.TryGrant(
-            key,
+            place.ResourceKey,
             info.IsExclusive,
             deep,
             info.OwnerXml,
@@ -123,24 +135,24 @@ public sealed class LockAnswerer(ContentStore store, WebDavState state)
             request.Caller.ExchangeId);
         return result switch
         {
-            WebDavLockGrant.Granted => Answered(successStatus, granted!, withToken: true),
-            WebDavLockGrant.Conflict => ConflictAnswer(request, key, conflicting),
+            WebDavLockGrant.Granted => Answered(successStatus, granted!, place, withToken: true),
+            WebDavLockGrant.Conflict => ConflictAnswer(request, place, conflicting),
             _ => WebDavWriteTarget.Plain(507),
         };
     }
 
     // RFC 4918 section 9.10.3: when only locks below the Request-URI are in the way, a 207 names each of them with 423 and the
     // Request-URI with 424. A lock on the resource itself or above it is a plain 423 naming the resource, as before.
-    private static WebDavAnswer ConflictAnswer(WebDavRequest request, string key, IReadOnlyList<WebDavLock> conflicting)
+    private static WebDavAnswer ConflictAnswer(WebDavRequest request, WebDavPlace place, IReadOnlyList<WebDavLock> conflicting)
     {
-        if (!conflicting.All(held => WebDavLockTable.IsUnder(held.Key, key)))
+        if (!conflicting.All(held => WebDavLockTable.IsUnder(held.Key, place.ResourceKey)))
         {
-            return WebDavWriteTarget.Locked(key);
+            return WebDavWriteTarget.Locked(place.RequestKey);
         }
 
         return WebDavWriteTarget.MultistatusOf(
             conflicting
-                .Select(held => held.Key)
+                .Select(held => place.Shown(held.Key))
                 .Distinct(StringComparer.Ordinal)
                 .Select(lockedKey => new KeyValuePair<string, string>(lockedKey, "HTTP/1.1 423 Locked"))
                 .Append(new KeyValuePair<string, string>(WebDavHref.Of(request.RequestPath, true), "HTTP/1.1 424 Failed Dependency")));
@@ -154,9 +166,9 @@ public sealed class LockAnswerer(ContentStore store, WebDavState state)
         return store.GetEntryStatus(mapping)?.Kind != ContentEntryKind.Directory;
     }
 
-    private WebDavAnswer Answered(int statusCode, WebDavLock held, bool withToken)
+    private WebDavAnswer Answered(int statusCode, WebDavLock held, WebDavPlace place, bool withToken)
     {
-        byte[] body = MultistatusWriter.WriteProp(WebDavLockXml.LockDiscovery([held], state.Locks.Now));
+        byte[] body = MultistatusWriter.WriteProp(WebDavLockXml.LockDiscovery([held with { Key = place.Shown(held.Key) }], state.Locks.Now));
         List<KeyValuePair<string, string>> fields =
         [
             new("Content-Type", "application/xml; charset=utf-8"),

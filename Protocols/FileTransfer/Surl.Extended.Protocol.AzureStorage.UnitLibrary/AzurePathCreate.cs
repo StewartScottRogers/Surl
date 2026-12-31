@@ -154,7 +154,7 @@ internal sealed class AzurePathCreate(ContentStore store, ObjectMetadataIndex in
 
         await staging.DiscardInTurnAsync(AzurePathUpdate.KeyOf(target), cancellationToken);
         var lastModified = store.GetFileStatus(mapping)!.LastModifiedUtc;
-        if (AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob, caller) is not { } indexKey)
+        if (store.ObjectMetadataKeyAfterLinks(mapping, AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob, caller)) is not { } indexKey)
         {
             return Created(reply, EmptyFileETag, lastModified);
         }
@@ -167,7 +167,7 @@ internal sealed class AzurePathCreate(ContentStore store, ObjectMetadataIndex in
 
         if (AzurePutBlob.MetadataRefusal(stored.Outcome) is { } refusal)
         {
-            store.DeleteFile(mapping);
+            store.DeleteFileAfterLinks(mapping);
             return reply.Error(AzureRefusal.Of(refusal));
         }
 

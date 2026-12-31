@@ -192,3 +192,24 @@ directory. No protocol but SFTP makes one. Fault rules match the path the client
   <https://github.com/openssh/openssh-portable/blob/V_9_9_P1/PROTOCOL>.
 - draft-ietf-secsh-filexfer-02, sections 6.8 and 6.10:
   <https://datatracker.ietf.org/doc/html/draft-ietf-secsh-filexfer-02>.
+
+## Amendment 1 (BL-3220, 2026-12-31): object metadata written through a link
+
+Decided by Claude under Stewart's delegation. Under decision 8 the object-storage servers keep the metadata of a write
+through a link under the target's index key, as they read it. When the index refuses that metadata, the object just
+written is removed as for any file: the target is deleted and the link stays, dangling
+(`ContentStore.DeleteFileAfterLinks`). Before, the refusal removed the link.
+
+## Amendment 2 (BL-3222, 2026-12-31): WebDAV dead properties and locks of a link
+
+Decided by Claude under Stewart's delegation. Decision 8 makes a link its target for HTTP, so WebDAV keeps nothing under a
+link's own path: a dead property or a write lock set through a link, or on its target, is kept under the path the links lead
+to and applies under every name.
+
+- Deleting or moving a link leaves both with the target. It needs the target's lock token, as any change under that name does.
+- A `DELETE` or `MOVE` of a folder that holds a link is not judged against the locks of what the link names: nothing of that
+  resource changes.
+- A lock on a folder above a link still refuses a write through the link, and a `LOCK` through it, without its token.
+- A tagged `If` list may name the resource by any of its names.
+- A lock met or listed through a link is named by the requested path, never by the target, as decision 8 requires.
+- Rejected: keeping them under the path the client sent (a lock the other name ignores protects nothing).

@@ -62,7 +62,8 @@ the Curl port is never a client.
   `DestinationField`, `OverwriteField` and `HostField`. `Destination` is required (`400`), an absolute path or an `http(s)` URI whose
   authority equals `HostField` (else `502`); `Overwrite` `T` (default) or `F` (`412` over an existing destination, else `400` for
   other values); `201` new, `204` replaced (the old destination is deleted as `DELETE` does), `404` source, `409` no folder above the
-  destination, `403` same resource or one inside the other. `COPY` of a folder takes `Depth` 0 (empty folder) or infinity, `MOVE`
+  destination, `403` same resource or one inside the other, also once peer-made links are followed
+  (`ContentStore.DoPlacesOverlap`, BL-3212). `COPY` of a folder takes `Depth` 0 (empty folder) or infinity, `MOVE`
   only infinity (`400` otherwise). A folder is copied by walking it (64 levels, 10,000 named failures, `207` with `403`/`507` per
   member); a file is copied through memory. `MOVE` is `RenameEntry`, else copy then delete the source. Dead properties go with
   each copied resource (`507` if the state is full) and are re-keyed by a rename. With a `WebDavState`, the destination (and the
@@ -74,7 +75,11 @@ the Curl port is never a client.
   as a member; a folder `COPY` leaves it out; a folder `DELETE` removes every link in it, dangling ones too
   (`ContentStore.ListPeerLinksWhateverTheListingSwitchSays`), and leaves the targets. `DELETE` and `MOVE` of a link, live
   or dangling, with or without a trailing `/`, act on the link (`WebDavWriteTarget.OfLinkItselfOr`).
-- `PropfindBodyReader`, `WebDavDepthField`, `WebDavHref`, `WebDavResource`, `MultistatusWriter`, `WebDavNames` -
+- Peer-made links keep no state of their own (ADR-0242 amendment 2, BL-3222): dead properties and locks are kept under
+  the path the links lead to (`WebDavPlace`, `ContentStore.RequestPathThroughPeerLinks`), so a link and its target share
+  them. `DELETE` and `MOVE` of a link leave them with the target and need its lock token. A lock on a folder above a link
+  still stands in the way through the link. An answer never names a link's target: a lock is shown under the requested
+  path. `WebDavLockGuard` takes the store as an optional second argument; the HTTP server passes it for `PUT`.- `PropfindBodyReader`, `WebDavDepthField`, `WebDavHref`, `WebDavResource`, `MultistatusWriter`, `WebDavNames` -
   internal, visible to `Surl.WebDav.UnitTests` only.
 
 `System.Xml` only: `XmlReader` with `DtdProcessing.Prohibit` and no resolver, at most 1 MiB of body, 64 levels of

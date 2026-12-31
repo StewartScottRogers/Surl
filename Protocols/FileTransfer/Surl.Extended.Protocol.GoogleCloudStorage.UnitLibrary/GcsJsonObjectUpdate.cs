@@ -40,7 +40,7 @@ internal sealed class GcsJsonObjectUpdate(ContentStore store, ObjectMetadataInde
     /// <returns>The answer.</returns>
     public async Task<HttpAnswer> AnswerAsync(GcsReply reply, HttpRequest request, GcsJsonRoute route, ContentCaller caller, ContentPathMapping mapping, ObjectProperties found, bool isPatch, GcsJsonResources resources, CancellationToken cancellationToken)
     {
-        if (GcsIndexKey.OfRaw(store, route.RawBucket, route.RawName, caller) is not { } indexKey)
+        if (store.ObjectMetadataKeyAfterLinks(mapping, GcsIndexKey.OfRaw(store, route.RawBucket, route.RawName, caller)) is not { } indexKey)
         {
             return reply.JsonError(GcsJsonError.Forbidden);
         }

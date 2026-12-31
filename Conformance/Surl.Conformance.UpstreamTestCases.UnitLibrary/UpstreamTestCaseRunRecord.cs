@@ -34,6 +34,12 @@ public sealed record UpstreamTestCaseRunRecord(
     public byte[] DnsQueryLog { get; init; } = [];
 
     /// <summary>
+    /// The memory dump curl wrote under <c>CURL_MEMDEBUG</c>, or <see langword="null"/> when it wrote none,
+    /// as a build without <c>TrackMemory</c> does.
+    /// </summary>
+    public byte[]? MemoryDump { get; init; }
+
+    /// <summary>
     /// Makes the record of a run of a pinned upstream curl build and what its server half recorded.
     /// </summary>
     /// <param name="run">The run; its stderr text is turned back into UTF-8 bytes, as the runner decoded it.</param>

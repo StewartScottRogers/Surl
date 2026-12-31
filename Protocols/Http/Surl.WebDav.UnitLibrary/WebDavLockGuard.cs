@@ -1,3 +1,5 @@
+using Surl.Content;
+
 namespace Surl.WebDav;
 
 /// <summary>
@@ -6,7 +8,9 @@ namespace Surl.WebDav;
 /// <c>PUT</c>, which stays in its own answerer.
 /// </summary>
 /// <param name="state">The locks.</param>
-public sealed class WebDavLockGuard(WebDavState state)
+/// <param name="store">The content store that knows the peer-made links, so that a lock on a resource stands in the way under
+/// every name of it (ADR-0242 decision 8); <see langword="null"/> follows none.</param>
+public sealed class WebDavLockGuard(WebDavState state, ContentStore? store = null)
 {
     private readonly WebDavState state = state ?? throw new ArgumentNullException(nameof(state));
 
@@ -31,11 +35,11 @@ public sealed class WebDavLockGuard(WebDavState state)
     public WebDavAnswer? RefusalOf(WebDavRequest request, WebDavWriteKind kind, string? currentETag, bool untaggedListsApply = true, bool descendantLocksAsMultistatus = false)
     {
         ArgumentNullException.ThrowIfNull(request);
-        string key = WebDavHref.KeyOf(WebDavHref.Of(request.RequestPath, false));
-        IReadOnlyList<WebDavLock> blocking = state.Locks.LocksBlocking(key, kind);
+        WebDavPlace place = WebDavPlace.Of(store, request.RequestPath, request.Caller);
+        IReadOnlyList<WebDavLock> blocking = BlockingAt(place, kind);
         if (request.IfField is null)
         {
-            return Refusal(key, blocking, descendantLocksAsMultistatus);
+            return Refusal(place, blocking, descendantLocksAsMultistatus);
         }
 
         if (WebDavIfField.Parse(request.IfField) is not { } lists)
@@ -43,26 +47,45 @@ public sealed class WebDavLockGuard(WebDavState state)
             return WebDavWriteTarget.Plain(400);
         }
 
-        WebDavIfOutcome outcome = WebDavIfField.Evaluate(lists, key, currentETag, [.. blocking.Select(held => held.Token)], untaggedListsApply);
+        WebDavIfOutcome outcome = WebDavIfField.Evaluate(TaggedByResource(lists, request.Caller), place.ResourceKey, currentETag, [.. blocking.Select(held => held.Token)], untaggedListsApply);
         if (outcome.HasApplicableList && !outcome.IsSatisfied)
         {
             return WebDavWriteTarget.Plain(412);
         }
 
-        return Refusal(key, [.. blocking.Where(held => !outcome.SubmittedTokens.Contains(held.Token))], descendantLocksAsMultistatus);
+        return Refusal(place, [.. blocking.Where(held => !outcome.SubmittedTokens.Contains(held.Token))], descendantLocksAsMultistatus);
     }
+
+    // A write through a link changes the target, so its locks count, with those reaching the link's own name from above. One
+    // that takes the link away changes the folder holding it, and the locks of the target still stand under this name.
+    private IReadOnlyList<WebDavLock> BlockingAt(WebDavPlace place, WebDavWriteKind kind)
+    {
+        if (!place.IsLink)
+        {
+            return state.Locks.LocksBlocking(place.ResourceKey, kind);
+        }
+
+        bool takesTheName = kind == WebDavWriteKind.RemovesTree;
+        IReadOnlyList<WebDavLock> atResource = state.Locks.LocksBlocking(place.ResourceKey, takesTheName ? WebDavWriteKind.ChangesResource : kind);
+        IReadOnlyList<WebDavLock> atName = state.Locks.LocksBlocking(place.NameKey, takesTheName ? kind : WebDavWriteKind.ChangesResource);
+        return [.. atResource.Union(atName)];
+    }
+
+    // A tag may name the resource by any of its names.
+    private IReadOnlyList<WebDavIfList> TaggedByResource(IReadOnlyList<WebDavIfList> lists, ContentCaller caller) =>
+        [.. lists.Select(list => list.TagKey is { Length: > 0 } tag ? list with { TagKey = WebDavPlace.Of(store, tag, caller).ResourceKey } : list)];
 
     // RFC 4918 section 9.6.1: when only locks below the resource are in the way, a 207 names each locked member with 423 and
     // not the resource (no 424 for DELETE). A lock on the resource or above it is the plain 423 naming that lock.
-    private static WebDavAnswer? Refusal(string key, IReadOnlyList<WebDavLock> missed, bool descendantLocksAsMultistatus)
+    private static WebDavAnswer? Refusal(WebDavPlace place, IReadOnlyList<WebDavLock> missed, bool descendantLocksAsMultistatus)
     {
         if (missed.Count == 0)
         {
             return null;
         }
 
-        return descendantLocksAsMultistatus && missed.All(held => WebDavLockTable.IsUnder(held.Key, key))
-            ? WebDavWriteTarget.MultistatusOf(missed.Select(held => held.Key).Distinct(StringComparer.Ordinal).Select(lockedKey => new KeyValuePair<string, string>(lockedKey, "HTTP/1.1 423 Locked")))
-            : WebDavWriteTarget.Locked(missed[0].Key);
+        return descendantLocksAsMultistatus && missed.All(held => WebDavLockTable.IsUnder(held.Key, place.ResourceKey))
+            ? WebDavWriteTarget.MultistatusOf(missed.Select(held => place.Shown(held.Key)).Distinct(StringComparer.Ordinal).Select(lockedKey => new KeyValuePair<string, string>(lockedKey, "HTTP/1.1 423 Locked")))
+            : WebDavWriteTarget.Locked(place.Shown(missed[0].Key));
     }
 }

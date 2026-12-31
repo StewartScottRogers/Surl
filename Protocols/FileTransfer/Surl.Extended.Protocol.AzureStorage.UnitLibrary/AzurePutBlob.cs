@@ -247,7 +247,7 @@ internal sealed class AzurePutBlob(ContentStore store, ObjectMetadataIndex index
     /// <returns><see langword="null"/> when the blob stands, else the error.</returns>
     internal async Task<AzureError?> StoreMetadataAsync(IReadOnlyList<KeyValuePair<string, string>> fields, AzureBlobTarget target, ContentPathMapping mapping, byte[] digest, ContentCaller caller, CancellationToken cancellationToken)
     {
-        if (AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob, caller) is not { } indexKey)
+        if (store.ObjectMetadataKeyAfterLinks(mapping, AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob, caller)) is not { } indexKey)
         {
             return null;
         }
@@ -261,7 +261,7 @@ internal sealed class AzurePutBlob(ContentStore store, ObjectMetadataIndex index
         var refusal = MetadataRefusal(stored.Outcome);
         if (refusal is not null)
         {
-            store.DeleteFile(mapping);
+            store.DeleteFileAfterLinks(mapping);
         }
 
         return refusal;

@@ -57,7 +57,7 @@ internal sealed class AzurePathSetProperties(ContentStore store, ObjectMetadataI
             return reply.Error(AzureRefusal.Of(kind == ContentEntryKind.Directory ? AzureError.ResourceTypeMismatch : AzureError.PathNotFound));
         }
 
-        var indexKey = AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob, caller);
+        var indexKey = store.ObjectMetadataKeyAfterLinks(mapping, AzureIndexKey.OfRaw(store, target.RawContainer, target.RawBlob, caller));
         var before = (await properties.ReadAsync(mapping, indexKey, cancellationToken))!;
         if (indexKey is not null && await StoreAsync(indexKey, MetadataOf(request.Fields, before, userMetadata), caller, cancellationToken) is { } refusal)
         {

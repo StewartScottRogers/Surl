@@ -226,7 +226,7 @@ path, time made, at most `MaxPeerLinks` 10000), keyed as owners are; nothing is 
 path answers `NotPermitted` before its directory is looked for. Every mapping follows at most 8 links, mapping the
 target again for the same caller; a ninth is answered as hidden. A record counts only where nothing real is. A mapping
 whose last segment is a link remembers it (`ContentPathMapping.PeerLink`), so `DeleteFile` and both renames act on the
-link, `RemoveEmptyDirectory` answers it as absent, and `CreateDirectory` and an exclusive open answer `Exists`; every
+link (`DeleteFileAfterLinks` deletes the target instead, for a server taking back an upload whose metadata it refused; an object server keys metadata it writes with `ObjectMetadataKeyAfterLinks`), `RemoveEmptyDirectory` answers it as absent, and `CreateDirectory` and an exclusive open answer `Exists`; every
 other operation acts on the target. Listings show a link as its target with `ContentDirectoryEntry.IsPeerLink` and
 leave a dangling one out. `LinkCreated` is published when one is made, `Deleted` and `Renamed` name the link. Snapshots
 carry links, a reset returns none. `LinkClock` gives the time made. The recursive walks of WebDAV and the object-storage servers do not enter a directory link (BL-3188).
@@ -237,3 +237,8 @@ through `.links-<guid>` and `MoveFileReplacing`; a failed rewrite is retried by 
 cannot be read or parsed is `LinkRecordsLoadException`. With `AllowPeerLinks` off the file is checked, not held,
 followed or rewritten. Its bytes are pinned in `LinkRecordsFormat`'s remarks. The file is input no one vouches for: a
 key or target that is not a path the store could have written is refused, so a tampered file never leaves the root.
+
+`ContentStore.RequestPathThroughPeerLinks(requestPath, caller)` (BL-3222) says which request path names a resource once
+every peer-made link is followed; WebDAV keys dead properties and locks by it.
+`ContentStore.DoPlacesOverlap(source, followsSourceLink, destination)` (BL-3212, `ContentStore.Overlap.cs`) says whether
+a copy or a move would take an entry onto or into itself once peer-made links are followed; WebDAV `COPY` and `MOVE` use it.

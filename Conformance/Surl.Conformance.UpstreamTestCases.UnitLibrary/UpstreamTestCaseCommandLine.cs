@@ -23,7 +23,9 @@ namespace Surl.Conformance.UpstreamTestCases;
 /// <param name="Files">The files <c>&lt;file&gt;</c> to <c>&lt;file4&gt;</c> create, in that order.</param>
 /// <param name="Environment">
 /// <c>CURL_FORCETIME</c> set to <c>1</c>, as runtests' <c>runner_init</c> sets it for every case (a debug
-/// build then signs with the time 0), and the variables <c>&lt;setenv&gt;</c> sets, by name; a line naming
+/// build then signs with the time 0), <c>CURL_MEMDEBUG</c> naming <c>%LOGDIR/memdump</c>, which it also
+/// sets for every case unless the command's <c>option</c> says <c>no-memdebug</c> (a <c>TrackMemory</c>
+/// build writes its memory dump there), and the variables <c>&lt;setenv&gt;</c> sets, by name; a line naming
 /// a variable with no <c>=</c>, which runtests removes, sets it empty.
 /// </param>
 /// <param name="OutputFile">The file <c>--output</c> names, whether or not it is passed: the file the reply's <c>&lt;data&gt;</c> is checked against.</param>
@@ -41,6 +43,9 @@ public sealed record UpstreamTestCaseCommandLine(
     string StandardOutputFile,
     string StandardErrorFile)
 {
+    /// <summary>The name, inside <c>%LOGDIR</c>, of the file <c>CURL_MEMDEBUG</c> names.</summary>
+    public const string MemoryDumpFileName = "memdump";
+
     private static readonly string[] FileParts = ["file", "file1", "file2", "file3", "file4"];
 
     /// <summary>
@@ -70,7 +75,7 @@ public sealed record UpstreamTestCaseCommandLine(
             BuildArguments(number, testCase, logDirectory, outputFile).Select(passCaseBytes).ToList(),
             ReadStandardInput(testCase),
             ReadFiles(testCase),
-            ReadEnvironment(number, testCase).ToDictionary(setting => setting.Key, setting => passCaseBytes(setting.Value), StringComparer.Ordinal),
+            ReadEnvironment(number, testCase, logDirectory).ToDictionary(setting => setting.Key, setting => passCaseBytes(setting.Value), StringComparer.Ordinal),
             outputFile,
             $"{logDirectory}/stdout{number}",
             $"{logDirectory}/stderr{number}");
@@ -163,11 +168,22 @@ public sealed record UpstreamTestCaseCommandLine(
             ? new UpstreamTestCaseClientFile(sameName[0].Attributes["name"], sameName.SelectMany(part => part.ContentWithNewlineAttributes(UpstreamTestCaseNewlineRule.CutThenForceCrlf)).ToArray())
             : throw new FormatException($"<{sameName[0].Name}> has no name attribute.");
 
-    private static Dictionary<string, string> ReadEnvironment(int number, UpstreamTestCase testCase)
+    // runtests' runner_init sets CURL_MEMDEBUG for every case and runner.pm removes it for a no-memdebug command.
+    private static void AddMemoryDump(Dictionary<string, string> environment, UpstreamTestCase testCase, string logDirectory)
+    {
+        var option = testCase.FindPart("client", "command")?.Attributes.GetValueOrDefault("option") ?? string.Empty;
+        if (!option.Contains("no-memdebug", StringComparison.Ordinal))
+        {
+            environment["CURL_MEMDEBUG"] = $"{logDirectory}/{MemoryDumpFileName}";
+        }
+    }
+
+    private static Dictionary<string, string> ReadEnvironment(int number, UpstreamTestCase testCase, string logDirectory)
     {
         // runtests' runner_init sets this for every case: a debug build takes the time to be 0, which the
         // AWS SigV4 cases 439 and 3222 expect (BL-3194). A release build never reads it.
         var environment = new Dictionary<string, string>(StringComparer.Ordinal) { ["CURL_FORCETIME"] = "1" };
+        AddMemoryDump(environment, testCase, logDirectory);
         // runtests puts the case's number in CURL_TESTNUM; a libtest reads it as its test number, and a program
         // that several cases share (lib544 for 545, lib1571 for 1574) picks its request by it (BL-2360).
         if (testCase.FindPart("client", "tool") is not null)
