@@ -30,3 +30,4 @@ Found by BL-3207. At port `b2557fd` on win-x64 the port's client fails four `az:
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing.
