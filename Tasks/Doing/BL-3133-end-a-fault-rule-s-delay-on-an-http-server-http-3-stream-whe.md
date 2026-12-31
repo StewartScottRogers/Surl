@@ -22,10 +22,12 @@ The HTTP server holds a command-stage delay under the connection's token. Use `H
 
 ## Acceptance criteria
 
-- [ ] A test resets a delayed stream and sees its handler end, with a test-side timeout.
-- [ ] A login being judged is not cancelled by the reset.
+- [x] A test resets a delayed stream and sees its handler end, with a test-side timeout.
+- [x] A login being judged is not cancelled by the reset.
 
 ## Notes
+
+The delay alone runs under `Http3RequestStream.UntilClientAbandonsAsync` (`Http3StreamHold`); the stream travels on the request body (`IHttp3StreamRequestBody`), so PROPFIND and Oblivious HTTP inner requests keep it. `Http3FaultDelayResetTests` covers RESET_STREAM, STOP_SENDING and a login delay left running. Satisfies BL-3167.
 
 ## Log
 

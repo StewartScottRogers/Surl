@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Surl.Http3;
 using Surl.HttpServing;
 
 namespace Surl.Protocol.Http;
@@ -24,9 +25,12 @@ namespace Surl.Protocol.Http;
 /// </remarks>
 /// <param name="stream">The request stream.</param>
 /// <param name="maxUploadBytes">The upload limit, 0 for none (<c>--max-filesize</c>).</param>
-internal sealed class Http3HttpRequestBody(Http3RequestStream stream, long maxUploadBytes) : IHttpRequestBody
+internal sealed class Http3HttpRequestBody(Http3RequestStream stream, long maxUploadBytes) : IHttp3StreamRequestBody
 {
     private bool hasBeenReadWhole;
+
+    /// <inheritdoc />
+    public Http3RequestStream? Stream => stream;
 
     /// <inheritdoc />
     public bool IsAnnounced => !hasBeenReadWhole && stream.IsRequestBodyAnnounced;

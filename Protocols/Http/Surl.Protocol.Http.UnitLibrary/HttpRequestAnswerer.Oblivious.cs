@@ -140,7 +140,7 @@ internal sealed partial class HttpRequestAnswerer
         var response = ObliviousInnerExchange.ExpectsContinue(inner) ? ObliviousInnerExchange.ExpectationFailed : null;
         if (response is null)
         {
-            var innerAnswer = await chain.AnswerAsync(ObliviousInnerExchange.RequestOf(inner), cancellationToken);
+            var innerAnswer = await chain.AnswerAsync(ObliviousInnerExchange.RequestOf(inner, Http3StreamHold.StreamOf(request.Body)), cancellationToken);
             if (innerAnswer.DropsExchange)
             {
                 return innerAnswer;
