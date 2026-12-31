@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Extended.Protocol.WebTransport.UnitLibrary, Protocols/Http/Surl.Extended.Protocol.WebTransport.UnitTests]
 requirement: none
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-3209 — End a WebTransport CONNECT cut by the exchange's cancellation without noting a protocol server failure
 
@@ -32,3 +32,4 @@ The CONNECT whose login is cut is reset `H3_REQUEST_REJECTED` (RFC 9114 section 
 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. A WebTransport CONNECT whose login the exchange's cancellation cut is reset H3_REQUEST_REJECTED with no protocol server failure noted.
