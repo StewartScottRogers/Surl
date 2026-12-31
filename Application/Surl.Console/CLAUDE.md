@@ -267,7 +267,8 @@ here is the package's README. `.github/workflows/release.yml` packs it, installs
   `mcp+stdio` to `Surl.Composition`'s `McpStdioComposition` (refusal first, then the session) over the runner's
   `openStandardInput` and `openStandardOutput` seams (`Console.OpenStandardInput`/`OpenStandardOutput` in `surl`,
   in-memory streams in tests). The `output` writer is never used, so standard output holds only MCP messages; the log
-  goes to `error`. It exits `Ok` when the input ends.
+  goes to `error`. It exits `Ok` when the input ends, or `37` with the `surl: ` line, serving nothing, when an owner or
+  link records file under `--directory` cannot be loaded (BL-3206; `CommandLineRunnerMcpStdioTests`).
 - `CommandLineRunner.ComposeRegisteredSchemes` (over `SurlServerComposition.ComposeRegisteredSchemes`) lists every registered original server's schemes, the
   `--version` `Protocols:` line's source. `CommandLineRunnerAiHelpTests`
   (`Application/Surl.Console.UnitTests/CommandLineRunnerAiHelpTests.cs`, ADR-0046 decision 9) is the

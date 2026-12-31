@@ -253,9 +253,10 @@ internal sealed class CommandLineRunner(
             return WriteFailure(error, refusal);
         }
 
-        await McpStdioComposition.ServeAsync(
-            commandLine, timeProvider, openStandardInput(), openStandardOutput(), error, cancellationToken);
-        return SurlExitCode.Ok;
+        var failure = await McpStdioComposition.ServeAsync(
+            commandLine, timeProvider, openStandardInput(), openStandardOutput(), error, cancellationToken,
+            dataDirectoryFileSystem: dataDirectoryFileSystem);
+        return failure is null ? SurlExitCode.Ok : WriteFailure(error, failure);
     }
 
     // The ordered start runs in Surl.Composition up to server TLS; then the log streams open, and a

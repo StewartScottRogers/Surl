@@ -5,7 +5,7 @@ priority: Low
 assignee: Claude
 pipeline: feature
 depends-on: []
-touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests]
+touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Application/Surl.Console, Application/Surl.Console.UnitTests]
 requirement: none
 created: 2026-12-31
 completed:
@@ -22,9 +22,12 @@ Found while working BL-3131 (2026-12-31). `mcp+stdio:` builds its content store 
 
 ## Acceptance criteria
 
-- [ ] A composition test shows an owner written under a folder is read by the `mcp+stdio:` content store, and a rename or delete through its tools (if any) updates the file; `dotnet build -warnaserror` and the fast tests are clean.
+- [x] A composition test shows an owner written under a folder is read by the `mcp+stdio:` content store, and a rename or delete through its tools (if any) updates the file; `dotnet build -warnaserror` and the fast tests are clean.
 
 ## Notes
+
+- The mode did not load `.surl/owners` or `.surl/links`; it now loads both by the call the other modes make, and a file that cannot be loaded ends surl with 37. Its tools (`list_directory`, `read_file`, `write_file`, `echo`) rename and delete nothing, so they rewrite neither file; loading the links matters because a read or write of a link path must reach the target. `Surl.Console` gained the one change that writes the failure, so it is added to `touches`.
+- Coverage (Measure-CodeQuality.ps1): 0 failing members in Surl.Composition.UnitLibrary and Surl.Console.
 
 ## Log
 
