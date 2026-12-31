@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests]
 requirement: none
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-3208 — End a MASQUE Upgrade-path send delay made inside the capsule read when the client closes the connection
 
@@ -33,3 +33,4 @@ BL-3165 watches the connection only for a `receive` hold, because `MasqueFaultin
 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. A send or receive fault delay on an upgraded MASQUE connection ends when the client closes or resets it
