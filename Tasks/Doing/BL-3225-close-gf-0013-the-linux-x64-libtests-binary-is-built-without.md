@@ -42,6 +42,30 @@ Suggestion, copied from the finding:
 
 ## Notes
 
+Tried 2026-12-31. Nothing but this file changed: no script, pin, ADR or result.
+
+**What stops it.** `Build-DebugUpstreamCurl.ps1` pins `musl=1.2.5-r13 musl-dev=1.2.5-r13`, and Alpine now serves only
+`r14`: `apk` in the local Docker run answered `unable to select packages: musl-1.2.5-r14: breaks: world[musl=1.2.5-r13]`
+and nothing was compiled. The fix is the kind ADR-0104 records (pin `musl=1.2.5-r14 musl-dev=1.2.5-r14`), but it
+downloads a package revision, and the lane that tried was told to download none. Any change to the script changes CI's
+cache key, so CI would rebuild and fail the same way; the script was therefore left unchanged.
+
+**The same pin is in the other build.** `Build-OpenLdapUpstreamCurl.ps1` also pins `r13`, and by the same rule neither
+build can be rebuilt on a cache miss until both are re-pinned.
+
+**libssh2, ready to use.** `libssh2-1.11.1.tar.xz` from `https://libssh2.org/download/libssh2-1.11.1.tar.xz`,
+721700 bytes, SHA-256 `9954CB54C4F548198A7CBEBAD248BDC87DD64BD26185708A294B2B50771E3769`, downloaded 2026-12-31.
+
+**Script change, written and not yet run through** (ADR number 0255 was free when tried):
+- add that tarball to `$sources` and `tar -xJf` it with the others;
+- after OpenSSL's `make -s install_sw`, in `/build/libssh2-1.11.1`: `./configure -q --prefix=/build/prefix
+  --disable-shared --enable-static --disable-examples-build --disable-docker-tests --disable-sshd-tests
+  --with-crypto=openssl --with-libssl-prefix=/build/prefix --without-libz`, `make`, `make install`;
+- configure curl with `--with-libssh2=/build/prefix` in place of `--without-libssh2`;
+- name libssh2, SCP and SFTP in the script's help, and six source tarballs where it says five.
+
+Then build with `-CompareTwoBuilds`, update both linux-x64 pins, record the ADR and take the verdicts from CI.
+
 ## Log
 
 - 2026-12-31: Created.
