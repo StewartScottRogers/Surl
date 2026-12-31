@@ -24,16 +24,19 @@ changes `ContentStore.cs`, `ContentStore.Control.cs` and the snapshot.
 
 ## Acceptance criteria
 
-- [ ] `ContentStoreLinksTests` creates a link, reads its virtual target and maps a path through it to the target's file.
-- [ ] A target or a chain that leaves the served root, loops, passes the depth or count limit, or reaches a hidden or forbidden path is answered as ADR-0242 says.
-- [ ] With the switch off nothing can be created and no kept link is followed.
-- [ ] Changes publish a `StoreChangedEvent`; reset, snapshot and restore include links as ADR-0242 says.
-- [ ] No call creates a link on the host file system.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Content.UnitLibrary` reports no failing member, `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] `ContentStoreLinksTests` creates a link, reads its virtual target and maps a path through it to the target's file.
+- [x] A target or a chain that leaves the served root, loops, passes the depth or count limit, or reaches a hidden or forbidden path is answered as ADR-0242 says.
+- [x] With the switch off nothing can be created and no kept link is followed.
+- [x] Changes publish a `StoreChangedEvent`; reset, snapshot and restore include links as ADR-0242 says.
+- [x] No call creates a link on the host file system.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Content.UnitLibrary` reports no failing member, `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
 
 - ADR-0242 also asks here for `StoreChange.LinkCreated`, `ContentDirectoryEntry.IsPeerLink`, a way to list a directory's links (dangling ones too) for SFTP `READDIR`, `LSTAT`/`READLINK` reads, and `CreateLinkForTheTest`/`ReadLinkForTheTest`.
+- Built: `ContentStore.Links.cs`, `ContentLinkResult` (new file, outside `touches`), `LinkCreated`, `ContentStore.LinkClock`; `ReadPeerLinkTarget`, `GetPeerLinkStatus`, `ListPeerLinks` for SFTP.
+- A hidden link path answers `NotPermitted` before its directory is looked for, as uploads do (ADR-0031 decision 5), so nothing hidden is revealed.
+- Walks that skip peer links are BL-3188; persistence is BL-3187.
 
 ## Log
 
