@@ -79,6 +79,35 @@ public sealed partial class TlsServerHandshakeTests
     }
 
     [TestMethod]
+    [DataRow(true, FixtureConfigId, true, "public.test", DisplayName = "opened")]
+    [DataRow(true, (byte)8, false, null, DisplayName = "no served key opens it")]
+    [DataRow(false, FixtureConfigId, false, null, DisplayName = "no keys served")]
+    public void Receive_EchOffer_SaysItWasOfferedAndTheOuterNameOnlyWhenAccepted(bool serveKeys, byte configId, bool accepted, string? outerName)
+    {
+        using var handshake = EchHandshake(serveKeys: serveKeys);
+        var offer = new EchOffer(UnitTestTlsClient.WithX25519Share().PublicShare) { ConfigId = configId };
+
+        handshake.Receive(TlsEncryptionLevel.Initial, offer.Outer);
+
+        Assert.IsTrue(handshake.IsEchOffered);
+        Assert.AreEqual(accepted, handshake.IsEchAccepted);
+        Assert.AreEqual(outerName, handshake.EchOuterServerName);
+    }
+
+    [TestMethod]
+    public void Receive_ClientHelloWithoutEch_SaysNoneWasOffered()
+    {
+        using var handshake = EchHandshake();
+        var client = UnitTestTlsClient.WithX25519Share();
+
+        handshake.Receive(TlsEncryptionLevel.Initial, new UnitTestClientHelloBuilder { KeyShares = [(0x001D, client.PublicShare)] }.Write());
+
+        Assert.IsFalse(handshake.IsEchOffered);
+        Assert.IsFalse(handshake.IsEchAccepted);
+        Assert.IsNull(handshake.EchOuterServerName);
+    }
+
+    [TestMethod]
     public void Receive_RecordedCurlEchHardClientHello_OpensItAndTakesTheInnerName()
     {
         using var handshake = EchHandshake();

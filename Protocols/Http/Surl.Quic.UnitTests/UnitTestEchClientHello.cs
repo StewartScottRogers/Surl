@@ -17,11 +17,14 @@ internal sealed class UnitTestEchClientHello
     private readonly byte[] keyShare;
     private readonly byte[] transportParameters;
 
-    /// <summary>Writes both hellos for <paramref name="client"/>, sealed to <paramref name="config"/>.</summary>
-    public UnitTestEchClientHello(UnitTestQuicClient client, EchConfig config)
+    /// <summary>
+    /// Writes both hellos, sealed to <paramref name="config"/>, for a client whose x25519 key is
+    /// <paramref name="publicKey"/> and whose Source Connection ID is <paramref name="sourceConnectionId"/>.
+    /// </summary>
+    public UnitTestEchClientHello(byte[] publicKey, byte[] sourceConnectionId, EchConfig config)
     {
-        keyShare = client.Tls.PublicKey;
-        transportParameters = new QuicTransportParameters { InitialSourceConnectionId = client.SourceConnectionId }.ToBytes();
+        keyShare = publicKey;
+        transportParameters = new QuicTransportParameters { InitialSourceConnectionId = sourceConnectionId }.ToBytes();
         Inner = Message("inner.test", [1]);
         Outer = Seal(config);
     }

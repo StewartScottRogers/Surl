@@ -64,7 +64,11 @@ public sealed class WebTransportApplicationProtocol : IQuicApplicationProtocol
 
         // QUIC is always TLS 1.3 (ADR-0082); Surl.Tls13 numbers its cipher suites by their IANA values, as TlsCipherSuite does.
         var tlsSession = new TlsSession(
-            SslProtocols.Tls13, (TlsCipherSuite)(ushort)connection.CipherSuite, connection.ApplicationProtocol, ServerName: null, ClientCertificate: null);
+            SslProtocols.Tls13, (TlsCipherSuite)(ushort)connection.CipherSuite, connection.ApplicationProtocol, ServerName: null, ClientCertificate: null)
+        {
+            EchOutcome = connection.EchOutcome,
+            EchOuterServerName = connection.EchOuterServerName,
+        };
         var authentication = new WebTransportConnectAuthentication(authenticationPolicy.StartHttpConnection(tlsSession, LoginExchange.Of(context)), context.CancellationToken);
         var directory = new WebTransportSessionDirectory(context);
         var options = new Http3ServerOptions

@@ -36,9 +36,9 @@ public sealed record TlsSession(
     public string? SrpUserName { get; init; }
 
     /// <summary>
-    /// What became of the client's ECH offer (ADR-0240, decision 9). Set for TCP and Unix domain
-    /// socket handshakes; it stays <see cref="TlsEchOutcome.NotOffered"/>, whatever the client sent, on
-    /// QUIC, DTLS and TLS-SRP sessions and on a ClientHello split over several TLS records.
+    /// What became of the client's ECH offer (ADR-0240, decision 9). Set for TCP, Unix domain socket
+    /// and QUIC handshakes; it stays <see cref="TlsEchOutcome.NotOffered"/>, whatever the client sent, on
+    /// DTLS and TLS-SRP sessions and on a TCP ClientHello split over several TLS records.
     /// </summary>
     public TlsEchOutcome EchOutcome { get; init; }
 

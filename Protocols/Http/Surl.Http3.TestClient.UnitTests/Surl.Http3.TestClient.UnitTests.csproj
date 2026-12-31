@@ -13,6 +13,11 @@
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
   </ItemGroup>
 
+  <!-- The ECH ClientHello Surl.Quic.UnitTests writes from RFC 9849, for Http3TestQuicClient.ForEchOutcome. -->
+  <ItemGroup>
+    <Compile Include="..\Surl.Quic.UnitTests\UnitTestEchClientHello.cs" Link="UnitTestEchClientHello.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Surl.Http3.UnitLibrary\Surl.Http3.UnitLibrary.csproj" />
   </ItemGroup>

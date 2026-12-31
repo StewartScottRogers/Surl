@@ -125,8 +125,8 @@ And Encrypted Client Hello parsing (RFC 9849, ADR-0240, BL-3101). No cryptograph
   Every fault the specification names is `illegal_parameter`, a wrong length `decode_error`.
 
 And serving it (BL-3102, ADR-0240). Nothing below happens unless `TlsServerHandshakeOptions.EchKeys`
-is set; it is empty by default, and the extension is then ignored. Nothing outside this library's
-tests sets it yet:
+is set; it is empty by default, and the extension is then ignored. `IsEchOffered`, `IsEchAccepted` and
+`EchOuterServerName` say what became of the first ClientHello's offer (BL-3210):
 
 - `EchServerKey` pairs a version `0xfe0d` `EchConfig`, of any RFC 9180 DHKEM, with its private key.
 - `EchServerDecryption` opens a first ClientHello's offer with `Surl.Cryptography.Hpke`, trying every key

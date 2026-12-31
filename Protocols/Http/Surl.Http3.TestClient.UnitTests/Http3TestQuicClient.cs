@@ -3,6 +3,7 @@ using Surl.Hpack;
 using Surl.Protocol.Abstractions;
 using Surl.Qpack;
 using Surl.Quic;
+using Surl.Tls13;
 
 namespace Surl.Http3;
 
@@ -37,10 +38,39 @@ public class Http3TestQuicClient : IDisposable
     private int taken;
 
     public Http3TestQuicClient(Func<byte[], byte[]>? editClientHello = null)
+        : this(UnitTestQuicClient.FromRecording(ReadRecordedInitials(), editClientHello))
     {
-        Quic = UnitTestQuicClient.FromRecording(ReadRecordedInitials(), editClientHello);
+    }
+
+    private Http3TestQuicClient(UnitTestQuicClient quic)
+    {
+        Quic = quic;
         var datagrams = Quic.InitialDatagrams.Select(datagram => (ReadOnlyMemory<byte>)datagram).ToList();
         Flow = new InMemoryDatagramFlow(datagrams[0], datagrams.Skip(1));
+    }
+
+    /// <summary>The ECH keys <see cref="Serve(IQuicApplicationProtocol, TimeProvider, CancellationToken, ulong?, bool, InMemoryDatagramFlow?)"/> gives the server.</summary>
+    public IReadOnlyList<EchServerKey> EchKeys { get; private set; } = [];
+
+    /// <summary>
+    /// A client whose server ends up reporting <paramref name="outcome"/>, served one ECH key for <c>public.test</c>:
+    /// curl's recorded ClientHello for <see cref="TlsEchOutcome.NotOffered"/>, and otherwise one written here that seals
+    /// <c>inner.test</c> to that key (<see cref="TlsEchOutcome.Accepted"/>) or to another one (<see cref="TlsEchOutcome.Rejected"/>).
+    /// </summary>
+    public static Http3TestQuicClient ForEchOutcome(TlsEchOutcome outcome)
+    {
+        var served = UnitTestEchClientHello.ServerKey(7);
+        if (outcome == TlsEchOutcome.NotOffered)
+        {
+            return new Http3TestQuicClient { EchKeys = [served] };
+        }
+
+        var accepted = outcome == TlsEchOutcome.Accepted;
+        var quic = UnitTestQuicClient.WithoutRecording();
+        var hello = new UnitTestEchClientHello(
+            quic.Tls.PublicKey, quic.SourceConnectionId, accepted ? served.Config : UnitTestEchClientHello.ServerKey(8).Config);
+        quic.OfferClientHello(hello.Outer, accepted ? hello.Inner : hello.Outer);
+        return new Http3TestQuicClient(quic) { EchKeys = [served] };
     }
 
     public UnitTestQuicClient Quic { get; }
@@ -76,6 +106,7 @@ public class Http3TestQuicClient : IDisposable
             CertificateKey = Key,
             MaxDatagramFrameSize = maxDatagramFrameSize,
             ResetStreamAt = resetStreamAt,
+            EchKeys = EchKeys,
         };
         Clock = time as IMovableClock;
         Serving = new QuicDatagramFlowServer(options, new RecordingApplicationProtocol(this, application), time, RandomNumberGenerator.Create()).ServeAsync(serverFlow ?? Flow, cancellationToken);

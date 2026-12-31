@@ -220,7 +220,7 @@ decision 9. `SslStream` does not show a ClientHello's extensions, so `ServerTlsH
 first record of every handshake but a TLS-SRP one, with or without keys, and replays it to `SslStream`;
 a keyless listener therefore reports a GREASE offer as rejected on every platform. The handshake note
 of an implicit TLS listener ends `, ECH accepted, outer name <name>` or `, ECH rejected`, and is
-unchanged when no offer was seen. QUIC sessions do not report the outcome yet.
+unchanged when no offer was seen. QUIC sessions report it too (Amendment 4).
 
 ### Amendment 3 (2026-12-31, BL-3136): QUIC listeners serve ECH, and what curl shows over QUIC
 
@@ -234,3 +234,10 @@ over HTTP/3, and `--ech grease` exits 0. Over QUIC curl writes no `ECH: result` 
 -k` exits 60 (`SSL peer certificate or SSH remote key was not OK`), not the 101 it exits over TCP. So the accepted offer
 is shown by curl receiving the file with `--ech hard` against a certificate that does not name the public name. No other
 platform's build has been measured over QUIC.
+
+### Amendment 4 (2026-12-31, BL-3210): the outcome on QUIC sessions
+
+Decided by Claude under Stewart's delegation. `TlsServerHandshake` says whether the first ClientHello carried
+`encrypted_client_hello`, whether it was opened, and the outer SNI of an accepted offer; `QuicServerConnection` and
+`QuicApplicationConnection` turn that into the outcome, and the HTTP/3, WebTransport and MASQUE servers put it on their
+`TlsSession`. As over TCP, an offer to a server holding no keys is rejected.

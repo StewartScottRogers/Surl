@@ -65,7 +65,11 @@ internal sealed class Http3ApplicationProtocol(
 
         // Surl.Tls13 numbers its cipher suites by their IANA values, as TlsCipherSuite does.
         var tlsSession = new TlsSession(
-            SslProtocols.Tls13, (TlsCipherSuite)(ushort)connection.CipherSuite, connection.ApplicationProtocol, ServerName: null, clientCertificate);
+            SslProtocols.Tls13, (TlsCipherSuite)(ushort)connection.CipherSuite, connection.ApplicationProtocol, ServerName: null, clientCertificate)
+        {
+            EchOutcome = connection.EchOutcome,
+            EchOuterServerName = connection.EchOuterServerName,
+        };
         var session = authenticationPolicy.StartHttpConnection(tlsSession, LoginExchange.Of(context));
         var providerSession = openIdProvider is null ? session : new OpenIdProviderAuthenticationSession(session, openIdProvider, context);
         var answerer = new HttpRequestAnswerer(context, contentStore, dpop is null ? providerSession : new DpopAuthenticationSession(providerSession, dpop, context, openIdProvider), scriptedResponses: scriptedResponses, webDav: webDav, eventStreams: eventStreams, resumableUploads: resumableUploads, otlpReceiver: otlpReceiver, privacyPassIssuer: privacyPassIssuer, webDavState: webDavState, clientHintVariants: clientHintVariants);

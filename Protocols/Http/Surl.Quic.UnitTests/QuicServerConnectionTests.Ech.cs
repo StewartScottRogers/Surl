@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Surl.Protocol.Abstractions;
 using Surl.Tls13;
 
 namespace Surl.Quic;
@@ -21,7 +22,24 @@ public sealed partial class QuicServerConnectionTests
             // The client's transcript is over the ClientHelloInner, so the server's Finished verified only if it ran on it.
             Assert.IsTrue(server.IsHandshakeComplete);
             Assert.IsNull(client.Tls.RetryConfigs());
+            Assert.AreEqual(TlsEchOutcome.Accepted, server.EchOutcome);
+            Assert.AreEqual("public.test", server.EchOuterServerName);
         }
+    }
+
+    [TestMethod]
+    public void EchOutcome_BeforeAnyDatagramAndWithoutAnOffer_IsNotOffered()
+    {
+        using var key = RSA.Create(2048);
+        using var server = new QuicServerConnection(UnitTestCertificates.Options(key), new UnitTestTimeProvider(), RandomNumberGenerator.Create());
+
+        Assert.AreEqual(TlsEchOutcome.NotOffered, server.EchOutcome);
+        Assert.IsNull(server.EchOuterServerName);
+
+        using var client = UnitTestQuicClient.FromRecording(UnitTestExchange.DefaultFixture);
+        server.ReceiveDatagram(client.InitialDatagrams[0]);
+
+        Assert.AreEqual(TlsEchOutcome.NotOffered, server.EchOutcome);
     }
 
     [TestMethod]
@@ -39,6 +57,8 @@ public sealed partial class QuicServerConnectionTests
         {
             Assert.IsTrue(server.IsHandshakeComplete);
             CollectionAssert.AreEqual(EchConfigList.Write([served.Config]), client.Tls.RetryConfigs());
+            Assert.AreEqual(TlsEchOutcome.Rejected, server.EchOutcome);
+            Assert.IsNull(server.EchOuterServerName);
         }
     }
 
@@ -54,6 +74,7 @@ public sealed partial class QuicServerConnectionTests
         {
             Assert.IsTrue(server.IsHandshakeComplete);
             Assert.IsNull(client.Tls.RetryConfigs());
+            Assert.AreEqual(TlsEchOutcome.Rejected, server.EchOutcome);
         }
     }
 
@@ -68,7 +89,7 @@ public sealed partial class QuicServerConnectionTests
         };
         server = new QuicServerConnection(options, new UnitTestTimeProvider(), RandomNumberGenerator.Create());
         var client = UnitTestQuicClient.WithoutRecording();
-        var hello = new UnitTestEchClientHello(client, sealedTo);
+        var hello = new UnitTestEchClientHello(client.Tls.PublicKey, client.SourceConnectionId, sealedTo);
         client.OfferClientHello(hello.Outer, offerIsAccepted ? hello.Inner : hello.Outer);
 
         client.Receive(server.ReceiveDatagram(client.InitialDatagrams[0]).Datagrams);

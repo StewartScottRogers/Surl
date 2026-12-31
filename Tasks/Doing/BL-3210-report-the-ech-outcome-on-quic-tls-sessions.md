@@ -5,7 +5,7 @@ priority: Low
 assignee: Claude
 pipeline: feature
 depends-on: [BL-3136]
-touches: [Protocols/Http/Surl.Quic.UnitLibrary, Protocols/Http/Surl.Quic.UnitTests, Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests, Protocols/Http/Surl.Extended.Protocol.WebTransport.UnitLibrary, Protocols/Http/Surl.Extended.Protocol.WebTransport.UnitTests, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests]
+touches: [Protocols/Http/Surl.Quic.UnitLibrary, Protocols/Http/Surl.Quic.UnitTests, Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Protocol.Http.UnitTests, Protocols/Http/Surl.Extended.Protocol.WebTransport.UnitLibrary, Protocols/Http/Surl.Extended.Protocol.WebTransport.UnitTests, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests, Cryptography/Surl.Tls13.UnitLibrary, Cryptography/Surl.Tls13.UnitTests, Protocols/Http/Surl.Http3.TestClient.UnitTests, Foundation/Surl.Protocol.Abstractions.UnitLibrary/TlsSession.cs, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-31
 completed:
@@ -22,11 +22,14 @@ Left by BL-3137 (ADR-0240 decision 9 and Amendment 2). `Http3ApplicationProtocol
 
 ## Acceptance criteria
 
-- [ ] An HTTP/3, a WebTransport and a MASQUE session report accepted (with the outer name), rejected and not offered, shown by fast tests.
-- [ ] The TlsSession.EchOutcome documentation and ADR-0240 no longer say QUIC sessions do not report it.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] An HTTP/3, a WebTransport and a MASQUE session report accepted (with the outer name), rejected and not offered, shown by fast tests.
+- [x] The TlsSession.EchOutcome documentation and ADR-0240 no longer say QUIC sessions do not report it.
+- [x] `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
+
+- `TlsServerHandshake` says whether ECH was offered and accepted and the outer SNI; `QuicServerConnection` and `QuicApplicationConnection` turn that into `EchOutcome` and `EchOuterServerName`, which the three servers put on their `TlsSession` (ADR-0240 amendment 4).
+- `Http3TestQuicClient.ForEchOutcome` drives the server-level tests. Measure-CodeQuality: 0 failing members in the five libraries changed.
 
 ## Log
 
