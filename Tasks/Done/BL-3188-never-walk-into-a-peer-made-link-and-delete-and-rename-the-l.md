@@ -8,7 +8,7 @@ depends-on: [BL-3112]
 touches: [Protocols/Http/Surl.WebDav.UnitLibrary, Protocols/Http/Surl.WebDav.UnitTests, Protocols/FileTransfer/Surl.Extended.Protocol.S3.UnitLibrary, Protocols/FileTransfer/Surl.Extended.Protocol.S3.UnitTests, Protocols/FileTransfer/Surl.Extended.Protocol.AzureStorage.UnitLibrary, Protocols/FileTransfer/Surl.Extended.Protocol.AzureStorage.UnitTests, Protocols/FileTransfer/Surl.Extended.Protocol.GoogleCloudStorage.UnitLibrary, Protocols/FileTransfer/Surl.Extended.Protocol.GoogleCloudStorage.UnitTests, Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Ftp.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3188 — Never walk into a peer-made link, and delete and rename the link itself in every protocol
 
@@ -39,3 +39,4 @@ Part of BL-3090; ADR-0242 decisions 5 and 8. `ContentDirectoryEntry.IsPeerLink` 
 
 - 2026-12-30: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. No walk enters a peer-made link, and FTP and WebDAV delete and rename the link itself
