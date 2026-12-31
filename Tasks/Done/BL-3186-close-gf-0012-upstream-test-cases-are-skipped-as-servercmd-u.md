@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests, Conformance/Surl.Conformance.UnitTests, Documentation/Conformance, Gap]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3186 — Close GF-0012: Upstream test cases are skipped as servercmd-unsupported:<command>
 
@@ -55,3 +55,5 @@ Make these cases run and pass, then update the pass-rate rows.
 - 2026-12-30: Created.
 - 2026-12-31: Backlog -> Doing.
 - 2026-12-31: Doing -> Blocked. Needs a ci.yml run on factory/phase-1 (linux-x64 upstream test cases) to prove the upgrade and rtp: cases run; then update the pass-rate rows.
+- 2026-12-31: Blocked -> Doing.
+- 2026-12-31: Doing -> Done. CI run 52938475663: all 29 servercmd cases pass on linux-x64

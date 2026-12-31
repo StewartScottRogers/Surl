@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Protocol.Rtsp.UnitLibrary, Protocols/Http/Surl.Protocol.Rtsp.UnitTests, Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3204 — Play upstream rtspd's rtp: server command in the RTSP server half for libtest case 571
 
@@ -37,3 +37,5 @@ Found by BL-3199, which composed `RtspUpstreamTestCaseServer` without this comma
 - 2026-12-30: Created.
 - 2026-12-31: Backlog -> Doing.
 - 2026-12-31: Doing -> Blocked. Needs a ci.yml run on factory/phase-1 showing case 571 is not skipped; the code landed with BL-3186.
+- 2026-12-31: Blocked -> Doing.
+- 2026-12-31: Doing -> Done. CI run 52938475663: case 571 passes on linux-x64
