@@ -22,12 +22,17 @@ Part of BL-3090; ADR-0242 decision 9. They persist in `<data directory>/.surl/li
 
 ## Acceptance criteria
 
-- [ ] A test shows a link made through one `ContentStore` is followed by a new one over the same file system.
-- [ ] A removed or renamed link is so in the new store too, and the file's byte format is documented in the code and pinned by a test.
-- [ ] A malformed `links` file stops the start as the other stored state does.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Content.UnitLibrary` reports no failing member, `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] A test shows a link made through one `ContentStore` is followed by a new one over the same file system.
+- [x] A removed or renamed link is so in the new store too, and the file's byte format is documented in the code and pinned by a test.
+- [x] A malformed `links` file stops the start as the other stored state does.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Content.UnitLibrary` reports no failing member, `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
+
+- Bytes are pinned in `LinkRecordsFormat`. A key or target the store could not have written (`..`, `\`, `:`, an empty segment, `.surl`, a target over 4096 bytes) refuses the file, so a tampered file never reaches outside the root; the writer leaves such a record out.
+- With `--allow-peer-links` off the file is still checked, but no link is held, followed or rewritten.
+- Loading is in `SurlServerComposition.UnderTheLock.cs` beside the owners (BL-3131), not `Start.cs`; `links` is a reserved store folder name.
+- Coverage measured: no failing member in Surl.Content, Surl.Composition.Stores and Surl.Composition.
 
 ## Log
 
