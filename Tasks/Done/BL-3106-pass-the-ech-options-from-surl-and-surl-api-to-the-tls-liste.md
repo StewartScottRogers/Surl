@@ -8,7 +8,7 @@ depends-on: [BL-3104, BL-3105]
 touches: [Application/Surl.Composition.UnitLibrary/ServerTlsComposition.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.Start.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md, Application/Surl.Composition.UnitTests/EchCompositionTests.cs, Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/README.md, Application/Surl.Api.UnitTests/SurlServerTests.Ech.cs, Application/Surl.Composition.UnitLibrary/EchKeyComposition.cs, Application/Surl.Composition.UnitLibrary/ComposedServing.cs, Application/Surl.Api/SurlServer.cs, Application/Surl.Api/CLAUDE.md, Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs, Application/Surl.Cli.UnitLibrary/CLAUDE.md, Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Tls.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Testing.cs, Application/Surl.Cli.Help.UnitLibrary/ManualText/ManualText.EchOptions.cs, Application/Surl.Cli.Help.UnitTests/ManualTextTests/ManualTextTests.EchOptions.cs, Application/Surl.Cli.Help.UnitTests/HelpTextTests.cs, Application/Surl.Cli.Help.UnitTests/AiHelpTextTests.cs, Application/Surl.Composition.UnitTests/ServerTlsCompositionTests.cs]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3106 — Pass the ECH options from surl and Surl.Api to the TLS listeners
 
@@ -48,3 +48,4 @@ BL-3105's help texts say no listener serves ECH yet and no throwaway key is made
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. surl, Surl.Api and surl-mcp serve ECH on TCP TLS listeners and report the ECHConfigList
