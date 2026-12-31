@@ -36,8 +36,10 @@ namespace Surl.Protocol.Ssh;
 /// <c>OPEN</c> with <c>WRITE</c> (an upload in a temporary file, committed over the target at
 /// <c>CLOSE</c> and discarded if the session ends first), <c>WRITE</c> (at the end for an
 /// <c>APPEND</c> handle, else at its offset), <c>REMOVE</c>, <c>RENAME</c> (never replacing),
-/// <c>MKDIR</c>, <c>RMDIR</c>, and <c>SETSTAT</c> and <c>FSETSTAT</c> for <c>SIZE</c> and the
-/// modification time. Permissions and owners are <c>OP_UNSUPPORTED</c>: the store keeps none. An
+/// <c>MKDIR</c>, <c>RMDIR</c>, and <c>SETSTAT</c> and <c>FSETSTAT</c> for <c>SIZE</c>, the
+/// modification time, permissions that take the owner's write bit away (the read-only mark) and the
+/// content store's own owner and group (ADR-0241), which <c>ATTRS</c> and <c>longname</c> report.
+/// <c>EXTENDED</c> attributes are <c>OP_UNSUPPORTED</c>. An
 /// upload past <c>--max-filesize</c> is discarded and answered <c>FAILURE</c> <c>File too large</c>.
 /// <c>SYMLINK</c> makes a link in the content store with <c>--allow-peer-links</c> too (ADR-0242,
 /// in <c>SftpSession.Links.cs</c>) and is otherwise <c>OP_UNSUPPORTED</c>

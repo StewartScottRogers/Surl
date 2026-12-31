@@ -15,6 +15,7 @@ internal static class SftpReply
     public static readonly TimeSpan RecentWriteAge = TimeSpan.FromDays(180);
 
     private const uint SizePermissionsAndTimes = 0x0000000D;
+    private const uint SizeOwnersPermissionsAndTimes = 0x0000000F;
     private const uint RegularFileMode = 0x81A4; // 0100644
     private const uint DirectoryMode = 0x41ED; // 040755
     private const uint ReadOnlyFileMode = 0x8124; // 0100444
@@ -82,7 +83,7 @@ internal static class SftpReply
     /// <param name="status">The entry's status.</param>
     /// <returns>The packet.</returns>
     public static byte[] Attributes(uint id, ContentEntryStatus status) =>
-        Framed(SftpPacketType.Attributes, id, writer => WriteAttributes(writer, status.Kind, status.Length, status.LastModifiedUtc, status.IsReadOnly));
+        Framed(SftpPacketType.Attributes, id, writer => WriteAttributes(writer, status.Kind, status.Length, (status.OwnerId, status.GroupId), status.LastModifiedUtc, status.IsReadOnly));
 
     /// <summary>
     /// <c>SSH_FXP_ATTRS</c> carrying a peer link's own attributes (ADR-0242 decision 7): mode
@@ -92,7 +93,7 @@ internal static class SftpReply
     /// <param name="link">The link, of kind <see cref="ContentEntryKind.None"/>.</param>
     /// <returns>The packet.</returns>
     public static byte[] LinkAttributes(uint id, ContentDirectoryEntry link) =>
-        Framed(SftpPacketType.Attributes, id, writer => WriteAttributes(writer, link.Kind, link.Length, link.LastModifiedUtc, link.IsReadOnly));
+        Framed(SftpPacketType.Attributes, id, writer => WriteAttributes(writer, link.Kind, link.Length, (link.OwnerId, link.GroupId), link.LastModifiedUtc, link.IsReadOnly));
 
     /// <summary>
     /// <c>SSH_FXP_EXTENDED_REPLY</c> to <c>statvfs@openssh.com</c>: the eleven <c>uint64</c> fields
@@ -155,7 +156,7 @@ internal static class SftpReply
         var writer = new SshWireWriter();
         writer.WriteString(Encoding.UTF8.GetBytes(entry.Name));
         writer.WriteString(Encoding.UTF8.GetBytes(LongName(entry, now)));
-        WriteAttributes(writer, entry.Kind, entry.Length, entry.LastModifiedUtc, entry.IsReadOnly);
+        WriteAttributes(writer, entry.Kind, entry.Length, (entry.OwnerId, entry.GroupId), entry.LastModifiedUtc, entry.IsReadOnly);
 
         return writer.ToArray();
     }
@@ -187,7 +188,8 @@ internal static class SftpReply
     /// <c>-rw-r--r-- 1 surl surl &lt;size&gt; &lt;date&gt; &lt;name&gt;</c> for a file (<c>-r--r--r--</c> when read-only, ADR-0054 amendment 2) and
     /// <c>drwxr-xr-x 1 surl surl 0 &lt;date&gt; &lt;name&gt;</c> for a directory,
     /// <c>lrwxrwxrwx 1 surl surl &lt;size&gt; &lt;date&gt; &lt;name&gt;</c> for a peer link, the size
-    /// right-aligned in 12 columns, the date <c>MMM dd HH:mm</c> (day space-padded) for a write
+    /// right-aligned in 12 columns, a non-zero owner or group ID written in decimal in place of its
+    /// <c>surl</c> (ADR-0241, decision 2), the date <c>MMM dd HH:mm</c> (day space-padded) for a write
     /// within <see cref="RecentWriteAge"/> before <paramref name="now"/>, else <c>MMM dd  yyyy</c>, in UTC.
     /// </summary>
     /// <param name="entry">The entry.</param>
@@ -209,16 +211,26 @@ internal static class SftpReply
 
         return string.Create(
             CultureInfo.InvariantCulture,
-            $"{mode} 1 surl surl {entry.Length ?? 0,12} {written.ToString("MMM", CultureInfo.InvariantCulture)} {written.Day,2} {timeOrYear} {entry.Name}");
+            $"{mode} 1 {OwnerName(entry.OwnerId)} {OwnerName(entry.GroupId)} {entry.Length ?? 0,12} {written.ToString("MMM", CultureInfo.InvariantCulture)} {written.Day,2} {timeOrYear} {entry.Name}");
     }
 
-    // Decision 7: SIZE, PERMISSIONS and ACMODTIME; no UIDGID, since the store has no owners; the
-    // access time repeats the last write, since the store keeps no other.
-    private static void WriteAttributes(SshWireWriter writer, ContentEntryKind kind, long? length, DateTimeOffset lastWrite, bool isReadOnly)
+    // An ID never set (0) is listed as surl (ADR-0241, decision 2).
+    private static string OwnerName(uint id) => id == 0 ? "surl" : id.ToString(CultureInfo.InvariantCulture);
+
+    // Decision 7: SIZE, PERMISSIONS and ACMODTIME, with UIDGID when either ID is not 0 (ADR-0241,
+    // decision 2); the access time repeats the last write, since the store keeps no other.
+    private static void WriteAttributes(SshWireWriter writer, ContentEntryKind kind, long? length, (uint OwnerId, uint GroupId) owners, DateTimeOffset lastWrite, bool isReadOnly)
     {
         var seconds = (uint)Math.Clamp(lastWrite.ToUnixTimeSeconds(), 0, uint.MaxValue);
-        writer.WriteUInt32(SizePermissionsAndTimes);
+        var hasOwners = owners != default;
+        writer.WriteUInt32(hasOwners ? SizeOwnersPermissionsAndTimes : SizePermissionsAndTimes);
         writer.WriteUInt64((ulong)(length ?? 0));
+        if (hasOwners)
+        {
+            writer.WriteUInt32(owners.OwnerId);
+            writer.WriteUInt32(owners.GroupId);
+        }
+
         writer.WriteUInt32(kind switch
         {
             ContentEntryKind.Directory => DirectoryMode,

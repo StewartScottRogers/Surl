@@ -45,6 +45,10 @@ subsystem) are the glossary's, section "SSH, SCP and SFTP".
   a record in the content store, never a link on the host; `LSTAT` and `READDIR` report it,
   `READLINK` answers its virtual target, `REMOVE` and `RENAME` act on the link, and every other
   request follows it. The store judges the target and follows it; nothing here does.
+- **Owners** (ADR-0241 decisions 2 and 3): `SETSTAT` and `FSETSTAT` with `UIDGID` (curl's `chown`
+  and `chgrp`; `--allow-uploads`) set the content store's own owner and group (`ContentStore.SetOwner`),
+  on a write handle at its `CLOSE`. `ATTRS` carry `UIDGID` when either is not 0, and `longname` shows
+  each non-zero ID in place of `surl`. Nothing reads or changes the host's ownership.
 - **`statvfs`** (`SftpSession.Statvfs.cs`;
   [ADR-0241](../../../Documentation/Planning/Decisions/ADR-0241-statvfs-ownership-and-site-chmod-without-exposing-the-host.md)
   decision 1): `EXTENDED` `statvfs@openssh.com` for a path that is there is answered

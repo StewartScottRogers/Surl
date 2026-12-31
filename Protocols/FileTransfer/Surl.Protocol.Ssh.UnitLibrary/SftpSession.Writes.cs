@@ -227,13 +227,27 @@ internal sealed partial class SftpSession
         return SftpReply.Data(request.Id, buffer.AsMemory(0, read));
     }
 
-    // Decision 8: a write handle's size is the upload's, its times the clock's now.
-    private byte[] UploadAttributes(SftpRequest request, SftpHandle handle, ContentUploadSession upload) =>
-        handle.Discarded is { } discarded
-            ? Refuse(request, RenderPath(handle.Path), SftpStatusCode.Failure, discarded.Message, discarded.Reason)
-            : SftpReply.Attributes(request.Id, new ContentEntryStatus(ContentEntryKind.File, upload.Length, context.TimeProvider.GetUtcNow()));
+    // Decision 8: a write handle's size is the upload's, its times the clock's now; its owners are
+    // those waiting for the CLOSE, else the file's (ADR-0241, decision 3).
+    private byte[] UploadAttributes(SftpRequest request, SftpHandle handle, ContentUploadSession upload)
+    {
+        if (handle.Discarded is { } discarded)
+        {
+            return Refuse(request, RenderPath(handle.Path), SftpStatusCode.Failure, discarded.Message, discarded.Reason);
+        }
 
-    // Decision 9: CLOSE commits the upload, then applies any modification time an FSETSTAT set.
+        var (ownerId, groupId) = handle.OwnersAtClose ?? StoredOwners(handle.Mapping);
+        var status = new ContentEntryStatus(ContentEntryKind.File, upload.Length, context.TimeProvider.GetUtcNow()) { OwnerId = ownerId, GroupId = groupId };
+
+        return SftpReply.Attributes(request.Id, status);
+    }
+
+    // The owners of what is at the mapping now; zero and zero for a file not there yet.
+    private (uint OwnerId, uint GroupId) StoredOwners(ContentPathMapping mapping) =>
+        StatusAt(mapping) is { } status ? (status.OwnerId, status.GroupId) : default;
+
+    // Decision 9: CLOSE commits the upload, then applies any modification time and owners an
+    // FSETSTAT set.
     private async Task<byte[]> CloseUploadAsync(SftpRequest request, SftpHandle handle, ContentUploadSession upload)
     {
         var path = RenderPath(handle.Path);
@@ -249,6 +263,8 @@ internal sealed partial class SftpSession
         {
             store.SetLastWriteTime(handle.Mapping, lastWrite);
         }
+
+        SetOwners(handle.Mapping, handle.OwnersAtClose);
 
         context.Log.Note($"SFTP CLOSE {path}: wrote {handle.Progress} bytes");
 
@@ -270,7 +286,8 @@ internal sealed partial class SftpSession
         }
     }
 
-    // Decision 10: SETSTAT on a path - SIZE through an upload committed at once, then ACMODTIME.
+    // Decision 10: SETSTAT on a path - SIZE through an upload committed at once, then ACMODTIME,
+    // the read-only mark and UIDGID (ADR-0241, decision 3).
     private async ValueTask<byte[]> AnswerSetStatAsync(SftpRequest request, CancellationToken cancellationToken)
     {
         var path = request.ReadString();
@@ -287,10 +304,11 @@ internal sealed partial class SftpSession
             ?? await ResizeFileAsync(request, subject, mapping!, status, attributes.Size, cancellationToken)
             ?? ChangeRefusal(request, subject, SetLastWriteTime(mapping!, attributes.ModificationTime))
             ?? ChangeRefusal(request, subject, MarkReadOnly(mapping!, attributes))
+            ?? ChangeRefusal(request, subject, SetOwners(mapping!, attributes.Owners))
             ?? Succeed(request, subject);
     }
 
-    // Decision 10, in order: permissions and owners, nothing asked for, uploads off.
+    // Decision 10, in order: extended attributes, nothing asked for, uploads off.
     private byte[]? SetStatRefusal(SftpRequest request, string subject, SftpAttributes attributes)
     {
         if (attributes.AsksForWhatIsNotKept)
@@ -357,8 +375,8 @@ internal sealed partial class SftpSession
             ? store.SetLastWriteTime(mapping, DateTimeOffset.FromUnixTimeSeconds(seconds))
             : ContentChangeResult.Done;
 
-    // Decision 10: FSETSTAT - SIZE on a write handle resizes its upload; ACMODTIME on a write
-    // handle waits for its CLOSE, on any other is set at once.
+    // Decision 10: FSETSTAT - SIZE on a write handle resizes its upload; ACMODTIME and UIDGID on a
+    // write handle wait for its CLOSE, on any other are set at once.
     private async ValueTask<byte[]> AnswerHandleSetStatAsync(SftpRequest request)
     {
         var handleBytes = request.ReadString();
@@ -375,6 +393,7 @@ internal sealed partial class SftpSession
             ?? await ResizeThroughHandleAsync(request, handleBytes, handle, attributes.Size)
             ?? SetLastWriteTimeThroughHandle(request, subject, handle, attributes.ModificationTime)
             ?? ChangeRefusal(request, subject, MarkReadOnly(handle.Mapping, attributes))
+            ?? SetOwnersThroughHandle(request, subject, handle, attributes.Owners)
             ?? Succeed(request, subject);
     }
 
@@ -412,6 +431,22 @@ internal sealed partial class SftpSession
 
         return ChangeRefusal(request, subject, SetLastWriteTime(handle.Mapping, modificationTime));
     }
+
+    // A write handle's file may not be there yet, so its owners wait for the CLOSE.
+    private byte[]? SetOwnersThroughHandle(SftpRequest request, string subject, SftpHandle handle, (uint OwnerId, uint GroupId)? owners)
+    {
+        if (owners is not null && handle.Upload is not null)
+        {
+            handle.OwnersAtClose = owners;
+
+            return null;
+        }
+
+        return ChangeRefusal(request, subject, SetOwners(handle.Mapping, owners));
+    }
+
+    private ContentChangeResult SetOwners(ContentPathMapping mapping, (uint OwnerId, uint GroupId)? owners) =>
+        owners is var (ownerId, groupId) ? store.SetOwner(mapping, ownerId, groupId) : ContentChangeResult.Done;
 
     // Decision 10: REMOVE deletes a file, or a link and never its target (ADR-0242 decision 7).
     private byte[] AnswerRemove(SftpRequest request)

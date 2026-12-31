@@ -83,8 +83,8 @@ internal sealed class SftpRequest
     public ulong ReadUInt64() => fields.ReadUInt64();
 
     /// <summary>
-    /// Reads an <c>ATTRS</c> field (draft-02, section 5): the size, the permissions and the
-    /// modification time are kept, the owners, the access time and the extended pairs read past.
+    /// Reads an <c>ATTRS</c> field (draft-02, section 5): the size, the owners, the permissions and
+    /// the modification time are kept, the access time and the extended pairs read past.
     /// </summary>
     /// <returns>The attributes.</returns>
     /// <exception cref="SshDisconnectRequiredException">A field runs past the packet.</exception>
@@ -92,7 +92,7 @@ internal sealed class SftpRequest
     {
         var flags = fields.ReadUInt32();
         ulong? size = (flags & SftpAttributes.SizeFlag) != 0 ? fields.ReadUInt64() : null;
-        fields.ReadBytes((flags & SftpAttributes.OwnersFlag) != 0 ? 8 : 0);
+        var owners = ReadOwners(flags);
         uint? permissions = (flags & SftpAttributes.PermissionsFlag) != 0 ? fields.ReadUInt32() : null;
         var modificationTime = ReadModificationTime(flags);
         if ((flags & SftpAttributes.ExtendedFlag) != 0)
@@ -100,8 +100,12 @@ internal sealed class SftpRequest
             SkipExtendedAttributes();
         }
 
-        return new SftpAttributes(flags, size, permissions, modificationTime);
+        return new SftpAttributes(flags, size, permissions, modificationTime, owners);
     }
+
+    // UIDGID: the owner's ID, then the group's.
+    private (uint OwnerId, uint GroupId)? ReadOwners(uint flags) =>
+        (flags & SftpAttributes.OwnersFlag) != 0 ? (fields.ReadUInt32(), fields.ReadUInt32()) : null;
 
     // ACMODTIME: the access time, which the store does not keep, then the modification time.
     private uint? ReadModificationTime(uint flags)

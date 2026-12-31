@@ -317,8 +317,6 @@ public sealed class UpstreamCurlTransfersFilesWithSurlOverSftpTests
     }
 
     [TestMethod]
-    [DataRow("chown 1000 /a.txt")]
-    [DataRow("chgrp 1000 /a.txt")]
     [DataRow("ln /a.txt /l.txt")]
     [DataRow("symlink /a.txt /l.txt")]
     public async Task Quote_Unsupported_Exits21(string command)
@@ -335,6 +333,8 @@ public sealed class UpstreamCurlTransfersFilesWithSurlOverSftpTests
     [DataRow("*chmod 0600 /a.txt")]
     [DataRow("statvfs /")]
     [DataRow("*statvfs /")]
+    [DataRow("chown 1000 /a.txt")]
+    [DataRow("chgrp 1000 /a.txt")]
     [DataRow("pwd")]
     [DataRow("atime " + MtimeDate + " /a.txt")]
     public async Task Quote_AcceptedOrFailureAllowed_DownloadsTheFile(string command)
@@ -361,6 +361,8 @@ public sealed class UpstreamCurlTransfersFilesWithSurlOverSftpTests
 
     [TestMethod]
     [DataRow("mtime " + MtimeDate + " /a.txt")]
+    [DataRow("chown 1000 /a.txt")]
+    [DataRow("chgrp 1000 /a.txt")]
     [DataRow("rm /a.txt")]
     public async Task Quote_ChangeWithUploadsOff_Exits21(string command)
     {
