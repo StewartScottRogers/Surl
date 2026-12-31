@@ -14,9 +14,9 @@ public sealed class HttpProxyUpstreamTestCaseRepliesTests
     }
 
     [TestMethod]
-    public void SupportedServerCommands_IsOnlyTestnum()
+    public void SupportedServerCommands_AreTestnumAndConnectionMonitor()
     {
-        CollectionAssert.AreEquivalent(new[] { "Testnum" }, HttpProxyUpstreamTestCaseReplies.SupportedServerCommands.ToArray());
+        CollectionAssert.AreEquivalent(new[] { "Testnum", "connection-monitor" }, HttpProxyUpstreamTestCaseReplies.SupportedServerCommands.ToArray());
     }
 
     [TestMethod]

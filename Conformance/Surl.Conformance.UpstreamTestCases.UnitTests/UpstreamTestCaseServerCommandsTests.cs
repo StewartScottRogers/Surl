@@ -124,9 +124,11 @@ public sealed class UpstreamTestCaseServerCommandsTests
     [TestMethod]
     [DataRow("http-proxy", "Testnum", true)]
     [DataRow("https-proxy", "Testnum", true)]
+    [DataRow("http-proxy", "connection-monitor", true)]
+    [DataRow("https-proxy", "connection-monitor", true)]
     [DataRow("http-proxy", "swsclose", false)]
     [DataRow("https-proxy", "idle", false)]
-    public void IsSupported_ProxyRows_AcceptOnlyTestnum(string server, string command, bool expected)
+    public void IsSupported_ProxyRows_AcceptTestnumAndConnectionMonitor(string server, string command, bool expected)
     {
         Assert.AreEqual(expected, UpstreamTestCaseServerCommands.IsSupported(server, command));
     }

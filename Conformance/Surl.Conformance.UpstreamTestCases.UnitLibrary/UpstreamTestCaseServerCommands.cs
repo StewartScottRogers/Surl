@@ -75,10 +75,10 @@ public static class UpstreamTestCaseServerCommands
     /// <summary>
     /// The HTTP proxy server halves' commands (BL-556), the same words
     /// <c>Surl.Protocol.HttpProxy</c>'s <c>HttpProxyUpstreamTestCaseReplies.SupportedServerCommands</c>
-    /// accepts: only <c>Testnum</c>, since none of the cases naming <c>http-proxy</c> or
-    /// <c>https-proxy</c> at the tag has another.
+    /// accepts: <c>Testnum</c> and <c>connection-monitor</c>, the only ones the cases naming
+    /// <c>http-proxy</c> or <c>https-proxy</c> at the tag have.
     /// </summary>
-    public static readonly IReadOnlySet<string> HttpProxy = new HashSet<string>(["Testnum"], StringComparer.Ordinal);
+    public static readonly IReadOnlySet<string> HttpProxy = new HashSet<string>(["Testnum", "connection-monitor"], StringComparer.Ordinal);
 
     /// <summary>
     /// The SOCKS server halves' commands (BL-562), the words upstream's <c>socksd</c> reads and
