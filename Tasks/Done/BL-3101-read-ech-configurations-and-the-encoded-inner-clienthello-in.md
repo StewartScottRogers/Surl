@@ -8,7 +8,7 @@ depends-on: [BL-3100]
 touches: [Cryptography/Surl.Tls13.UnitLibrary/EchConfig.cs, Cryptography/Surl.Tls13.UnitLibrary/EchConfigList.cs, Cryptography/Surl.Tls13.UnitLibrary/EncodedClientHelloInner.cs, Cryptography/Surl.Tls13.UnitLibrary/TlsExtensionType.cs, Cryptography/Surl.Tls13.UnitLibrary/CLAUDE.md, Cryptography/Surl.Tls13.UnitTests/EchConfigTests.cs, Cryptography/Surl.Tls13.UnitTests/EncodedClientHelloInnerTests.cs, Cryptography/Surl.Tls13.UnitLibrary/EchCipherSuite.cs, Cryptography/Surl.Tls13.UnitLibrary/EchConfigExtension.cs, Cryptography/Surl.Tls13.UnitLibrary/EchConfigContents.cs, Cryptography/Surl.Tls13.UnitLibrary/EchOuterClientHello.cs, Cryptography/Surl.Tls13.UnitLibrary/EchClientHelloExtension.cs, Cryptography/Surl.Tls13.UnitTests/EchClientHelloExtensionTests.cs]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3101 — Read ECH configurations and the encoded inner ClientHello in Surl.Tls13
 
@@ -42,3 +42,4 @@ Fixtures: `Surl.Tls13.UnitTests/Fixtures/Ech`.
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. Surl.Tls13 reads and writes ECHConfigList, reads encrypted_client_hello and rebuilds the inner ClientHello
