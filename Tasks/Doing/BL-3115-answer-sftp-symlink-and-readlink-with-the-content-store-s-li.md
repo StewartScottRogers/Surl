@@ -35,3 +35,4 @@ second pointing to the first (ADR-0054, Context table). Today `SYMLINK` is `OP_U
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
