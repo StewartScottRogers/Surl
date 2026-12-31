@@ -284,6 +284,7 @@ public sealed class ComposedServing : IAsyncDisposable
             instruments.Faults)
         {
             IdentifiersForExchange = IdentifiersForExchange,
+            ReadsProxyProtocolHeader = ProxyProtocolComposition.ReadsHeader(commandLine),
         };
         return RunEngineAsync(engine, reporter, commandLine.ListenUrls, cancellationToken);
     }
@@ -397,6 +398,7 @@ public sealed class ComposedServing : IAsyncDisposable
         // Each loosening option's warning (ADR-0032, section 9).
         AuthenticationComposition.WriteLooseningWarnings(commandLine, log);
         ProxyComposition.WriteLooseningWarning(commandLine, log);
+        ProxyProtocolComposition.WriteLooseningWarning(commandLine, log);
         TcpForwardingComposition.WriteLooseningWarnings(commandLine, log);
         OAuth2Composition.WriteLooseningWarnings(commandLine, log);
         ObliviousDohComposition.WriteLooseningWarnings(commandLine, log);

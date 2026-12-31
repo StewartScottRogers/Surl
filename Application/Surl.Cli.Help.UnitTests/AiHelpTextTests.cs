@@ -1289,6 +1289,8 @@ public sealed partial class AiHelpTextTests
             "surl: warning: --oauth2-allow-http: OAuth 2.0 secrets and tokens may travel in clear text on a plain http listener",
             // Written by Surl.Composition's WebDavComposition, whose tests pin it (BL-2653).
             "surl: warning: --webdav lists folders to PROPFIND although --list-directories is not given",
+            // Written by Surl.Composition's ProxyProtocolComposition, whose tests pin it (BL-3098).
+            "surl: warning: --haproxy-protocol: the client address each connection claims in its PROXY protocol header is believed; let only your proxy reach these listeners",
             // Written by Surl.Composition's TcpForwardingComposition, whose tests pin them (BL-2665).
             "surl: warning: --allow-tcp-forwarding: a logged-in SSH client may open TCP connections to loopback",
             "surl: warning: --tcp-forwarding-destination <dest>: a logged-in SSH client may also open TCP connections to <dest>",

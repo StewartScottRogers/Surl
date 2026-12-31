@@ -122,7 +122,7 @@ public sealed record SurlCommandLine
 
     /// <summary>
     /// <c>--haproxy-protocol</c>: read a PROXY protocol header first on each connection and believe the client
-    /// address it claims (ADR-0239 decision 1). Off by default. Nothing acts on it yet.
+    /// address it claims (ADR-0239 decision 1). Off by default; warns at start.
     /// </summary>
     public bool HaproxyProtocol { get; init; }
 

@@ -139,6 +139,7 @@ measures it by name.
   value (`*=Repr-Digest: sha-256=:AAAA:`) composed once per item after `--set-cookie` and before `--seed`; a null item is an
   `ArgumentException`, every other refusal is `surl`'s. `start_server` has no field for it: `--add-header` travels in `arguments`.
 - Client hints (BL-2775, ADR-0226 decision 12): `SurlServerOptions.AcceptClientHints`, `CriticalClientHints` and `ClientHintVariants` (each `IList<string>`, one `--accept-ch`, `--critical-ch` and `--vary` per item, in that order) are composed after `--add-header` and before `--seed`. A null item is an `ArgumentException`; every other refusal is `surl`'s exit 2. `start_server` takes the options in `arguments`, with no new field. Tests: `SurlServerTests.ClientHints.cs`, `SurlServerArgumentsTests.cs`, `StartServerToolTests` in `Surl.Mcp.UnitTests`.
+- PROXY protocol (BL-3098, ADR-0239): `SurlServerOptions.HaproxyProtocol` (`bool`, `--haproxy-protocol`, warns on start) is composed after `--allow-peer-links`. `surl-mcp`'s `start_server` takes it in `arguments`. Tests: `SurlServerTests.ProxyProtocol.cs`.
 - TCP forwarding (BL-2666, ADR-0051 Amendment 3): `SurlServerOptions.AllowTcpForwarding` (`bool`, `--allow-tcp-forwarding`, warns on start) and
   `SurlServerOptions.TcpForwardingDestinations` (`IReadOnlyList<string>`, one `--tcp-forwarding-destination` per item) make an SSH
   server a bastion to loopback or the listed destinations; composed after `--throwaway-hostkey`. A null item is an

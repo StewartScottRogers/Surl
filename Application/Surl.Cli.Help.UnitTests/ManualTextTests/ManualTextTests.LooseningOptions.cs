@@ -35,10 +35,10 @@ public sealed partial class ManualTextTests
         "",
         "    --haproxy-protocol is for a PROXY protocol header (curl",
         "    --haproxy-protocol, or a load balancer in front). It is off by default.",
-        "    surl reads the option and does not act on it yet, so curl",
-        "    --haproxy-protocol still fails. Once it is acted on, surl trusts the",
-        "    client address each peer claims in its header, so let only your proxy",
-        "    reach those listeners.",
+        "    Every connection must then start with that header, one without it is",
+        "    closed, and surl believes the client address each peer claims in it, so",
+        "    let only your proxy reach those listeners. A start that gives it writes",
+        "    a warning. Datagram and QUIC listeners read no header.",
         "",
     ];
 

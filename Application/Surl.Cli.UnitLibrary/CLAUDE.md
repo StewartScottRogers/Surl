@@ -44,8 +44,8 @@ and `Surl.Protocol.Abstractions.UnitLibrary`.
   default, that sets `SurlCommandLine.AllowPeerLinks`. `Surl.Composition` puts it on the content store and writes the
   ADR's warning (BL-3117); the SSH server makes one on SFTP `SYMLINK` (BL-3115).
 - `--haproxy-protocol` (ADR-0239 decision 1, BL-3122): a negatable flag, categories `security` and `testing`, off by
-  default, with an `Explanation`, that sets `SurlCommandLine.HaproxyProtocol`. Nothing acts on it yet (BL-3098 composes
-  it and writes the ADR's warning), and the help, AI help and manual say so.
+  default, with an `Explanation`, that sets `SurlCommandLine.HaproxyProtocol`. `Surl.Composition` sets the engine's
+  `ReadsProxyProtocolHeader` from it and writes the ADR's warning (BL-3098).
 - Proxy configuration (ADR-0088 decision 7 and Amendment 5, BL-1002): `SurlCommandLine.ProxyListenUrls`,
   `ProxyAccounts`, `ProxyUserFile` and `ProxyAllowedOrigins`, with their readers:
   `ListenUrlParser.ParseProxy` (`http`, `https`, `socks4`, `socks4a`, `socks5` or `socks5h` only;

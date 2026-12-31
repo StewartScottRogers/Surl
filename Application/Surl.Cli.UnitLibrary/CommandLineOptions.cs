@@ -112,10 +112,10 @@ internal static class CommandLineOptions
         + "the hash to pin.";
 
     private const string HaproxyProtocolExplanation =
-        "surl reads this option and does not act on it yet: no listener reads a PROXY protocol header, so "
-        + "curl --haproxy-protocol still fails against surl. Once it is acted on, every connection must start with "
-        + "that header and surl trusts the client address the peer claims in it, so anything that can reach a "
-        + "listener can claim any address. It is not the default because only a listener that nothing but your "
+        "Every connection must start with a PROXY protocol header, which curl --haproxy-protocol and a load "
+        + "balancer send, and surl believes the client address the peer claims in it, so anything that can reach "
+        + "a listener can claim any address. A connection without the header is closed; QUIC and datagram listeners "
+        + "read none. A start that gives it warns. It is not the default because only a listener that nothing but your "
         + "proxy reaches can believe that address.";
 
     private const string S3PlaintextExplanation =
@@ -435,7 +435,7 @@ internal static class CommandLineOptions
             new(null, "Throwaway SSH host key (warns)", ["security", "ssh", "testing"], IsInShortList: false, Default: "off",
                 ThrowawayHostKeyExplanation)),
         Flag("haproxy-protocol", null, negatable: true, (c, on) => c with { HaproxyProtocol = on },
-            new(null, "Trust PROXY headers (not yet active)", ["security", "testing"], IsInShortList: false, Default: "off",
+            new(null, "Trust PROXY protocol headers (warns)", ["security", "testing"], IsInShortList: false, Default: "off",
                 HaproxyProtocolExplanation)),
         WithArgument<ConfiguredFault>("fault", null,ConfiguredFaultReader.Reading, (c, v) => c with { Faults = [.. c.Faults, v] },
             new("<kind>[;<key>=<value>]", "Misbehave on purpose (repeatable)", ["security", "testing"], IsInShortList: false, Default: "no faults",

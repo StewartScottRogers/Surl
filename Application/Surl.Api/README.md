@@ -32,7 +32,8 @@ the extended servers off, `UnsupportedProtocol`, as `surl` does). Listen on `mcp
   `--directory`, `AllowUploads` is `--allow-uploads`, `ListDirectories` is
   `--list-directories`, `FollowSymlinks` is `--follow-symlinks`, `ServeDotFiles` is
   `--serve-dot-files`, `AllowPeerLinks` is `--allow-peer-links` (off by default, warned in `Log`; no protocol server makes a
-  link yet), `LogLevel` is `--log-level`), and `AdditionalArguments` takes any other
+  link yet), `HaproxyProtocol` is `--haproxy-protocol` (off by default, warned in `Log`; every connection must then start with a
+  PROXY protocol header, and the client address it claims is believed), `LogLevel` is `--log-level`), and `AdditionalArguments` takes any other
   option in `surl`'s own words. `surl --manual` describes them all. These properties are **not** `surl`
   options and add no word to the command line: `Files` (in-memory files), `Log` (where the warnings, status
   lines and exchange log go), `TimeProvider` (the clock every exchange and wait runs on),
@@ -727,4 +728,4 @@ What Native AOT rules out applies to your own code around the package: no `Assem
 [protocol server](#your-own-protocol-server) or [store](#your-own-store) as an object compiled into the app), no
 `Reflection.Emit`, and `System.Text.Json` only with a source-generated context. The package's `.snupkg`, the native symbol
 archives and how to debug both are in the repository's wiki page
-[Native AOT, managed debugging and native debugging](https://github.com/StewartScottRogers/Surl/blob/master/Documentation/Wiki/Native-AOT-And-Debugging.md).
+[Native AOT, managed debugging and native debugging](https://github.com/StewartScottRogers/Surl/blob/master/Documentation/Wiki/Native-AOT-And-Debugging.md).

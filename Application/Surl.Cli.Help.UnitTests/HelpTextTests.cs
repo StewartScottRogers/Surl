@@ -177,13 +177,13 @@ public sealed class HelpTextTests
 
     private static readonly string[] HaproxyProtocolExplanationLines =
     [
-        "        surl reads this option and does not act on it yet: no listener reads a",
-        "        PROXY protocol header, so curl --haproxy-protocol still fails against",
-        "        surl. Once it is acted on, every connection must start with that header",
-        "        and surl trusts the client address the peer claims in it, so anything",
-        "        that can reach a listener can claim any address. It is not the default",
-        "        because only a listener that nothing but your proxy reaches can believe",
-        "        that address.",
+        "        Every connection must start with a PROXY protocol header, which curl",
+        "        --haproxy-protocol and a load balancer send, and surl believes the",
+        "        client address the peer claims in it, so anything that can reach a",
+        "        listener can claim any address. A connection without the header is",
+        "        closed; QUIC and datagram listeners read none. A start that gives it",
+        "        warns. It is not the default because only a listener that nothing but",
+        "        your proxy reaches can believe that address.",
     ];
 
     private static readonly string[] GsPlaintextExplanationLines =
@@ -480,7 +480,7 @@ public sealed class HelpTextTests
             Row(38, "    --follow-symlinks", "Follow links that stay in the root"),
             Row(38, "    --group <name>=<member>,...", "Name a group of accounts (repeatable)"),
             Row(38, "    --gs-plaintext", "Serve gs as plain HTTP (warns)"),
-            Row(38, "    --haproxy-protocol", "Trust PROXY headers (not yet active)"),
+            Row(38, "    --haproxy-protocol", "Trust PROXY protocol headers (warns)"),
             Row(38, "    --head-timeout <seconds>", "Time to send a request head"),
             Row(38, "-h, --help <subject>", "Get help for commands"),
             Row(38, "    --hostcert <file>", "SSH host certificate file"),
@@ -705,7 +705,7 @@ public sealed class HelpTextTests
                 Row(43, "    --dpop-seed <n>", "Repeatable DPoP nonces (warns)"),
                 Row(43, "    --fault <kind>[;<key>=<value>]", "Misbehave on purpose (repeatable)"),
                 Row(43, "    --gs-plaintext", "Serve gs as plain HTTP (warns)"),
-                Row(43, "    --haproxy-protocol", "Trust PROXY headers (not yet active)"),
+                Row(43, "    --haproxy-protocol", "Trust PROXY protocol headers (warns)"),
                 Row(43, "    --oauth2-seed <n>", "Repeatable OAuth 2.0 tokens (warns)"),
                 Row(43, "    --oci-plaintext", "Serve oci as plain HTTP (warns)"),
                 Row(43, "    --odoh-key <file>", "Oblivious DoH target's key file"),
@@ -1299,7 +1299,7 @@ public sealed class HelpTextTests
             Row(43, "    --fault <kind>[;<key>=<value>]", "Misbehave on purpose (repeatable)"),
             Row(43, "    --follow-symlinks", "Follow links that stay in the root"),
             Row(43, "    --gs-plaintext", "Serve gs as plain HTTP (warns)"),
-            Row(43, "    --haproxy-protocol", "Trust PROXY headers (not yet active)"),
+            Row(43, "    --haproxy-protocol", "Trust PROXY protocol headers (warns)"),
             Row(43, "    --list-directories", "Answer directory listings"),
             Row(43, "    --masque-address <address>", "MASQUE proxy's own tunnel address"),
             Row(43, "    --masque-client-address <address>", "Address a MASQUE client is assigned"),
