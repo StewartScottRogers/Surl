@@ -5,7 +5,7 @@ priority: Low
 assignee: Claude
 pipeline: feature
 depends-on: []
-touches: [Protocols/FileTransfer/Surl.Extended.Protocol.S3.UnitLibrary, Protocols/FileTransfer/Surl.Extended.Protocol.S3.UnitTests, Protocols/FileTransfer/Surl.Extended.Protocol.AzureStorage.UnitLibrary, Protocols/FileTransfer/Surl.Extended.Protocol.AzureStorage.UnitTests, Protocols/FileTransfer/Surl.Extended.Protocol.GoogleCloudStorage.UnitLibrary, Protocols/FileTransfer/Surl.Extended.Protocol.GoogleCloudStorage.UnitTests]
+touches: [Protocols/FileTransfer/Surl.Extended.Protocol.S3.UnitLibrary, Protocols/FileTransfer/Surl.Extended.Protocol.S3.UnitTests, Protocols/FileTransfer/Surl.Extended.Protocol.AzureStorage.UnitLibrary, Protocols/FileTransfer/Surl.Extended.Protocol.AzureStorage.UnitTests, Protocols/FileTransfer/Surl.Extended.Protocol.GoogleCloudStorage.UnitLibrary, Protocols/FileTransfer/Surl.Extended.Protocol.GoogleCloudStorage.UnitTests, Foundation/Surl.Content.UnitLibrary, Foundation/Surl.Content.UnitTests]
 requirement: none
 created: 2026-12-31
 completed:
@@ -22,10 +22,16 @@ Found in BL-3188: the S3 listing leaves a file link out, and Cloud Storage does 
 
 ## Acceptance criteria
 
-- [ ] Each of the three listings has a test with a link to a file that lists it with the target's size.
-- [ ] `Measure-CodeQuality.ps1` reports no failing member for each library changed and the fast tests pass.
+- [x] Each of the three listings has a test with a link to a file that lists it with the target's size.
+- [x] `Measure-CodeQuality.ps1` reports no failing member for each library changed and the fast tests pass.
 
 ## Notes
+
+- The cause was the object index being read by the link's own path. `ContentStore.ObjectMetadataKeyAfterLinks` now gives the
+  target's key when a peer-made link was followed (a middle segment too), and the three properties readers use it, so
+  GET, HEAD and the listings (Data Lake List Paths included) answer the target and its stored metadata. Foundation was
+  added to `touches` for that method; no task in Doing touched it.
+- Writes that record metadata through a link still key by the link's path; filed as a follow-up.
 
 ## Log
 

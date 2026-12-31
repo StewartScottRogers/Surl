@@ -256,7 +256,8 @@ public sealed partial class ContentStore
             segments = [.. SplitLinkPath(target), .. segments[(index + 1)..]];
         }
 
-        return MapSegments(segments, namesADirectory, caller).ThroughPeerLink(lastSegmentLink);
+        ContentPathMapping reached = MapSegments(segments, namesADirectory, caller);
+        return followed == 0 ? reached : reached.ThroughPeerLink(lastSegmentLink);
     }
 
     private (int Index, ContentPathMapping At, string Target)? FindFirstLink(string[] segments, ContentCaller caller)

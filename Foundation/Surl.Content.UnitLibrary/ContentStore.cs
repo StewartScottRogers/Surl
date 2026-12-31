@@ -362,6 +362,39 @@ public sealed partial class ContentStore
         return AccessOf(named.Share, caller) is null ? ObjectMetadataIndex.HiddenShareNameKeyOf(path) : null;
     }
 
+    /// <summary>
+    /// The object metadata key of what <paramref name="mapping"/> reaches: <paramref name="namedKey"/>,
+    /// the key of the path the client named, unless a peer-made link was followed to get there, when
+    /// it is the target's, so a link to a file answers as that file (ADR-0242 decision 8).
+    /// </summary>
+    /// <param name="mapping">A mapping this content store returned.</param>
+    /// <param name="namedKey">The key <see cref="ObjectMetadataKeyFor"/> gave the named path.</param>
+    /// <returns>The key; <see langword="null"/> when the index does not key the location, as for one
+    /// in a share the caller may read.</returns>
+    /// <exception cref="ArgumentException"><paramref name="mapping"/> is a refusal.</exception>
+    public string? ObjectMetadataKeyAfterLinks(ContentPathMapping mapping, string? namedKey)
+    {
+        string location = RequireLocation(mapping);
+        if (!mapping.FollowedPeerLink)
+        {
+            return namedKey;
+        }
+
+        ContentContainer container = mapping.Container!;
+        if (container != rootContainer && container != hiddenShareNames)
+        {
+            return null;
+        }
+
+        string path = OwnedNameOf(container, location).TrimStart('/');
+        if (!ObjectMetadataIndex.IsValidKey(path))
+        {
+            return null;
+        }
+
+        return container == rootContainer ? path : ObjectMetadataIndex.HiddenShareNameKeyOf(path);
+    }
+
     private ContentPathMapping Map(string requestPath, ContentCaller caller, bool readsBucketNames)
     {
         ArgumentNullException.ThrowIfNull(requestPath);

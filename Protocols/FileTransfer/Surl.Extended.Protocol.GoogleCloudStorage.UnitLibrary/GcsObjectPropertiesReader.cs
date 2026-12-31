@@ -19,7 +19,7 @@ internal sealed class GcsObjectPropertiesReader(ContentStore store, ObjectMetada
     /// </summary>
     /// <param name="mapping">The object's mapped location.</param>
     /// <param name="indexKey">The object's index key (<see cref="GcsIndexKey"/>), or <see langword="null"/>
-    /// when the index does not key it.</param>
+    /// when the index does not key it. Behind a peer-made link the target's key is read instead.</param>
     /// <param name="cancellationToken">Cancels hashing the file.</param>
     /// <returns>The properties, or <see langword="null"/> when no file is there.</returns>
     public async Task<ObjectProperties?> ReadAsync(ContentPathMapping mapping, string? indexKey, CancellationToken cancellationToken)
@@ -29,6 +29,7 @@ internal sealed class GcsObjectPropertiesReader(ContentStore store, ObjectMetada
             return null;
         }
 
+        indexKey = store.ObjectMetadataKeyAfterLinks(mapping, indexKey);
         if (indexKey is null)
         {
             var digests = await HashAsync(mapping, status.Length, cancellationToken);
