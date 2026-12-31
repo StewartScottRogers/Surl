@@ -29,3 +29,4 @@ Seen once on win-x64 while working BL-3214 (2026-12-31): a "Surl defect" verdict
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing.
