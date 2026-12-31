@@ -41,3 +41,4 @@ BL-3105's help texts say no listener serves ECH yet and no throwaway key is made
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
