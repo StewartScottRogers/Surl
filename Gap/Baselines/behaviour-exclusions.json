@@ -1,5 +1,5 @@
 {
-  "comment": "Skip reasons of upstream curl's test cases that give no verdict on Surl with the pinned builds, so that the behaviour area counts them as excluded (ADR-0243, ADR-0245, ADR-0246, ADR-0247, ADR-0248, ADR-0249, ADR-0250). Every entry states why. atMost limits an entry: a larger count is not excluded.",
+  "comment": "Skip reasons of upstream curl's test cases that give no verdict on Surl with the pinned builds, so that the behaviour area counts them as excluded (ADR-0243, ADR-0245, ADR-0246, ADR-0247, ADR-0248, ADR-0249, ADR-0250, ADR-0251). Every entry states why. atMost limits an entry: a larger count is not excluded.",
   "exclusions": [
     {
       "reason": "debug-build",
@@ -41,6 +41,12 @@
       "platforms": ["win-x64", "linux-x64", "linux-arm64", "win-arm64", "osx-arm64", "osx-x64"],
       "atMost": 27,
       "why": "The command is a script that checks curl's own source tree or tools, and no server is run, so there is nothing for Surl to answer (ADR-0250)."
+    },
+    {
+      "reason": "postcheck",
+      "platforms": ["win-x64", "linux-x64", "linux-arm64", "win-arm64", "osx-arm64", "osx-x64"],
+      "atMost": 6,
+      "why": "The postcheck checks what curl --version, --manual or --help printed, and no server is run, so there is nothing for Surl to answer (ADR-0251)."
     },
     {
       "reason": "disabled-upstream",

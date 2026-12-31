@@ -41,7 +41,7 @@ Those reasons, their platforms and why are in
 [Baselines/behaviour-exclusions.json](Baselines/behaviour-exclusions.json)
 ([ADR-0245](../Documentation/Planning/Decisions/ADR-0245-every-debug-case-runs-with-the-debug-build-where-one-is-pinned.md));
 today they are `debug-build` (ADR-0245), `no-server-half`
-([ADR-0249](../Documentation/Planning/Decisions/ADR-0249-the-cases-with-no-server-half-are-excluded-from-the-gap-score.md)), `perl-command`
+([ADR-0249](../Documentation/Planning/Decisions/ADR-0249-the-cases-with-no-server-half-are-excluded-from-the-gap-score.md)), `postcheck` ([ADR-0251](../Documentation/Planning/Decisions/ADR-0251-the-cases-whose-postcheck-the-runner-does-not-play-are-excluded-from-the-gap-score.md)), `perl-command`
 ([ADR-0250](../Documentation/Planning/Decisions/ADR-0250-the-cases-whose-command-is-a-perl-script-are-excluded-from-the-gap-score.md)), `libtest`
 ([ADR-0248](../Documentation/Planning/Decisions/ADR-0248-every-libtest-case-runs-where-the-libtests-binary-is-pinned.md)), `feature-missing:<name>`
 ([ADR-0247](../Documentation/Planning/Decisions/ADR-0247-a-case-the-reference-build-lacks-a-feature-for-runs-with-another-pinned-build-of-the-release.md)) and `disabled-upstream`
