@@ -22,12 +22,16 @@ Part of BL-3089; ADR-0240 decision 6. `ServerTlsComposition` passes hosts to `Th
 
 ## Acceptance criteria
 
-- [ ] The `--self-signed` certificate covers the listen hosts and every served public name.
-- [ ] A `--cert` certificate that covers no public name is warned about at start, and `surl` still starts.
-- [ ] An `Integration` test shows pinned upstream curl, verifying with `--cacert`, exiting 101 on a stale `ECHConfigList`.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] The `--self-signed` certificate covers the listen hosts and every served public name.
+- [x] A `--cert` certificate that covers no public name is warned about at start, and `surl` still starts.
+- [x] An `Integration` test shows pinned upstream curl, verifying with `--cacert`, exiting 101 on a stale `ECHConfigList`.
+- [x] `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
+
+- The throwaway certificate also names each served public name that is an ASCII host name (a key file's `public_name` is any bytes; one that is not a host name is not named, and with `--cert` is warned about). The warning is written from the info level up by `ServerTlsComposition.WriteStartLines`, so `ComposedServing.cs` needed no change.
+- Also touched: `ThrowawayServerCertificate` (parameter `listenHosts` renamed `hosts`) and the ECH paragraph of `AiHelpProse.Tls`.
+- Coverage: `Measure-CodeQuality.ps1` reports no failing member for Surl.Composition, Surl.Networking and Surl.Cli.Help. The Integration test passed on Windows with the static 8.21.0 build.
 
 ## Log
 
