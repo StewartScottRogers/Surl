@@ -8,7 +8,7 @@ depends-on: [BL-3106]
 touches: [Application/Surl.Composition.UnitLibrary/ServerTlsComposition.cs, Application/Surl.Composition.UnitLibrary/ComposedServing.cs, Application/Surl.Composition.UnitTests/EchCertificateTests.cs, Conformance/Surl.Conformance.UnitTests/UpstreamCurlRejectsStaleEchWithSurlTests.cs]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3138 — Cover the ECH public name with the server certificate
 
@@ -37,3 +37,4 @@ Part of BL-3089; ADR-0240 decision 6. `ServerTlsComposition` passes hosts to `Th
 
 - 2026-12-30: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. surl's throwaway certificate names the ECH public names and a --cert missing one is warned about; curl --cacert exits 101 on a stale list

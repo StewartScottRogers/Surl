@@ -8,7 +8,7 @@ depends-on: []
 touches: [Foundation/Surl.Networking.UnitTests/ServerTlsHandshakeEchTests.cs, Foundation/Surl.Networking.UnitTests/UnitTestEchClient.cs]
 requirement: none
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-3213 — Make the keyless ECH SslStream test pass on the CI Windows runner
 
@@ -22,7 +22,7 @@ CI run 52938475663 (commit 1bff763882) failed on windows-latest only, and it blo
 
 ## Acceptance criteria
 
-- [ ] The test no longer depends on which group `SslStream` answers with, the cause is recorded in the test's comment, and a `ci.yml` run passes on windows-latest.
+- [x] The test no longer depends on which group `SslStream` answers with, the cause is recorded in the test's comment, and a `ci.yml` run passes on windows-latest. (Evidence: CI run 52943399388 passed on windows-latest.)
 
 ## Notes
 
@@ -33,3 +33,5 @@ CI run 52938475663 (commit 1bff763882) failed on windows-latest only, and it blo
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing.
 - 2026-12-31: Doing -> Blocked. Fix landed; needs a ci.yml run on factory/phase-1 to show the test passes on windows-latest
+- 2026-12-31: Blocked -> Doing.
+- 2026-12-31: Doing -> Done. CI run 52943399388 passed on windows-latest with the fix
