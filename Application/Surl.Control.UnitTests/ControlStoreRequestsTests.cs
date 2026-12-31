@@ -225,6 +225,29 @@ public sealed class ControlStoreRequestsTests
     }
 
     [TestMethod]
+    public async Task CreateLinkAsync_ATarget_Answers204AndReadLinkAsyncAnswersIt()
+    {
+        var target = new FakeControlTarget();
+
+        var made = await Serve(target, Request("PUT", "/v1/links/dir/l", "application/json", "{\"target\":\"/a.txt\"}"));
+        var read = await Serve(target, Request("GET", "/v1/links/dir/l"));
+
+        Assert.AreEqual("HTTP/1.1 204 No Content", StatusLine(made));
+        Assert.AreEqual("{\"target\":\"/dir/target\"}", Body(read));
+        CollectionAssert.AreEqual(new[] { "CreateLink /dir/l /a.txt", "ReadLink /dir/l" }, target.Calls);
+    }
+
+    [TestMethod]
+    public async Task CreateLinkAsync_NoTarget_Is400AndMakesNothing()
+    {
+        var target = new FakeControlTarget();
+
+        var response = await Serve(target, Request("PUT", "/v1/links/l", "application/json", "{}"));
+
+        Assert.AreEqual("{\"error\":\"bad_request\",\"message\":\"give target, a request path\"}", Body(response));
+        Assert.IsEmpty(target.Calls);
+    }
+    [TestMethod]
     [DataRow("{\"topic\":\"t/1\",\"payload_text\":\"hi\",\"retain\":true}", "PublishMessage t/1 - hi True")]
     [DataRow("{\"queue\":\"jobs\",\"payload_base64\":\"aGk=\"}", "PublishMessage - jobs hi False")]
     [DataRow("{\"topic\":\"t\",\"queue\":\"\",\"payload_text\":\"\"}", "PublishMessage t -  False")]

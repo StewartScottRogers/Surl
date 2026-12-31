@@ -84,6 +84,62 @@ public sealed class RtspUpstreamTestCaseServerTests
         Assert.AreEqual("ok\n", written);
     }
 
+    // rtspd's frame: "$", the channel, the 16-bit length size plus size_err, then size bytes of "$_1234\n\0Rsdf" repeated.
+    [TestMethod]
+    public async Task ServeAsync_RtpCommands_SendsThePartsFramesAfterItsReply()
+    {
+        var replies = new RtspUpstreamTestCaseReplies(
+            Parts(("data", "reply\n")),
+            [
+                "Testnum 571", "# a comment", "",
+                "rtp: part 0 channel 1 size 14",
+                "rtp: part 2 channel 9 size 3",
+                "rtp: part 0 channel 0 size 5 size_err -2",
+                "rtp: part 0 channel 257 size 2 size_err 300",
+            ]);
+
+        var written = await ServeAsync(replies, Options.Replace("/567 ", "/0 ", StringComparison.Ordinal));
+
+        Assert.AreEqual("reply\n$\u0001\0\u000e$_1234\n\0Rsdf$_$\0\0\u0003$_123$\u0001\u0001\u002e$_", written);
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_RtpCommandsForTheNumberedPart_FollowOnlyThatPartsReply()
+    {
+        var replies = new RtspUpstreamTestCaseReplies(Parts(("data1", "one\n"), ("data2", "two\n")), ["rtp: part 2 channel 0 size 1"]);
+        var requests = "OPTIONS rtsp://h/5710001 RTSP/1.0\r\nCSeq: 1\r\n\r\nOPTIONS rtsp://h/5710002 RTSP/1.0\r\nCSeq: 2\r\n\r\n";
+
+        var written = await ServeAsync(replies, requests);
+
+        Assert.AreEqual("one\ntwo\n$\0\0\u0001$", written);
+    }
+
+    [TestMethod]
+    public void Constructor_AServerCommandItDoesNotImplement_ThrowsNamingItsSkipReason()
+    {
+        var failure = Assert.ThrowsExactly<NotSupportedException>(() => new RtspUpstreamTestCaseReplies(Parts(), ["stream"]));
+
+        StringAssert.Contains(failure.Message, "servercmd-unsupported:stream");
+    }
+
+    [TestMethod]
+    [DataRow("rtp: part 1 channel 0")]
+    [DataRow("rtp: part 1 channel 0 size many")]
+    [DataRow("rtp: part 1 channel 0 size 99999999999")]
+    [DataRow("rtp: port 1 channel 0 size 1")]
+    [DataRow("rtp: part x channel 0 size 1")]
+    [DataRow("rtp: part 1 canal 0 size 1")]
+    [DataRow("rtp: part 1 channel x size 1")]
+    [DataRow("rtp: part 1 channel 0 bytes 1")]
+    [DataRow("rtp: part 1 channel 0 size 1 size_error 2")]
+    [DataRow("rtp: part 1 channel 0 size 1 size_err x")]
+    public void Constructor_AMalformedRtpLine_Throws(string line) =>
+        Assert.ThrowsExactly<FormatException>(() => new RtspUpstreamTestCaseReplies(Parts(), [line]));
+
+    [TestMethod]
+    public void SupportedServerCommands_AreTestnumAndRtp() =>
+        CollectionAssert.AreEquivalent(new[] { "Testnum", "rtp:" }, RtspUpstreamTestCaseReplies.SupportedServerCommands.ToArray());
+
     [TestMethod]
     public void Schemes_AreRtsp() =>
         CollectionAssert.AreEqual(new[] { "rtsp" }, new RtspUpstreamTestCaseServer(Replies()).Schemes.ToArray());
@@ -119,8 +175,10 @@ public sealed class RtspUpstreamTestCaseServerTests
         await Assert.ThrowsExactlyAsync<NotSupportedException>(async () => await recording.UpgradeToTlsAsync(TestContext.CancellationToken));
     }
 
-    private static RtspUpstreamTestCaseReplies Replies(params (string Name, string Bytes)[] parts) =>
-        new(parts.ToDictionary(part => part.Name, part => Encoding.Latin1.GetBytes(part.Bytes), StringComparer.Ordinal));
+    private static RtspUpstreamTestCaseReplies Replies(params (string Name, string Bytes)[] parts) => new(Parts(parts));
+
+    private static Dictionary<string, byte[]> Parts(params (string Name, string Bytes)[] parts) =>
+        parts.ToDictionary(part => part.Name, part => Encoding.Latin1.GetBytes(part.Bytes), StringComparer.Ordinal);
 
     private static string Latin1(byte[] bytes) => Encoding.Latin1.GetString(bytes);
 

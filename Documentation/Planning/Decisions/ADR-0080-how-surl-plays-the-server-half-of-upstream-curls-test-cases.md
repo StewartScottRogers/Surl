@@ -27,6 +27,7 @@
 - **Amended:** 2026-12-10 in BL-2593, the BL-2340 amendment's Consequences (case 614's chmod is answered OK
   since ADR-0054 Amendment 3).
 - **Amended:** 2026-12-31 in BL-3183, test 1286's sorted-list `<strippart>` line is applied.
+- **Amended:** 2026-12-31 in BL-3186 and BL-3204, the HTTP half's `upgrade` and the RTSP half's `rtp:`.
 - **Amends:** nothing. [ADR-0003](ADR-0003-upstream-curl-is-surls-only-oracle.md) (only pinned
   builds run, never the Curl port), [ADR-0002](ADR-0002-mirror-the-curl-ports-project-map.md)
   decision 3 (`Surl.Conformance` references Abstractions only; protocol servers never reference each
@@ -774,3 +775,16 @@ and the alternative "Translating the one complex `<strippart>` (test 1286) into 
    case and not written into the runner, and the case's `<protocol>` bytes still judge the result.
 3. Any other use of `map`, `sort`, `split` or `join` stays unsupported and skips `strippart-unsupported`; no line
    at tag `curl-8_21_0` is left outside the subset.
+
+## Amendment (2026-12-31, BL-3186 and BL-3204): `upgrade` and `rtp:` are played
+
+Decided by Claude under Stewart's delegation. Both follow upstream's test servers at tag `curl-8_21_0`.
+
+1. **`upgrade`** (HTTP half, as `tests/server/sws.c`): a request with an `Upgrade` field (and, under
+   `auth_required`, an `Authorization` field) gets its reply part with its body left unframed. Unless the reply
+   closes the connection, every byte that follows is recorded until the client closes or one second passes on the
+   exchange's clock with no bytes. The connection is then closed. No check changed: the case's `<protocol>` judges
+   the request and the WebSocket frames together.
+2. **`rtp:`** (RTSP half, as `tests/server/rtspd.c`): each line naming the chosen part adds, after the reply,
+   `$`, the channel, the 16-bit length `size + size_err`, then `size` bytes of `$_1234\n\0Rsdf` repeated. It
+   replaces item 2 of the BL-3199 amendment for case 571.

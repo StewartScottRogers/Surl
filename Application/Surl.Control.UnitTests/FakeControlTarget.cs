@@ -101,6 +101,19 @@ internal sealed class FakeControlTarget : IControlTarget
         return Task.FromResult(Found);
     }
 
+    public Task CreateLinkAsync(string path, string linkTarget, CancellationToken cancellationToken)
+    {
+        Record($"CreateLink {path} {linkTarget}");
+
+        return Task.CompletedTask;
+    }
+
+    public Task<string> ReadLinkAsync(string path, CancellationToken cancellationToken)
+    {
+        Record($"ReadLink {path}");
+
+        return Task.FromResult("/dir/target");
+    }
     public Task PublishMessageAsync(ControlMessage message, CancellationToken cancellationToken)
     {
         Record($"PublishMessage {message.Topic ?? "-"} {message.Queue ?? "-"} {Encoding.UTF8.GetString(message.Payload.Span)} {message.Retain}");

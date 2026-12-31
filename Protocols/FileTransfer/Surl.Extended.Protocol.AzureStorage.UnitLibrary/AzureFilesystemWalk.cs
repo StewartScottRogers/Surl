@@ -6,7 +6,8 @@ namespace Surl.Extended.Protocol.AzureStorage;
 /// Walks a Data Lake directory and yields its files and directories in ascending UTF-8 byte order of
 /// their <see cref="AzureListedPath.SortKey"/> (ADR-0109, decision 5.4): each directory just before
 /// what it holds, which a recursive walk yields next. What the store hides from a listing is left
-/// out.
+/// out. A directory reached through a peer-made link is yielded and never entered (ADR-0242
+/// decision 5).
 /// </summary>
 /// <param name="store">The content store.</param>
 /// <param name="caller">Who lists, and on which scheme.</param>
@@ -36,7 +37,7 @@ internal sealed class AzureFilesystemWalk(ContentStore store, ContentCaller call
         var path = new AzureListedPath(namePrefix + entry.Name, entry.Kind == ContentEntryKind.Directory, store.MapBucketRequestPathForCaller(entryPath, caller), entry.LastModifiedUtc);
         var isAfter = after is null || AzureNameOrder.Instance.Compare(path.SortKey, after) > 0;
         IEnumerable<AzureListedPath> own = isAfter ? [path] : [];
-        var entersDirectory = path.IsDirectory && isRecursive && (isAfter || after!.StartsWith(path.SortKey, StringComparison.Ordinal));
+        var entersDirectory = path.IsDirectory && !entry.IsPeerLink && isRecursive && (isAfter || after!.StartsWith(path.SortKey, StringComparison.Ordinal));
 
         return entersDirectory ? own.Concat(Paths($"{entryPath}/", path.SortKey, isRecursive, after, cancellationToken)) : own;
     }

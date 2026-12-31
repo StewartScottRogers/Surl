@@ -31,6 +31,8 @@ public sealed class ServerTlsHandshakeEchTests
 
         Assert.AreEqual(SslProtocols.Tls13, session.Protocol);
         Assert.AreEqual("inner.test", session.ServerName);
+        Assert.AreEqual(TlsEchOutcome.Accepted, session.EchOutcome);
+        Assert.AreEqual("public.test", session.EchOuterServerName);
     }
 
     [TestMethod]
@@ -42,7 +44,7 @@ public sealed class ServerTlsHandshakeEchTests
 
         var session = await HandshakeAsync(settings, lacksTls13, NewKey(configId: 2).Config, accepted: false);
 
-        Assert.AreEqual("public.test", session.ServerName);
+        AssertRejected(session);
     }
 
     [TestMethod]
@@ -52,7 +54,33 @@ public sealed class ServerTlsHandshakeEchTests
 
         var session = await HandshakeAsync(settings, lacksTls13: true, NewKey().Config, accepted: false);
 
-        Assert.AreEqual("public.test", session.ServerName);
+        AssertRejected(session);
+    }
+
+    // macOS's SslStream has no TLS 1.3 server, so there the hand-built stream serves this hello (the test above).
+    // Which key exchange group SslStream picks is the platform's choice, so the client offers a share for each it names
+    // and follows the ServerHello. When it offered x25519 alone, CI run 52938475663's windows-latest runner answered
+    // with a first record holding no x25519 share (Windows 11 and Ubuntu answered with one); the record was not logged.
+    [TestMethod]
+    [OSCondition(ConditionMode.Exclude, OperatingSystems.OSX)]
+    [DataRow(null, DisplayName = "x25519, secp256r1 and secp384r1 offered")]
+    [DataRow(UnitTestEchClient.Secp256r1, DisplayName = "secp256r1 alone offered")]
+    [DataRow(UnitTestEchClient.Secp384r1, DisplayName = "secp384r1 alone offered")]
+    public async Task AuthenticateAsync_EchOfferWhenNoKeysAreSet_IsServedBySslStreamAndReportedRejected(object? onlyGroup)
+    {
+        using var settings = new ServerTlsSettings(TestCertificates.SharedServerCertificate, [], [], Time);
+        var handshake = new ServerTlsHandshake(settings, [], new FakeTls13Support(false));
+        var (serverStream, clientStream) = InMemoryDuplexStream.CreatePair();
+        var client = new UnitTestEchClient(clientStream, NewKey().Config, groups: onlyGroup is ushort group ? [group] : null);
+
+        var serverHandshake = handshake.AuthenticateAsync(serverStream, TestContext.CancellationToken);
+        await client.HandshakeAsync(client.Outer, TestContext.CancellationToken);
+        var (server, session) = await serverHandshake;
+        await using (server)
+        {
+            Assert.IsInstanceOfType<SslStream>(server);
+            AssertRejected(session);
+        }
     }
 
     [TestMethod]
@@ -76,6 +104,8 @@ public sealed class ServerTlsHandshakeEchTests
         {
             Assert.IsInstanceOfType<SslStream>(server);
             Assert.AreEqual("localhost", session.ServerName);
+            Assert.AreEqual(TlsEchOutcome.NotOffered, session.EchOutcome);
+            Assert.IsNull(session.EchOuterServerName);
         }
     }
 
@@ -136,6 +166,14 @@ public sealed class ServerTlsHandshakeEchTests
         Assert.IsEmpty(settings.EchKeys);
         Assert.ThrowsExactly<ArgumentNullException>(
             () => new ServerTlsSettings(TestCertificates.SharedServerCertificate, [], [], Time) { EchKeys = null! });
+    }
+
+    // A rejected offer: the handshake ran on the outer hello, so its name is ServerName.
+    private static void AssertRejected(TlsSession session)
+    {
+        Assert.AreEqual(TlsEchOutcome.Rejected, session.EchOutcome);
+        Assert.AreEqual("public.test", session.ServerName);
+        Assert.IsNull(session.EchOuterServerName);
     }
 
     private static EchServerKey NewKey(byte configId = 7)

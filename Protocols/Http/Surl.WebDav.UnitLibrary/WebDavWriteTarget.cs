@@ -40,6 +40,20 @@ internal static class WebDavWriteTarget
         };
     }
 
+    /// <summary>
+    /// The mapping a <c>DELETE</c> or <c>MOVE</c> acts on: a peer-made link named with a trailing <c>/</c> is the link itself,
+    /// not the folder it names (ADR-0242 decision 8).
+    /// </summary>
+    /// <param name="store">The content store.</param>
+    /// <param name="request">The request.</param>
+    /// <param name="mapping">The mapping of the request path as sent, which is mapped.</param>
+    /// <returns>The mapping of the path without its trailing <c>/</c> when a link is there, else <paramref name="mapping"/>.</returns>
+    public static ContentPathMapping OfLinkItselfOr(ContentStore store, WebDavRequest request, ContentPathMapping mapping)
+    {
+        ContentPathMapping unslashed = store.MapRequestPathForCaller(request.RequestPath.TrimEnd('/'), request.Caller);
+        return unslashed.IsMapped && store.GetPeerLinkStatus(unslashed) is not null ? unslashed : mapping;
+    }
+
     /// <summary><c>423 Locked</c> with the <c>lock-token-submitted</c> precondition naming the locked resource (RFC 4918, section 16).</summary>
     /// <param name="lockedKey">The key of the locked resource.</param>
     /// <returns>The answer.</returns>

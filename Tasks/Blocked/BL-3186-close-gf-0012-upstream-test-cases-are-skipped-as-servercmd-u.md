@@ -36,10 +36,17 @@ Make these cases run and pass, then update the pass-rate rows.
 ## Acceptance criteria
 
 - [ ] `servercmd-unsupported:<command>` measures `match` on linux-x64, or is `excluded` with a reason recorded in an ADR.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+- The finding counted 27 cases at an older commit; [CI run 52921290418](https://github.com/StewartScottRogers/Surl/actions/runs/52921290418) on `linux-x64` skips 29: 28 `servercmd-unsupported:upgrade` (2300-2302, 2304, 2700-2723) and 1 `rtp:` (571, BL-3204). `NODATACONN` cases 594 and 1209 skip `disabled-upstream`, not this reason.
+- Both commands are implemented as `sws.c` and `rtspd.c` at `curl-8_21_0` do them (ADR-0080, amendment of 2026-12-31). Nothing is excluded.
+- Coverage measured 100% line and branch for the HTTP, RTSP and upstream-test-case libraries, no failing member.
+- Left open: criterion 1 needs a ci.yml run on this commit, then the pass-rate rows and passing lists are updated from its artifact and any of the 29 cases that fails gets a task.
 
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Blocked. Needs a ci.yml run on factory/phase-1 (linux-x64 upstream test cases) to prove the upgrade and rtp: cases run; then update the pass-rate rows.

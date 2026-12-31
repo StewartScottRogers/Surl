@@ -14,7 +14,10 @@ namespace Surl.Protocol.Abstractions;
 /// The ALPN protocol ID agreed, as its ASCII string (<c>http/1.1</c>), or <see langword="null"/>
 /// when the client offered none or none was agreed.
 /// </param>
-/// <param name="ServerName">The SNI host name the client sent, or <see langword="null"/>.</param>
+/// <param name="ServerName">
+/// The SNI host name of the ClientHello the handshake ran on - the inner one when an ECH offer was
+/// accepted - or <see langword="null"/>.
+/// </param>
 /// <param name="ClientCertificate">
 /// The client's certificate when client verification is on and it passed; otherwise
 /// <see langword="null"/>.
@@ -31,4 +34,18 @@ public sealed record TlsSession(
     /// <see langword="null"/> on any other session.
     /// </summary>
     public string? SrpUserName { get; init; }
+
+    /// <summary>
+    /// What became of the client's ECH offer (ADR-0240, decision 9). Set for TCP and Unix domain
+    /// socket handshakes; it stays <see cref="TlsEchOutcome.NotOffered"/>, whatever the client sent, on
+    /// QUIC, DTLS and TLS-SRP sessions and on a ClientHello split over several TLS records.
+    /// </summary>
+    public TlsEchOutcome EchOutcome { get; init; }
+
+    /// <summary>
+    /// The outer ClientHello's SNI host name when <see cref="EchOutcome"/> is
+    /// <see cref="TlsEchOutcome.Accepted"/>; otherwise <see langword="null"/> (a rejected offer's outer
+    /// name is <see cref="ServerName"/>). Also <see langword="null"/> when the outer hello named none.
+    /// </summary>
+    public string? EchOuterServerName { get; init; }
 }

@@ -38,7 +38,8 @@ BL-1041), `x-goog-stored-content-*`, `x-goog-storage-class: STANDARD`
 - List Objects (`GcsListObjects`, `GcsListRequest`, `GcsListPage`, `GcsBucketWalk`): version 1 (`marker`,
   `NextMarker`) and version 2 (`list-type=2`, `continuation-token`, `start-after`, `fetch-owner`), `prefix`,
   `delimiter`, `encoding-type=url`, `max-keys` (default and cap 1000), in UTF-8 byte order. A listing needs
-  `--list-directories` (off: `403 AccessDenied`).
+  `--list-directories` (off: `403 AccessDenied`). The walk never enters a folder reached through a peer-made link
+  (ADR-0242 decision 5).
 - List Buckets (`GcsListBuckets`, `GET /`): each top-level folder or `--bucket` name the caller may read.
 - Logins (`GcsLoginJudge`): `Authorization: Bearer` through the connection's `IHttpAuthenticationSession`;
   another scheme `400 InvalidAuthentication`; no credential (anonymous off) or an anonymous write `401

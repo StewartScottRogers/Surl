@@ -919,9 +919,11 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
         return contentStore.IsReadOnlyFile(target.Mapping) ? NotPermitted : NoSuchFile;
     }
 
+    // A peer-made link is renamed as itself, a dangling one too (ADR-0242 decision 8).
     private string AnswerRenameFrom(byte[] argument)
     {
-        if (ResolveMapped(argument) is not { } target || contentStore.GetEntryKind(target.Mapping) == ContentEntryKind.None)
+        if (ResolveMapped(argument) is not { } target
+            || (contentStore.GetEntryKind(target.Mapping) == ContentEntryKind.None && contentStore.GetPeerLinkStatus(target.Mapping) is null))
         {
             return NoSuchFile;
         }

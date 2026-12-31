@@ -167,7 +167,9 @@ internal sealed class AzureDataLakeRequestAnswerer : IHttpRequestHandler, IHttpH
         var mapping = store.MapBucketRequestPathForCaller(target.Path, caller);
         var kind = mapping.IsMapped ? store.GetEntryKind(mapping) : ContentEntryKind.None;
         var isRecursive = string.Equals(AzureDataLakeOperationRecognition.Parameter(target, "recursive"), "true", StringComparison.OrdinalIgnoreCase);
-        var deleted = kind switch
+        // A peer-made link is deleted as itself, whatever it names (ADR-0242 decision 8).
+        var link = LinkNamedBy(target.Path, caller);
+        var deleted = link is not null ? store.DeleteFile(link) : kind switch
         {
             ContentEntryKind.File => store.DeleteFile(mapping),
             ContentEntryKind.Directory => DeleteDirectory(mapping, $"/{target.RawContainer}/{target.RawBlob.TrimEnd('/')}/", isRecursive, caller, cancellationToken),
@@ -187,6 +189,13 @@ internal sealed class AzureDataLakeRequestAnswerer : IHttpRequestHandler, IHttpH
         };
     }
 
+    // The mapping of the link the path names, with or without a trailing slash; null when none.
+    private ContentPathMapping? LinkNamedBy(string path, ContentCaller caller)
+    {
+        var mapping = store.MapBucketRequestPathForCaller(path.TrimEnd('/'), caller);
+        return mapping.IsMapped && store.GetPeerLinkStatus(mapping) is not null ? mapping : null;
+    }
+
     // A directory's entries first when recursive, deepest first; then the directory, which is
     // NotEmpty when anything is left in it. The first entry the store does not permit deleting, such
     // as a read-only file (ADR-0198 decision 2), ends the delete as NotPermitted.
@@ -196,12 +205,29 @@ internal sealed class AzureDataLakeRequestAnswerer : IHttpRequestHandler, IHttpH
         {
             foreach (var path in new AzureFilesystemWalk(store, caller).Paths(folderPath, string.Empty, isRecursive: true, after: null, cancellationToken).Reverse())
             {
-                var deleted = path.IsDirectory ? store.RemoveEmptyDirectory(path.Mapping) : store.DeleteFile(path.Mapping);
+                var folder = folderPath + string.Join('/', path.Name.Split('/').Select(Uri.EscapeDataString)) + "/";
+                var deleted = path.IsDirectory && store.GetPeerLinkStatus(path.Mapping) is null
+                    ? RemoveDirectoryAndItsLinks(path.Mapping, folder, caller, cancellationToken)
+                    : store.DeleteFile(path.Mapping);
                 if (deleted == ContentChangeResult.NotPermitted)
                 {
                     return deleted;
                 }
             }
+
+            return RemoveDirectoryAndItsLinks(mapping, folderPath, caller, cancellationToken);
+        }
+
+        return store.RemoveEmptyDirectory(mapping);
+    }
+
+    // The links a walk leaves out, the dangling ones, go with their directory; their targets stay. One
+    // the store does not permit deleting leaves the directory to refuse its own removal.
+    private ContentChangeResult RemoveDirectoryAndItsLinks(ContentPathMapping mapping, string folderPath, ContentCaller caller, CancellationToken cancellationToken)
+    {
+        foreach (var link in store.ListPeerLinks(mapping, cancellationToken))
+        {
+            store.DeleteFile(store.MapBucketRequestPathForCaller(folderPath + Uri.EscapeDataString(link.Name), caller));
         }
 
         return store.RemoveEmptyDirectory(mapping);

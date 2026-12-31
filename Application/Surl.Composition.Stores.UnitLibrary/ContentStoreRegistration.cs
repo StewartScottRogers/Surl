@@ -54,16 +54,25 @@ public sealed class ContentStoreRegistration(ContentStore content, ObjectMetadat
     public Task LoadAsync(StoreLoadContext context, CancellationToken cancellationToken) => Task.CompletedTask;
 
     /// <summary>
-    /// Writes the content store's owner records file again when its last rewrite failed
-    /// (<see cref="ContentStore.SaveUnsavedOwners"/>); every other change was written as it was made.
+    /// Writes the content store's owner and link records files again when their last rewrite failed
+    /// (<see cref="ContentStore.SaveUnsavedOwners"/>, <see cref="ContentStore.SaveUnsavedLinks"/>); every other change
+    /// was written as it was made.
     /// </summary>
     /// <param name="folder">Not used: the content store knows where its file is.</param>
     /// <param name="cancellationToken">Not used.</param>
     /// <returns>A completed task.</returns>
-    /// <exception cref="IOException">The owner records still cannot be written.</exception>
+    /// <exception cref="IOException">The owner or link records still cannot be written.</exception>
     public Task SaveAsync(IStoreFolder folder, CancellationToken cancellationToken)
     {
-        content.SaveUnsavedOwners();
+        try
+        {
+            content.SaveUnsavedOwners();
+        }
+        finally
+        {
+            content.SaveUnsavedLinks();
+        }
+
         return Task.CompletedTask;
     }
 
@@ -91,6 +100,35 @@ public sealed class ContentStoreRegistration(ContentStore content, ObjectMetadat
             return null;
         }
         catch (OwnerRecordsLoadException failure)
+        {
+            return $"(37) Could not read {failure.FilePath}: {failure.Message}";
+        }
+    }
+
+    /// <summary>
+    /// With a data directory, loads <paramref name="content"/>'s peer links from
+    /// <c>&lt;data directory&gt;/.surl/links</c> and keeps them there from then on
+    /// (<see cref="ContentStore.LoadAndPersistLinksAsync"/>, ADR-0242 decision 9); without one does nothing.
+    /// </summary>
+    /// <param name="content">The content store.</param>
+    /// <param name="dataDirectory">The <c>--directory</c> path, or <see langword="null"/> when there is none.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns><see langword="null"/>, or the message after the <c>surl: </c> prefix when the file cannot be loaded.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="content"/> is <see langword="null"/>.</exception>
+    public static async Task<string?> LoadLinksAsync(ContentStore content, string? dataDirectory, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        if (dataDirectory is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            await content.LoadAndPersistLinksAsync(cancellationToken);
+            return null;
+        }
+        catch (LinkRecordsLoadException failure)
         {
             return $"(37) Could not read {failure.FilePath}: {failure.Message}";
         }
@@ -187,6 +225,30 @@ public sealed class ContentStoreRegistration(ContentStore content, ObjectMetadat
     public Task<ContentChangeResult> SetFileOwnerAsync(string requestPath, uint ownerId, uint groupId) =>
         Task.FromResult(content.SetOwnerForTheTest(requestPath, ownerId, groupId));
 
+    /// <summary>Makes a peer link as <c>ComposedStores.CreateFileLinkAsync</c> does.</summary>
+    /// <param name="requestPath">Where the link goes, as a request path.</param>
+    /// <param name="target">The target.</param>
+    /// <returns>What became of it.</returns>
+    public Task<ContentLinkResult> CreateFileLinkAsync(string requestPath, string target) =>
+        Task.FromResult(content.CreateLinkForTheTest(requestPath, target));
+
+    /// <summary>Reads a peer link's target as <c>ComposedStores.ReadFileLink</c> does.</summary>
+    /// <param name="requestPath">The link's path, as a request path.</param>
+    /// <returns>The target, or why it is not returned.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="requestPath"/> is <see langword="null"/>.</exception>
+    public ComposedReadResult<string> ReadFileLink(string requestPath)
+    {
+        ArgumentNullException.ThrowIfNull(requestPath);
+        var mapping = content.MapRequestPathForTheTest(requestPath);
+        if (!mapping.IsMapped)
+        {
+            return ComposedReadResult<string>.Failed(ComposedReadOutcome.Refused, $"The path is not one a request may name ({mapping.Refusal}).");
+        }
+
+        return content.ReadPeerLinkTarget(mapping) is { } target
+            ? ComposedReadResult<string>.Of(target)
+            : ComposedReadResult<string>.Failed(ComposedReadOutcome.NotFound, $"no link at {requestPath}");
+    }
     /// <summary>Creates a folder as <c>ComposedStores.SeedFolder</c> does.</summary>
     /// <param name="requestPath">The folder's path, as a request path.</param>
     /// <returns>What happened.</returns>

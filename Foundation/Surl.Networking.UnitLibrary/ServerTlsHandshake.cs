@@ -49,22 +49,23 @@ internal sealed class ServerTlsHandshake
 
     /// <summary>
     /// Runs the handshake over <paramref name="transport"/> by one of three paths, chosen in this
-    /// order. A failed handshake leaves the transport open.
+    /// order. A failed handshake leaves the transport open. Every path but TLS-SRP reads the first
+    /// record before choosing, which is also how the session's ECH outcome is known.
     /// <list type="number">
     /// <item><description>TLS-SRP, through <see cref="TlsSrpServer"/>, when the settings carry
     /// <see cref="ServerTlsSettings.TlsSrpAccounts"/> (ADR-0122 decision 5).</description></item>
     /// <item><description>The hand-built TLS 1.3 stream, <see cref="Tls13ServerStream"/>, only when
-    /// the settings serve a certificate and accept TLS 1.3, and either of two things holds. The first
-    /// record is then read. With <see cref="ServerTlsSettings.EchKeys"/> set, this stream serves a
+    /// the settings serve a certificate and accept TLS 1.3, and either of two things holds.
+    /// With <see cref="ServerTlsSettings.EchKeys"/> set, this stream serves a
     /// ClientHello that carries <c>encrypted_client_hello</c> and offers TLS 1.3, on every platform
     /// (ADR-0240 decision 8). Where <see cref="ITls13Support"/> says <see cref="SslStream"/> has no
     /// TLS 1.3 server (ADR-0157 decision 1 and amendment 1), it serves a ClientHello that offers TLS 1.3
     /// and nothing lower; when the lowest accepted version is TLS 1.3, it serves every ClientHello that
     /// offers TLS 1.3, and a parsed one that does not is refused with a fatal <c>protocol_version</c>
     /// alert.</description></item>
-    /// <item><description><see cref="SslStream"/> for every other handshake, including, after a first
-    /// record was read, any other ClientHello not refused above and any bytes that do not parse as one
-    /// whole ClientHello record; the bytes read are replayed to it.</description></item>
+    /// <item><description><see cref="SslStream"/> for every other handshake: any other ClientHello not
+    /// refused above and any bytes that do not parse as one whole ClientHello record; the bytes read
+    /// are replayed to it.</description></item>
     /// </list>
     /// </summary>
     /// <param name="transport">The connection's plaintext stream.</param>
@@ -95,9 +96,7 @@ internal sealed class ServerTlsHandshake
                     loginJudge is null ? null : new TlsSrpLoginJudgeAdapter(loginJudge)),
                 transport,
                 cancellationToken)
-            : settings.CanServeTls13Stream && (tls13Support.SslStreamLacksTls13Server || settings.EchKeys.Count > 0)
-                ? AuthenticateByClientHelloAsync(transport, cancellationToken)
-                : AuthenticateSslStreamAsync(transport, cancellationToken);
+            : AuthenticateByClientHelloAsync(transport, cancellationToken);
 
     private static async Task<(Stream Stream, TlsSession Session)> AuthenticateTlsSrpAsync(
         TlsSrpServer server, Stream transport, CancellationToken cancellationToken)
@@ -114,8 +113,8 @@ internal sealed class ServerTlsHandshake
         }
     }
 
-    // ADR-0157 decision 1 and amendment 1, ADR-0240 decision 8: the platform's SslStream has no TLS 1.3
-    // server or ECH keys are set, so the first record is read and the handshake goes one of three ways:
+    // ADR-0157 decision 1 and amendment 1, ADR-0240 decisions 8 and 9: the first record is read and the
+    // handshake goes one of three ways, the hand-built stream only when the settings can serve it:
     // - with ECH keys, the hand-built stream serves a ClientHello that offers ECH and TLS 1.3;
     //   where SslStream has no TLS 1.3 server it also serves one that offers TLS 1.3 and nothing lower
     //   and, on a listener limited to TLS 1.3, every ClientHello that offers TLS 1.3;
@@ -138,20 +137,26 @@ internal sealed class ServerTlsHandshake
         }
 
         // ADR-0157 amendment 1: a listener limited to TLS 1.3 serves every hello that lists TLS 1.3.
-        var lacksTls13 = tls13Support.SslStreamLacksTls13Server;
+        var lacksTls13 = settings.CanServeTls13Stream && tls13Support.SslStreamLacksTls13Server;
         var tls13Only = lacksTls13 && settings.AcceptedVersions.Lowest == SslProtocols.Tls13;
         if (tls13Only && peek.ClientHello is not null && !peek.OffersTls13)
         {
             throw await WriteProtocolVersionAlertAsync(transport, cancellationToken);
         }
 
-        return IsForHandBuiltStream(peek, lacksTls13, tls13Only)
-            ? await AuthenticateTls13Async(transport, peek, cancellationToken)
-            : await AuthenticateSslStreamAsync(new ReplayedPrefixStream(peek.BytesRead, transport), cancellationToken);
+        if (IsForHandBuiltStream(peek, lacksTls13, tls13Only))
+        {
+            return await AuthenticateTls13Async(transport, peek, cancellationToken);
+        }
+
+        var (stream, session) = await AuthenticateSslStreamAsync(new ReplayedPrefixStream(peek.BytesRead, transport), cancellationToken);
+
+        // SslStream has no ECH: an offer it was given is one that was not accepted.
+        return (stream, peek.OffersEch ? session with { EchOutcome = TlsEchOutcome.Rejected } : session);
     }
 
     private bool IsForHandBuiltStream(ClientHelloPeek peek, bool lacksTls13, bool tls13Only) =>
-        (settings.EchKeys.Count > 0 && peek.OffersEch && peek.OffersTls13)
+        (settings.CanServeTls13Stream && settings.EchKeys.Count > 0 && peek.OffersEch && peek.OffersTls13)
         || (lacksTls13 && peek.OffersOnlyTls13)
         || (tls13Only && peek.OffersTls13);
 
@@ -185,7 +190,7 @@ internal sealed class ServerTlsHandshake
         {
             var stream = await Tls13ServerStream.AcceptAsync(transport, options, random, peek.BytesRead, cancellationToken);
 
-            return (stream, SessionOf(stream));
+            return (stream, WithEchOutcome(SessionOf(stream), stream, peek));
         }
         catch (Exception exception) when (exception is Tls13AlertException or IOException)
         {
@@ -240,6 +245,26 @@ internal sealed class ServerTlsHandshake
     // The Tls13 library's suite numbers are IANA's, as TlsCipherSuite's are.
     private static TlsSession SessionOf(Tls13ServerStream stream) =>
         new(SslProtocols.Tls13, (System.Net.Security.TlsCipherSuite)(ushort)stream.CipherSuite, stream.ApplicationProtocol, stream.ClientHello.ServerName, ClientCertificateOf(stream));
+
+    // An accepted offer is the one case where the stream went on with a ClientHelloInner, which carries
+    // encrypted_client_hello of type inner (RFC 9849 section 5); peek holds the outer hello as it came.
+    // Without keys the extension is not judged, so any offer is rejected.
+    private TlsSession WithEchOutcome(TlsSession session, Tls13ServerStream stream, ClientHelloPeek peek)
+    {
+        if (!peek.OffersEch)
+        {
+            return session;
+        }
+
+        return settings.EchKeys.Count > 0 && CarriesInnerEch(stream.ClientHello)
+            ? session with { EchOutcome = TlsEchOutcome.Accepted, EchOuterServerName = peek.ClientHello!.ServerName }
+            : session with { EchOutcome = TlsEchOutcome.Rejected };
+    }
+
+    private static bool CarriesInnerEch(Tls13.ClientHello hello) =>
+        hello.Extensions.Any(extension =>
+            extension.Type == Tls13.TlsExtensionType.EncryptedClientHello
+            && Tls13.EchClientHelloExtension.Read(extension.Data.Span).Outer is null);
 
     // The stream verified the chain before the handshake finished; the session keeps the client's own certificate.
     private static X509Certificate2? ClientCertificateOf(Tls13ServerStream stream) =>

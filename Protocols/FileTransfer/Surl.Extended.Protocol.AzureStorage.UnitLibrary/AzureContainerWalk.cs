@@ -7,7 +7,8 @@ namespace Surl.Extended.Protocol.AzureStorage;
 /// order (ADR-0109, decision 5.3; ADR-0108, decision 6): each folder's entries sorted by their
 /// UTF-8 bytes, a folder <c>x</c> visited as the prefix <c>x/</c>, and a folder no name under
 /// <c>prefix</c> can lie in not entered. Empty folders are not blobs. What the store hides from a
-/// listing - dot-files, links not followed - is left out.
+/// listing - dot-files, links not followed - is left out. A directory reached through a peer-made
+/// link is never entered (ADR-0242 decision 5).
 /// </summary>
 /// <param name="store">The content store.</param>
 /// <param name="caller">Who lists, and on which scheme.</param>
@@ -46,7 +47,7 @@ internal sealed class AzureContainerWalk(ContentStore store, ContentCaller calle
         }
 
         // A folder holds names under the prefix when one starts with the other.
-        return name.StartsWith(prefix, StringComparison.Ordinal) || prefix.StartsWith(name, StringComparison.Ordinal)
+        return !entry.IsPeerLink && (name.StartsWith(prefix, StringComparison.Ordinal) || prefix.StartsWith(name, StringComparison.Ordinal))
             ? Walk($"{folderPath}{Uri.EscapeDataString(entry.Name)}/", name, prefix, cancellationToken)
             : [];
     }

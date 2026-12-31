@@ -1047,7 +1047,7 @@ public sealed partial class ServingEngine
             var session = await connection.UpgradeToTlsAsync(headTimeoutOrExchangeEnd.Token);
 
             context.Log.Note(
-                $"TLS handshake completed: {session.Protocol}, {session.CipherSuite}, ALPN {session.ApplicationProtocol ?? "none"}");
+                $"TLS handshake completed: {session.Protocol}, {session.CipherSuite}, ALPN {session.ApplicationProtocol ?? "none"}{DescribeEch(session)}");
 
             return true;
         }
@@ -1066,6 +1066,15 @@ public sealed partial class ServingEngine
 
         return false;
     }
+
+    // What the handshake note adds for an ECH offer; nothing when none was seen, so the note is as before.
+    private static string DescribeEch(TlsSession session) =>
+        session.EchOutcome switch
+        {
+            TlsEchOutcome.Accepted => $", ECH accepted, outer name {session.EchOuterServerName ?? "none"}",
+            TlsEchOutcome.Rejected => ", ECH rejected",
+            _ => string.Empty,
+        };
 
     // Numbers the exchange, creates its log and context, notes that it opened and publishes its
     // start. The server's context keeps the log itself; the bytes go through the publishing log,

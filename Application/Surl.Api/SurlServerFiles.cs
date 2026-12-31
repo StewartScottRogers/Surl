@@ -130,6 +130,55 @@ public sealed class SurlServerFiles
     }
 
     /// <summary>
+    /// Makes a peer link at <paramref name="path"/> naming <paramref name="target"/> (ADR-0242, decision 9), so a test
+    /// can give its client one to read or follow: the record SFTP's <c>SYMLINK</c> makes, never a link on the host. The
+    /// test's own change: it needs neither <c>--allow-uploads</c> nor write access to a share, and the fault plan is not
+    /// consulted, but <see cref="SurlServerOptions.AllowPeerLinks"/> must be on. Publishes a
+    /// <see cref="StoreChangedEvent"/> with <see cref="StoreChange.LinkCreated"/> and no exchange.
+    /// </summary>
+    /// <remarks>
+    /// The target is judged as text only, never looked up, so it may dangle; a relative one is read from the link's own
+    /// folder. A snapshot carries links, a restore puts them back and a reset returns those of the configured state.
+    /// </remarks>
+    /// <param name="path">Where the link goes, as a request path such as <c>/reports/latest</c>.</param>
+    /// <param name="target">The request path it names, such as <c>/reports/a.txt</c>.</param>
+    /// <returns>A task that completes once the link is made.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="path"/> or <paramref name="target"/> is null.</exception>
+    /// <exception cref="ArgumentException"><paramref name="path"/> is one a request may not name, such as a relative path or one with a <c>..</c> segment.</exception>
+    /// <exception cref="SurlSeedRefusedException">No link was made: peer links are off (<c>LinksOff</c>), the path is
+    /// hidden or ends in <c>/</c> (<c>NotPermitted</c>), no folder holds it (<c>NoSuchDirectory</c>), something is there
+    /// (<c>Exists</c>), the target is one a link may not have (<c>RefusedTarget</c>), or the store keeps no more links
+    /// (<c>TooManyLinks</c>).</exception>
+    public async Task CreateLinkAsync(string path, string target)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        ArgumentNullException.ThrowIfNull(target);
+        var result = await stores.CreateFileLinkAsync(path, target);
+        if (result != ContentLinkResult.Created)
+        {
+            throw new SurlSeedRefusedException(StoreKind.Content, result.ToString(), $"Making a link at {path}");
+        }
+    }
+
+    /// <summary>
+    /// Reads the target of the peer link at <paramref name="path"/>: the absolute request path the store kept, whether
+    /// or not anything is there. Publishes nothing and asks no fault rule.
+    /// </summary>
+    /// <param name="path">The link's path, as a request path.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The target.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="path"/> is null.</exception>
+    /// <exception cref="SurlNotFoundException">No link is there; while peer links are off, none ever is.</exception>
+    /// <exception cref="SurlReadRefusedException">The path is one a request may not name.</exception>
+    /// <exception cref="ObjectDisposedException">The server was stopped.</exception>
+    public Task<string> ReadLinkAsync(string path, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        throwIfStopped();
+        cancellationToken.ThrowIfCancellationRequested();
+        return SurlReadResults.Completed(() => SurlReadResults.ValueOrThrow(stores.ReadFileLink(path)));
+    }
+    /// <summary>
     /// Reads the file at <paramref name="path"/>: its exact bytes, size, modification time and content type.
     /// Reads as the server's owner, whatever share access says: a share closed to clients by <c>ShareAccess</c> is read as it is.
     /// Publishes nothing, asks no fault rule, and works on a <c>DataDirectory</c> server (ADR-0164, decisions 1 to 4).

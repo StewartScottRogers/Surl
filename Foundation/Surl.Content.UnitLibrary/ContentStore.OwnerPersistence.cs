@@ -52,7 +52,7 @@ public sealed partial class ContentStore
     /// <see cref="MalformedOwnerRecordsReason"/>).</exception>
     public async Task LoadAndPersistOwnersAsync(CancellationToken cancellationToken)
     {
-        string path = Path.Join(ServedRoot, ServiceStateFolderName, OwnerRecordsFileName);
+        string path = StateFilePath(OwnerRecordsFileName);
         Dictionary<string, Ownership> loaded = await ReadOwnerRecordsAsync(path, cancellationToken);
         lock (ownersGate)
         {
@@ -85,18 +85,10 @@ public sealed partial class ContentStore
 
     private async Task<Dictionary<string, Ownership>> ReadOwnerRecordsAsync(string path, CancellationToken cancellationToken)
     {
-        IContentFileSystem fileSystem = rootContainer.FileSystem;
         try
         {
-            if (fileSystem.GetEntryKind(path) != ContentEntryKind.File)
-            {
-                return new Dictionary<string, Ownership>(StringComparer.Ordinal);
-            }
-
-            using Stream file = fileSystem.OpenFileForAsyncRead(path);
-            using var bytes = new MemoryStream();
-            await file.CopyToAsync(bytes, cancellationToken);
-            return OwnerRecordsFormat.Decode(bytes.ToArray());
+            byte[]? bytes = await ReadStateFileAsync(path, cancellationToken);
+            return bytes is null ? new Dictionary<string, Ownership>(StringComparer.Ordinal) : OwnerRecordsFormat.Decode(bytes);
         }
         catch (InvalidDataException exception)
         {
@@ -112,41 +104,9 @@ public sealed partial class ContentStore
     // the records.
     private void WriteOwnerRecords()
     {
-        if (ownerRecordsPath is null)
+        if (ownerRecordsPath is not null)
         {
-            return;
-        }
-
-        IContentFileSystem fileSystem = rootContainer.FileSystem;
-        string stateFolder = Path.Join(ServedRoot, ServiceStateFolderName);
-        string temporaryPath = Path.Join(stateFolder, TemporaryOwnerRecordsPrefix + Guid.NewGuid().ToString("N"));
-        try
-        {
-            fileSystem.CreateDirectory(stateFolder);
-            using (Stream file = fileSystem.CreateFileForAsyncWrite(temporaryPath))
-            {
-                file.Write(OwnerRecordsFormat.Encode(ownersByKey));
-            }
-
-            fileSystem.MoveFileReplacing(temporaryPath, ownerRecordsPath);
-            ownerRecordsWriteFailure = null;
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            ownerRecordsWriteFailure = exception;
-            DeleteTemporaryOwnerRecords(temporaryPath);
-        }
-    }
-
-    private void DeleteTemporaryOwnerRecords(string temporaryPath)
-    {
-        try
-        {
-            rootContainer.FileSystem.DeleteFile(temporaryPath);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            // Left behind: nothing under .surl is served, and the load reads only the owners file.
+            ownerRecordsWriteFailure = TryRewriteStateFile(ownerRecordsPath, TemporaryOwnerRecordsPrefix, OwnerRecordsFormat.Encode(ownersByKey));
         }
     }
 }

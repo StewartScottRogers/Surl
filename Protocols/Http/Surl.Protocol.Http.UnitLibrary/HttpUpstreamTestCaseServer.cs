@@ -16,7 +16,10 @@ namespace Surl.Protocol.Http;
 /// close; <c>writedelay: [msecs]</c> pauses that long, on the exchange's
 /// <see cref="ExchangeContext.TimeProvider"/>, between the reply's packets, each packet being one
 /// line up to and including its LF; <c>&lt;postcmd&gt;</c> <c>wait [secs]</c> pauses that long on the same
-/// clock after each reply, before the connection is closed or the next request read; <c>swsclose</c>, <c>auth_required</c>, <c>no-expect</c> and
+/// clock after each reply, before the connection is closed or the next request read; <c>upgrade</c> answers a request
+/// with an <c>Upgrade</c> field (not one <c>auth_required</c> turns away) with its reply and, unless that reply closes the
+/// connection, reads and records whatever follows until the client closes or one second passes on the exchange's clock
+/// with no bytes, then closes, as upstream's <c>sws</c> does; <c>swsclose</c>, <c>auth_required</c>, <c>no-expect</c> and
 /// <c>skip:</c> are described where they act (<see cref="HttpUpstreamTestCaseReplies"/>).
 /// </para>
 /// <para>
@@ -39,6 +42,9 @@ namespace Surl.Protocol.Http;
 /// <param name="replies">The case's reply, server commands and record of received bytes.</param>
 public sealed class HttpUpstreamTestCaseServer(HttpUpstreamTestCaseReplies replies) : IConnectionProtocolServer
 {
+    // sws's select() timeout on an upgraded connection.
+    private static readonly TimeSpan UpgradedSilenceLimit = TimeSpan.FromSeconds(1);
+
     private readonly HttpUpstreamTestCaseReplies replies = replies ?? throw new ArgumentNullException(nameof(replies));
 
     /// <summary>
@@ -104,7 +110,12 @@ public sealed class HttpUpstreamTestCaseServer(HttpUpstreamTestCaseReplies repli
     private async Task<bool> AnswerAsync(HttpRequestHead head, IConnection connection, HttpConnectionReader reader, ExchangeContext context)
     {
         var commands = replies.Commands;
-        await HttpUpstreamTestCaseRequestBody.ReadAsync(head, commands, reader, context.CancellationToken);
+        var upgrades = IsUpgrade(head, commands);
+        if (!upgrades)
+        {
+            await HttpUpstreamTestCaseRequestBody.ReadAsync(head, commands, reader, context.CancellationToken);
+        }
+
         if (commands.Idle)
         {
             await WaitForClientCloseAsync(reader, context.CancellationToken);
@@ -130,12 +141,47 @@ public sealed class HttpUpstreamTestCaseServer(HttpUpstreamTestCaseReplies repli
             await Task.Delay(replies.PostReplyWait, context.TimeProvider, context.CancellationToken);
         }
 
-        if (closes)
+        if (upgrades && !closes)
         {
-            await connection.CompleteWritesAsync(context.CancellationToken);
+            await ReadUpgradedBytesAsync(reader, context);
         }
 
-        return !closes;
+        return await KeepOpenUnlessAsync(upgrades || closes, connection, context.CancellationToken);
+    }
+
+    private static async Task<bool> KeepOpenUnlessAsync(bool ends, IConnection connection, CancellationToken cancellationToken)
+    {
+        if (ends)
+        {
+            await connection.CompleteWritesAsync(cancellationToken);
+        }
+
+        return !ends;
+    }
+
+    private static bool IsUpgrade(HttpRequestHead head, HttpUpstreamTestCaseServerCommands commands) =>
+        commands.Upgrade
+        && head.GetFieldValues("Upgrade").Count > 0
+        && !(commands.AuthRequired && head.GetFieldValues("Authorization").Count == 0);
+
+    // Reads (and so records) what an upgraded client sends until it closes or falls silent.
+    private static async Task ReadUpgradedBytesAsync(HttpConnectionReader reader, ExchangeContext context)
+    {
+        var buffer = new byte[4096];
+        var read = 1;
+        while (read > 0)
+        {
+            using var silence = new CancellationTokenSource(UpgradedSilenceLimit, context.TimeProvider);
+            using var silenceOrExchange = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, silence.Token);
+            try
+            {
+                read = await reader.ReadAsync(buffer, silenceOrExchange.Token);
+            }
+            catch (OperationCanceledException) when (!context.CancellationToken.IsCancellationRequested)
+            {
+                read = 0;
+            }
+        }
     }
 
     private static async Task WaitForClientCloseAsync(HttpConnectionReader reader, CancellationToken cancellationToken)

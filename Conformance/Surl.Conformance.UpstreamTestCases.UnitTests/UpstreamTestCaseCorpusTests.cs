@@ -20,13 +20,41 @@ public sealed class UpstreamTestCaseCorpusTests
     /// <summary>
     /// The cases at tag curl-8_21_0 that do not parse, each with why.
     /// </summary>
-    private static readonly Dictionary<string, string> UnparsableCases = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, string> UnparsableCases = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The cases at tag curl-8_21_0 holding a part outside every section, which upstream's
+    /// <c>getpart</c> never reads (ADR-0254), each with the parts so left unread.
+    /// </summary>
+    private static readonly Dictionary<string, string> CasesWithUnreadParts = new(StringComparer.Ordinal)
     {
-        ["test758"] = "<features> sits after </reply>, outside <client>, so upstream never requires OpenSSL",
-        ["test1569"] = "<stdout> sits after </verify>, so upstream never checks it",
-        ["test1570"] = "<stdout> sits after </verify>, so upstream never checks it",
-        ["test1614"] = "<errorcode> sits after </client>, outside <verify>, so upstream never checks it",
+        // Sits after </reply>, outside <client>, so upstream never requires OpenSSL.
+        ["test758"] = "features",
+
+        // Sits after </verify>, so upstream never checks it.
+        ["test1569"] = "stdout",
+        ["test1570"] = "stdout",
+
+        // Sits after </client>, outside <verify>, so upstream never checks it.
+        ["test1614"] = "errorcode",
     };
+
+    [TestMethod]
+    public void Parse_EveryImportedTestCase_LeavesAPartUnreadOnlyWhereListed()
+    {
+        var environments = new[] { CorpusEnvironment() }
+            .Concat(PinnedUpstreamCurl.ReferencePins().Select(pin => SelectionEnvironment(UpstreamCurlBuildFeatures.For(pin))));
+
+        foreach (var environment in environments)
+        {
+            var unread = TestCaseFiles()
+                .Select(path => (Name: Path.GetFileName(path), UpstreamTestCaseParser.Parse(File.ReadAllBytes(path), environment).UnreadParts))
+                .Where(testCase => testCase.UnreadParts.Count > 0)
+                .ToDictionary(testCase => testCase.Name, testCase => string.Join(" ", testCase.UnreadParts.Select(part => part.Name)), StringComparer.Ordinal);
+
+            CollectionAssert.AreEquivalent(CasesWithUnreadParts.ToList(), unread.ToList());
+        }
+    }
 
     [TestMethod]
     public void Parse_EveryImportedTestCase_ParsesOrIsListedWithItsReason()

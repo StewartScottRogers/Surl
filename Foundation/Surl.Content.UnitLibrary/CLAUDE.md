@@ -222,12 +222,18 @@ Peer links (ADR-0242, BL-3112), in `ContentStore.Links.cs`: a link is a record o
 path, time made, at most `MaxPeerLinks` 10000), keyed as owners are; nothing is ever made on the host. Only while
 `ContentExposureOptions.AllowPeerLinks` is on (off by default) can one be made. `CreateLink(mapping, utf8Target)`
 (needs `--allow-uploads` and write access where the link is) and `CreateLinkForTheTest` answer a `ContentLinkResult`;
-`ReadPeerLinkTarget`/`ReadLinkForTheTest`, `GetPeerLinkStatus` and `ListPeerLinks` read the link itself. A hidden link
+`ReadPeerLinkTarget`/`ReadLinkForTheTest`, `GetPeerLinkStatus`, `ListPeerLinks` and `ListPeerLinksWhateverTheListingSwitchSays` (for a recursive delete, which removes dangling links with listings off) read the link itself. A hidden link
 path answers `NotPermitted` before its directory is looked for. Every mapping follows at most 8 links, mapping the
 target again for the same caller; a ninth is answered as hidden. A record counts only where nothing real is. A mapping
 whose last segment is a link remembers it (`ContentPathMapping.PeerLink`), so `DeleteFile` and both renames act on the
 link, `RemoveEmptyDirectory` answers it as absent, and `CreateDirectory` and an exclusive open answer `Exists`; every
 other operation acts on the target. Listings show a link as its target with `ContentDirectoryEntry.IsPeerLink` and
 leave a dangling one out. `LinkCreated` is published when one is made, `Deleted` and `Renamed` name the link. Snapshots
-carry links, a reset returns none. `LinkClock` gives the time made. Persisting them with `--directory` is not built yet,
-and no walk of the store yet skips them (BL-3187, BL-3188).
+carry links, a reset returns none. `LinkClock` gives the time made. The recursive walks of WebDAV and the object-storage servers do not enter a directory link (BL-3188).
+
+They live in memory only until a host calls `LoadAndPersistLinksAsync` (BL-3187, `ContentStore.LinkPersistence.cs`), as
+`surl` does for `--directory`: it loads `<served root>/.surl/links` and rewrites it whole after every change of a link,
+through `.links-<guid>` and `MoveFileReplacing`; a failed rewrite is retried by `SaveUnsavedLinks`, and a file that
+cannot be read or parsed is `LinkRecordsLoadException`. With `AllowPeerLinks` off the file is checked, not held,
+followed or rewritten. Its bytes are pinned in `LinkRecordsFormat`'s remarks. The file is input no one vouches for: a
+key or target that is not a path the store could have written is refused, so a tampered file never leaves the root.

@@ -94,7 +94,9 @@ public sealed class CopyMoveAnswerer(ContentStore store, WebDavState? state = nu
             return (sourceRefusal, null);
         }
 
-        if (store.GetEntryStatus(source) is not { } status)
+        // A MOVE renames a link itself, live or dangling; a COPY reads its target.
+        source = isMove ? WebDavWriteTarget.OfLinkItselfOr(store, request, source) : source;
+        if (StatusOf(source, isMove) is not { } status)
         {
             return (WebDavWriteTarget.Plain(404), null);
         }
@@ -111,14 +113,25 @@ public sealed class CopyMoveAnswerer(ContentStore store, WebDavState? state = nu
             return (WebDavWriteTarget.Plain(400), null);
         }
 
+        // A link is renamed as a file is, so its new name takes no trailing slash.
+        if (isMove && store.GetPeerLinkStatus(source) is not null)
+        {
+            destinationPath = destinationPath.TrimEnd('/');
+        }
+
         WebDavRequest destinationRequest = request with { RequestPath = destinationPath, DepthField = "infinity" };
         if (WebDavWriteTarget.RefusalOf(store, destinationRequest, out ContentPathMapping destination) is { } destinationRefusal)
         {
             return (destinationRefusal, null);
         }
 
-        return (null, new Job(request, destinationRequest, source, destination, status, store.GetEntryStatus(destination), overwrite.Value, deep.Value, isMove));
+        return (null, new Job(request, destinationRequest, source, destination, status, StatusOf(destination, isMove), overwrite.Value, deep.Value, isMove));
     }
+
+    // What is at the path; for a MOVE a dangling link is there too, as an entry of no kind.
+    private ContentEntryStatus? StatusOf(ContentPathMapping mapping, bool isMove) =>
+        store.GetEntryStatus(mapping)
+        ?? (isMove && store.GetPeerLinkStatus(mapping) is { } link ? new ContentEntryStatus(link.Kind, link.Length, link.LastModifiedUtc) : null);
 
     // Whether the walk takes a folder's members; null when the Depth field is not allowed.
     private static bool? DeepOf(WebDavDepth depth, bool isMove, bool isFolder) =>
@@ -201,6 +214,12 @@ public sealed class CopyMoveAnswerer(ContentStore store, WebDavState? state = nu
             return Succeeded(job);
         }
 
+        // A dangling link that cannot be renamed has nothing to copy.
+        if (job.SourceStatus.Kind == ContentEntryKind.None)
+        {
+            return WebDavWriteTarget.Plain(403);
+        }
+
         WebDavAnswer copied = await CopyAsync(job with { DestinationStatus = null }, cancellationToken);
         if (copied.StatusCode != Created)
         {
@@ -256,7 +275,9 @@ public sealed class CopyMoveAnswerer(ContentStore store, WebDavState? state = nu
             return made;
         }
 
-        foreach (ContentDirectoryEntry member in store.ListDirectoryWhateverTheListingSwitchSays(source, walk.CancellationToken).Entries)
+        // A folder reached through a peer-made link is never entered (ADR-0242 decision 5).
+        foreach (ContentDirectoryEntry member in store.ListDirectoryWhateverTheListingSwitchSays(source, walk.CancellationToken).Entries
+            .Where(entry => entry is not { IsPeerLink: true, Kind: ContentEntryKind.Directory }))
         {
             string name = "/" + Uri.EscapeDataString(member.Name);
             string memberDestination = destinationPath.TrimEnd('/') + name;

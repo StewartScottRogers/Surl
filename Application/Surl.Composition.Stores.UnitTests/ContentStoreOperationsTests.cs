@@ -160,6 +160,9 @@ public sealed class ContentStoreOperationsTests
         StringAssert.Contains(listed, "name=f.txt,is_folder=False,is_read_only=True");
         Assert.AreEqual("outcome=done", unlocked);
         Assert.AreEqual("outcome=absent", absent);
+        Assert.AreEqual(ContentLinkResult.LinksOff, await serving.Stores.CreateFileLinkAsync("/l", "/a.txt"));
+        Assert.AreEqual(ComposedReadOutcome.NotFound, serving.Stores.ReadFileLink("/l").Outcome);
+        Assert.AreEqual(ComposedReadOutcome.Refused, serving.Stores.ReadFileLink("relative").Outcome);
         Assert.AreEqual(ContentChangeResult.Absent, await serving.Stores.SetFileReadOnlyAsync("/nope", true));
     }
 

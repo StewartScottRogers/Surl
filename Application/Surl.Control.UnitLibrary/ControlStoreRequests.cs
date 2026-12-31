@@ -138,6 +138,17 @@ internal sealed class ControlStoreRequests(IControlTarget target, ControlSnapsho
             : throw NotFound($"no file at {FilePath(request)}");
     }
 
+    /// <summary><c>PUT /v1/links/{path}</c>: makes a peer link naming the JSON body's <c>target</c> (ADR-0242 decision 9).</summary>
+    /// <param name="request">The request.</param>
+    /// <returns><c>204</c>.</returns>
+    public async Task<HttpAnswer> CreateLinkAsync(ControlRequest request)
+    {
+        var body = await ReadJsonAsync(request, ControlJsonContext.Default.ControlLinkJson);
+        var linkTarget = body.Target ?? throw new ControlErrorException(ControlError.BadRequest("give target, a request path"));
+        await target.CreateLinkAsync(FilePath(request), linkTarget, request.CancellationToken);
+
+        return answers.NoContent(request.Http);
+    }
     /// <summary><c>POST /v1/messages</c>: publishes or enqueues the JSON body's message as a seed.</summary>
     /// <param name="request">The request.</param>
     /// <returns><c>204</c>.</returns>

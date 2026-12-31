@@ -409,6 +409,8 @@ bytes); `--control` without a token file is refused, and a request without the t
 `DELETE /v1/faults/<id>`, `POST /v1/mail?to=<mailbox>`, `PUT` and `DELETE /v1/files/<path>`,
 `PUT` and `DELETE /v1/read-only-files/<path>` (mark a stored file read-only, or writable again),
 `PUT /v1/file-owners/<path>` (set an entry's owner and group, JSON `{"owner":<n>,"group":<n>}`),
+`PUT` and `GET /v1/links/<path>` (make a peer link, JSON `{"target":"<path>"}`, or read its target; making
+needs `--allow-peer-links`),
 `POST /v1/messages`, `PUT /v1/keys/<database>/<key>` (`expire_ms` query), `POST /v1/directory` (LDIF body),
 `PUT /v1/zones/<apex>` (zone-file body), `POST /v1/accounts`, `PUT` and `DELETE /v1/accounts/<name>`,
 `PUT` and `DELETE /v1/bearer-token`, `POST /v1/proxy-accounts`, `PUT` and `DELETE /v1/proxy-accounts/<name>`,
@@ -441,7 +443,7 @@ Recipe: `StandInControlEndpointRecipeTests`. The endpoint has no hooks (decision
 ## `Surl.Mcp`, for AI agents
 
 `surl-mcp` offers `start_server`, `list_servers`, `stop_server`, `get_exchanges`, `get_events`,
-`wait_for_event`, `seed_mail`, `put_file`, `delete_file`, `set_file_read_only`, `set_file_owner`, `publish_message`, `set_key`, `add_ldap_entries`,
+`wait_for_event`, `seed_mail`, `put_file`, `delete_file`, `set_file_read_only`, `set_file_owner`, `create_link`, `read_link`, `publish_message`, `set_key`, `add_ldap_entries`,
 `add_dns_zone`, `add_account`, `remove_account`, `set_account_password`, `add_proxy_account`,
 `remove_proxy_account`, `set_proxy_account_password`, `add_tls_srp_account`, `remove_tls_srp_account`,
 `set_tls_srp_account_password`, `list_mailboxes`, `list_messages`, `read_message`,

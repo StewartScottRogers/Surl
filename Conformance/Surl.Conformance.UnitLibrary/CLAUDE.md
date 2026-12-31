@@ -192,13 +192,13 @@ build it. Parsing is built (BL-388):
   `ContentWithNewlineAttributes(UpstreamTestCaseNewlineRule)` (`nonewline` and `crlf` in the
   order and form runtests uses for that kind of part, set by Perl truthiness). A missing
   `%include` file includes as nothing, as upstream's does. Tags are matched by their start
-  as upstream's `getpart` matches them; anything `getpart` would silently lose - a part outside
-  every section, a part or section left open, a stray closing tag - is an
+  as upstream's `getpart` matches them. A part outside every section, which `getpart` never reads,
+  is kept apart in `UpstreamTestCase.UnreadParts` (ADR-0254). Anything else `getpart` would
+  silently lose - a part or section left open, a stray closing tag - is an
   `UpstreamTestCaseFormatException` naming the source line. `mode="text"` and the `<upload>`
   double cut are verification rules, applied by the verify checker below.
 - `Surl.Conformance.UnitTests`' `UpstreamTestCaseCorpusTests` parses all 2,013 imported cases;
-  4 (758, 1569, 1570, 1614) are listed there with their reasons: each has a part outside every
-  section.
+  every one parses. 4 (758, 1569, 1570, 1614) are listed there with the part each leaves unread.
 
 Selection is built (BL-389):
 
@@ -330,7 +330,9 @@ words as `TftpUpstreamTestCaseReplies.SupportedServerCommands`), and `UpstreamTe
 the row of the Gopher, DICT and TELNET server halves, which implement no command. The MQTT half's
 `Mqtt` row (BL-1139, BL-1140, ADR-0155) holds `Testnum`, `error-CONNACK`, `remlen-CONNACK`,
 `PINGRESP-as-CONNACK`, `PUBLISH-before-SUBACK`, `short-PUBLISH`, `DISCONNECT-malformed` and `excessive-remaining`. The RTSP server half (`Surl.Protocol.Rtsp`'s
-`RtspUpstreamTestCaseServer`, BL-3199) implements no command, so its `rtsp` row is `None`.
+`RtspUpstreamTestCaseServer`, BL-3199) implements `rtp:` (BL-3204), so its row is `UpstreamTestCaseServerCommands.Rtsp`
+(`Testnum`, `rtp:`). The HTTP row includes `upgrade` (BL-3186): the reply is sent and what follows is recorded
+until the client closes or one second passes with no bytes, as `sws` does.
 
 Playing the scp, sftp and smb cases is built (BL-397): their rows in
 `UpstreamTestCaseServerCommands` are `None`, since FILEFORMAT gives these servers no commands. The

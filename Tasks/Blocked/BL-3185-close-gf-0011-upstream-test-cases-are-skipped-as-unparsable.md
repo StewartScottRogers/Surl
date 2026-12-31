@@ -41,11 +41,24 @@ Make these cases run and pass, then update the pass-rate rows.
 ## Acceptance criteria
 
 - [ ] `unparsable` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+The four cases parse, as upstream reads them: a part outside every section is kept in `UpstreamTestCase.UnreadParts`
+and nothing runs or checks it (ADR-0254). Nothing is excluded as `unparsable`. 758, 1569 and 1570 now skip `libtest`
+where no libtests binary is pinned and run on `linux-x64`; 1614 skips `unittest`. The exclusions' `atMost` for those
+two reasons grew to match.
+
+Measured so far: only the `win-x64` row, from a local run (1,233 passed, none failed, `unparsable` 0). Coverage of
+`Surl.Conformance.UpstreamTestCases.UnitLibrary`: no failing member.
+
+Still needed, a ci.yml run (attempts=2) on `factory/phase-1`: move the `linux-x64`, `osx-arm64`, `osx-x64`,
+`linux-arm64` and `win-arm64` pass-rate rows from it, and on `linux-x64` check that 758, 1569 and 1570 pass and add
+them to `upstream-test-cases-passing.linux-x64.txt`. Then tick the first box.
 
 ## Log
 
 - 2026-12-30: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Blocked. Needs a ci.yml run (attempts=2) on factory/phase-1: the pass-rate rows for linux-x64, osx-arm64, osx-x64, linux-arm64 and win-arm64 come from it, and linux-x64 must show 758, 1569 and 1570 passing

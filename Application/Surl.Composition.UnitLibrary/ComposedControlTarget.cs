@@ -143,6 +143,29 @@ internal sealed class ComposedControlTarget(SurlEventStream events, FaultPlan fa
         });
 
     /// <inheritdoc/>
+    public async Task CreateLinkAsync(string path, string linkTarget, CancellationToken cancellationToken)
+    {
+        var result = await RefusingABadPath(path, () => stores.CreateFileLinkAsync(path, linkTarget));
+        if (result != ContentLinkResult.Created)
+        {
+            throw RefusalOfALink(result, path);
+        }
+    }
+
+    /// <inheritdoc/>
+    public Task<string> ReadLinkAsync(string path, CancellationToken cancellationToken) =>
+        Task.FromResult(Found(stores.ReadFileLink(path)));
+
+    internal static ControlRefusalException RefusalOfALink(ContentLinkResult result, string path) => result switch
+    {
+        ContentLinkResult.LinksOff => new(ControlRefusalKind.Conflict, $"peer links are off (--allow-peer-links), so none was made at {path}"),
+        ContentLinkResult.NoSuchDirectory => new(ControlRefusalKind.NotFound, $"no folder holds {path}"),
+        ContentLinkResult.Exists => new(ControlRefusalKind.Conflict, $"something is already at {path}"),
+        ContentLinkResult.TooManyLinks => new(ControlRefusalKind.Conflict, $"the content store keeps no more links, so none was made at {path}"),
+        ContentLinkResult.RefusedTarget => new($"a link may not have the target given for {path}"),
+        _ => new($"the content store does not permit a link at {path}"),
+    };
+    /// <inheritdoc/>
     public async Task PublishMessageAsync(ControlMessage message, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(message);
