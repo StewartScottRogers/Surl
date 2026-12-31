@@ -24,12 +24,16 @@ Part of BL-3090. Parsing and help only; BL-3117 wires it. A widening option: `se
 
 ## Acceptance criteria
 
-- [ ] `PeerLinksOptionTests` shows the option off by default and on when given, on the command line and in a `-K` file.
-- [ ] `--help`, `--aihelp` and the manual describe it in the categories the ADR gives.
-- [ ] `CommandLinePathMembersTests` passes.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] `PeerLinksOptionTests` shows the option off by default and on when given, on the command line and in a `-K` file.
+- [x] `--help`, `--aihelp` and the manual describe it in the categories the ADR gives.
+- [x] `CommandLinePathMembersTests` passes.
+- [x] `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
+
+- `--allow-peer-links`, categories `security` and `ssh`, not in the short list; ADR-0241 names no option.
+- The AI help (security and ssh) and the manual's LOOSENING OPTIONS say surl reads it and does not act on it yet; BL-3117 rewrites those.
+- Coverage of `Surl.Cli`, `Surl.Cli.Help` and `Surl.Mcp` unit libraries measured: 0 failing members.
 
 ## Log
 

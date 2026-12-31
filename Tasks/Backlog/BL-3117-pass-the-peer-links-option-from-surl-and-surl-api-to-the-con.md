@@ -5,7 +5,7 @@ priority: Low
 assignee: Claude
 pipeline: feature
 depends-on: [BL-3112, BL-3116]
-touches: [Application/Surl.Composition.UnitLibrary/SurlServerComposition.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.Start.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md, Application/Surl.Composition.UnitTests/PeerLinksCompositionTests.cs, Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/README.md, Application/Surl.Api.UnitTests/SurlServerTests.PeerLinks.cs]
+touches: [Application/Surl.Composition.UnitLibrary/SurlServerComposition.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.Start.cs, Application/Surl.Composition.UnitLibrary/CLAUDE.md, Application/Surl.Composition.UnitTests/PeerLinksCompositionTests.cs, Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/SurlServerArguments.cs, Application/Surl.Api/README.md, Application/Surl.Api.UnitTests/SurlServerTests.PeerLinks.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Security.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Ssh.cs, Application/Surl.Cli.Help.UnitLibrary/ManualText/ManualText.LooseningOptions.cs, Application/Surl.Cli.Help.UnitTests/ManualTextTests/ManualTextTests.LooseningOptions.cs, Application/Surl.Cli.UnitLibrary/CLAUDE.md]
 requirement: none
 created: 2026-12-30
 completed:
@@ -33,6 +33,7 @@ line in `SurlServerArguments`.
 ## Notes
 
 - BL-3112: a link's time of making comes from `ContentStore.LinkClock` (an `init` property, `TimeProvider.System` by default); set it to the instance's `TimeProvider` in `ComposeContentStore`.
+- BL-3116: the help says `--allow-peer-links` is read and not yet acted on. Once it is wired, rewrite that in `AiHelpProse.Security.cs`, `AiHelpProse.Ssh.cs`, `ManualText.LooseningOptions.cs` (with `ManualTextTests.LooseningOptions.cs`) and `Surl.Cli.UnitLibrary`'s `CLAUDE.md`.
 
 ## Log
 
