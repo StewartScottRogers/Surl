@@ -36,3 +36,4 @@ Found by BL-3207. `RequestBytesNormalisation` replaces the responses of NTLMSSP 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing.
 - 2026-12-31: Doing -> Blocked. Waiting for run:52951870613 (curl-port-phase-7): remove the linux-x64 and osx-arm64 rows it shows agreeing
+- 2026-12-31: Blocked -> Backlog. curl-port-phase-7 run 52951870613 finished; read its results and finish
