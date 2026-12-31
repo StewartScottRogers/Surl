@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Composition.UnitLibrary, Application/Surl.Composition.UnitTests, Application/Surl.Console, Application/Surl.Console.UnitTests]
 requirement: none
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-3206 — Load the owners file in surl's mcp+stdio mode
 
@@ -33,3 +33,4 @@ Found while working BL-3131 (2026-12-31). `mcp+stdio:` builds its content store 
 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. mcp+stdio: loads the owner and link records under --directory, and exits 37 when one cannot be loaded.
