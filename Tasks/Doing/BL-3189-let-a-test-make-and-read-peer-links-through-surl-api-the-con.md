@@ -32,3 +32,4 @@ Part of BL-3090; ADR-0242 decision 9: `ContentStore.CreateLinkForTheTest` and `R
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-31: Backlog -> Doing.
