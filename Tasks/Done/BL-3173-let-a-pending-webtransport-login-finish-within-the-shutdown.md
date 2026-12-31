@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Extended.Protocol.WebTransport.UnitLibrary, Protocols/Http/Surl.Extended.Protocol.WebTransport.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3173 — Let a pending WebTransport login finish within the shutdown grace, as the other hosts do
 
@@ -35,3 +35,4 @@ Found by BL-3127 by reading the code, with no test: a login pending when the shu
 
 - 2026-12-30: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. No host differs: each cuts a pending login only when the exchange is cancelled, after the engine's shutdown grace; pinned by a test, follow-up BL-3209.
