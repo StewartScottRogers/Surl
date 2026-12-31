@@ -29,3 +29,4 @@ Found while working BL-3206 (2026-12-31). `McpStdioComposition.ServeAsync` takes
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing.
