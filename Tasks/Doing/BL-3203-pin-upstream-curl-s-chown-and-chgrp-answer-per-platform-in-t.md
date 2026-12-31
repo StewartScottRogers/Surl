@@ -24,11 +24,15 @@ Likely cause, to verify against `curl-8_21_0` `lib/vssh` before pinning: curl re
 
 ## Acceptance criteria
 
-- [ ] Each platform's answer for `chown` and `chgrp` is pinned in its own test, with the cause recorded in the test's comment or an ADR amendment.
+- [x] Each platform's answer for `chown` and `chgrp` is pinned in its own test, with the cause recorded in the test's comment or an ADR amendment.
 - [ ] `dotnet build -warnaserror` is clean and the two test files pass with `dotnet test` on Windows.
 - [ ] A `ci.yml` run of `factory/phase-1` passes the Conformance tests on ubuntu-latest and macos-latest.
 
 ## Notes
+
+- Cause, confirmed in `curl-8_21_0`: `lib/vssh/libssh2.c` calls `curlx_str_number(&p, &uid, ULONG_MAX)`, and `max` is a signed 64-bit `curl_off_t`. Where `long` is 64-bit, `ULONG_MAX` becomes -1 and `str_num_base` (`lib/curlx/strparse.c`) refuses every number. Upstream behaviour, not a `surl` defect. `*chown` and `*chgrp` still exit 0 there.
+- On Windows the build is clean, the changed rows pass in both files, and the Conformance file's rows pass. The second box stays unticked: five host key and KEXINIT tests in the Curl port file fail on this machine, the same five with that file as it was before this task. Filed as BL-3205.
+- `Conformance-Off-Windows.md` records one past run and is unchanged. The `SITE CHOWN` text goes to the server as written, so curl parses no number there; the `statvfs` and PROXY tests were in run 52915085151 and passed on all three platforms.
 
 ## Log
 
