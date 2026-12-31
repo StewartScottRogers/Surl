@@ -16,7 +16,7 @@ public sealed partial class ContentStore
 
     private const int MaxFollowedLinks = 8;
 
-    private const int MaxLinkTargetBytes = 4096;
+    internal const int MaxLinkTargetBytes = 4096;
 
     // Keyed as owners are: by the request path of the link, under the hidden share names' prefix for
     // a caller who may not read the share.
@@ -337,6 +337,7 @@ public sealed partial class ContentStore
             }
 
             linksByKey.Add(key, new PeerLink(target, LinkClock.GetUtcNow()));
+            WriteLinkRecords();
             return ContentLinkResult.Created;
         }
     }
@@ -414,6 +415,8 @@ public sealed partial class ContentStore
             {
                 return ContentChangeResult.Absent;
             }
+
+            WriteLinkRecords();
         }
 
         eventsAndFaults.PublishChange(StoreChange.Deleted, PublishedNameOf(link, location), null, exchangeId: exchangeId);
@@ -495,6 +498,11 @@ public sealed partial class ContentStore
                 linksByKey.Remove(key);
                 linksByKey[toKey + key[fromKey.Length..]] = link;
             }
+
+            if (moving.Length > 0)
+            {
+                WriteLinkRecords();
+            }
         }
     }
 
@@ -515,6 +523,8 @@ public sealed partial class ContentStore
             {
                 linksByKey.Add(key, link);
             }
+
+            WriteLinkRecords();
         }
     }
 

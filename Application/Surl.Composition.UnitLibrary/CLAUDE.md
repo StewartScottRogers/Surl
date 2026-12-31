@@ -223,6 +223,8 @@ The notes on the stores themselves (`ComposedStores`, reset, snapshot, restore, 
 - Owners on disk (ADR-0241 decision 2, BL-3131): after the first walk, `ContentStoreRegistration.LoadOwnersAsync` has the
   content store load `<path>/.surl/owners` and keep it from then on, with `--directory` only; a file it cannot load is
   `(37) Could not read <file>: <reason>`. Tests: `OwnerPersistenceCompositionTests`.
+- Peer links on disk (ADR-0242 decision 9, BL-3187): `ContentStoreRegistration.LoadLinksAsync` does the same for
+  `<path>/.surl/links`, right after the owners. Tests: `LinkPersistenceCompositionTests`.
 - AMQP 0-9-1 exchanges on disk (BL-966, BL-2527): the exchanges exist only once the servers are composed, so they load in the
   second walk, not the first. `RegisterAmqp0Exchanges` registers a `LoadedServiceStore` named `exchanges` (loading after
   `zones`) after the servers are composed, and the one walk `ComposeUnderTheLockAsync` runs before any listener binds loads it

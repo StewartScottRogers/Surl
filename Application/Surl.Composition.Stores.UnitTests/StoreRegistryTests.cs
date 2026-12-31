@@ -85,6 +85,7 @@ public sealed class StoreRegistryTests
     [DataRow("amqp0")]
     [DataRow("lock")]
     [DataRow("owners")]
+    [DataRow("links")]
     [DataRow("accounts")]
     [DataRow("proxy_accounts")]
     public void Add_AStoreWhoseFolderIsABuiltInStores_IsRefused(string folder)

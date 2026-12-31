@@ -67,7 +67,7 @@ public static partial class SurlServerComposition
                 cancellationToken,
                 authentication.Mailboxes.MailDomains,
                 busConfiguration);
-            loaded = await WithOwnersLoadedAsync(state, contentStore, commandLine, cancellationToken);
+            loaded = await WithContentRecordsLoadedAsync(state, contentStore, commandLine, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -79,7 +79,6 @@ public static partial class SurlServerComposition
         {
             return RefuseLoad(loaded.FailureMessage!);
         }
-
 
         var (eventStreams, compressionDictionaries, httpExitCode, httpFailure) = ComposeHttpServerState(commandLine, seams, contentStore);
         if (httpFailure is not null)
@@ -196,15 +195,16 @@ public static partial class SurlServerComposition
         return serving.Serving is null ? serving : await SeedThenReturnAsync(serving, commandLine, cancellationToken);
     }
 
-    // The content store's owner records are read with the other stored state, under the same lock (ADR-0241
-    // decision 2); a file that cannot be loaded leaves no state, as any other stored state's does.
-    private static async Task<(ServiceState? State, string? FailureMessage)> WithOwnersLoadedAsync(
+    // The content store's owner and link records are read with the other stored state, under the same lock (ADR-0241
+    // decision 2, ADR-0242 decision 9); a file that cannot be loaded leaves no state, as any other stored state's does.
+    private static async Task<(ServiceState? State, string? FailureMessage)> WithContentRecordsLoadedAsync(
         (ServiceState? State, string? FailureMessage) loaded,
         ContentStore contentStore,
         SurlCommandLine commandLine,
         CancellationToken cancellationToken) =>
         loaded.State is not null
-            && await ContentStoreRegistration.LoadOwnersAsync(contentStore, commandLine.DataDirectory, cancellationToken) is { } failure
+            && (await ContentStoreRegistration.LoadOwnersAsync(contentStore, commandLine.DataDirectory, cancellationToken)
+                ?? await ContentStoreRegistration.LoadLinksAsync(contentStore, commandLine.DataDirectory, cancellationToken)) is { } failure
                 ? (null, failure)
                 : loaded;
 
