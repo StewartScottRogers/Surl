@@ -8,7 +8,7 @@ depends-on: [BL-3111]
 touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary/StoreChangeName.cs, Foundation/Surl.Protocol.Abstractions.UnitTests/StoreChangeNameTests.cs]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3135 — Name StoreChange.OwnerChanged as a StoreChangeName property
 
@@ -32,3 +32,4 @@ Added the property and asserted it in `StaticProperties_EachIsItsMember`, replac
 
 - 2026-12-30: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. StoreChangeName.OwnerChanged exists, documented and asserted
