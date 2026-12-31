@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.CurlPort.UnitTests, Documentation/Conformance/CurlPort]
 requirement: none
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-3219 — Write the Azure extended-client tests' az URLs path-style for Curl port b2557fd
 
@@ -34,3 +34,4 @@ Found by BL-3215: at `b2557fd` the port reads an `az://` URL on an IP address as
 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. The az extended-client tests use path-style URLs with a named account; all 145 extended-client tests pass on win-x64.
