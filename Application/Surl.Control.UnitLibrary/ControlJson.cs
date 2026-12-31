@@ -20,6 +20,8 @@ internal sealed record ControlEventJson
 
     public string? Client { get; init; }
 
+    public string? TransportClient { get; init; }
+
     public string? Direction { get; init; }
 
     public string? Layer { get; init; }

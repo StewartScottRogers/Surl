@@ -97,4 +97,12 @@ A transport failure's message is fixed text, so the log also says why (ADR-0207,
 
 `ProxyProtocolHeaderReader` (ADR-0239; BL-3120) reads a PROXY protocol header, version 1 or 2, from an
 `IConnection` and no byte after it. A bad header is a `ProxyProtocolHeaderReading` with a refusal reason, never an
-exception; a cancelled or failed read throws, so the caller times the header. The engine does not call it yet (BL-3121).
+exception; a cancelled or failed read throws, so the caller times the header.
+
+With `ServingEngine.ReadsProxyProtocolHeader` set (off by default; BL-3121), each accepted connection has its header read
+before the exchange opens, TLS and the server (`ServingEngine.ProxyProtocol.cs`), and is then wrapped in a
+`ProxyProtocolConnection`, whose `RemoteEndPoint` is the claimed client; `ExchangeStartedEvent.TransportClient` keeps the
+real peer, which connection limits and refusals use. A missing, malformed or late (head timeout) header, a reset
+included, aborts the connection and publishes `PeerRefusedEvent`. The idle timeout, `--max-time` and shutdown close it
+gracefully with a note and no event. Data connections read no header and FTP is still given the claimed address, so no
+host turns the setting on before BL-3191.

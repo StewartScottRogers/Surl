@@ -155,7 +155,7 @@ public sealed class RecordedEventWriterTests
         new ConsumerGroupChangedEvent(1, "kafka", "g", ConsumerGroupChange.MemberJoined, "m", 1, "a"),
         new ExchangeBytesEvent(1, ExchangeDirection.Sent, new byte[1]),
         new ExchangeEndedEvent(1, 1, 1),
-        new ExchangeStartedEvent(1, "http://127.0.0.1:1/", "http", new IPEndPoint(IPAddress.Loopback, 1)),
+        new ExchangeStartedEvent(1, "http://127.0.0.1:1/", "http", new IPEndPoint(IPAddress.Loopback, 1)) { TransportClient = new IPEndPoint(IPAddress.Loopback, 2) },
         new FaultAppliedEvent("f", default, default, 1, "/") { Close = FaultClose.Reset },
         new HookFailedEvent("h", HookFailure.TimedOut, "m"),
         new CookieReceivedEvent(8, "http", "sid", "abc123"),

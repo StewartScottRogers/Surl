@@ -790,7 +790,7 @@ public sealed partial class ServingEngine
             connection.EndLingeringCloseWhenCancelled(route.LingeringCloseEnd);
             using var deadlines = new ExchangeDeadlines(connectionLimits, timeProvider, route.ShutdownToken);
             var logFailure = await CaptureFailureAsync(
-                () => ServeAndLogExchangeAsync(connection, route, deadlines));
+                () => ReadHeaderThenServeAsync(connection, route, deadlines));
 
             if (logFailure is { SourceException: var unlogged })
             {
@@ -812,7 +812,7 @@ public sealed partial class ServingEngine
         IConnection connection, AcceptedConnectionRoute route, ExchangeDeadlines deadlines)
     {
         var (exchangeId, log, context, bytesLog, redaction) = OpenExchange(
-            route.ListenUrl, route.Server, connection.LocalEndPoint, connection.RemoteEndPoint, deadlines);
+            route.ListenUrl, route.Server, connection.LocalEndPoint, connection.RemoteEndPoint, deadlines, connection as ProxyProtocolConnection);
         connection.UseTlsLoginJudge(new ExchangeTlsLoginJudge(context));
 
         try
@@ -1073,7 +1073,8 @@ public sealed partial class ServingEngine
     // wire bytes, the level's log the redacted ones.
     private (long ExchangeId, IExchangeLog Log, ExchangeContext Context, EventPublishingExchangeLog BytesLog, RedactingExchangeLog? Redaction)
         OpenExchange(
-            ListenUrl listenUrl, IProtocolServer server, EndPoint localEndPoint, EndPoint remoteEndPoint, ExchangeDeadlines deadlines)
+            ListenUrl listenUrl, IProtocolServer server, EndPoint localEndPoint, EndPoint remoteEndPoint, ExchangeDeadlines deadlines,
+            ProxyProtocolConnection? proxied = null)
     {
         var exchangeId = Interlocked.Increment(ref lastExchangeId);
         var log = exchangeLogFactory.Create(exchangeId, remoteEndPoint);
@@ -1094,7 +1095,15 @@ public sealed partial class ServingEngine
         };
 
         log.Note($"Exchange {exchangeId} opened: {listenUrl.Scheme} on {ReportedListenUrl.Format(listenUrl)} from {remoteEndPoint}.");
-        events.Publish(new ExchangeStartedEvent(exchangeId, ReportedListenUrl.Format(listenUrl), listenUrl.Scheme, remoteEndPoint));
+        if (proxied is not null)
+        {
+            log.Note(proxied.DescribeHeader());
+        }
+
+        events.Publish(new ExchangeStartedEvent(exchangeId, ReportedListenUrl.Format(listenUrl), listenUrl.Scheme, remoteEndPoint)
+        {
+            TransportClient = proxied?.ReplacedRemoteEndPoint,
+        });
 
         return (exchangeId, log, context, new EventPublishingExchangeLog(redaction ?? log, events, exchangeId, log), redaction);
     }

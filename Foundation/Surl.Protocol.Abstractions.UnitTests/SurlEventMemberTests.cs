@@ -220,7 +220,7 @@ public sealed class SurlEventMemberTests
         yield return (typeof(CookieReceivedEvent), new CookieReceivedEvent(1, "http", "sid", "v"));
         yield return (typeof(ExchangeBytesEvent), new ExchangeBytesEvent(1, ExchangeDirection.Received, new byte[] { 1 }));
         yield return (typeof(ExchangeEndedEvent), new ExchangeEndedEvent(1, 10, 20));
-        yield return (typeof(ExchangeStartedEvent), new ExchangeStartedEvent(1, "http://127.0.0.1:1", "http", Client));
+        yield return (typeof(ExchangeStartedEvent), new ExchangeStartedEvent(1, "http://127.0.0.1:1", "http", Client) { TransportClient = Client });
         yield return (typeof(FaultAppliedEvent), new FaultAppliedEvent("r", FaultKind.Drop, FaultStage.Accept, 1, "t") { Close = FaultClose.Reset });
         yield return (typeof(HookFailedEvent), new HookFailedEvent("h", HookFailure.TimedOut, "m"));
         yield return (typeof(LoginJudgedEvent), new LoginJudgedEvent(1, "ftp", "a", "password", true, false));
