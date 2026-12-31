@@ -34,3 +34,4 @@ Part of BL-3090. Parsing and help only; BL-3117 wires it. A widening option: `se
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
