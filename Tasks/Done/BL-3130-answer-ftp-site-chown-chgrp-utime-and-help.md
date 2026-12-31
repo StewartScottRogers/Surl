@@ -8,7 +8,7 @@ depends-on: [BL-3110, BL-3111]
 touches: [Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Ftp.UnitTests, Conformance/Surl.Conformance.UnitTests/UpstreamCurlUploadsToSurlOverFtpTests.cs]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3130 — Answer FTP SITE CHOWN, CHGRP, UTIME and HELP
 
@@ -37,3 +37,4 @@ ADR-0241 decisions 4 and 5. BL-3110 builds `SITE CHMOD`; BL-3111 keeps owners. C
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. surl answers FTP SITE CHOWN, CHGRP, UTIME and HELP with --allow-uploads
