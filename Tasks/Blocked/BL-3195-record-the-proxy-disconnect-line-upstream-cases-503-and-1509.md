@@ -40,3 +40,4 @@ Found by BL-3175 and BL-3178. Evidence: CI run 52884560699 (factory/phase-1, com
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Blocked. Fix landed; needs a ci.yml run of factory/phase-1 to record cases 503 and 1509 passing on linux-x64 and move the pass-rate row
