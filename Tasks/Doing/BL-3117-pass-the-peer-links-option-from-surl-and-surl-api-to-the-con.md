@@ -24,16 +24,18 @@ line in `SurlServerArguments`.
 
 ## Acceptance criteria
 
-- [ ] `PeerLinksCompositionTests` shows the content store's switch on with the option and off without it.
-- [ ] The start writes ADR-0242's warning only when the option is on.
-- [ ] `SurlServerTests.PeerLinks` starts a server through the new property.
-- [ ] `Surl.Api`'s `README.md` names the property.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] `PeerLinksCompositionTests` shows the content store's switch on with the option and off without it.
+- [x] The start writes ADR-0242's warning only when the option is on.
+- [x] `SurlServerTests.PeerLinks` starts a server through the new property.
+- [x] `Surl.Api`'s `README.md` names the property.
+- [x] `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
 
 - BL-3112: a link's time of making comes from `ContentStore.LinkClock` (an `init` property, `TimeProvider.System` by default); set it to the instance's `TimeProvider` in `ComposeContentStore`.
 - BL-3116: the help says `--allow-peer-links` is read and not yet acted on. Once it is wired, rewrite that in `AiHelpProse.Security.cs`, `AiHelpProse.Ssh.cs`, `ManualText.LooseningOptions.cs` (with `ManualTextTests.LooseningOptions.cs`) and `Surl.Cli.UnitLibrary`'s `CLAUDE.md`.
+- Done: the store switch and `LinkClock` in `ComposeContentStore`, the warning in `WritePeerLinksWarning` (listeners and `mcp+stdio:`), `SurlServerOptions.AllowPeerLinks`. No protocol server makes a link yet, and every text says so. Also edited, beyond `touches`: `ComposedServing.cs`, `McpStdioComposition.cs`, `AiHelpTextTests.cs` (the quoted warning's row).
+- Coverage: 0 failing members in Surl.Composition.UnitLibrary, Surl.Api and Surl.Cli.Help.UnitLibrary.
 
 ## Log
 

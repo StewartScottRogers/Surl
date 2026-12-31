@@ -263,6 +263,7 @@ internal static class SurlServerArguments
         AddValue(arguments, options.OtlpPathPrefix, "--otlp-path-prefix");
         ResumableUploadArguments.Add(arguments, options);
         AddFlag(arguments, options.FollowSymlinks, "--follow-symlinks");
+        AddFlag(arguments, options.AllowPeerLinks, "--allow-peer-links");
         AddFlag(arguments, options.ServeDotFiles, "--serve-dot-files");
         AddAuthentication(arguments, options);
         AddTls(arguments, options);

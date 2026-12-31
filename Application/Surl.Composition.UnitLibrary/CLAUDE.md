@@ -197,6 +197,9 @@ The notes on the stores themselves (`ComposedStores`, reset, snapshot, restore, 
 - `ComposeContentFileSystem` and `ComposeContentStore` build the one content store
   (`DiskContentFileSystem` with `--directory`, a new `InMemoryContentFileSystem` without it,
   ADR-0031); `ComposeConnectionLimits` the serving engine's limits (ADR-0006).
+- `--allow-peer-links` (ADR-0242, BL-3117): `MapExposureOptions` sets the store's `AllowPeerLinks`, the start gives the
+  store the instance's `TimeProvider` as `LinkClock`, and `WritePeerLinksWarning` writes `PeerLinksWarning` from the info
+  level up, both for listeners (`ComposedServing`) and for `mcp+stdio:` (`McpStdioComposition`).
 - BL-2473, BL-2512, BL-2527: loading is two walks of the start's `StoreRegistry`, and `StoreLoadWalk` names no store: it
   calls only each store's `LoadAsync`, in `StoreOrdering.DeriveLoadOrder`'s order, stopping at the first failure
   (`StoreRegistrationException` is `(2)`, `StoreLoadException` `(37)`, a `MailRouteException` `(2)`). The first walk is

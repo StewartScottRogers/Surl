@@ -1246,6 +1246,8 @@ public sealed partial class AiHelpTextTests
             // Written by Surl.Composition's LdapAccountSourceComposition, whose tests pin it (BL-673).
             "surl: (2) --user-ldap plaintext needs --allow-plaintext-auth",
             "surl: (45) Could not bind <scheme>://<address>:<port>/: <reason>",
+            // Written by Surl.Composition's WritePeerLinksWarning, whose tests pin it (BL-3117).
+            "surl: warning: --allow-peer-links: a peer that may upload can make links in the served content, and whoever reads or writes a link's path reads or writes its target",
             // Written by Surl.Composition's FormatBindFailure for a named pipe, whose tests pin both (BL-2839).
             "surl: (45) Windows named pipes exist only on Windows",
             "surl: (45) Could not bind \\\\.\\pipe\\<name>: the pipe exists already",

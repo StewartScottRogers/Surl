@@ -404,6 +404,7 @@ public sealed class ComposedServing : IAsyncDisposable
         ObliviousHttpComposition.WriteLooseningWarnings(commandLine, log);
         DpopComposition.WriteLooseningWarning(commandLine, log);
         WebDavComposition.WriteLooseningWarning(commandLine, log);
+        SurlServerComposition.WritePeerLinksWarning(commandLine, log);
         VmSocketComposition.WriteLooseningWarning(commandLine, log);
         MasqueTunnelComposition.WriteLooseningWarning(commandLine, log);
         WireGuardTunnelComposition.WriteLooseningWarning(commandLine, log);

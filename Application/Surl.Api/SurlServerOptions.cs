@@ -355,6 +355,13 @@ public sealed class SurlServerOptions
     /// <summary>Follows links that stay in the served root (<c>--follow-symlinks</c>); off by default.</summary>
     public bool FollowSymlinks { get; set; }
 
+    /// <summary>
+    /// Turns on the content store's own links a peer makes (<c>--allow-peer-links</c>, ADR-0242), kept as records and never as
+    /// links on the host; off by default, and a start that turns it on warns in <see cref="Log"/>. No protocol server makes a
+    /// link yet, so SFTP's <c>SYMLINK</c> is answered <c>OP_UNSUPPORTED</c> with it too.
+    /// </summary>
+    public bool AllowPeerLinks { get; set; }
+
     /// <summary>Serves names that start with a dot (<c>--serve-dot-files</c>); off by default.</summary>
     public bool ServeDotFiles { get; set; }
 

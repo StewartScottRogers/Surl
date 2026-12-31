@@ -7,6 +7,7 @@ using Surl.Extended.Protocol.Amqp0;
 using Surl.Extended.Protocol.DnsQuery;
 using Surl.MailStore;
 using Surl.MessageBus;
+using Surl.Output;
 using Surl.Protocol.Abstractions;
 using Surl.Protocol.Ldap;
 using Surl.Protocol.Ssh;
@@ -154,6 +155,8 @@ public static partial class SurlServerComposition
     /// <param name="sweepClock">The clock the store sweeps abandoned <c>.surl-upload-</c> files with
     /// at construction (ADR-0150); used only with <c>--directory</c>, since memory holds none;
     /// <see langword="null"/> sweeps nothing.</param>
+    /// <param name="linkClock">The clock that says when a peer's link was made (ADR-0242 decision 2);
+    /// <see langword="null"/> is <see cref="TimeProvider.System"/>.</param>
     /// <returns>The content store.</returns>
     public static ContentStore ComposeContentStore(
         SurlCommandLine commandLine,
@@ -162,7 +165,8 @@ public static partial class SurlServerComposition
         IFaultPlan faults,
         IReadOnlyList<ContentShare> shares,
         IReadOnlyList<ContentBucket> buckets,
-        TimeProvider? sweepClock = null) =>
+        TimeProvider? sweepClock = null,
+        TimeProvider? linkClock = null) =>
         new(
             ComposeServedRoot(commandLine),
             fileSystem,
@@ -171,7 +175,26 @@ public static partial class SurlServerComposition
             buckets,
             events,
             faults,
-            commandLine.DataDirectory is null ? null : sweepClock);
+            commandLine.DataDirectory is null ? null : sweepClock)
+        {
+            LinkClock = linkClock ?? TimeProvider.System,
+        };
+
+    /// <summary>The line written on a start that gives <c>--allow-peer-links</c> (ADR-0242 decision 1).</summary>
+    internal const string PeerLinksWarning =
+        "surl: warning: --allow-peer-links: a peer that may upload can make links in the served content, "
+        + "and whoever reads or writes a link's path reads or writes its target";
+
+    /// <summary>Writes <see cref="PeerLinksWarning"/>, from the info level up, when <c>--allow-peer-links</c> is given.</summary>
+    /// <param name="commandLine">The command line.</param>
+    /// <param name="log">Where the start-up warnings go.</param>
+    internal static void WritePeerLinksWarning(SurlCommandLine commandLine, TextWriter log)
+    {
+        if (commandLine.LogLevel >= LogLevel.Info && commandLine.AllowPeerLinks)
+        {
+            log.WriteLine(PeerLinksWarning);
+        }
+    }
 
     private static string ComposeServedRoot(SurlCommandLine commandLine) =>
         commandLine.DataDirectory is { } dataDirectory ? Path.GetFullPath(dataDirectory) : InMemoryContentFileSystem.RootPath;
@@ -210,6 +233,7 @@ public static partial class SurlServerComposition
         AllowUploads = commandLine.AllowUploads,
         ListDirectories = commandLine.ListDirectories,
         FollowSymbolicLinks = commandLine.FollowSymlinks,
+        AllowPeerLinks = commandLine.AllowPeerLinks,
         ServeDotFiles = commandLine.ServeDotFiles,
         MaxUploadBytes = commandLine.Limits.MaxUploadBytes,
     };
