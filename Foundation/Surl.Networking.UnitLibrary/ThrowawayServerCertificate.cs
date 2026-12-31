@@ -9,7 +9,7 @@ namespace Surl.Networking;
 /// (ADR-0010, section 3): self-signed RSA 2048 with SHA-256 and PKCS#1 padding, subject
 /// <c>CN=surl throwaway</c>, valid from one hour before now to thirty days after, not a CA,
 /// for server authentication, naming <c>localhost</c>, <c>127.0.0.1</c>, <c>::1</c> and every
-/// listen host. It lives only in memory.
+/// host given: the listen hosts and the served ECH public names. It lives only in memory.
 /// </summary>
 public static class ThrowawayServerCertificate
 {
@@ -24,13 +24,13 @@ public static class ThrowawayServerCertificate
     /// Makes a throwaway certificate with its private key.
     /// </summary>
     /// <param name="timeProvider">Supplies "now" for the validity period.</param>
-    /// <param name="listenHosts">The listen URLs' hosts: IP literals (IPv6 with or without brackets) or host names.</param>
+    /// <param name="hosts">The further hosts to name: IP literals (IPv6 with or without brackets) or host names.</param>
     /// <returns>A new certificate the caller owns and disposes.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    public static X509Certificate2 Create(TimeProvider timeProvider, IEnumerable<string> listenHosts)
+    public static X509Certificate2 Create(TimeProvider timeProvider, IEnumerable<string> hosts)
     {
         ArgumentNullException.ThrowIfNull(timeProvider);
-        ArgumentNullException.ThrowIfNull(listenHosts);
+        ArgumentNullException.ThrowIfNull(hosts);
 
         using var key = RSA.Create(2048);
         var request = new CertificateRequest(Subject, key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
@@ -39,7 +39,7 @@ public static class ThrowawayServerCertificate
             X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.KeyEncipherment, true));
         request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension(
             [new Oid("1.3.6.1.5.5.7.3.1", "Server Authentication")], false));
-        request.CertificateExtensions.Add(SubjectAlternativeNamesFor(listenHosts));
+        request.CertificateExtensions.Add(SubjectAlternativeNamesFor(hosts));
 
         var now = timeProvider.GetUtcNow();
 
@@ -59,14 +59,14 @@ public static class ThrowawayServerCertificate
         return certificate.GetCertHashString(HashAlgorithmName.SHA256);
     }
 
-    private static X509Extension SubjectAlternativeNamesFor(IEnumerable<string> listenHosts)
+    private static X509Extension SubjectAlternativeNamesFor(IEnumerable<string> hosts)
     {
         var builder = new SubjectAlternativeNameBuilder();
-        var hosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var named = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var host in AlwaysNamedHosts.Concat(listenHosts.Select(host => host.Trim('[', ']'))))
+        foreach (var host in AlwaysNamedHosts.Concat(hosts.Select(host => host.Trim('[', ']'))))
         {
-            if (hosts.Add(host))
+            if (named.Add(host))
             {
                 AddSubjectAlternativeName(builder, host);
             }
