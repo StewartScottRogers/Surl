@@ -32,3 +32,4 @@ CI run 52938475663 (commit 1bff763882) failed on windows-latest only, and it blo
 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Blocked. Fix landed; needs a ci.yml run on factory/phase-1 to show the test passes on windows-latest
