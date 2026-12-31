@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UnitLibrary, Conformance/Surl.Conformance.UnitTests, Gap/Baselines, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3192 — Count TrackMemory as present in an upstream curl build that lists Debug
 
@@ -35,3 +35,4 @@ Upstream's `tests/runtests.pl` (tag `curl-8_21_0`) sets `$feature{"TrackMemory"}
 
 - 2026-12-30: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. A build listing Debug has TrackMemory; cases 96 and 558 skip no-server-half on linux-x64.
