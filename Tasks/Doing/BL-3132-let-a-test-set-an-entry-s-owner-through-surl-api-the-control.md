@@ -32,3 +32,4 @@ ADR-0241 decision 6: `SurlServerFiles.SetOwnerAsync`, `SurlFolderEntry.OwnerId` 
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
