@@ -45,3 +45,4 @@ Suggestion, copied from the finding:
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing.
