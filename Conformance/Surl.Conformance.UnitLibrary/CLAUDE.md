@@ -216,9 +216,8 @@ Selection is built (BL-389):
   (`Integration`) probes every one of them and the platform options `For` claims with the
   reference pin of the platform it runs on, so CI's Linux and macOS conformance steps probe theirs
   (BL-598); `NotShownByTheTool` names the options no curl command can show, and why. `Debug` and
-  `TrackMemory` are features of a pin whose `features` line lists them, and of no other (ADR-0173;
-  the `linux-x64` Debug pin lists `Debug`, and no pin lists `TrackMemory`); `unittest` is never
-  a feature.
+  `TrackMemory` are features of a pin whose `features` line lists `Debug`, and of no other (ADR-0173;
+  ADR-0245, amendment 1; the `linux-x64` Debug pin lists it); `unittest` is never a feature.
 - `UpstreamTestCaseDisabledList.Parse` reads `DISABLED`, its `%if` lines against those features.
 - `UpstreamTestCaseSelector.FindSkipReason(number, case)` gives the first of decision 3's
   `UpstreamTestCaseSkipReasons` that applies, or `null` when the case can run, under

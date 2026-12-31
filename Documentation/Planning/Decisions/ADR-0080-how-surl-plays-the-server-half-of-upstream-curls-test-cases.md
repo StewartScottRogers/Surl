@@ -439,7 +439,8 @@ above say otherwise; no behaviour changes.
    its amendment 1, and
    [ADR-0174](ADR-0174-how-upstream-libtest-programs-are-built-pinned-and-run-by-the-conformance-runner.md)
    decided them; both are pinned for `linux-x64` only):
-   - `Debug` and `TrackMemory` are features of a pin whose `features` line lists them; `unittest`
+   - `Debug` and `TrackMemory` are features of a pin whose `features` line lists `Debug`
+     ([ADR-0245](ADR-0245-every-debug-case-runs-with-the-debug-build-where-one-is-pinned.md), amendment 1); `unittest`
      is never one. A case listing either skips `debug-build` when the build it is selected for
      lacks it.
    - The reference build is not the only client. An `smb` case runs with a supplementary build where

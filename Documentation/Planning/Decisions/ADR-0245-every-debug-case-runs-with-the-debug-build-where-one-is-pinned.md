@@ -1,6 +1,7 @@
 # ADR-0245 — Every Debug case runs with the Debug build where one is pinned; the rest are excluded from the gap score
 
-- **Status:** Accepted
+- **Status:** Accepted; its statements on `TrackMemory` and the `linux-x64` exclusion are replaced by
+  [amendment 1](#amendment-1-2026-12-31-bl-3192-the-debug-build-has-trackmemory)
 - **Date:** 2026-12-30
 - **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), in BL-3175,
   for gap finding GF-0001.
@@ -40,3 +41,25 @@ stayed skipped `debug-build` there although a pinned build could play them. No p
   state what was skipped.
 - The `linux-x64` row and passing list move only from a CI run made after this change.
 - On the five other platforms the gap score no longer counts these cases.
+
+## Amendment 1 (2026-12-31, BL-3192): the Debug build has TrackMemory
+
+Decided by Claude under Stewart's delegation.
+
+`checksystemfeatures` in `tests/runtests.pl` at tag `curl-8_21_0` sets both `Debug` and
+`TrackMemory` from `$feat =~ /\bDebug/`, so the pinned Debug build has `TrackMemory`. Measured with
+that build (SHA-256 `0B847174...04AA`, run in Linux): `CURL_MEMDEBUG=<file> curl --version` writes
+the memory dump, with `MEM tool_cfgable.c` lines. The statements above that no pinned build lists
+or has `TrackMemory` were wrong about what the build has.
+
+1. `UpstreamCurlBuildFeatures` gives `Debug` and `TrackMemory` to a build whose features list
+   `Debug`; a `TrackMemory` word alone gives neither, as in runtests.
+2. A case listing `TrackMemory` is selected under the pinned Debug build, like one listing `Debug`.
+3. Cases 96 (`curl --version`) and 558 (`lib558`) name no server, so on `linux-x64` they skip
+   `no-server-half` (ADR-0249). Case 1330 still skips `unittest`. No `linux-x64` case skips
+   `debug-build`, so its `debug-build` exclusion is removed and its `no-server-half` limit rises from
+   125 to 127. A row measured before this amendment counts the two as `debug-build`, unmeasured,
+   until a CI run measures it again.
+4. No case listing `TrackMemory` is played, so the runner does not set `CURL_MEMDEBUG`. Runtests,
+   with `TrackMemory`, also fails any case whose curl leaks memory; Surl's runner does not make that
+   check on the cases it plays with the Debug build.

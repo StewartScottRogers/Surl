@@ -144,7 +144,9 @@ BL-1326 (2026-11-17) moved Linux to commit `4ac7b2c7` from [CI run 44068385591](
 
 [ADR-0245](../Planning/Decisions/ADR-0245-every-debug-case-runs-with-the-debug-build-where-one-is-pinned.md)
 (BL-3175) makes the `linux-x64` run play every case listing `Debug` with the Debug build, not only
-the six named below. The two still skipped `debug-build` there (96 and 558) need `TrackMemory`.
+the six named below. The two still counted `debug-build` in its row (96 and 558) need `TrackMemory`,
+which the Debug build has (BL-3192, ADR-0245 amendment 1): from the next measurement they skip
+`no-server-half`.
 
 [ADR-0248](../Planning/Decisions/ADR-0248-every-libtest-case-runs-where-the-libtests-binary-is-pinned.md)
 (BL-3178) makes the `linux-x64` run play every libtest case, not only those whose servers are

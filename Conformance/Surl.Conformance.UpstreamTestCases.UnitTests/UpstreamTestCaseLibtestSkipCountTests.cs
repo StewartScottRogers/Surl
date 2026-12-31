@@ -43,6 +43,15 @@ public sealed class UpstreamTestCaseLibtestSkipCountTests
         Assert.IsNull(ExcludedCount("linux-x64"));
     }
 
+    // The Debug build has Debug and TrackMemory, so nothing is left for another build (ADR-0245, amendment 1).
+    [TestMethod]
+    public void FindSkipReason_LinuxX64WithItsDebugBuild_SkipsNoCaseAsDebugBuild()
+    {
+        var skipped = Skips("linux-x64", UpstreamLibtestAvailability.Present, UpstreamTestCaseSkipReasons.DebugBuild);
+
+        Assert.AreEqual(string.Empty, string.Join(' ', skipped.Order()));
+    }
+
     private static List<PinnedUpstreamCurlBuild> PinsOf(string platform) =>
         UpstreamCurlBuildPins.Parse(File.ReadAllText(Path.Combine(PinnedUpstreamCurl.RepositoryRoot(), UpstreamCurlBuildPins.FileName)))
             .Where(pin => pin.Platform == platform)
