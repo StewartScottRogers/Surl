@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Planning/Decisions/ADR-0242-links-a-peer-makes-are-kept-in-the-content-store.md, Documentation/Planning/Decisions/ADR-0054-how-the-ssh-server-answers-upstream-curls-scp-and-sftp-requests.md, Documentation/Planning/Decisions/ADR-0006-hardening-for-internet-facing-use.md, Documentation/Planning/Decisions/README.md]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3109 — Decide how surl keeps links a peer makes without touching the host
 
@@ -34,9 +34,11 @@ link could alias paths the operator's exposure options were set against, and a l
 
 ## Notes
 
+- Follow-ups filed: BL-3187 (persist), BL-3188 (walks, delete and rename in other protocols), BL-3189 (test access through the hosts).
 - ADR-0242: `--allow-peer-links`; links are store records with virtual targets, judged as the caller's own request; SFTP sees the link, other protocols the target. BL-3112's `touches` grew by the files the ADR needs.
 
 ## Log
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. ADR-0242 decides how links a peer makes are kept in the content store; follow-ups BL-3187 to BL-3189
