@@ -11,10 +11,10 @@ namespace Surl.Cryptography.Hpke;
 /// </summary>
 public static class HpkeAeadCipher
 {
-    /// <summary>The size in bytes of the authentication tag both AEADs append.</summary>
+    /// <summary>The size in bytes of the authentication tag each AEAD appends.</summary>
     public const int TagSize = 16;
 
-    /// <summary>The size in bytes of the nonce (Nn) both AEADs take.</summary>
+    /// <summary>The size in bytes of the nonce (Nn) each AEAD takes.</summary>
     public const int NonceSize = 12;
 
     /// <summary>The size in bytes of the key (Nk) of <paramref name="aead" />.</summary>
@@ -22,6 +22,7 @@ public static class HpkeAeadCipher
     public static int KeySize(HpkeAead aead) => aead switch
     {
         HpkeAead.Aes128Gcm => 16,
+        HpkeAead.Aes256Gcm => 32,
         HpkeAead.ChaCha20Poly1305 => 32,
         _ => throw new ArgumentOutOfRangeException(nameof(aead), aead, "Not an AEAD this library implements."),
     };
@@ -32,7 +33,7 @@ public static class HpkeAeadCipher
         byte[] sealedBytes = new byte[plaintext.Length + TagSize];
         Span<byte> ciphertext = sealedBytes.AsSpan(0, plaintext.Length);
         Span<byte> tag = sealedBytes.AsSpan(plaintext.Length);
-        if (aead == HpkeAead.Aes128Gcm)
+        if (aead != HpkeAead.ChaCha20Poly1305)
         {
             using AesGcm aes = new(key, TagSize);
             aes.Encrypt(nonce, plaintext, ciphertext, tag, aad);
@@ -59,7 +60,7 @@ public static class HpkeAeadCipher
         ReadOnlySpan<byte> ciphertext = sealedBytes[..^TagSize];
         ReadOnlySpan<byte> tag = sealedBytes[^TagSize..];
         byte[] opened = new byte[ciphertext.Length];
-        if (aead == HpkeAead.Aes128Gcm)
+        if (aead != HpkeAead.ChaCha20Poly1305)
         {
             using AesGcm aes = new(key, TagSize);
             try

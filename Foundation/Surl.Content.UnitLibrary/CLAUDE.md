@@ -205,8 +205,14 @@ exchange's ID, and setting what is there publishes nothing. `SetOwnerForTheTest`
 publishes with no exchange each time. Records are keyed by the request path (under `.surl/hidden-share-names/` for a
 caller who may not read the share). A rename moves them, a directory's with everything below, and drops a replaced
 target's; a delete or folder removal drops them; overwriting, appending and resizing keep them; a snapshot carries
-them, a restore puts them back and a reset forgets them. They live in memory only; persisting them with `--directory`
-is not built yet.
+them, a restore puts them back and a reset forgets them.
+
+They live in memory only until a host calls `LoadAndPersistOwnersAsync` (BL-3131, `ContentStore.OwnerPersistence.cs`),
+as `surl` does for `--directory`: it loads `<served root>/.surl/owners` and rewrites it whole after every change of a
+record, through `.owners-<guid>` and `MoveFileReplacing`. A change that touches no record writes nothing. A failed
+rewrite keeps the change in memory and `SaveUnsavedOwners` writes again, throwing `IOException` when it still fails; a
+file that cannot be read or parsed is `OwnerRecordsLoadException`. Its bytes are pinned in `OwnerRecordsFormat`'s
+remarks. Like everything under `.surl`, it is never served.
 
 Entity tags (ADR-0213 decision 4, BL-2651): `ContentFileStatus.StrongETag()` formats a file's strong tag, its last-write
 UTC ticks and its length in lower-case hexadecimal, in quotes. The HTTP server's `ETag` field and WebDAV's `getetag`

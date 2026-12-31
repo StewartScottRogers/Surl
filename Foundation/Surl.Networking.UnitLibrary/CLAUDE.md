@@ -247,7 +247,7 @@ protocol server.
   the loader takes the enums. Tests write generated certificates and keys under
   `Path.GetTempPath()` (`TemporaryTlsFiles`).
 - Encrypted Client Hello (ADR-0240; BL-3104). `EchKeyFileLoader.Load` (public) reads an `--ech-key` file (RFC 9934: one
-  PKCS #8 X25519 `PRIVATE KEY` block, then one `ECHCONFIG` block) into the `EchServerKey`s it serves; every failure is a
+  PKCS #8 `PRIVATE KEY` block holding an X25519, X448, P-256, P-384 or P-521 key, then one `ECHCONFIG` block whose suites use any RFC 9180 KDF and sealing AEAD) into the `EchServerKey`s it serves; every failure is a
   `TlsFileLoadException` with `EchKeyUnusable`, and no message holds key material. `ThrowawayEchKey.Create` (public) makes
   one for a public name from an injected `RandomNumberGenerator`. `ServerTlsSettings.EchKeys` holds them (empty unless
   set). With any, and settings that can serve the hand-built stream (below), `ServerTlsHandshake` reads the first record

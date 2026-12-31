@@ -1,5 +1,5 @@
 {
-  "comment": "Skip reasons of upstream curl's test cases that give no verdict on Surl with the pinned builds, so that the behaviour area counts them as excluded (ADR-0243, ADR-0245, ADR-0246, ADR-0247, ADR-0248, ADR-0249, ADR-0250, ADR-0251, ADR-0252). Every entry states why. atMost limits an entry: a larger count is not excluded.",
+  "comment": "Skip reasons of upstream curl's test cases that give no verdict on Surl with the pinned builds, so that the behaviour area counts them as excluded (ADR-0243, ADR-0245, ADR-0246, ADR-0247, ADR-0248, ADR-0249, ADR-0250, ADR-0251, ADR-0252, ADR-0253). Every entry states why. atMost limits an entry: a larger count is not excluded.",
   "exclusions": [
     {
       "reason": "debug-build",
@@ -59,6 +59,12 @@
       "platforms": ["linux-x64", "linux-arm64"],
       "atMost": 1,
       "why": "Case 307 needs the OpenSSL engine, which no pinned build of upstream curl has (ADR-0252)."
+    },
+    {
+      "reason": "unittest",
+      "platforms": ["win-x64", "linux-x64", "linux-arm64", "win-arm64", "osx-arm64", "osx-x64"],
+      "atMost": 81,
+      "why": "The cases run upstream's unit test programs, which call functions inside curl in place of the curl command, and list no server, so there is nothing for Surl to answer (ADR-0253)."
     },
     {
       "reason": "disabled-upstream",

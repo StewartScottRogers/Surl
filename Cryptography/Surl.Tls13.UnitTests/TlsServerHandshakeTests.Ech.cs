@@ -37,6 +37,36 @@ public sealed partial class TlsServerHandshakeTests
     }
 
     [TestMethod]
+    [DataRow(HpkeKem.DhKemP256HkdfSha256, HpkeKdf.HkdfSha256, HpkeAead.Aes128Gcm)]
+    [DataRow(HpkeKem.DhKemP384HkdfSha384, HpkeKdf.HkdfSha384, HpkeAead.Aes256Gcm)]
+    [DataRow(HpkeKem.DhKemP521HkdfSha512, HpkeKdf.HkdfSha512, HpkeAead.Aes256Gcm)]
+    [DataRow(HpkeKem.DhKemX448HkdfSha512, HpkeKdf.HkdfSha512, HpkeAead.ChaCha20Poly1305)]
+    public void Receive_EchOfferToAKeyOfAnotherSuite_CompletesOnTheInnerClientHello(HpkeKem kem, HpkeKdf kdf, HpkeAead aead)
+    {
+        var privateKey = new byte[HpkeKeyPair.PrivateKeySize(kem)];
+        privateKey[^1] = 2;
+        var contents = new EchConfigContents(
+            FixtureConfigId,
+            (ushort)kem,
+            new HpkeKeyPair(kem, privateKey).PublicKey,
+            [new EchCipherSuite((ushort)kdf, (ushort)aead)],
+            64,
+            "public.test",
+            []);
+        var key = new EchServerKey(EchConfig.Create(contents), privateKey);
+        using var handshake = EchHandshake(key);
+        var client = UnitTestTlsClient.WithX25519Share();
+        var offer = new EchOffer(client.PublicShare) { Config = key.Config, KdfId = (ushort)kdf, AeadId = (ushort)aead };
+
+        var output = handshake.Receive(TlsEncryptionLevel.Initial, offer.Outer);
+        var verified = client.VerifyServerFlight([offer.Inner], output.Initial, output.Handshake);
+        handshake.Receive(TlsEncryptionLevel.Handshake, verified.ClientFinished);
+
+        Assert.IsTrue(handshake.IsComplete);
+        Assert.AreEqual("inner.test", handshake.ClientHello!.ServerName);
+    }
+
+    [TestMethod]
     public void Receive_AcceptedEchOffer_PutsTheSpecificationsAcceptConfirmationAtTheEndOfTheServerRandom()
     {
         using var handshake = EchHandshake();
@@ -108,8 +138,8 @@ public sealed partial class TlsServerHandshakeTests
     }
 
     [TestMethod]
-    [DataRow((ushort)2, (ushort)1, DisplayName = "HKDF-SHA384")]
-    [DataRow((ushort)1, (ushort)2, DisplayName = "AES-256-GCM")]
+    [DataRow((ushort)4, (ushort)1, DisplayName = "a KDF RFC 9180 does not name")]
+    [DataRow((ushort)1, (ushort)0xFFFF, DisplayName = "the export-only AEAD")]
     public void Receive_EchOfferOfAListedSuiteTheServerCannotOpen_ContinuesOnTheOuterHello(ushort kdfId, ushort aeadId)
     {
         var fixture = FixtureEchKey();
@@ -174,7 +204,8 @@ public sealed partial class TlsServerHandshakeTests
 
     [TestMethod]
     [DataRow((ushort)0xFE0C, (ushort)0x0020, 32, DisplayName = "another version")]
-    [DataRow((ushort)0xFE0D, (ushort)0x0010, 32, DisplayName = "another KEM")]
+    [DataRow((ushort)0xFE0D, (ushort)0x0013, 32, DisplayName = "a KEM RFC 9180 does not name")]
+    [DataRow((ushort)0xFE0D, (ushort)0x0010, 31, DisplayName = "a short P-256 private key")]
     [DataRow((ushort)0xFE0D, (ushort)0x0020, 31, DisplayName = "a short private key")]
     public void EchServerKey_ConfigurationOrKeyItCannotOpenWith_IsRefused(ushort version, ushort kemId, int keyLength)
     {
@@ -238,11 +269,17 @@ public sealed partial class TlsServerHandshakeTests
 
         public byte ConfigId { get; init; } = FixtureConfigId;
 
+        /// <summary>The configuration sealed to; the fixture key's unless set.</summary>
+        public EchConfig? Config { get; init; }
+
+        /// <summary>The KDF the payload is sealed with.</summary>
+        public ushort KdfId { get; init; } = 1;
+
         /// <summary>The AEAD the payload is sealed with.</summary>
         public ushort AeadId { get; init; } = 1;
 
-        /// <summary>The KDF the extension names.</summary>
-        public ushort SentKdfId { get; init; } = 1;
+        /// <summary>The KDF the extension names, when it is not the one sealed with.</summary>
+        public ushort? SentKdfId { get; init; }
 
         /// <summary>The AEAD the extension names, when it is not the one sealed with.</summary>
         public ushort? SentAeadId { get; init; }
@@ -264,13 +301,17 @@ public sealed partial class TlsServerHandshakeTests
         private byte[] Seal()
         {
             byte[] encoded = [.. Message([0], InnerExtensions())[4..], .. new byte[9]];
-            var config = FixtureEchKey().Config;
+            var config = Config ?? FixtureEchKey().Config;
+            var kem = (HpkeKem)config.Contents!.KemId;
+            var ephemeral = RandomNumberGenerator.GetBytes(HpkeKeyPair.PrivateKeySize(kem));
+            // A NIST scalar with a clear top bit is below the curve's order; a P-521 one needs its whole top byte clear.
+            ephemeral[0] = kem == HpkeKem.DhKemP521HkdfSha512 ? (byte)0 : (byte)(ephemeral[0] & 0x7F);
             byte[] enc = [];
             context = RetryOf?.SealedContext ?? HpkeBaseMode.SetupBaseS(
-                config.Contents!.PublicKey.Span,
+                new HpkeSuite(kem, (HpkeKdf)KdfId, (HpkeAead)AeadId),
+                config.Contents.PublicKey.Span,
                 [.. "tls ech\0"u8, .. config.Encoded.Span],
-                (HpkeAead)AeadId,
-                RandomNumberGenerator.GetBytes(32),
+                ephemeral,
                 out enc);
             enc = Enc ?? enc;
             var aad = OuterMessage(enc, new byte[encoded.Length + 16])[4..];
@@ -280,10 +321,11 @@ public sealed partial class TlsServerHandshakeTests
 
         private byte[] OuterMessage(byte[] enc, byte[] payload)
         {
+            var sentKdf = SentKdfId ?? KdfId;
             var sentAead = SentAeadId ?? AeadId;
             byte[] ech =
             [
-                0, 0, (byte)SentKdfId, (byte)(sentAead >> 8), (byte)sentAead, ConfigId,
+                0, 0, (byte)sentKdf, (byte)(sentAead >> 8), (byte)sentAead, ConfigId,
                 (byte)(enc.Length >> 8), (byte)enc.Length, .. enc,
                 (byte)(payload.Length >> 8), (byte)payload.Length, .. payload,
             ];

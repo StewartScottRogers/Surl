@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UnitTests/UpstreamCurlTransfersFilesWithSurlOverSftpTests.cs, Conformance/Surl.Conformance.CurlPort.UnitTests/CurlPortBesideUpstreamCurlOverSshTests.cs]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3203 — Pin upstream curl's chown and chgrp answer per platform in the SFTP quote tests
 
@@ -25,10 +25,12 @@ Likely cause, to verify against `curl-8_21_0` `lib/vssh` before pinning: curl re
 ## Acceptance criteria
 
 - [x] Each platform's answer for `chown` and `chgrp` is pinned in its own test, with the cause recorded in the test's comment or an ADR amendment.
-- [ ] `dotnet build -warnaserror` is clean and the two test files pass with `dotnet test` on Windows.
-- [ ] A `ci.yml` run of `factory/phase-1` passes the Conformance tests on ubuntu-latest and macos-latest.
+- [x] `dotnet build -warnaserror` is clean and the two test files pass with `dotnet test` on Windows.
+- [x] A `ci.yml` run of `factory/phase-1` passes the Conformance tests on ubuntu-latest and macos-latest.
 
 ## Notes
+
+- 2026-12-31: After BL-3205, the two files pass on Windows (Conformance 51 passed, 2 skipped for platform; Curl port 77 passed, 8 skipped) and the build is clean. CI run 52921290418 (commit `686ee12f`) passed on all three systems; its trx files show the changed Conformance rows passing on ubuntu-latest and macos-latest. The mirrored Curl port rows do not run in CI, which has no port build.
 
 - Cause, confirmed in `curl-8_21_0`: `lib/vssh/libssh2.c` calls `curlx_str_number(&p, &uid, ULONG_MAX)`, and `max` is a signed 64-bit `curl_off_t`. Where `long` is 64-bit, `ULONG_MAX` becomes -1 and `str_num_base` (`lib/curlx/strparse.c`) refuses every number. Upstream behaviour, not a `surl` defect. `*chown` and `*chgrp` still exit 0 there.
 - On Windows the build is clean, the changed rows pass in both files, and the Conformance file's rows pass. The second box stays unticked: five host key and KEXINIT tests in the Curl port file fail on this machine, the same five with that file as it was before this task. Filed as BL-3205.
@@ -39,3 +41,5 @@ Likely cause, to verify against `curl-8_21_0` `lib/vssh` before pinning: curl re
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
 - 2026-12-31: Doing -> Blocked. Needs a ci.yml run of factory/phase-1 to pass the Conformance tests on ubuntu-latest and macos-latest (third box); the coordinator dispatches it. The second box waits on BL-3205.
+- 2026-12-31: Blocked -> Doing.
+- 2026-12-31: Doing -> Done. The SFTP chown and chgrp quote tests pin each platform and pass in CI (run 52921290418)

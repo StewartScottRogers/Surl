@@ -41,9 +41,12 @@ Make these cases run and pass, then update the pass-rate rows.
 ## Acceptance criteria
 
 - [ ] `strippart-unsupported` measures `match` on win-x64, linux-x64, osx-arm64, osx-x64, linux-arm64, win-arm64, or is `excluded` with a reason recorded in an ADR.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] `dotnet build -warnaserror` is clean and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+- 2026-12-31: The one case is 1286. `UpstreamTestCaseStripSortedList` applies its `<strippart>` line in C# (ADR-0080, amendment 2026-12-31); it passes on win-x64 (1,233 of 1,233, commit d852dbf0) and the win-x64 row and passing list are updated. Library coverage 100% line and branch.
+- Open: linux-x64, osx-arm64, osx-x64, linux-arm64 and win-arm64 need a ci.yml run of factory/phase-1 at d852dbf0 or later; then add 1286 to their passing lists and update their rows. GF-0009 closes only at a later gap analysis.
 
 ## Log
 
@@ -51,3 +54,4 @@ Make these cases run and pass, then update the pass-rate rows.
 - 2026-12-30: Backlog -> Doing.
 - 2026-12-30: Doing -> Backlog. Not started; a failing upstream case (BL-3194) is fixed first and they share files
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Blocked. Waiting for a ci.yml run of factory/phase-1 at d852dbf0 or later to add case 1286 to the linux-x64, osx-arm64, osx-x64, linux-arm64 and win-arm64 passing lists and rows; win-x64 done

@@ -22,6 +22,11 @@ pinned upstream curl and the pinned Curl port, each against its own fresh `surl`
 
 ## Result
 
+On 2026-12-31 (BL-3205, port commit `b2557fd`): 85 cases on Windows, 77 pass (agreements and the ten listed
+port defects of SSH-1, SSH-4 and SSH-5) and 8 are not executed, no Surl defect. The pin moved from `74f3f45` to
+`b2557fd` without this file being re-measured (ADR-0089 decision 10), which is why SSH-4 and SSH-5 showed as
+unlisted until then. The rest of this section describes the 2026-11-05 measurement.
+
 73 cases on Windows: 68 agreements, 5 port defects (one cause, below), no Surl defect, none not
 comparable. Six cases are excluded on Windows by the `[OSCondition]` their mirrored tests carry (the
 Linux and macOS `KEXINIT` lists, the two elliptic-curve host keys on OpenSSL builds, the account's own
@@ -61,8 +66,9 @@ port defect, and an unlisted case must agree. A data-driven case is named `Metho
 
 ### Findings (win-x64)
 
-SSH-1 shows on Windows only for these four cases: the linux-x64 port build agrees with upstream curl on them
-(run 44044472038, BL-1343). A heading that names a platform in parentheses applies on that platform alone.
+SSH-1 shows on Windows only for its four cases here: the linux-x64 port build agrees with upstream curl on them
+(run 44044472038, BL-1343). SSH-4 and SSH-5 were measured on Windows alone (BL-3205). A heading that names a
+platform in parentheses applies on that platform alone.
 
 | Phase 7 test | Mirrors | Finding |
 | --- | --- | --- |
@@ -70,6 +76,11 @@ SSH-1 shows on Windows only for these four cases: the linux-x64 port build agree
 | `Download_CipherOnlySurlOffers_AgreesItAndWritesTheFile[cast128-cbc]` | `UpstreamCurlAgreesWeakSshAlgorithmsWithSurlTests.Download_CipherOnlySurlOffers_AgreesItAndWritesTheFile` | [SSH-1](#ssh-1-the-port-offers-only-the-wincng-backends-ssh-algorithms) |
 | `Download_MacOnlySurlOffers_AgreesItAndWritesTheFile[hmac-ripemd160]` | `UpstreamCurlAgreesWeakSshAlgorithmsWithSurlTests.Download_MacOnlySurlOffers_AgreesItAndWritesTheFile` | [SSH-1](#ssh-1-the-port-offers-only-the-wincng-backends-ssh-algorithms) |
 | `Download_MacOnlySurlOffers_AgreesItAndWritesTheFile[hmac-ripemd160@openssh.com]` | `UpstreamCurlAgreesWeakSshAlgorithmsWithSurlTests.Download_MacOnlySurlOffers_AgreesItAndWritesTheFile` | [SSH-1](#ssh-1-the-port-offers-only-the-wincng-backends-ssh-algorithms) |
+| `HostKey_OnlyEllipticCurveOnTheWindowsBuild_Exits2NoCommonHostKeyAlgorithm[ecdsa-sha2-nistp256]` | `UpstreamCurlLogsInToSurlOverSshTests.HostKey_OnlyEllipticCurveOnTheWindowsBuild_Exits2NoCommonHostKeyAlgorithm` | [SSH-4](#ssh-4-the-port-also-offers-ssh-ed25519-on-windows) |
+| `HostKey_OnlyEllipticCurveOnTheWindowsBuild_Exits2NoCommonHostKeyAlgorithm[ssh-ed25519]` | `UpstreamCurlLogsInToSurlOverSshTests.HostKey_OnlyEllipticCurveOnTheWindowsBuild_Exits2NoCommonHostKeyAlgorithm` | [SSH-4](#ssh-4-the-port-also-offers-ssh-ed25519-on-windows) |
+| `KexInit_WindowsBuild_ListsTheWinCngAlgorithms` | `UpstreamCurlOffersSshAlgorithmsTests.KexInit_WindowsBuild_ListsTheWinCngAlgorithms` | [SSH-4](#ssh-4-the-port-also-offers-ssh-ed25519-on-windows) |
+| `KexInit_CompressedSsh_ListsZlibBeforeNone` | `UpstreamCurlOffersSshAlgorithmsTests.KexInit_CompressedSsh_ListsZlibBeforeNone` | [SSH-4](#ssh-4-the-port-also-offers-ssh-ed25519-on-windows) |
+| `HostKey_NoPinAndNoKnownHostsFile_Exits2` | `UpstreamCurlLogsInToSurlOverSshTests.HostKey_NoPinAndNoKnownHostsFile_Exits2` | [SSH-5](#ssh-5-the-port-exits-60-where-curl-8210-exits-2-for-a-missing-known_hosts-file) |
 
 ### Findings (linux-x64)
 
@@ -124,14 +135,15 @@ osx-arm64 reference build `04E0E69B…EEBF` (curl 8.21.0, libssh2 1.11.1).
   `cast128-cbc`; MACs adding `hmac-ripemd160,hmac-ripemd160@openssh.com`. Each weak-algorithm download
   exits 0 with `hello world\n`, and `surl` notes `SSH negotiated … cipher blowfish-cbc/blowfish-cbc …`
   (or the cipher or MAC named).
-- **Port:** the `KEXINIT` differs from line 2 (the kex name-list): it offers exactly the Windows
+- **Port:** the `KEXINIT` differs from line 2 (the kex name-list): it offers the Windows
   reference build's WinCNG lists (`diffie-hellman-group-exchange-sha256,…,kex-strict-c-v00@openssh.com`;
-  RSA host keys only; no GCM, Blowfish, CAST-128 or RIPEMD-160). Each weak-algorithm download exits 2,
+  no GCM, Blowfish, CAST-128 or RIPEMD-160; RSA host keys only when measured at `74f3f45`, followed by the
+  `ssh-ed25519` names since `b2557fd`, SSH-4). Each weak-algorithm download exits 2,
   `curl: (2) Failure establishing ssh session: -5, Unable to exchange encryption keys`, no output, and
   `surl` notes `SSH no common cipher algorithm; client offered chacha20-poly1305@openssh.com,aes256-ctr,…`
   (or `no common MAC algorithm`).
-- **Agreement beside it:** `KexInit_WindowsBuild_ListsTheWinCngAlgorithms` agrees: the port's lists are
-  the reference build's, identification `SSH-2.0-libssh2_1.11.1` included.
+- **Beside it:** `KexInit_WindowsBuild_ListsTheWinCngAlgorithms` agreed at `74f3f45`; at `b2557fd` it differs
+  in the host key name-list alone (SSH-4).
 - **What is right:** upstream curl 8.21.0 with libssh2 1.11.1 offers the algorithms of the crypto
   backend libssh2 was built with (libssh2 1.11.1 `src/crypt.c`, `src/mac.c`, `src/kex.c` and
   `src/hostkey.c`, whose OpenSSL entries are compiled in under `LIBSSH2_OPENSSL`); RFC 4253 section 6.3
@@ -140,6 +152,40 @@ osx-arm64 reference build `04E0E69B…EEBF` (curl 8.21.0, libssh2 1.11.1).
   OpenSSL-backed build offers those; the port offers the WinCNG backend's lists whatever it runs on.
   Whether the port should follow the OpenSSL builds or keep the reference build's lists is the port
   maintainer's call; against the OpenSSL pairing these cases use, it differs.
+
+### SSH-4: the port also offers ssh-ed25519 on Windows
+
+- **Measured:** 2026-12-31 on `win-x64` (BL-3205), port commit `b2557fd96b629ff7d57a81b5d6ef4a82e68e9a99`,
+  `curl.exe` SHA-256 `0231F0AB4D4A0FA7CC12E130453F32AE27A27F488C1C02D587058F314B307726`, Surl commit
+  `09a685afbf4ff9c20197a08857fbf70dcaf2beb4`. Upstream is the reference build `0E773709…8778`.
+- **Phase 7 tests:** four of the SSH-4 and SSH-5 rows above: both
+  `HostKey_OnlyEllipticCurveOnTheWindowsBuild_…` rows and the two `KEXINIT` cases.
+- **Upstream:** the host key name-list is
+  `rsa-sha2-512,rsa-sha2-256,rsa-sha2-512-cert-v01@openssh.com,rsa-sha2-256-cert-v01@openssh.com,ssh-rsa,ssh-rsa-cert-v01@openssh.com`.
+  Against a `surl` holding only an Ed25519 host key it exits 2,
+  `curl: (2) Failure establishing ssh session: -5, Unable to exchange encryption keys`.
+- **Port:** the same list followed by `ssh-ed25519,ssh-ed25519-cert-v01@openssh.com`. Against the Ed25519 key it
+  negotiates `ssh-ed25519`, logs in and exits 0 with `hello world`. With only an ECDSA key, and in the two
+  `KEXINIT` cases, exit codes and output agree and only the offered list differs.
+- **Cause:** the port changed this on purpose between `74f3f45` and `b2557fd` (port commit `a0c9623ca9`, port
+  BL-6604 and ADR-1589), so that its Windows build reaches an Ed25519-only server.
+- **What is right:** upstream curl 8.21.0 on libssh2 1.11.1's WinCNG backend offers RSA host keys only, as
+  measured. The port's reason is its own and is no evidence about Surl (ADR-0003).
+
+### SSH-5: the port exits 60 where curl 8.21.0 exits 2 for a missing known_hosts file
+
+- **Measured:** as SSH-4.
+- **Phase 7 test:** `HostKey_NoPinAndNoKnownHostsFile_Exits2`.
+- **Command line:** `curl -sS -u tester:secret sftp://127.0.0.1:<port>/a.txt`, with an empty `HOME` and
+  `USERPROFILE`, against `surl sftp://… --throwaway-hostkey --user tester:secret`.
+- **Upstream:** exit 2, `curl: Could not find a known_hosts file` and `curl: (2) Failed initialization`; no
+  connection reaches `surl`.
+- **Port:** connects, agrees `rsa-sha2-512`, and exits 60,
+  `curl: (60) SSL peer certificate or SSH remote key was not OK`.
+- **Cause:** between `74f3f45` and `b2557fd` the port moved to curl 8.23.0's behaviour, which connects before
+  it looks for `known_hosts` (port commit `4530fdb8c8`, port BL-6267 and ADR-1536).
+- **What is right:** the reference release is curl 8.21.0, which exits 2, as measured. This is a difference
+  between releases that the port chose, listed here because the comparison is with 8.21.0.
 
 ## osx-arm64
 

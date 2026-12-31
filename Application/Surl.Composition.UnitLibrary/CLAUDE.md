@@ -220,6 +220,9 @@ The notes on the stores themselves (`ComposedStores`, reset, snapshot, restore, 
   the folder is not durable; any other `IStoreFolder` is copied into memory first. The first load that fails returns its
   `(37)` message, which the host writes after `surl: `. `ComposedProtocolServices.GetStore<T>()` reads the same registry
   (`Stores`).
+- Owners on disk (ADR-0241 decision 2, BL-3131): after the first walk, `ContentStoreRegistration.LoadOwnersAsync` has the
+  content store load `<path>/.surl/owners` and keep it from then on, with `--directory` only; a file it cannot load is
+  `(37) Could not read <file>: <reason>`. Tests: `OwnerPersistenceCompositionTests`.
 - AMQP 0-9-1 exchanges on disk (BL-966, BL-2527): the exchanges exist only once the servers are composed, so they load in the
   second walk, not the first. `RegisterAmqp0Exchanges` registers a `LoadedServiceStore` named `exchanges` (loading after
   `zones`) after the servers are composed, and the one walk `ComposeUnderTheLockAsync` runs before any listener binds loads it

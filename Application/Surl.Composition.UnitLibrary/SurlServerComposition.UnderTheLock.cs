@@ -53,7 +53,7 @@ public static partial class SurlServerComposition
         (ServiceState? State, string? FailureMessage) loaded;
         try
         {
-            loaded = await LoadServiceStateAsync(
+            var state = await LoadServiceStateAsync(
                 registry,
                 walk,
                 commandLine,
@@ -67,6 +67,7 @@ public static partial class SurlServerComposition
                 cancellationToken,
                 authentication.Mailboxes.MailDomains,
                 busConfiguration);
+            loaded = await WithOwnersLoadedAsync(state, contentStore, commandLine, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -78,6 +79,7 @@ public static partial class SurlServerComposition
         {
             return RefuseLoad(loaded.FailureMessage!);
         }
+
 
         var (eventStreams, compressionDictionaries, httpExitCode, httpFailure) = ComposeHttpServerState(commandLine, seams, contentStore);
         if (httpFailure is not null)
@@ -193,6 +195,18 @@ public static partial class SurlServerComposition
             authentication, instruments, services.QuicCertificate, dataDirectoryLock, boundProxyEndPoints, services.RegisterScriptedResponses(), services.OpenIdProvider, services.WebDav, services.EventStreams, services.ResumableUploads, services.Dpop, services.PrivacyPassIssuer, services.PrivacyPassOrigin, services.WebDavState, services.MasqueTunnel, services.WireGuard, services.ObliviousGateway, services.ObliviousRelays, services.CompressionDictionaries, services.OtlpReceiver, WebSocketExtendedConnectComposition.ComposeHttp3HandlerFactory(services));
         return serving.Serving is null ? serving : await SeedThenReturnAsync(serving, commandLine, cancellationToken);
     }
+
+    // The content store's owner records are read with the other stored state, under the same lock (ADR-0241
+    // decision 2); a file that cannot be loaded leaves no state, as any other stored state's does.
+    private static async Task<(ServiceState? State, string? FailureMessage)> WithOwnersLoadedAsync(
+        (ServiceState? State, string? FailureMessage) loaded,
+        ContentStore contentStore,
+        SurlCommandLine commandLine,
+        CancellationToken cancellationToken) =>
+        loaded.State is not null
+            && await ContentStoreRegistration.LoadOwnersAsync(contentStore, commandLine.DataDirectory, cancellationToken) is { } failure
+                ? (null, failure)
+                : loaded;
 
     // The host's own stores (ADR-0200 decision 4): created in list order after the built-ins, loaded by a walk of the
     // registry, and returned in the order a reset visits them (what each declares it depends on, then list order). A

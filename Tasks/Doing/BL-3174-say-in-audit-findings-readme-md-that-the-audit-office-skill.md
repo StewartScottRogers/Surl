@@ -29,3 +29,4 @@ BL-3158 added `.claude/skills/audit-office/SKILL.md`; its `touches` did not name
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-31: Backlog -> Doing.

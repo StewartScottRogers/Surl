@@ -128,10 +128,10 @@ And serving it (BL-3102, ADR-0240). Nothing below happens unless `TlsServerHands
 is set; it is empty by default, and the extension is then ignored. Nothing outside this library's
 tests sets it yet:
 
-- `EchServerKey` pairs a version `0xfe0d`, DHKEM(X25519, HKDF-SHA256) `EchConfig` with its private key.
+- `EchServerKey` pairs a version `0xfe0d` `EchConfig`, of any RFC 9180 DHKEM, with its private key.
 - `EchServerDecryption` opens a first ClientHello's offer with `Surl.Cryptography.Hpke`, trying every key
-  of its `config_id` whose configuration lists the offered suite (HKDF-SHA256 with AES-128-GCM or
-  ChaCha20-Poly1305). It does not check the outer SNI against `public_name`.
+  of its `config_id` whose configuration lists the offered suite (any KDF and sealing AEAD of RFC 9180).
+  It does not check the outer SNI against `public_name`.
 - Accepted: negotiation, the transcript and `ClientHello` are the ClientHelloInner's, and the server
   random ends with the accept confirmation (`TlsKeySchedule.ComputeEchAcceptConfirmation`, section 7.2).
 - Rejected (GREASE, an unknown `config_id`, an unlisted suite, a payload that does not open): the

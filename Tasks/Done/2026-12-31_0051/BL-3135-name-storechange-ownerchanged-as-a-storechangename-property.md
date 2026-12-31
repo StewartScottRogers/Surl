@@ -8,7 +8,7 @@ depends-on: [BL-3111]
 touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary/StoreChangeName.cs, Foundation/Surl.Protocol.Abstractions.UnitTests/StoreChangeNameTests.cs]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3135 — Name StoreChange.OwnerChanged as a StoreChangeName property
 
@@ -22,10 +22,14 @@ BL-3111 added `StoreChange.OwnerChanged` (ADR-0241 decision 2) and could touch o
 
 ## Acceptance criteria
 
-- [ ] `StoreChangeName.OwnerChanged` exists, is documented, and `StoreChangeNameTests.StaticProperties_EachIsItsMember` asserts it.
+- [x] `StoreChangeName.OwnerChanged` exists, is documented, and `StoreChangeNameTests.StaticProperties_EachIsItsMember` asserts it.
 
 ## Notes
+
+Added the property and asserted it in `StaticProperties_EachIsItsMember`, replacing the text spot check that stood in for it (the text is covered by `Conversion_EveryStoreChange_IsItsSnakeCaseName_AndRoundTrips`). Build and fast tests green.
 
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. StoreChangeName.OwnerChanged exists, documented and asserted

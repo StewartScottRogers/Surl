@@ -29,6 +29,71 @@ public sealed class EchKeyFileLoaderTests
     }
 
     [TestMethod]
+    public void Load_NistKeyWhoseScalarLostItsLeadingZeros_IsReadAsTheSameKey()
+    {
+        var scalar = new byte[] { 2 };
+        var padded = new byte[32];
+        padded[^1] = 2;
+        var publicKey = new HpkeKeyPair(HpkeKem.DhKemP256HkdfSha256, padded).PublicKey.ToArray();
+        var file = System.Text.Encoding.ASCII.GetBytes(KeyFile(EcPkcs8(scalar), List(Config(1, publicKey, kemId: 0x0010))));
+
+        var keys = EchKeyFileLoader.Load("ech.pem", _ => file);
+
+        Assert.HasCount(1, keys);
+    }
+
+    [TestMethod]
+    [DataRow("another curve")]
+    [DataRow("a scalar of zero")]
+    [DataRow("a scalar too long")]
+    [DataRow("bytes after the private key")]
+    public void Load_EcKeyItCannotServe_IsEchKeyUnusable(string fault)
+    {
+        var scalar = new byte[32];
+        scalar[^1] = 2;
+        var pkcs8 = fault switch
+        {
+            "another curve" => EcPkcs8(scalar, curve: "1.3.132.0.10"),
+            "a scalar of zero" => EcPkcs8(new byte[32]),
+            "a scalar too long" => EcPkcs8(new byte[33]),
+            _ => EcPkcs8(scalar, trailing: true),
+        };
+        var file = System.Text.Encoding.ASCII.GetBytes(KeyFile(pkcs8, List(Config(1, kemId: 0x0010))));
+
+        AssertUnusable(() => EchKeyFileLoader.Load("ech.pem", _ => file));
+    }
+
+    private static byte[] EcPkcs8(byte[] scalar, string curve = "1.2.840.10045.3.1.7", bool trailing = false)
+    {
+        var inner = new AsnWriter(AsnEncodingRules.DER);
+        using (inner.PushSequence())
+        {
+            inner.WriteInteger(1);
+            inner.WriteOctetString(scalar);
+        }
+
+        if (trailing)
+        {
+            inner.WriteNull();
+        }
+
+        var writer = new AsnWriter(AsnEncodingRules.DER);
+        using (writer.PushSequence())
+        {
+            writer.WriteInteger(0);
+            using (writer.PushSequence())
+            {
+                writer.WriteObjectIdentifier("1.2.840.10045.2.1");
+                writer.WriteObjectIdentifier(curve);
+            }
+
+            writer.WriteOctetString(inner.Encode());
+        }
+
+        return writer.Encode();
+    }
+
+    [TestMethod]
     public void Load_MissingFile_IsEchKeyUnusable()
     {
         using var files = new TemporaryTlsFiles();
@@ -81,8 +146,8 @@ public sealed class EchKeyFileLoaderTests
             "bytes after the key" => Pem("PRIVATE KEY", [.. Pkcs8(PrivateKey), 0]) + list,
             "malformed configuration list" => key + Pem("ECHCONFIG", [0, 9, 1]),
             "another key's configuration" => key + Pem("ECHCONFIG", List(Config(1, publicKey: new byte[32]))),
-            "unsupported KDF" => key + Pem("ECHCONFIG", List(Config(1), Config(2, suites: [new(2, 1)]))),
-            _ => key + Pem("ECHCONFIG", List(Config(1, suites: [new(1, 1), new(1, 2)]))),
+            "unsupported KDF" => key + Pem("ECHCONFIG", List(Config(1), Config(2, suites: [new(4, 1)]))),
+            _ => key + Pem("ECHCONFIG", List(Config(1, suites: [new(1, 1), new(1, 0xFFFF)]))),
         };
 
         var failure = AssertUnusable(() => EchKeyFileLoader.Load("ech.pem", _ => System.Text.Encoding.ASCII.GetBytes(text)));

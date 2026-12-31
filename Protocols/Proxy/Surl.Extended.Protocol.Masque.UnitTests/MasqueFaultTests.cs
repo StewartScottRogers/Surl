@@ -290,6 +290,22 @@ public sealed class MasqueFaultTests
         Assert.IsFalse(refused, "What the session could not send is reported as not sent.");
     }
 
+    [TestMethod]
+    public async Task Stream_DelayRuleWithNoConnectionToWatch_HoldsTheDatagramUntilTheTokenEndsIt()
+    {
+        var inner = new UnitTestMasqueTunnelStream();
+        var rule = DatagramRule("f5", FaultKind.Delay, "receive") with { DelayMilliseconds = 60_000 };
+        var stream = new MasqueFaultingTunnelStream(inner, NewContext(new ScriptedFaultPlan(rule)), "/p", null);
+        inner.QueueDatagram([0, 5]);
+        using var ended = CancellationTokenSource.CreateLinkedTokenSource(Token);
+
+        var receiving = stream.ReceiveDatagramAsync(ended.Token).AsTask();
+        Assert.IsFalse(receiving.IsCompleted, "The datagram is held.");
+        await ended.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => receiving);
+    }
+
     private static ExchangeContext NewContext(IFaultPlan plan) =>
         new(
             1,

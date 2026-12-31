@@ -19,7 +19,8 @@ namespace Surl.Extended.Protocol.Masque;
 /// whose reply is a status 400 to 599 and optional text is answered as chosen. Any other kind, or an error rule without a
 /// usable reply, is noted as not applied and the request is served as without it. Over HTTP/3, a client that abandons its
 /// request stream (<c>RESET_STREAM</c> or <c>STOP_SENDING</c>) ends a delay's hold, and nothing is answered
-/// (<see cref="FindOnStreamAsync"/>).
+/// (<see cref="FindOnStreamAsync"/>). On an upgraded connection, a client that closes or resets the connection ends it the
+/// same way.
 /// </remarks>
 internal static class MasqueConnectFaults
 {
@@ -31,13 +32,13 @@ internal static class MasqueConnectFaults
     /// <param name="Text">The plain text sent as the body, or <see langword="null"/> for none.</param>
     public sealed record Answer(int Status, string? Text)
     {
-        /// <summary>The client abandoned the request stream during a delay's hold: there is nobody to answer.</summary>
+        /// <summary>The client abandoned the request stream, or left the upgraded connection, during a delay's hold: there is nobody to answer.</summary>
         public static Answer Abandoned { get; } = new(-1, null);
 
         /// <summary>Whether the request stream is reset and nothing is answered.</summary>
         public bool IsDrop => Status == 0;
 
-        /// <summary>Whether the client abandoned the request stream, so nothing is written to it.</summary>
+        /// <summary>Whether the client abandoned the request stream or left the connection, so nothing is written to it.</summary>
         public bool IsAbandoned => Status < 0;
     }
 
@@ -45,8 +46,11 @@ internal static class MasqueConnectFaults
     /// <param name="context">The exchange: its fault plan, event stream, listen URL and log.</param>
     /// <param name="path">The request's path, as sent.</param>
     /// <param name="accountName">The account that logged in, or <see langword="null"/>.</param>
-    /// <returns>The answer, or <see langword="null"/> to serve the request as usual.</returns>
-    public static async ValueTask<Answer?> FindAsync(ExchangeContext context, string path, string? accountName)
+    /// <param name="upgradedConnection">
+    /// The upgraded connection, watched during a delay's hold and aborted by a drop rule; <see langword="null"/> over HTTP/3.
+    /// </param>
+    /// <returns>The answer, <see cref="Answer.Abandoned"/>, or <see langword="null"/> to serve the request as usual.</returns>
+    public static async ValueTask<Answer?> FindAsync(ExchangeContext context, string path, string? accountName, IConnection? upgradedConnection = null)
     {
         if (await FindLoginRefusalAsync(context, accountName))
         {
@@ -62,7 +66,14 @@ internal static class MasqueConnectFaults
             Path = path,
             Command = ConnectCommand,
         };
-        var rule = await CommandStageFaults.FindAndApplyAsync(context, point, path);
+        var (rule, clientLeft) = upgradedConnection is null
+            ? new CommandStageFaultResult(await CommandStageFaults.FindAndApplyAsync(context, point, path), PeerWatchOutcome.NotWatched)
+            : await CommandStageFaults.FindAndApplyWithClientOutcomeAsync(context, upgradedConnection, point, path);
+        if (clientLeft != PeerWatchOutcome.NotWatched)
+        {
+            return Answer.Abandoned;
+        }
+
         return rule is null || rule.Kind == FaultKind.Delay ? null : Read(context, rule, path);
     }
 

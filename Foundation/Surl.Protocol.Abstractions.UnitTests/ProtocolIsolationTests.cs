@@ -101,7 +101,7 @@ public sealed class ProtocolIsolationTests
         [Curve448] = [],
         [Dsa] = [],
         [Ed25519] = [Curve25519],
-        [Hpke] = [ChaCha20, Curve25519, Poly1305],
+        [Hpke] = [ChaCha20, Curve25519, Curve448, Poly1305],
         [MlKem] = [],
         [Noise] = [Blake2s, ChaCha20, Curve25519, Poly1305],
         [Poly1305] = [],
@@ -432,6 +432,7 @@ public sealed class ProtocolIsolationTests
     [DataRow(Http2, Abstractions)]
     [DataRow(Hpke, ChaCha20)]
     [DataRow(Hpke, Curve25519)]
+    [DataRow(Hpke, Curve448)]
     [DataRow(Hpke, Poly1305)]
     [DataRow(Noise, Blake2s)]
     [DataRow(Noise, ChaCha20)]

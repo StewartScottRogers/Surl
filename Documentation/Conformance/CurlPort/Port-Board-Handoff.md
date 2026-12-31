@@ -1,6 +1,7 @@
 # Phase 7 handoff to the Curl port's board
 
-**How this file was filed.** Every entry is filed on the Curl port's board (Surl task BL-1658,
+**How this file was filed.** Entries 30 and 31 (added 2026-12-31, BL-3205) are **not yet filed** on the port's
+board. Every one of entries 1 to 29 is filed on the Curl port's board (Surl task BL-1658,
 2026-11-24). No Surl session writes into the port's repository (any checkout of it): at Stewart's word, the
 port's own session ran the port's `/task-plan` on this file
 ([ADR-0089](../../Planning/Decisions/ADR-0089-how-phase-7-measures-the-curl-port-against-surl-beside-pinned-upstream-curl.md)
@@ -21,7 +22,8 @@ the upstream documentation or specification that says what is right, so the port
 it without re-deriving it.
 
 **What this file holds.** One entry per finding in the Phase 7 findings files
-([summary](README.md)): 29 entries. Entries 1 to 24 are the win-x64 findings: the 14 of the family files, the 4 of `Upstream-Test-Cases.md` and
+([summary](README.md)): 31 entries. Entries 30 and 31 are the two win-x64 findings BL-3205 added (Ssh.md SSH-4 and
+SSH-5); each names the port commit it was measured at. Of the other 29: Entries 1 to 24 are the win-x64 findings: the 14 of the family files, the 4 of `Upstream-Test-Cases.md` and
 the 6 of [`Extended.md`](Extended.md), the extended clients. Entries 25 to 29 are the 7 linux-x64 and osx-arm64 findings. Each entry is in the port's task shape (its `.claude/skills/task-board/TASK-TEMPLATE.md`): front matter fields, then `Goal`,
 `Context` and `Acceptance criteria`.
 
@@ -1067,6 +1069,63 @@ curl 8.21.0 does and as the port already does on Windows, so upstream test cases
 ### Acceptance criteria
 
 - [ ] Upstream test cases 1072 and 1073 pass with the port on linux-x64 and osx-arm64.
+
+---
+
+## 30. Offer RSA host keys only on the Windows build, as curl 8.21.0 does
+
+*Measured at port commit `b2557fd`; win-x64.*
+
+- **title:** Offer RSA host keys only on the Windows build, as curl 8.21.0 does
+- **priority:** Low · **assignee:** Claude · **pipeline:** feature · **depends-on:** [] ·
+  **requirement:** none · **id**, **touches:** left to the port's planner
+
+### Goal
+
+The port's Windows build either lists the same SSH host key algorithms as the curl 8.21.0 Windows reference
+build, or the port records that it differs on purpose.
+
+### Context
+
+- **Finding:** Surl `Documentation/Conformance/CurlPort/Ssh.md`, SSH-4. Not a Surl defect.
+- **Cases (4):** both rows of `HostKey_OnlyEllipticCurveOnTheWindowsBuild_Exits2NoCommonHostKeyAlgorithm`,
+  `KexInit_WindowsBuild_ListsTheWinCngAlgorithms` and `KexInit_CompressedSsh_ListsZlibBeforeNone`.
+- **Upstream result:** RSA host key names only; against an Ed25519-only server, exit 2.
+- **Port result:** adds `ssh-ed25519,ssh-ed25519-cert-v01@openssh.com`; against that server, exit 0 (port
+  BL-6604, ADR-1589).
+- **What decides:** upstream curl 8.21.0's measured result (ADR-0003).
+
+### Acceptance criteria
+
+- [ ] The port's owners record whether the difference is accepted or removed, and the Phase 7 listing follows.
+
+---
+
+## 31. Exit 2 for a missing known_hosts file, as curl 8.21.0 does
+
+*Measured at port commit `b2557fd`; win-x64.*
+
+- **title:** Exit 2 for a missing known_hosts file, as curl 8.21.0 does
+- **priority:** Low · **assignee:** Claude · **pipeline:** feature · **depends-on:** [] ·
+  **requirement:** none · **id**, **touches:** left to the port's planner
+
+### Goal
+
+The port's owners settle whether an `sftp` transfer with no pin and no `known_hosts` file exits 2 before
+connecting, as the reference release curl 8.21.0 does, or 60 after connecting, as the port does following
+curl 8.23.0.
+
+### Context
+
+- **Finding:** Surl `Documentation/Conformance/CurlPort/Ssh.md`, SSH-5. Not a Surl defect.
+- **Case (1):** `HostKey_NoPinAndNoKnownHostsFile_Exits2`.
+- **Upstream result:** exit 2, `curl: (2) Failed initialization`.
+- **Port result:** exit 60 (port BL-6267, ADR-1536).
+- **What decides:** upstream curl 8.21.0's measured result (ADR-0003).
+
+### Acceptance criteria
+
+- [ ] The port's owners record whether the difference is accepted or removed, and the Phase 7 listing follows.
 
 ---
 

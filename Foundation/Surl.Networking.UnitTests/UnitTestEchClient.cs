@@ -18,12 +18,14 @@ internal sealed class UnitTestEchClient
     private readonly Stream transport;
     private readonly byte[] privateKey = RandomNumberGenerator.GetBytes(X25519.KeySize);
     private readonly byte[] random = RandomNumberGenerator.GetBytes(32);
+    private readonly EchCipherSuite suite;
     private TlsRecordProtector? write;
     private TlsRecordUnprotector? read;
 
-    public UnitTestEchClient(Stream transport, EchConfig config)
+    public UnitTestEchClient(Stream transport, EchConfig config, EchCipherSuite? suite = null)
     {
         this.transport = transport;
+        this.suite = suite ?? new EchCipherSuite(1, 1);
         Inner = Message(Extensions("inner.test", (0xFE0D, [1])));
         Outer = Seal(config);
     }
@@ -121,11 +123,15 @@ internal sealed class UnitTestEchClient
     {
         // RFC 9849 section 5.1: the encoded inner hello is the body without the handshake header, then padding.
         byte[] encoded = [.. Inner[4..], .. new byte[9]];
+        var kem = (HpkeKem)config.Contents!.KemId;
+        var ephemeral = RandomNumberGenerator.GetBytes(HpkeKeyPair.PrivateKeySize(kem));
+        // A NIST scalar with a clear top bit is below the curve's order; a P-521 one needs its whole top byte clear.
+        ephemeral[0] = kem == HpkeKem.DhKemP521HkdfSha512 ? (byte)0 : (byte)(ephemeral[0] & 0x7F);
         var context = HpkeBaseMode.SetupBaseS(
+            new HpkeSuite(kem, (HpkeKdf)suite.KdfId, (HpkeAead)suite.AeadId),
             config.Contents!.PublicKey.Span,
             [.. "tls ech\0"u8, .. config.Encoded.Span],
-            HpkeAead.Aes128Gcm,
-            RandomNumberGenerator.GetBytes(32),
+            ephemeral,
             out var enc);
         var aad = OuterMessage(config, enc, new byte[encoded.Length + 16])[4..];
 
@@ -136,7 +142,7 @@ internal sealed class UnitTestEchClient
     {
         byte[] ech =
         [
-            0, 0, 1, 0, 1, config.Contents!.ConfigId,
+            0, (byte)(suite.KdfId >> 8), (byte)suite.KdfId, (byte)(suite.AeadId >> 8), (byte)suite.AeadId, config.Contents!.ConfigId,
             (byte)(enc.Length >> 8), (byte)enc.Length, .. enc,
             (byte)(payload.Length >> 8), (byte)payload.Length, .. payload,
         ];

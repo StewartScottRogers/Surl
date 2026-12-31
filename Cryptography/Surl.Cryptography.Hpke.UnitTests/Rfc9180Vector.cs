@@ -16,6 +16,30 @@ public sealed record Rfc9180Vector(
 {
     internal static readonly byte[] Plaintext = Convert.FromHexString("4265617574792069732074727574682c20747275746820626561757479");
 
+    /// <summary>The vector's KEM; X25519 unless set.</summary>
+    public HpkeKem Kem { get; init; } = HpkeKem.DhKemX25519HkdfSha256;
+
+    /// <summary>The vector's KDF; HKDF-SHA256 unless set.</summary>
+    public HpkeKdf Kdf { get; init; } = HpkeKdf.HkdfSha256;
+
+    /// <summary>The vector's suite.</summary>
+    public HpkeSuite Suite => new(Kem, Kdf, Aead);
+
+    /// <summary>Every base-mode vector the tests replay.</summary>
+    internal static Rfc9180Vector[] All => [A11, A21, A31, A41, A51, A61];
+
+    /// <summary>RFC 9180 A.3.1: DHKEM(P-256, HKDF-SHA256), HKDF-SHA256, AES-128-GCM.</summary>
+    internal static Rfc9180Vector A31 => Rfc9180AppendixAFile.BaseVector(3);
+
+    /// <summary>RFC 9180 A.4.1: DHKEM(P-256, HKDF-SHA256), HKDF-SHA512, AES-128-GCM.</summary>
+    internal static Rfc9180Vector A41 => Rfc9180AppendixAFile.BaseVector(4);
+
+    /// <summary>RFC 9180 A.5.1: DHKEM(P-256, HKDF-SHA256), HKDF-SHA256, ChaCha20Poly1305.</summary>
+    internal static Rfc9180Vector A51 => Rfc9180AppendixAFile.BaseVector(5);
+
+    /// <summary>RFC 9180 A.6.1: DHKEM(P-521, HKDF-SHA512), HKDF-SHA512, AES-256-GCM.</summary>
+    internal static Rfc9180Vector A61 => Rfc9180AppendixAFile.BaseVector(6);
+
     /// <summary>RFC 9180 A.1.1: DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-128-GCM.</summary>
     internal static Rfc9180Vector A11 { get; } = new(
         HpkeAead.Aes128Gcm,

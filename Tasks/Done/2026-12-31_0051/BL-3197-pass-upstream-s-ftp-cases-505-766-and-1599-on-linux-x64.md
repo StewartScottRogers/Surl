@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary, Protocols/FileTransfer/Surl.Protocol.Ftp.UnitTests, Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3197 — Pass upstream's FTP cases 505, 766 and 1599 on linux-x64
 
@@ -22,9 +22,11 @@ Found by BL-3175 and BL-3178. Evidence: CI run 52884560699 (factory/phase-1, com
 
 ## Acceptance criteria
 
-- [ ] A ci.yml run of factory/phase-1 records these cases as pass, and they are added to upstream-test-cases-passing.linux-x64.txt with the pass-rate row moved; or an exclusions row or ADR says why one cannot pass.
+- [x] A ci.yml run of factory/phase-1 records these cases as pass, and they are added to upstream-test-cases-passing.linux-x64.txt with the pass-rate row moved; or an exclusions row or ADR says why one cannot pass.
 
 ## Notes
+
+2026-12-31: CI run 52921290418 (commit `686ee12f`) records 505, 766 and 1599 as pass on linux-x64; all are listed and the row moved.
 
 All three differences were in the upstream test case server, not in shipped `surl`, whose behaviour is unchanged
 (`USER` with no name is still `501`, `RNFR`/`RNTO` still need `--allow-uploads`, a data connection is still dialled
@@ -45,3 +47,5 @@ pinned only for linux, so only a ci.yml run can prove them.
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
 - 2026-12-30: Doing -> Blocked. Waiting for a ci.yml run of factory/phase-1: libtest cases 505, 766 and 1599 run on linux-x64 only. The fix is landed; after the run, add the passing cases to upstream-test-cases-passing.linux-x64.txt and move the pass-rate row.
+- 2026-12-31: Blocked -> Doing.
+- 2026-12-31: Doing -> Done. Cases 505, 766 and 1599 pass on linux-x64 (CI run 52921290418)

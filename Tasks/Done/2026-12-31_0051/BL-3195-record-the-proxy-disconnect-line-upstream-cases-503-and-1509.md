@@ -8,7 +8,7 @@ depends-on: []
 touches: [Conformance/Surl.Conformance.UpstreamTestCases.UnitLibrary, Conformance/Surl.Conformance.UpstreamTestCases.UnitTests, Protocols/Http/Surl.Protocol.HttpProxy.UnitLibrary, Protocols/Http/Surl.Protocol.HttpProxy.UnitTests]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3195 — Record the proxy [DISCONNECT] line upstream cases 503 and 1509 expect on linux-x64
 
@@ -22,9 +22,11 @@ Found by BL-3175 and BL-3178. Evidence: CI run 52884560699 (factory/phase-1, com
 
 ## Acceptance criteria
 
-- [ ] A ci.yml run of factory/phase-1 records these cases as pass, and they are added to upstream-test-cases-passing.linux-x64.txt with the pass-rate row moved; or an exclusions row or ADR says why one cannot pass.
+- [x] A ci.yml run of factory/phase-1 records these cases as pass, and they are added to upstream-test-cases-passing.linux-x64.txt with the pass-rate row moved; or an exclusions row or ADR says why one cannot pass.
 
 ## Notes
+
+- 2026-12-31: CI run 52921290418 (commit `686ee12f`) records 503 and 1509 as pass on linux-x64; both are listed and the row moved.
 
 - Cause: upstream runs its proxy as a second `sws`, which reads the same `<servercmd>` file as the origin
   `sws` and, with `connection-monitor`, writes `[DISCONNECT]` to `proxy.input` when the client
@@ -41,3 +43,5 @@ Found by BL-3175 and BL-3178. Evidence: CI run 52884560699 (factory/phase-1, com
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
 - 2026-12-30: Doing -> Blocked. Fix landed; needs a ci.yml run of factory/phase-1 to record cases 503 and 1509 passing on linux-x64 and move the pass-rate row
+- 2026-12-31: Blocked -> Doing.
+- 2026-12-31: Doing -> Done. Cases 503 and 1509 pass on linux-x64 (CI run 52921290418)

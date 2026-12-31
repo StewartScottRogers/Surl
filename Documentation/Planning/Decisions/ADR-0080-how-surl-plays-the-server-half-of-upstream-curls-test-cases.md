@@ -26,6 +26,7 @@
   `test613.pl` has after its fourth group, which BL-2340 had left out).
 - **Amended:** 2026-12-10 in BL-2593, the BL-2340 amendment's Consequences (case 614's chmod is answered OK
   since ADR-0054 Amendment 3).
+- **Amended:** 2026-12-31 in BL-3183, test 1286's sorted-list `<strippart>` line is applied.
 - **Amends:** nothing. [ADR-0003](ADR-0003-upstream-curl-is-surls-only-oracle.md) (only pinned
   builds run, never the Curl port), [ADR-0002](ADR-0002-mirror-the-curl-ports-project-map.md)
   decision 3 (`Surl.Conformance` references Abstractions only; protocol servers never reference each
@@ -757,3 +758,19 @@ Decided by Claude under Stewart's delegation. It replaces point 2 of the 2026-11
    `servercmd-unsupported:rtp:`. No server half is composed for `rtsp-ipv6`, which no case at the tag names.
 3. **Why it is Surl's own code and not the HTTP half:** a protocol server references no other, and
    the RTSP head reader (`HttpMessageProtocol.Rtsp10`) is what the case measures.
+
+## Amendment (2026-12-31, BL-3183): test 1286's sorted-list strip line is applied
+
+Decided by Claude under Stewart's delegation. It replaces decision 4's closing paragraph about test 1286
+and the alternative "Translating the one complex `<strippart>` (test 1286) into C#".
+
+1. **The form** `if(s/P//) { $_ = $1 . join('J', map { s/a/b/; ...; $_ } sort split(/S/, $2)) . $3; }` joins the
+   subset. A line `P` matches becomes group 1; group 2 split at `S` with its trailing empty items dropped (as
+   Perl's `split` drops them), sorted by character code, each item rewritten by the `s///` operations and joined
+   with `J`; then group 3. A line `P` does not match is unchanged. `UpstreamTestCaseStripSortedList` applies it,
+   and, as before, only to the received bytes, as runtests does with `<strippart>`.
+2. **Why, although one case uses it:** skipping it left a Digest exchange of upstream curl unchecked (gap finding
+   GF-0009). It is not a second oracle: every step is what the line itself says, the operations are read from the
+   case and not written into the runner, and the case's `<protocol>` bytes still judge the result.
+3. Any other use of `map`, `sort`, `split` or `join` stays unsupported and skips `strippart-unsupported`; no line
+   at tag `curl-8_21_0` is left outside the subset.

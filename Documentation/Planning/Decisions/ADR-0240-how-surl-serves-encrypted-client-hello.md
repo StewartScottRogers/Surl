@@ -191,3 +191,24 @@ AEAD AES-256-GCM. A follow-up task adds them and widens decision 2.
   `ECH: result: status is succeeded`; a stale list with `--ech hard -k` exits 101; `--ech grease`
   exits 0. With `-k` against a certificate that does not name the inner name, curl accepts the offer
   and reports `status is bad name (tolerated without peer verification)`.
+
+## Amendments
+
+### Amendment 1 (2026-12-31, BL-3139): every RFC 9180 algorithm
+
+Decided by Claude under Stewart's delegation. `Surl.Cryptography.Hpke` now has every RFC 9180
+base-mode KEM, KDF and sealing AEAD, so decision 2 is widened:
+
+- The key file's private key may be X25519, X448, P-256, P-384 or P-521 (PKCS #8; an
+  `ecPublicKey` key names its curve). `surl` derives the public key from it and serves the
+  version `0xfe0d` configurations whose `kem_id` is that key's DHKEM and whose `public_key` is
+  the derived one. A configuration's `public_key` for a NIST curve is the uncompressed point.
+- Every cipher suite such a configuration lists may be any of HKDF-SHA256, HKDF-SHA384 and
+  HKDF-SHA512 with any of AES-128-GCM, AES-256-GCM and ChaCha20-Poly1305. The export-only AEAD
+  and unknown identifiers are still refused.
+- The throwaway key (decision 3) is unchanged.
+
+`Surl.Cryptography.Hpke` references `Surl.Cryptography.Curve448` for X448 (ADR-0002 decision
+3's table). NIST ECDH is the base class library's; the public point of a NIST private key is
+computed by hand in the HPKE library, because not every platform imports a private key without
+it. That arithmetic is not constant-time and runs once, when the key is loaded.
