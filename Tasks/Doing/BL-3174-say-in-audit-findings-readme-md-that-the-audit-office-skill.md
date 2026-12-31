@@ -22,9 +22,11 @@ BL-3158 added `.claude/skills/audit-office/SKILL.md`; its `touches` did not name
 
 ## Acceptance criteria
 
-- [ ] `Audit/Findings/README.md` names the `audit-office` skill and says nothing of it being unbuilt.
+- [x] `Audit/Findings/README.md` names the `audit-office` skill and says nothing of it being unbuilt.
 
 ## Notes
+
+Done directly by the lane (no subagents). Docs only, no `.cs` or project file, so `/verify` was not run.
 
 ## Log
 
