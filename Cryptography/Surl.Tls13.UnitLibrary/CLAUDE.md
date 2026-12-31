@@ -137,8 +137,11 @@ tests sets it yet:
 - Rejected (GREASE, an unknown `config_id`, an unlisted suite, a payload that does not open): the
   handshake goes on with the outer hello, and EncryptedExtensions carries the served list as
   `retry_configs`, also after a HelloRetryRequest. The second payload is not opened.
-- **A HelloRetryRequest does not yet keep ECH** (BL-3103): an accepted offer whose inner hello sends no
-  share for a served group ends with `handshake_failure`.
+- Through a HelloRetryRequest (BL-3103, sections 7.1.1 and 7.2.1): for an accepted offer the request's
+  `encrypted_client_hello` carries `hrr_accept_confirmation`
+  (`TlsKeySchedule.ComputeEchHelloRetryRequestConfirmation`), and `EchServerDecryption.OpenSecond`
+  opens the second ClientHello with the first one's HPKE context. For a rejected one the request
+  carries no `encrypted_client_hello`.
 
 Malformed input throws `TlsAlertException` carrying the RFC 8446 section 6 alert. This library
 sends nothing on the wire; its caller reports the alert:
@@ -164,7 +167,9 @@ The table holds over both, except where a row says otherwise:
 | when the server's ALPN list is not empty, an ALPN extension offering none of it: over QUIC `h3`, or `doq` for DNS over QUIC; over TCP the listener's list. A hello with no ALPN extension too, over QUIC only: over TCP it is served without ALPN | `no_application_protocol` |
 | a malformed key share, an ML-KEM encapsulation key failing FIPS 203's modulus check, a NIST or curveSM2 point off its curve, an x25519 or x448 low-order point, an ffdhe Y outside 1 < Y < p - 1; a second ClientHello changing the suite or not sending exactly one share for the retry group; a message over `MaximumMessageLength` (128 KiB) | `illegal_parameter` |
 | with ECH keys: `encrypted_client_hello` of type inner or an unknown type on the wire; an opened inner hello without the inner extension, offering TLS 1.2 or below, or with bad padding or `ech_outer_extensions` | `illegal_parameter` |
-| with ECH keys: an accepted offer that needs a HelloRetryRequest (until BL-3103) | `handshake_failure` |
+| a second ClientHello after an accepted offer: no `encrypted_client_hello` | `missing_extension` |
+| the same: a changed suite or `config_id`, or a non-empty `enc` (a malformed extension or inner hello as for the first) | `illegal_parameter` |
+| the same: a payload that does not open | `decrypt_error` |
 | a client Finished that does not verify | `decrypt_error` |
 | an empty client Certificate when one is required | `certificate_required` |
 | a client Certificate whose end-entity certificate is not X.509, or whose chain the delegate does not trust | `bad_certificate` |
@@ -194,7 +199,7 @@ The expected values in `Surl.Tls13.UnitTests` come from these, never from the Cu
   and ADR-0147's preferences, the message limit, and the .NET exceptions for caller errors.
 - ECH: the ClientHellos curl 8.21.0 sent for `--ech hard` and `--ech grease` and the throwaway test
   key (`Fixtures/Ech`, ADR-0240), offers the test writes from RFC 9849 and seals with
-  `Surl.Cryptography.Hpke`, and the accept confirmation `UnitTestTlsClient` derives itself.
+  `Surl.Cryptography.Hpke`, and the accept confirmations (ServerHello and HelloRetryRequest) `UnitTestTlsClient` derives itself.
 - Values computed as the test runs. `UnitTestTlsClient`, a test-side TLS 1.3 client written from
   RFC 8446 that shares no code with the library's key schedule, derives the secrets and checks the
   server's flight; its key exchange uses the base class library and the same `Surl.Cryptography.*`

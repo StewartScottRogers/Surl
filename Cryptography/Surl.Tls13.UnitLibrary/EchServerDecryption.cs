@@ -16,10 +16,19 @@ internal enum EchOutcome
     Rejected,
 }
 
-/// <summary>The ClientHello a handshake goes on with, its handshake message for the transcript, and why it is that one.</summary>
-internal sealed record EchDecryptedClientHello(EchOutcome Outcome, ClientHello ClientHello, byte[] Message);
+/// <summary>
+/// What an accepted offer fixes for the second ClientHello of a HelloRetryRequest: the HPKE context,
+/// which opens it too, and the cipher suite and config_id it must repeat (RFC 9849 section 7.1.1).
+/// </summary>
+internal sealed record EchAcceptedOffer(HpkeContext Context, EchCipherSuite CipherSuite, byte ConfigId);
 
-/// <summary>Opens a ClientHello's ECH offer with the server's keys (RFC 9849 section 7.1, ADR-0240 decision 5).</summary>
+/// <summary>
+/// The ClientHello a handshake goes on with, its handshake message for the transcript, why it is that
+/// one, and, when <see cref="EchOutcome.Accepted"/>, the offer that carried it.
+/// </summary>
+internal sealed record EchDecryptedClientHello(EchOutcome Outcome, ClientHello ClientHello, byte[] Message, EchAcceptedOffer? Accepted = null);
+
+/// <summary>Opens a ClientHello's ECH offer with the server's keys (RFC 9849 sections 7.1 and 7.1.1, ADR-0240 decisions 5 and 7).</summary>
 internal static class EchServerDecryption
 {
     private const ushort HkdfSha256 = 0x0001;
@@ -46,20 +55,61 @@ internal static class EchServerDecryption
             return new EchDecryptedClientHello(EchOutcome.NotOffered, outer, message);
         }
 
-        var offer = EchClientHelloExtension.Read(extension.Data.Span).Outer
-            ?? throw new TlsAlertException(
-                TlsAlert.IllegalParameter, "encrypted_client_hello of type inner arrived in the ClientHello on the wire.");
+        var offer = ReadOuterOffer(extension);
         var aad = OuterAad(outer, message, extension, offer.Payload.Length);
         foreach (var key in keys.Where(key => Serves(key.Config.Contents!, offer)))
         {
-            if (TryOpen(key, offer, aad) is { } encoded)
+            if (SetupContext(key, offer) is { } context && TryOpen(context, offer, aad) is { } encoded)
             {
-                var (inner, innerMessage) = EncodedClientHelloInner.Rebuild(encoded, outer);
-                return new EchDecryptedClientHello(EchOutcome.Accepted, inner, innerMessage);
+                return Accept(encoded, outer, new EchAcceptedOffer(context, offer.CipherSuite, offer.ConfigId));
             }
         }
 
         return new EchDecryptedClientHello(EchOutcome.Rejected, outer, message);
+    }
+
+    /// <summary>
+    /// Opens the second ClientHello after a HelloRetryRequest that followed an accepted offer, with
+    /// the same HPKE context (RFC 9849 section 7.1.1).
+    /// </summary>
+    /// <param name="outer">The second ClientHello as it came.</param>
+    /// <param name="message">Its handshake message, header included.</param>
+    /// <param name="accepted">The first ClientHello's accepted offer.</param>
+    /// <returns>The second inner hello.</returns>
+    /// <exception cref="TlsAlertException">
+    /// The extension is absent (<see cref="TlsAlert.MissingExtension"/>); it changes the cipher suite
+    /// or config_id or sends an <c>enc</c> (<see cref="TlsAlert.IllegalParameter"/>); its payload does
+    /// not open (<see cref="TlsAlert.DecryptError"/>); or as <see cref="Open"/> gives for a malformed
+    /// extension or inner hello.
+    /// </exception>
+    public static EchDecryptedClientHello OpenSecond(ClientHello outer, byte[] message, EchAcceptedOffer accepted)
+    {
+        var extension = TlsExtensionBlock.Find(outer.Extensions, TlsExtensionType.EncryptedClientHello)
+            ?? throw new TlsAlertException(
+                TlsAlert.MissingExtension, "The second ClientHello drops the encrypted_client_hello that was accepted (RFC 9849 section 7.1.1).");
+        var offer = ReadOuterOffer(extension);
+        if (offer.CipherSuite != accepted.CipherSuite || offer.ConfigId != accepted.ConfigId || !offer.EncapsulatedKey.IsEmpty)
+        {
+            throw new TlsAlertException(
+                TlsAlert.IllegalParameter,
+                "The second ClientHello's encrypted_client_hello changes its cipher suite or config_id, or sends an enc (RFC 9849 section 7.1.1).");
+        }
+
+        var encoded = TryOpen(accepted.Context, offer, OuterAad(outer, message, extension, offer.Payload.Length))
+            ?? throw new TlsAlertException(
+                TlsAlert.DecryptError, "The second ClientHello's ECH payload does not open (RFC 9849 section 7.1.1).");
+        return Accept(encoded, outer, accepted);
+    }
+
+    private static EchOuterClientHello ReadOuterOffer(TlsExtension extension) =>
+        EchClientHelloExtension.Read(extension.Data.Span).Outer
+        ?? throw new TlsAlertException(
+            TlsAlert.IllegalParameter, "encrypted_client_hello of type inner arrived in the ClientHello on the wire.");
+
+    private static EchDecryptedClientHello Accept(byte[] encoded, ClientHello outer, EchAcceptedOffer accepted)
+    {
+        var (inner, innerMessage) = EncodedClientHelloInner.Rebuild(encoded, outer);
+        return new EchDecryptedClientHello(EchOutcome.Accepted, inner, innerMessage, accepted);
     }
 
     /// <summary>
@@ -83,18 +133,17 @@ internal static class EchServerDecryption
         && offer.CipherSuite.KdfId == HkdfSha256
         && (HpkeAead)offer.CipherSuite.AeadId is HpkeAead.Aes128Gcm or HpkeAead.ChaCha20Poly1305;
 
-    /// <summary>The opened EncodedClientHelloInner, or null when this key does not open the offer.</summary>
-    private static byte[]? TryOpen(EchServerKey key, EchOuterClientHello offer, byte[] aad)
+    /// <summary>The context <paramref name="key"/> shares with the offer's sender, or null when its enc gives none.</summary>
+    private static HpkeContext? SetupContext(EchServerKey key, EchOuterClientHello offer)
     {
         if (offer.EncapsulatedKey.Length != HpkeBaseMode.KeySize)
         {
             return null;
         }
 
-        HpkeContext context;
         try
         {
-            context = HpkeBaseMode.SetupBaseR(
+            return HpkeBaseMode.SetupBaseR(
                 offer.EncapsulatedKey.Span,
                 key.PrivateKey.Span,
                 [.. "tls ech\0"u8, .. key.Config.Encoded.Span],
@@ -104,7 +153,9 @@ internal static class EchServerDecryption
         {
             return null; // A low-order enc: the payload cannot be opened.
         }
-
-        return context.TryOpen(aad, offer.Payload.Span, out var encoded) == HpkeOpenResult.Opened ? encoded : null;
     }
+
+    /// <summary>The opened EncodedClientHelloInner, or null when <paramref name="context"/> does not open the payload.</summary>
+    private static byte[]? TryOpen(HpkeContext context, EchOuterClientHello offer, byte[] aad) =>
+        context.TryOpen(aad, offer.Payload.Span, out var encoded) == HpkeOpenResult.Opened ? encoded : null;
 }

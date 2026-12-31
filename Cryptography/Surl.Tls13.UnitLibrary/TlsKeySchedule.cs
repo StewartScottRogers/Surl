@@ -142,11 +142,28 @@ public sealed class TlsKeySchedule
     /// </param>
     /// <returns>The 8 bytes.</returns>
     public byte[] ComputeEchAcceptConfirmation(ReadOnlySpan<byte> innerRandom, ReadOnlySpan<byte> confirmationTranscriptHash) =>
+        ComputeEchConfirmation(innerRandom, "ech accept confirmation", confirmationTranscriptHash);
+
+    /// <summary>
+    /// The hrr_accept_confirmation a HelloRetryRequest's <c>encrypted_client_hello</c> carries when ECH
+    /// is accepted (RFC 9849 section 7.2.1): HKDF-Expand-Label(HKDF-Extract(0, ClientHelloInner1.random),
+    /// "hrr ech accept confirmation", transcript_hrr_ech_conf, 8).
+    /// </summary>
+    /// <param name="innerRandom">ClientHelloInner1.random.</param>
+    /// <param name="confirmationTranscriptHash">
+    /// Transcript-Hash(ClientHelloInner1...HelloRetryRequest), ClientHelloInner1 as its message_hash,
+    /// with the 8 bytes of the HelloRetryRequest's confirmation zero.
+    /// </param>
+    /// <returns>The 8 bytes.</returns>
+    public byte[] ComputeEchHelloRetryRequestConfirmation(ReadOnlySpan<byte> innerRandom, ReadOnlySpan<byte> confirmationTranscriptHash) =>
+        ComputeEchConfirmation(innerRandom, "hrr ech accept confirmation", confirmationTranscriptHash);
+
+    private byte[] ComputeEchConfirmation(ReadOnlySpan<byte> innerRandom, string label, ReadOnlySpan<byte> transcriptHash) =>
         ExpandLabel(
             HashAlgorithm,
             HKDF.Extract(HashAlgorithm, innerRandom.ToArray(), new byte[HashLength]),
-            "ech accept confirmation",
-            confirmationTranscriptHash,
+            label,
+            transcriptHash,
             8);
 
     private static InvalidOperationException NotYetDerived() =>

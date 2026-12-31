@@ -24,13 +24,17 @@ in ADR-0240).
 
 ## Acceptance criteria
 
-- [ ] `TlsServerHandshakeTests.EchRetry` completes an ECH handshake through a HelloRetryRequest.
-- [ ] The HelloRetryRequest confirmation matches the specification's derivation, computed independently by the test client.
-- [ ] A second hello that changes `config_id` or suite, sends a non-empty `enc`, drops the extension or does not open gets the specification's alert.
-- [ ] A rejected offer still goes through a HelloRetryRequest on the outer hello.
-- [ ] `Measure-CodeQuality.ps1 -Library Surl.Tls13.UnitLibrary` reports no failing member, `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] `TlsServerHandshakeTests.EchRetry` completes an ECH handshake through a HelloRetryRequest.
+- [x] The HelloRetryRequest confirmation matches the specification's derivation, computed independently by the test client.
+- [x] A second hello that changes `config_id` or suite, sends a non-empty `enc`, drops the extension or does not open gets the specification's alert.
+- [x] A rejected offer still goes through a HelloRetryRequest on the outer hello.
+- [x] `Measure-CodeQuality.ps1 -Library Surl.Tls13.UnitLibrary` reports no failing member, `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
+
+RFC 9849 sections 7.1.1 and 7.2.1. `EchServerDecryption.OpenSecond` opens the second hello with the first one's HPKE context;
+also touched `TlsKeySchedule.cs`, `TlsExtensions.cs` and `TlsServerHandshakeTests.Ech.cs` (its handshake_failure test is gone). Not measured
+against upstream curl: BL-3107 does that.
 
 ## Log
 

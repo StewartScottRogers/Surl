@@ -173,31 +173,6 @@ public sealed partial class TlsServerHandshakeTests
     }
 
     [TestMethod]
-    public void Receive_AcceptedEchOfferThatNeedsAHelloRetryRequest_FailsWithHandshakeFailure()
-    {
-        using var handshake = EchHandshake();
-        var offer = new EchOffer(keyShare: null);
-
-        AssertAlert(TlsAlert.HandshakeFailure, () => handshake.Receive(TlsEncryptionLevel.Initial, offer.Outer));
-    }
-
-    [TestMethod]
-    public void Receive_RejectedEchOfferThatNeedsAHelloRetryRequest_RetriesOnTheOuterHelloWithRetryConfigs()
-    {
-        using var handshake = EchHandshake();
-        var first = new EchOffer(keyShare: null) { ConfigId = 8 };
-        var client = UnitTestTlsClient.WithX25519Share();
-        var second = new EchOffer(client.PublicShare) { ConfigId = 8 };
-
-        var retry = handshake.Receive(TlsEncryptionLevel.Initial, first.Outer).Initial;
-        var output = handshake.Receive(TlsEncryptionLevel.Initial, second.Outer);
-        var verified = client.VerifyServerFlight(
-            [UnitTestTlsClient.MessageHash(HashAlgorithmName.SHA256, first.Outer), retry, second.Outer], output.Initial, output.Handshake);
-
-        CollectionAssert.AreEqual(UnitTestFixtures.Read("ech-config-list.bin"), FindRetryConfigs(verified.EncryptedExtensions));
-    }
-
-    [TestMethod]
     [DataRow((ushort)0xFE0C, (ushort)0x0020, 32, DisplayName = "another version")]
     [DataRow((ushort)0xFE0D, (ushort)0x0010, 32, DisplayName = "another KEM")]
     [DataRow((ushort)0xFE0D, (ushort)0x0020, 31, DisplayName = "a short private key")]
@@ -250,6 +225,16 @@ public sealed partial class TlsServerHandshakeTests
     private sealed class EchOffer(byte[]? keyShare)
     {
         private byte[]? outer;
+        private HpkeContext? context;
+
+        /// <summary>
+        /// The first offer, when this one is in the second ClientHello: it seals with that offer's
+        /// HPKE context and sends an empty <c>enc</c> (RFC 9849 section 6.1.5).
+        /// </summary>
+        public EchOffer? RetryOf { get; init; }
+
+        /// <summary>Whether the outer hello carries no <c>encrypted_client_hello</c> at all.</summary>
+        public bool OmitOuterExtension { get; init; }
 
         public byte ConfigId { get; init; } = FixtureConfigId;
 
@@ -273,16 +258,20 @@ public sealed partial class TlsServerHandshakeTests
         /// <summary>The ClientHelloInner handshake message the server must rebuild: the outer session ID and no padding.</summary>
         public byte[] Inner => Message([32, .. EchSessionId], InnerExtensions());
 
+        /// <summary>The HPKE context once <see cref="Outer"/> has been sealed with it.</summary>
+        private HpkeContext SealedContext => Outer.Length > 0 ? context! : throw new InvalidOperationException();
+
         private byte[] Seal()
         {
             byte[] encoded = [.. Message([0], InnerExtensions())[4..], .. new byte[9]];
             var config = FixtureEchKey().Config;
-            var context = HpkeBaseMode.SetupBaseS(
+            byte[] enc = [];
+            context = RetryOf?.SealedContext ?? HpkeBaseMode.SetupBaseS(
                 config.Contents!.PublicKey.Span,
                 [.. "tls ech\0"u8, .. config.Encoded.Span],
                 (HpkeAead)AeadId,
                 RandomNumberGenerator.GetBytes(32),
-                out var enc);
+                out enc);
             enc = Enc ?? enc;
             var aad = OuterMessage(enc, new byte[encoded.Length + 16])[4..];
             var payload = context.Seal(aad, encoded);
@@ -300,7 +289,8 @@ public sealed partial class TlsServerHandshakeTests
             ];
 
             // An extension after encrypted_client_hello, so the server must place the payload, not take the message's end.
-            return Message([32, .. EchSessionId], [.. Extensions("public.test"), (EchExtension, ech), (0xFAFA, [1])]);
+            (ushort, byte[])[] echExtension = OmitOuterExtension ? [] : [(EchExtension, ech)];
+            return Message([32, .. EchSessionId], [.. Extensions("public.test"), .. echExtension, (0xFAFA, [1])]);
         }
 
         private (ushort, byte[])[] InnerExtensions() =>

@@ -273,13 +273,38 @@ internal sealed class UnitTestTlsClient
     /// ServerHello: the last 8 bytes of the server random are zeroed, and the secret is extracted
     /// from the inner random.
     /// </summary>
-    public static byte[] EchAcceptConfirmation(HashAlgorithmName hash, byte[] clientHelloInner, byte[] serverHello)
+    public static byte[] EchAcceptConfirmation(HashAlgorithmName hash, byte[] clientHelloInner, byte[] serverHello) =>
+        EchAcceptConfirmation(hash, clientHelloInner, [clientHelloInner], serverHello);
+
+    /// <summary>
+    /// The same after a HelloRetryRequest: the transcript before the ServerHello is the message_hash
+    /// of ClientHelloInner1, the HelloRetryRequest and ClientHelloInner2.
+    /// </summary>
+    public static byte[] EchAcceptConfirmation(
+        HashAlgorithmName hash, byte[] clientHelloInner1, IReadOnlyList<byte[]> transcriptBeforeServerHello, byte[] serverHello)
     {
         var confirmationHello = serverHello.ToArray();
         confirmationHello.AsSpan(30, 8).Clear();
-        var transcriptHash = CryptographicOperations.HashData(hash, [.. clientHelloInner, .. confirmationHello]);
-        var secret = HKDF.Extract(hash, clientHelloInner[6..38], new byte[transcriptHash.Length]);
-        return ExpandLabel(hash, secret, "ech accept confirmation", transcriptHash, 8);
+        return EchConfirmation(
+            hash, clientHelloInner1, "ech accept confirmation", [.. transcriptBeforeServerHello.SelectMany(message => message), .. confirmationHello]);
+    }
+
+    /// <summary>
+    /// The hrr_accept_confirmation of RFC 9849 section 7.2.1, over the message_hash of
+    /// ClientHelloInner1 and the HelloRetryRequest with its confirmation, its last 8 bytes, zeroed.
+    /// </summary>
+    public static byte[] EchHelloRetryRequestConfirmation(HashAlgorithmName hash, byte[] clientHelloInner1, byte[] helloRetryRequest) =>
+        EchConfirmation(
+            hash,
+            clientHelloInner1,
+            "hrr ech accept confirmation",
+            [.. MessageHash(hash, clientHelloInner1), .. helloRetryRequest[..^8], .. new byte[8]]);
+
+    private static byte[] EchConfirmation(HashAlgorithmName hash, byte[] clientHelloInner1, string label, byte[] transcript)
+    {
+        var transcriptHash = CryptographicOperations.HashData(hash, transcript);
+        var secret = HKDF.Extract(hash, clientHelloInner1[6..38], new byte[transcriptHash.Length]);
+        return ExpandLabel(hash, secret, label, transcriptHash, 8);
     }
 
     /// <summary>The message_hash message that replaces ClientHello1 in the transcript (RFC 8446 section 4.4.1).</summary>

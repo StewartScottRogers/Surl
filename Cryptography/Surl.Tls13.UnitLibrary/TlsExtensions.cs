@@ -102,6 +102,15 @@ public static class TlsExtensions
     public static TlsExtension EchRetryConfigs(ReadOnlySpan<byte> configList) =>
         new(TlsExtensionType.EncryptedClientHello, configList.ToArray());
 
+    /// <summary>
+    /// encrypted_client_hello as a HelloRetryRequest carries it when ECH is accepted: the 8-byte
+    /// hrr_accept_confirmation (RFC 9849 section 5).
+    /// </summary>
+    /// <param name="confirmation">The confirmation, or 8 zero bytes while it is computed.</param>
+    /// <returns>The extension.</returns>
+    public static TlsExtension EchHelloRetryRequestConfirmation(ReadOnlySpan<byte> confirmation) =>
+        new(TlsExtensionType.EncryptedClientHello, confirmation.ToArray());
+
     /// <summary>quic_transport_parameters (RFC 9001 section 8.2): the transport parameters, as Surl.Quic encodes them.</summary>
     /// <param name="parameters">The encoded transport parameters.</param>
     /// <returns>The extension.</returns>

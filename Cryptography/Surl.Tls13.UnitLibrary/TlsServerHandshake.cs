@@ -18,8 +18,9 @@ namespace Surl.Tls13;
 /// authentication. Given <see cref="TlsServerHandshakeOptions.EchKeys"/> it serves Encrypted
 /// Client Hello (RFC 9849, ADR-0240): an offer a key opens is answered on the ClientHelloInner,
 /// with the accept confirmation in the server random; any other offer, GREASE included, is answered
-/// on the outer hello with <c>retry_configs</c>. An accepted offer that needs a HelloRetryRequest
-/// ends with <see cref="TlsAlert.HandshakeFailure"/>.
+/// on the outer hello with <c>retry_configs</c>. Through a HelloRetryRequest an accepted offer stays
+/// accepted: the request carries hrr_accept_confirmation and the second ClientHelloOuter is opened
+/// with the same HPKE context (RFC 9849 sections 7.1.1 and 7.2.1).
 /// </summary>
 /// <remarks>
 /// An alert ends the handshake: <see cref="Receive"/> throws <see cref="TlsAlertException"/>, and
@@ -53,6 +54,7 @@ public sealed class TlsServerHandshake : IDisposable
     private TlsNamedGroup retryGroup;
     private TlsKeySchedule? keySchedule;
     private EchOutcome echOutcome;
+    private EchAcceptedOffer? echAcceptedOffer;
     private byte[] clientHandshakeTrafficSecret = [];
     private X509Certificate2? clientCertificate;
     private IReadOnlyList<ReadOnlyMemory<byte>>? receivedClientCertificateChain;
@@ -217,12 +219,12 @@ public sealed class TlsServerHandshake : IDisposable
         var chosen = TlsServerNegotiation.Choose(hello, options, keyScheme);
         var share = TlsServerNegotiation.ChooseKeyShare(hello);
         echOutcome = decrypted.Outcome;
+        echAcceptedOffer = decrypted.Accepted;
         negotiation = chosen;
         transcript = new TlsTranscript(TlsKeySchedule.HashAlgorithmOf(chosen.CipherSuite));
         transcript.Append(decrypted.Message);
         if (share is null)
         {
-            RefuseHelloRetryRequestOfAcceptedEch();
             SendHelloRetryRequest(hello, TlsServerNegotiation.ChooseRetryGroup(hello), flight);
             return;
         }
@@ -230,33 +232,43 @@ public sealed class TlsServerHandshake : IDisposable
         SendServerFlight(hello, share, flight);
     }
 
-    private void RefuseHelloRetryRequestOfAcceptedEch()
-    {
-        if (echOutcome == EchOutcome.Accepted)
-        {
-            throw new TlsAlertException(
-                TlsAlert.HandshakeFailure,
-                "The ClientHelloInner sends no key share the server serves, and a HelloRetryRequest does not yet keep ECH.");
-        }
-    }
-
     private void SendHelloRetryRequest(ClientHello hello, TlsNamedGroup group, Flight flight)
     {
         retryGroup = group;
-        var retry = ServerHello.HelloRetryRequest(
-            hello.LegacySessionId,
-            negotiation!.CipherSuite,
-            [TlsExtensions.KeyShareHelloRetryRequest(group), TlsExtensions.SupportedVersionsSelected(TlsExtensions.Tls13Version)])
-            .Write();
         transcript!.ReplaceWithMessageHash();
-        transcript.Append(retry);
-        flight.Initial.AddRange(retry);
+        var retry = WriteHelloRetryRequest(hello, group);
+        AppendTo(flight.Initial, retry);
         state = State.AwaitingSecondClientHello;
+    }
+
+    /// <summary>
+    /// The HelloRetryRequest for <paramref name="group"/>. For an accepted ECH offer it ends with
+    /// hrr_accept_confirmation, computed over the request with those 8 bytes zero (RFC 9849 section 7.2.1).
+    /// </summary>
+    private byte[] WriteHelloRetryRequest(ClientHello hello, TlsNamedGroup group)
+    {
+        var suite = negotiation!.CipherSuite;
+        List<TlsExtension> extensions =
+            [TlsExtensions.KeyShareHelloRetryRequest(group), TlsExtensions.SupportedVersionsSelected(TlsExtensions.Tls13Version)];
+        if (echOutcome == EchOutcome.Accepted)
+        {
+            extensions.Add(TlsExtensions.EchHelloRetryRequestConfirmation(new byte[EchConfirmationLength]));
+        }
+
+        var retry = ServerHello.HelloRetryRequest(hello.LegacySessionId, suite, extensions).Write();
+        if (echOutcome == EchOutcome.Accepted)
+        {
+            new TlsKeySchedule(suite)
+                .ComputeEchHelloRetryRequestConfirmation(hello.Random, transcript!.HashWith(retry))
+                .CopyTo(retry, retry.Length - EchConfirmationLength);
+        }
+
+        return retry;
     }
 
     private void ReceiveSecondClientHello(byte[] message, Flight flight)
     {
-        var hello = ClientHello.Read(message);
+        var (hello, helloMessage) = OpenSecondClientHello(message);
         var chosen = TlsServerNegotiation.Choose(hello, options, keyScheme);
         if (chosen.CipherSuite != negotiation!.CipherSuite)
         {
@@ -272,8 +284,24 @@ public sealed class TlsServerHandshake : IDisposable
         }
 
         negotiation = chosen;
-        transcript!.Append(message);
+        transcript!.Append(helloMessage);
         SendServerFlight(hello, share, flight);
+    }
+
+    /// <summary>
+    /// The second ClientHello the handshake goes on with: the ClientHelloInner when the first offer
+    /// was accepted, otherwise the hello as it came, its ECH payload not opened (RFC 9849 section 7.1.1).
+    /// </summary>
+    private (ClientHello Hello, byte[] Message) OpenSecondClientHello(byte[] message)
+    {
+        var hello = ClientHello.Read(message);
+        if (echAcceptedOffer is null)
+        {
+            return (hello, message);
+        }
+
+        var decrypted = EchServerDecryption.OpenSecond(hello, message, echAcceptedOffer);
+        return (decrypted.ClientHello, decrypted.Message);
     }
 
     private void SendServerFlight(ClientHello hello, TlsKeyShareEntry clientShare, Flight flight)
