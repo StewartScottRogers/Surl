@@ -30,3 +30,4 @@ Found by BL-3207. `RequestBytesNormalisation` replaces the responses of NTLMSSP 
 ## Log
 
 - 2026-12-31: Created.
+- 2026-12-31: Backlog -> Doing.
