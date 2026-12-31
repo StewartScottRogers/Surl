@@ -8,7 +8,7 @@ depends-on: [BL-3101]
 touches: [Cryptography/Surl.Tls13.UnitLibrary/TlsServerHandshake.cs, Cryptography/Surl.Tls13.UnitLibrary/TlsServerHandshakeOptions.cs, Cryptography/Surl.Tls13.UnitLibrary/EchServerDecryption.cs, Cryptography/Surl.Tls13.UnitLibrary/TlsKeySchedule.cs, Cryptography/Surl.Tls13.UnitLibrary/TlsExtensions.cs, Cryptography/Surl.Tls13.UnitLibrary/Surl.Tls13.UnitLibrary.csproj, Cryptography/Surl.Tls13.UnitLibrary/CLAUDE.md, Cryptography/Surl.Tls13.UnitTests/TlsServerHandshakeTests.Ech.cs, Cryptography/Surl.Tls13.UnitTests/UnitTestTlsClient.cs, Cryptography/Surl.Tls13.UnitLibrary/EchServerKey.cs, Cryptography/Surl.Tls13.UnitLibrary/TlsTranscript.cs, Foundation/Surl.Protocol.Abstractions.UnitTests/ProtocolIsolationTests.cs]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 ---
 # BL-3102 — Accept or reject an ECH offer in the TLS 1.3 server handshake
 
@@ -43,3 +43,4 @@ case is BL-3103: until then a hello needing one is handled as `Surl.Tls13/CLAUDE
 
 - 2026-12-30: Created.
 - 2026-12-30: Backlog -> Doing.
+- 2026-12-30: Doing -> Done. TlsServerHandshake with ECH keys completes on the inner ClientHello or offers retry_configs
