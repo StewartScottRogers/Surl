@@ -8,7 +8,7 @@ depends-on: []
 touches: [Build-DebugUpstreamCurl.ps1, Build-OpenLdapUpstreamCurl.ps1]
 requirement: none
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-3227 — Retry a failed source download in the upstream curl build scripts
 
@@ -34,3 +34,4 @@ PR 302 failed on a connection timeout to kerberos.org while `Build-OpenLdapUpstr
 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. Both upstream curl build scripts retry a failed source download up to 5 times and still verify each SHA-256.
