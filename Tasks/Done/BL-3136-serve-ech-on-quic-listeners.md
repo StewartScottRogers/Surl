@@ -8,7 +8,7 @@ depends-on: [BL-3104, BL-3106]
 touches: [Protocols/Http/Surl.Quic.UnitLibrary, Protocols/Http/Surl.Quic.UnitTests, Protocols/Http/Surl.Protocol.Http.UnitLibrary, Protocols/Http/Surl.Extended.Protocol.WebTransport.UnitLibrary, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitLibrary, Protocols/Lookup/Surl.Extended.Protocol.DnsQuery.UnitLibrary, Application/Surl.Composition.UnitLibrary/QuicServerCertificate.cs, Application/Surl.Composition.UnitLibrary/ServerTlsComposition.cs, Application/Surl.Composition.UnitTests/EchQuicCompositionTests.cs, Conformance/Surl.Conformance.UnitTests/UpstreamCurlUsesEncryptedClientHelloOverQuicWithSurlTests.cs, Application/Surl.Composition.UnitLibrary/ExtendedProtocolServers.cs, Application/Surl.Composition.UnitLibrary/SurlServerComposition.Serving.cs, Application/Surl.Cli.UnitLibrary, Application/Surl.Cli.Help.UnitLibrary, Application/Surl.Cli.Help.UnitTests, Application/Surl.Api/README.md, Protocols/Http/Surl.Protocol.Http.UnitTests, Protocols/Http/Surl.Extended.Protocol.WebTransport.UnitTests, Protocols/Proxy/Surl.Extended.Protocol.Masque.UnitTests, Protocols/Lookup/Surl.Extended.Protocol.DnsQuery.UnitTests, Documentation/Planning/Decisions]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3136 — Serve ECH on QUIC listeners
 
@@ -25,7 +25,7 @@ Part of BL-3089; ADR-0240 decision 8. `Surl.Quic` uses `TlsServerHandshake`, so 
 - [x] With ECH keys, a QUIC handshake offering ECH completes on the inner ClientHello, shown by a `Surl.Quic` test.
 - [x] With keys, a GREASE or unknown `config_id` offer gets `retry_configs`; with none, QUIC handshakes are unchanged.
 - [x] An `Integration` test shows pinned upstream curl completing `--http3-only --ech hard` against `surl`.
-- [ ] `dotnet build -warnaserror` is clean and the fast tests pass.
+- [x] `dotnet build -warnaserror` is clean and the fast tests pass.
 
 ## Notes
 
@@ -36,3 +36,4 @@ Part of BL-3089; ADR-0240 decision 8. `Surl.Quic` uses `TlsServerHandshake`, so 
 
 - 2026-12-30: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. QUIC listeners serve ECH; curl --http3-only --ech hard completes against surl on Windows
