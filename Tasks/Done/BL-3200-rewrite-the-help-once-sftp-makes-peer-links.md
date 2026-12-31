@@ -8,7 +8,7 @@ depends-on: [BL-3115, BL-3117]
 touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Security.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Ssh.cs, Application/Surl.Cli.Help.UnitLibrary/ManualText/ManualText.LooseningOptions.cs, Application/Surl.Cli.Help.UnitTests/ManualTextTests/ManualTextTests.LooseningOptions.cs, Application/Surl.Api/SurlServerOptions.cs, Application/Surl.Api/README.md, Application/Surl.Cli.UnitLibrary/CLAUDE.md]
 requirement: none
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 ---
 # BL-3200 — Rewrite the help once SFTP makes peer links
 
@@ -36,3 +36,4 @@ BL-3115 had already updated the security and ssh topics and the manual. This tas
 
 - 2026-12-30: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. Help, AI help and Surl.Api say what --allow-peer-links does now SFTP makes links.
