@@ -33,3 +33,4 @@ pinned build only. The four failures BL-3088 named are the cases. A product defe
 ## Log
 
 - 2026-12-30: Created.
+- 2026-12-30: Backlog -> Doing.
