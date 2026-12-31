@@ -12,12 +12,16 @@ namespace Surl.Protocol.Ftp;
 /// <c>EPRT</c> and <c>PORT</c> dial at once. Each still
 /// uses the server's own replies, data connections and TLS; only the content is the case's,
 /// except below <c>/fully_simulated</c> (<see cref="FtpUpstreamTestCaseSimulatedDirectories"/>).
+/// A login answers as upstream's <c>ftpserver.pl</c> words it, not as the shipped server does.
 /// </summary>
 internal sealed partial class FtpCommandResponder
 {
     private const int UploadReadBufferBytes = 16 * 1024;
 
     private const string WeirdRetrieveCompletion = "226 File transfer complete";
+
+    // ftpserver.pl's own answer to PASS; libtest 753 waits for this line before it goes on.
+    private const string UpstreamTestCaseLoggedInReply = "230 Welcome you silly person";
 
     // RETRWEIRDO weirds the first RETR only, as upstream clears the flag.
     private bool weirdRetrieveSpent;

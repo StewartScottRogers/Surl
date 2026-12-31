@@ -1004,7 +1004,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
             (testCase.FindSection("reply")?.Parts ?? [])
                 .Where(part => part.Name.StartsWith("data", StringComparison.Ordinal) || part.Name.StartsWith("connect", StringComparison.Ordinal))
                 .GroupBy(part => part.Name, StringComparer.Ordinal)
-                .ToDictionary(group => group.Key, group => group.First().ContentWithNewlineAttributes(UpstreamTestCaseNewlineRule.CutThenCrlf), StringComparer.Ordinal);
+                .ToDictionary(group => group.Key, group => group.First().ContentAsServed(), StringComparer.Ordinal);
 
         // FILEFORMAT: <data*> are the files RETR sends and the listing; an empty one without
         // sendzero="yes" is a file that does not exist. <size> and <mdtm> answer SIZE and MDTM.
@@ -1012,7 +1012,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
             (testCase.FindSection("reply")?.Parts ?? [])
                 .Where(part => part.Name.StartsWith("data", StringComparison.Ordinal) || part.Name is "size" or "mdtm")
                 .GroupBy(part => part.Name, StringComparer.Ordinal)
-                .Select(group => (group.Key, Bytes: group.First().ContentWithNewlineAttributes(UpstreamTestCaseNewlineRule.CutThenCrlf), SendsZero: group.First().IsSet("sendzero")))
+                .Select(group => (group.Key, Bytes: group.First().ContentAsServed(), SendsZero: group.First().IsSet("sendzero")))
                 .Where(part => part.Bytes.Length > 0 || part.SendsZero || !part.Key.StartsWith("data", StringComparison.Ordinal))
                 .ToDictionary(part => part.Key, part => part.Bytes, StringComparer.Ordinal);
 
@@ -1022,7 +1022,7 @@ public sealed class UpstreamTestCasesAgainstSurlTests
             (testCase.FindSection("reply")?.Parts ?? [])
                 .Where(part => part.Name.StartsWith("data", StringComparison.Ordinal))
                 .GroupBy(part => part.Name, StringComparer.Ordinal)
-                .ToDictionary(group => group.Key, group => group.First().ContentWithNewlineAttributes(UpstreamTestCaseNewlineRule.CutThenCrlf), StringComparer.Ordinal);
+                .ToDictionary(group => group.Key, group => group.First().ContentAsServed(), StringComparer.Ordinal);
 
         private static bool IsComment(string line) => line.Trim().Length == 0 || line.TrimStart().StartsWith('#');
 

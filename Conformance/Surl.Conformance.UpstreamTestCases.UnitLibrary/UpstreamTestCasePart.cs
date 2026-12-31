@@ -64,6 +64,27 @@ public sealed record UpstreamTestCasePart(
     }
 
     /// <summary>
+    /// The bytes an upstream test server half sends for this <c>&lt;reply&gt;</c> part: as
+    /// <see cref="ContentWithNewlineAttributes"/> with <see cref="UpstreamTestCaseNewlineRule.CutThenCrlf"/>,
+    /// except that a part with a <c>base64</c> attribute is decoded first, as upstream's server
+    /// <c>getpart</c> (<c>tests/server/getpart.c</c> at tag <c>curl-8_21_0</c>) does: its lines
+    /// without their newlines, joined and decoded, then <c>nonewline</c> cutting the last decoded
+    /// byte. The <c>&lt;verify&gt;</c> parts are never decoded, as runtests decodes none.
+    /// </summary>
+    /// <returns>The bytes to send.</returns>
+    /// <exception cref="FormatException">A <c>base64</c> part's lines are not base64.</exception>
+    public byte[] ContentAsServed()
+    {
+        if (!Attributes.ContainsKey("base64"))
+        {
+            return ContentWithNewlineAttributes(UpstreamTestCaseNewlineRule.CutThenCrlf);
+        }
+
+        var decoded = Convert.FromBase64String(string.Concat(Lines));
+        return IsSet("nonewline") && decoded.Length > 0 ? decoded[..^1] : decoded;
+    }
+
+    /// <summary>
     /// Reports whether the part has <paramref name="name"/> with exactly <paramref name="value"/>.
     /// </summary>
     /// <param name="name">The attribute name.</param>

@@ -30,7 +30,7 @@ public sealed class FtpUpstreamTestCaseServerTests
         var (written, _) = await ServeAsync(replies, commands);
 
         Assert.AreEqual(
-            Greeting + "257 \"/\" is the current directory\r\n331 Password required\r\n230 Logged in\r\n221 Goodbye\r\n",
+            Greeting + "257 \"/\" is the current directory\r\n331 Password required\r\n230 Welcome you silly person\r\n221 Goodbye\r\n",
             written);
         Assert.AreEqual(commands, Latin1(replies.ReceivedBytes));
     }
@@ -375,7 +375,7 @@ public sealed class FtpUpstreamTestCaseServerTests
     {
         var (written, _) = await ServeAsync(Replies([]), command + "PASS secret\r\n");
 
-        Assert.AreEqual(Greeting + "331 Password required\r\n230 Logged in\r\n", written);
+        Assert.AreEqual(Greeting + "331 Password required\r\n230 Welcome you silly person\r\n", written);
     }
 
     // Upstream case 766: its test server connects as soon as it is told where, so curl can refuse the

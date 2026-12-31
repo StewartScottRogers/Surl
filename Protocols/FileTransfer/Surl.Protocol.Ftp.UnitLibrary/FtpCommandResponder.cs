@@ -272,7 +272,7 @@ internal sealed partial class FtpCommandResponder : IAsyncDisposable
             loggedInAccount = sentUserName;
         }
 
-        return await ReplyAsync(LoginReply(verdict));
+        return await ReplyAsync(upstreamTestCaseReplies is not null && isLoggedIn ? UpstreamTestCaseLoggedInReply : LoginReply(verdict));
     }
 
     // The content store is told who asks (ADR-0102 decision 2.2): the account a checked login
