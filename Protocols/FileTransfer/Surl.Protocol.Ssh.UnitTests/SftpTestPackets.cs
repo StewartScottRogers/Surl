@@ -54,6 +54,13 @@ internal static class SftpTestPackets
 
     public static byte[] DataReply(uint id, string data) => Framed(103, UInt32(id), Text(data));
 
+    /// <summary>ADR-0241's <c>statvfs</c> reply, <paramref name="flags"/> being its <c>f_flag</c>.</summary>
+    public static byte[] StatvfsReply(uint id, ulong flags) =>
+        Framed(
+            201,
+            UInt32(id),
+            Concat(new ulong[] { 4096, 4096, 268435456, 268435456, 268435456, 1048576, 1048576, 1048576, 0, flags, 255 }.Select(UInt64).ToArray()));
+
     public static byte[] Attributes(ulong size, uint permissions, DateTimeOffset written)
     {
         var seconds = UInt32((uint)written.ToUnixTimeSeconds());

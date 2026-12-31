@@ -680,8 +680,8 @@ public sealed partial class SftpSessionTests
     public async Task QuoteCommands_AsCurlSendsThem_AreAnsweredAsTheAdrDecides()
     {
         // ADR-0054 decision 11 as BL-2363 amends it: rename, rm, mkdir, rmdir, mtime, atime and
-        // chmod succeed (chmod 0600 keeps the owner write bit, so it changes nothing); chown, ln and
-        // statvfs are refused, so curl exits 21.
+        // chmod succeed (chmod 0600 keeps the owner write bit, so it changes nothing); chown and ln
+        // are refused, so curl exits 21. statvfs is answered (ADR-0241).
         var run = await RunAsync(
             WritableStore(),
             Request(18, 1, Text("//a.txt"), Text("//c.txt")),
@@ -703,7 +703,7 @@ public sealed partial class SftpSessionTests
 
         CollectionAssert.AreEqual(Status(8, 8, "Permissions and owners are not kept"), run.Replies[7]);
         CollectionAssert.AreEqual(Status(9, 8, "Symbolic links cannot be created"), run.Replies[8]);
-        CollectionAssert.AreEqual(Status(10, 8, "Extension not supported"), run.Replies[9]);
+        CollectionAssert.AreEqual(StatvfsReply(10, 2), run.Replies[9]);
         CollectionAssert.AreEqual(new[] { ".hidden.txt", ".surl", "dir" }, RootNames());
     }
 

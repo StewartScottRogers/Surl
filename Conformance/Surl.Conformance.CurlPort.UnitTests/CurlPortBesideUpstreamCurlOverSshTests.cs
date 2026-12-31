@@ -353,7 +353,6 @@ public sealed class CurlPortBesideUpstreamCurlOverSshTests
     [DataRow("chgrp 1000 /a.txt")]
     [DataRow("ln /a.txt /l.txt")]
     [DataRow("symlink /a.txt /l.txt")]
-    [DataRow("statvfs /")]
     public Task Sftp_Quote_Unsupported_Exits21(string command) =>
         JudgeAsync(Transfer(Named(command), Sftp, ["-Q", command, "{surl}/a.txt"], ["--allow-uploads"], ExitsWith(21)));
 
@@ -361,6 +360,7 @@ public sealed class CurlPortBesideUpstreamCurlOverSshTests
     [Description("Mirrors UpstreamCurlTransfersFilesWithSurlOverSftpTests.Quote_AcceptedOrFailureAllowed_DownloadsTheFile")]
     [DataRow("chmod 0600 /a.txt")]
     [DataRow("*chmod 0600 /a.txt")]
+    [DataRow("statvfs /")]
     [DataRow("*statvfs /")]
     [DataRow("pwd")]
     [DataRow("atime " + MtimeDate + " /a.txt")]

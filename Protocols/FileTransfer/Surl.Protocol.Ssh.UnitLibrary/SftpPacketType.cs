@@ -84,6 +84,9 @@ internal static class SftpPacketType
     /// <summary><c>SSH_FXP_EXTENDED</c>.</summary>
     public const byte Extended = 200;
 
+    /// <summary><c>SSH_FXP_EXTENDED_REPLY</c>: the server's answer to an <c>EXTENDED</c> request it serves.</summary>
+    public const byte ExtendedReply = 201;
+
     private static readonly string?[] RequestNames =
     [
         null, "INIT", "VERSION", "OPEN", "CLOSE", "READ", "WRITE", "LSTAT", "FSTAT", "SETSTAT", "FSETSTAT",

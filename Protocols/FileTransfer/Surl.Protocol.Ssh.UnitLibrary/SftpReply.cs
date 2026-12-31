@@ -84,6 +84,38 @@ internal static class SftpReply
         Framed(SftpPacketType.Attributes, id, writer => WriteAttributes(writer, status.Kind, status.Length, status.LastModifiedUtc, status.IsReadOnly));
 
     /// <summary>
+    /// <c>SSH_FXP_EXTENDED_REPLY</c> to <c>statvfs@openssh.com</c>: the eleven <c>uint64</c> fields
+    /// of OpenSSH's <c>PROTOCOL</c> file, section 4.4, with ADR-0241 decision 1's constants. No
+    /// host call is made and nothing the store holds is counted.
+    /// </summary>
+    /// <param name="id">The request's id.</param>
+    /// <param name="isReadOnly">Whether the peer may not write at the path asked about.</param>
+    /// <returns>The packet.</returns>
+    public static byte[] FileSystemStatistics(uint id, bool isReadOnly) =>
+        Framed(SftpPacketType.ExtendedReply, id, writer =>
+        {
+            const ulong BlockSize = 4096;
+            const ulong Blocks = 268435456; // 1 TiB
+            const ulong Files = 1048576;
+            const ulong ReadOnlyFlag = 0x1;
+            const ulong NoSetUidFlag = 0x2;
+            const ulong MaxNameLength = 255;
+            ReadOnlySpan<ulong> fields =
+            [
+                BlockSize, BlockSize, // f_bsize, f_frsize
+                Blocks, Blocks, Blocks, // f_blocks, f_bfree, f_bavail
+                Files, Files, Files, // f_files, f_ffree, f_favail
+                0, // f_fsid: no host file system is named
+                isReadOnly ? NoSetUidFlag | ReadOnlyFlag : NoSetUidFlag, // f_flag
+                MaxNameLength, // f_namemax
+            ];
+            foreach (var field in fields)
+            {
+                writer.WriteUInt64(field);
+            }
+        });
+
+    /// <summary>
     /// <c>SSH_FXP_NAME</c> carrying one name whose file name and long name are both
     /// <paramref name="path"/> and whose attributes are empty: <c>REALPATH</c>'s answer (decision 8).
     /// </summary>
