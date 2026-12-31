@@ -24,6 +24,9 @@ internal sealed class TargetWrittenBeforeDeliveredToControlTarget(FakeControlTar
     public Task<bool> SetFileReadOnlyAsync(string path, bool isReadOnly, CancellationToken cancellationToken) => inner.SetFileReadOnlyAsync(path, isReadOnly, cancellationToken);
     public Task<bool> SetFileOwnerAsync(string path, uint ownerId, uint groupId, CancellationToken cancellationToken) => inner.SetFileOwnerAsync(path, ownerId, groupId, cancellationToken);
 
+    public Task CreateLinkAsync(string path, string linkTarget, CancellationToken cancellationToken) => inner.CreateLinkAsync(path, linkTarget, cancellationToken);
+
+    public Task<string> ReadLinkAsync(string path, CancellationToken cancellationToken) => inner.ReadLinkAsync(path, cancellationToken);
     public Task PublishMessageAsync(ControlMessage message, CancellationToken cancellationToken) => inner.PublishMessageAsync(message, cancellationToken);
 
     public Task SeedKeyAsync(int database, ReadOnlyMemory<byte> key, ReadOnlyMemory<byte> value, TimeSpan? expiry, CancellationToken cancellationToken) => inner.SeedKeyAsync(database, key, value, expiry, cancellationToken);

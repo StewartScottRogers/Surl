@@ -275,6 +275,11 @@ internal sealed record ControlOwnerRequestJson
     public uint? Group { get; init; }
 }
 
+/// <summary>The body of <c>PUT /v1/links/{path}</c>, and the answer to <c>GET /v1/links/{path}</c>.</summary>
+internal sealed record ControlLinkJson
+{
+    public string? Target { get; init; }
+}
 /// <summary>The body of <c>POST /v1/accounts</c>.</summary>
 internal sealed record ControlAccountRequestJson
 {
@@ -308,6 +313,7 @@ internal sealed record ControlPasswordRequestJson
 [JsonSerializable(typeof(ControlAccountRequestJson))]
 [JsonSerializable(typeof(ControlPasswordRequestJson))]
 [JsonSerializable(typeof(ControlOwnerRequestJson))]
+[JsonSerializable(typeof(ControlLinkJson))]
 [JsonSerializable(typeof(ControlMailboxesJson))]
 [JsonSerializable(typeof(ControlMailMessagesJson))]
 [JsonSerializable(typeof(ControlMailMessageJson))]

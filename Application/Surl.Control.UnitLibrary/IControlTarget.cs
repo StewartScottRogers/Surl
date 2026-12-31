@@ -110,6 +110,20 @@ public interface IControlTarget
     /// <returns>Whether anything was at that path.</returns>
     Task<bool> SetFileOwnerAsync(string path, uint ownerId, uint groupId, CancellationToken cancellationToken);
 
+    /// <summary>Makes a peer link in the content store (ADR-0242 decision 9).</summary>
+    /// <param name="path">Where the link goes, starting with <c>/</c>.</param>
+    /// <param name="linkTarget">The target, absolute or relative to the link's folder.</param>
+    /// <param name="cancellationToken">Cancels the change.</param>
+    /// <returns>A task that completes once the link is made.</returns>
+    /// <exception cref="ControlRefusalException">No link was made.</exception>
+    Task CreateLinkAsync(string path, string linkTarget, CancellationToken cancellationToken);
+
+    /// <summary>Reads the target of a peer link (ADR-0242 decision 9).</summary>
+    /// <param name="path">The link's path, starting with <c>/</c>.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The absolute request path the link names.</returns>
+    /// <exception cref="ControlRefusalException">No link is there, or the path is one a request may not name.</exception>
+    Task<string> ReadLinkAsync(string path, CancellationToken cancellationToken);
     /// <summary>Publishes or enqueues a message on the message bus as a seed.</summary>
     /// <param name="message">The message and where it goes.</param>
     /// <param name="cancellationToken">Cancels the publication.</param>

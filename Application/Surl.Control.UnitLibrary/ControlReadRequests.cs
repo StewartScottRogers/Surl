@@ -103,6 +103,16 @@ internal sealed class ControlReadRequests(IControlTarget target, ControlAnswers 
             [new("Last-Modified", file.ModifiedAt.ToUniversalTime().ToString("r", CultureInfo.InvariantCulture))]);
     }
 
+    /// <summary><c>GET /v1/links/{path}</c>: the target of the peer link there (ADR-0242 decision 9).</summary>
+    /// <param name="request">The request.</param>
+    /// <returns><c>{"target": path}</c>.</returns>
+    public async Task<HttpAnswer> ReadLinkAsync(ControlRequest request)
+    {
+        request.Query.AllowOnly();
+        var linkTarget = await target.ReadLinkAsync("/" + request.Parameters[0], request.CancellationToken);
+
+        return answers.Json(request.Http, HttpStatus.Ok, new ControlLinkJson { Target = linkTarget }, ControlJsonContext.Default.ControlLinkJson);
+    }
     /// <summary><c>GET /v1/queues/{name}/messages</c>.</summary>
     /// <param name="request">The request.</param>
     /// <returns>The ready messages, browsed without consuming any.</returns>

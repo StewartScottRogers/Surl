@@ -231,6 +231,77 @@ public sealed class ComposedControlTargetTests
     }
 
     [TestMethod]
+    public async Task CreateLinkAsync_PeerLinksOn_MakesALinkThatReadLinkAsyncReads()
+    {
+        await using var serving = await ComposeAsync("--allow-peer-links");
+        var target = TargetOf(serving);
+
+        await target.CreateLinkAsync("/l", "/a.txt", TestContext.CancellationToken);
+        var read = await target.ReadLinkAsync("/l", TestContext.CancellationToken);
+
+        Assert.AreEqual("/a.txt", read);
+    }
+
+    [TestMethod]
+    [DataRow("/l", "/a.txt", ControlRefusalKind.Conflict, "something is already at /l")]
+    [DataRow("/no/l", "/a.txt", ControlRefusalKind.NotFound, "no folder holds /no/l")]
+    [DataRow("/.hidden", "/a.txt", ControlRefusalKind.BadRequest, "the content store does not permit a link at /.hidden")]
+    [DataRow("/m", "/../x", ControlRefusalKind.BadRequest, "a link may not have the target given for /m")]
+    [DataRow("/../x", "/a.txt", ControlRefusalKind.BadRequest, "/../x is not a path a request may name")]
+    public async Task CreateLinkAsync_ARefusedLink_IsRefusedByKind(string path, string linkTarget, ControlRefusalKind kind, string message)
+    {
+        await using var serving = await ComposeAsync("--allow-peer-links");
+        var target = TargetOf(serving);
+        await target.CreateLinkAsync("/l", "/a.txt", TestContext.CancellationToken);
+
+        var refused = await Assert.ThrowsExactlyAsync<ControlRefusalException>(
+            () => target.CreateLinkAsync(path, linkTarget, TestContext.CancellationToken));
+
+        Assert.AreEqual(kind, refused.Kind);
+        Assert.AreEqual(message, refused.Message);
+    }
+
+    [TestMethod]
+    public void RefusalOfALink_AResultWithNoTextOfItsOwn_IsABadRequestThatNothingIsPermitted()
+    {
+        var refusal = ComposedControlTarget.RefusalOfALink((ContentLinkResult)99, "/l");
+
+        Assert.AreEqual(ControlRefusalKind.BadRequest, refusal.Kind);
+        Assert.AreEqual("the content store does not permit a link at /l", refusal.Message);
+    }
+    [TestMethod]
+    public async Task CreateLinkAsync_PeerLinksOff_IsAConflictAndMakesNothing()
+    {
+        await using var serving = await ComposeAsync();
+        var target = TargetOf(serving);
+
+        var refused = await Assert.ThrowsExactlyAsync<ControlRefusalException>(
+            () => target.CreateLinkAsync("/l", "/a.txt", TestContext.CancellationToken));
+        var absent = await Assert.ThrowsExactlyAsync<ControlRefusalException>(
+            () => target.ReadLinkAsync("/l", TestContext.CancellationToken));
+
+        Assert.AreEqual(ControlRefusalKind.Conflict, refused.Kind);
+        Assert.AreEqual("peer links are off (--allow-peer-links), so none was made at /l", refused.Message);
+        Assert.AreEqual(ControlRefusalKind.NotFound, absent.Kind);
+        Assert.AreEqual("no link at /l", absent.Message);
+    }
+
+    [TestMethod]
+    public async Task CreateLinkAsync_OneLinkPastTheBound_IsAConflict()
+    {
+        await using var serving = await ComposeAsync("--allow-peer-links");
+        for (var index = 0; index < ContentStore.MaxPeerLinks; index++)
+        {
+            await serving.Stores.CreateFileLinkAsync("/l" + index, "/a.txt");
+        }
+
+        var refused = await Assert.ThrowsExactlyAsync<ControlRefusalException>(
+            () => TargetOf(serving).CreateLinkAsync("/last", "/a.txt", TestContext.CancellationToken));
+
+        Assert.AreEqual(ControlRefusalKind.Conflict, refused.Kind);
+        Assert.AreEqual("the content store keeps no more links, so none was made at /last", refused.Message);
+    }
+    [TestMethod]
     public async Task SetFileOwnerAsync_ASeededFile_ListsTheOwnerAndAMissingPathIsFalse()
     {
         await using var serving = await ComposeAsync();

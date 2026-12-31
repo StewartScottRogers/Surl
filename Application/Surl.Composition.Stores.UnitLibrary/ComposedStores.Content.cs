@@ -77,6 +77,20 @@ public sealed partial class ComposedStores
         ContentRegistration.SetFileOwnerAsync(requestPath, ownerId, groupId);
 
     /// <summary>
+    /// Makes a peer link in the content store, as <see cref="ContentStore.CreateLinkForTheTest"/> does.
+    /// </summary>
+    /// <param name="requestPath">Where the link goes, as a request path.</param>
+    /// <param name="target">The target, absolute or relative to the link's folder.</param>
+    /// <returns>What became of it.</returns>
+    /// <exception cref="ArgumentException"><paramref name="requestPath"/> is a path a request may not name.</exception>
+    public Task<ContentLinkResult> CreateFileLinkAsync(string requestPath, string target) =>
+        ContentRegistration.CreateFileLinkAsync(requestPath, target);
+
+    /// <summary>Reads the target of a peer link in the content store, as <see cref="ContentStore.ReadLinkForTheTest"/> does.</summary>
+    /// <param name="requestPath">The link's path, as a request path.</param>
+    /// <returns>The absolute request path it names; not found when no link is there, refused for a path a request may not name.</returns>
+    public ComposedReadResult<string> ReadFileLink(string requestPath) => ContentRegistration.ReadFileLink(requestPath);
+    /// <summary>
     /// Creates a folder in the content store as <see cref="ContentStore.SeedFolder"/> does.
     /// </summary>
     /// <param name="requestPath">Where the folder goes, as a request path.</param>

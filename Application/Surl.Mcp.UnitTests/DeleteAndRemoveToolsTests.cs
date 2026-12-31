@@ -131,6 +131,42 @@ public sealed class DeleteAndRemoveToolsTests
     }
 
     [TestMethod]
+    public async Task CreateLink_PeerLinksOn_MakesALinkThatReadLinkReads()
+    {
+        await using var host = await StartHostAsync("http://127.0.0.1:0", "--allow-peer-links");
+
+        var made = await CallAsync(host.CreateLink, """{"server_id": "s1", "path": "/l", "target": "a.txt"}""");
+        var read = await CallAsync(host.ReadLink, """{"server_id": "s1", "path": "/l"}""");
+
+        StoreToolsTests.AssertResult(made, """{"path":"/l","target":"/a.txt"}""");
+        StoreToolsTests.AssertResult(read, """{"path":"/l","target":"/a.txt"}""");
+    }
+
+    [TestMethod]
+    public async Task CreateLink_PeerLinksOff_IsAnErrorAndMakesNothing()
+    {
+        await using var host = await StartHostAsync("http://127.0.0.1:0");
+
+        var made = await CallAsync(host.CreateLink, """{"server_id": "s1", "path": "/l", "target": "/a.txt"}""");
+        var read = await CallAsync(host.ReadLink, """{"server_id": "s1", "path": "/l"}""");
+
+        StoreToolsTests.AssertFailure(made, "Content: Making a link at /l was refused: LinksOff.");
+        StoreToolsTests.AssertFailure(read, "no link at /l");
+    }
+
+    [TestMethod]
+    [DataRow("reports/l", "path reports/l must start with /")]
+    [DataRow("/../l", "path /../l may not hold a . or .. segment")]
+    public async Task CreateLink_AtAPathNoRequestMayName_IsAnErrorNamingThePathAndTheReason(string path, string expected)
+    {
+        await using var host = await StartHostAsync("http://127.0.0.1:0", "--allow-peer-links");
+
+        var result = await CallAsync(host.CreateLink, $$"""{"server_id": "s1", "path": "{{path}}", "target": "/a"}""");
+
+        Assert.IsTrue(result.IsError);
+        Assert.AreEqual(expected, Assert.ContainsSingle(result.TextContent));
+    }
+    [TestMethod]
     public async Task RemoveAccount_AfterAddAccount_MakesALoginFailAndNeverEchoesThePassword()
     {
         await using var host = await StartHostAsync("pop3://127.0.0.1:0", "--user", "alice:secret", "--allow-plaintext-auth");

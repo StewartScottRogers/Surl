@@ -25,6 +25,9 @@ Namespace `Surl.Control`.
   0 to 4294967295, sets a stored file's or folder's owner and group through `IControlTarget.SetFileOwnerAsync`; `204`,
   `404 not_found` `no file at <path>` when nothing is there, `409` when the store records no more owners, `400` for a bad
   body or a path no request may name.
+- Peer links (ADR-0242 decision 9, BL-3189): `PUT /v1/links/{path}` with JSON `{"target":"<path>"}` makes one
+  (`204`; `409` peer links off, something there or too many; `404` no folder holds it; `400` a refused target or
+  path), and `GET /v1/links/{path}` answers `200 {"target":...}` or `404 not_found` `no link at <path>`.
 - Seed routes for the stores outside ADR-0124's four (ADR-0158 decision 9, BL-1168): `PUT /v1/keys/{database}/{key}`
   (query `expire_ms`), `POST /v1/directory` (`text/plain` LDIF) and `PUT /v1/zones/{apex}` (`text/plain` zone file);
   `IControlTarget` gains `SeedKeyAsync`, `SeedDirectoryAsync` and `SeedZoneAsync`. No `DELETE`: reset does it.
