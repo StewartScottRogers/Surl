@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Proxy/Surl.Protocol.Socks.UnitTests/Socks5GssApiTests.cs]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3241 — Fix AF-0004: SOCKS5 GSS-API tests for a wrong version and a wrong message type pass without those checks
 
@@ -55,3 +55,4 @@ The finding closes only when a later re-audit by the quality auditor confirms th
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. SOCKS5 GSS-API tests now fail when the context message's version, type or zero length check is removed
