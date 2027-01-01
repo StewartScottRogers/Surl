@@ -39,10 +39,17 @@ The finding closes only when a later re-audit by the quality auditor confirms th
 
 ## Acceptance criteria
 
-- [ ] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
-- [ ] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
+- [x] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+- The library was right; only the tests were wrong, so `touches` now names the test file. The "wrong version" and
+  "wrong message type" rows are their own test with a valid ticket, and the other malformed rows assert the log note
+  naming the context message ("zero length" also answered 01 FF for the token before).
+- Checks removed one at a time, code restored after each: both head checks fail 2 tests, the version check 1, the type
+  check 1, the zero length check 1 (of 387). The finding's reproduction on the commit: Failed 2, Passed 385.
+- Fast suite: 109 projects, 43136 passed, 0 failed, 13 skipped; build and format clean.
 
 ## Log
 
