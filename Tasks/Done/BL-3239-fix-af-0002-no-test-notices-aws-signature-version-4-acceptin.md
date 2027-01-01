@@ -8,7 +8,7 @@ depends-on: []
 touches: [Foundation/Surl.Authentication.UnitLibrary/AwsSigV4AuthenticationMethod.cs]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3239 — Fix AF-0002: No test notices AWS Signature Version 4 accepting an Authorization header that does not sign host
 
@@ -50,3 +50,4 @@ The library was already right; only the test was missing. `VerifyAsync_ARightSig
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. A test now fails when AWS Signature Version 4 accepts a rightly made signature that does not sign host
