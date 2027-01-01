@@ -93,7 +93,7 @@ public abstract record HttpAnswerBody
 
         /// <summary>
         /// Writes each part's preamble then copies its range, then writes the epilogue, stopping
-        /// at the first range the file could not give whole.
+        /// at the first range the file could not give whole. An empty preamble or epilogue is not written.
         /// </summary>
         /// <param name="destination">Where the body is written.</param>
         /// <param name="cancellationToken">Cancels the copy.</param>
@@ -104,7 +104,7 @@ public abstract record HttpAnswerBody
             long copied = 0;
             foreach (var part in Parts)
             {
-                await destination.WriteAsync(part.Preamble, cancellationToken);
+                await WriteUnlessEmptyAsync(destination, part.Preamble, cancellationToken);
                 var partCopied = await Store.CopyFileBytesAsync(Mapping, part.Range, destination, cancellationToken);
                 copied += partCopied;
                 if (partCopied < part.Range.ByteCount)
@@ -113,9 +113,19 @@ public abstract record HttpAnswerBody
                 }
             }
 
-            await destination.WriteAsync(Epilogue, cancellationToken);
+            await WriteUnlessEmptyAsync(destination, Epilogue, cancellationToken);
 
             return copied;
+        }
+
+        // Over TLS an empty write is a record with no data. One after the body reaches curl once it has read the whole
+        // response, so curl finds the idle connection dead and opens another for its next URL (AF-0017).
+        private static async ValueTask WriteUnlessEmptyAsync(Stream destination, ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
+        {
+            if (!bytes.IsEmpty)
+            {
+                await destination.WriteAsync(bytes, cancellationToken);
+            }
         }
     }
 

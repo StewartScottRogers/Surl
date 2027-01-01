@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary/HttpRangeSelection.cs]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3246 — Fix AF-0009: The limits of 100 ranges and a 1024-character Last-Event-ID are not pinned by any test
 
@@ -39,11 +39,16 @@ The finding closes only when a later re-audit by the quality auditor confirms th
 
 ## Acceptance criteria
 
-- [ ] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
-- [ ] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
+- [x] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+- Tests only: the range tests now use literal 100/101 instead of MaxRanges, and a new test sends a 1024- and a 1025-character Last-Event-ID.
+- Reproduction on 2027-01-01 (MaxRanges 101, LastEventId 1023): 2 failed of 2008. With 1025 instead of 1023: 2 failed of 2008.
 
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. Tests now pin the limits of 100 ranges and a 1024-character Last-Event-ID (AF-0009)

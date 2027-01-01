@@ -105,5 +105,8 @@ is not a failure: `gh run rerun <run> --failed` asks again. It is not a pass eit
   delete the folder the pinned Windows curl is in. Take `mingw64/` from the `Git-2.55.0.5-64-bit.tar.bz2` of the
   git-for-windows release `v2.55.0.windows.5`, check both SHA-256 values against `UpstreamCurlBuilds.json`, and copy it to
   `C:\Program Files\Git\mingw64`. Stewart approved this exact file on 2026-11-04; tell them when you do it again.
+  Writing there needs administrator rights. Without them, keep the same files in
+  `%LOCALAPPDATA%\Surl\upstream-curl-git-2.55.0.5\mingw64` and pass that `curl.exe` to `Record-CurlExchange.ps1` with
+  `-Curl`; look there before downloading. The conformance tests that use the pinned default path stay Inconclusive.
 - **Another repository's factory may be running.** Match a process by the full path of this checkout, never by a script's
   name alone.
