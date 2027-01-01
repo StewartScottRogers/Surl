@@ -5,10 +5,14 @@ using Surl.Protocol.Abstractions;
 namespace Surl.Api;
 
 // ADR-0237: ShutdownGracePeriod is how long disposing a server waits for a client that keeps its connection open.
-// The default's tests only ask that the wait was at least the period, and no test asks that anything was quick,
-// so a slow machine cannot fail one.
+// No test asks that anything was quick, so a slow machine cannot fail one. The engine ends a grace period by the
+// first of the server's clock and the system clock, so a test of what an ended exchange leaves behind picks a
+// grace period no run can spend on the system clock, and runs it out on the server's clock.
 public sealed partial class SurlServerTests
 {
+    // Unlike any other timer a server arms, so waiting for a timer this long waits for the shutdown grace.
+    private static readonly TimeSpan UnspendableGrace = TimeSpan.FromMinutes(77);
+
     // Just under the default 5 s, since a timer may fire a few milliseconds early.
     private static readonly TimeSpan DefaultGraceLowerBound = TimeSpan.FromSeconds(4.5);
 
@@ -31,16 +35,40 @@ public sealed partial class SurlServerTests
     [TestMethod]
     [DataRow("http", "GET /hello.txt HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n", "hello")]
     [DataRow("smtp", "EHLO test\r\n", "250 ")]
-    public async Task DisposeAsync_DefaultShutdownGraceWithAnOpenConnection_WaitsItOutAndLeavesTheLingeringClose(
+    public async Task DisposeAsync_DefaultShutdownGraceWithAnOpenConnection_ArmsFiveSecondsOnTheServersClock(
         string scheme, string request, string answer)
     {
         var connection = new LiveFakeConnection();
-        var (server, _) = await StartWithOpenConnectionAsync(scheme, connection, request, answer, grace: null);
-        var started = TimeProvider.System.GetTimestamp();
+        var (server, clock) = await StartWithOpenConnectionAsync(scheme, connection, request, answer, grace: null);
+        using var patience = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        patience.CancelAfter(Http3HangLimit);
+        var stopping = server.DisposeAsync().AsTask();
 
-        await server.DisposeAsync();
+        await clock.WaitForTimerAsync(TimeSpan.FromSeconds(5), patience.Token);
+        clock.Advance(TimeSpan.FromSeconds(5));
 
-        Assert.IsGreaterThanOrEqualTo(DefaultGraceLowerBound, TimeProvider.System.GetElapsedTime(started));
+        await stopping.WaitAsync(patience.Token);
+        await connection.Disposed;
+        Assert.AreEqual(SurlExitCode.Ok, await server.StopAsync());
+    }
+
+    [TestMethod]
+    [DataRow("http", "GET /hello.txt HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n", "hello")]
+    [DataRow("smtp", "EHLO test\r\n", "250 ")]
+    public async Task DisposeAsync_ShutdownGraceRunOutWithAnOpenConnection_CancelsItAndLeavesItsLingeringClose(
+        string scheme, string request, string answer)
+    {
+        var connection = new LiveFakeConnection();
+        var (server, clock) = await StartWithOpenConnectionAsync(scheme, connection, request, answer, UnspendableGrace);
+        using var patience = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        patience.CancelAfter(Http3HangLimit);
+        var stopping = server.DisposeAsync().AsTask();
+        await clock.WaitForTimerAsync(UnspendableGrace, patience.Token);
+        Assert.IsFalse(stopping.IsCompleted);
+
+        clock.Advance(UnspendableGrace);
+
+        await stopping.WaitAsync(patience.Token);
         await connection.Disposed;
         Assert.IsTrue(connection.LingeringCloseEnd.CanBeCanceled);
         Assert.IsFalse(connection.LingeringCloseEnd.IsCancellationRequested);
