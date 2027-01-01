@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Mail/Surl.LineProtocol.UnitLibrary, Protocols/Mail/Surl.LineProtocol.UnitTests, Protocols/Mail/Surl.Protocol.Smtp.UnitLibrary, Protocols/Mail/Surl.Protocol.Smtp.UnitTests, Protocols/Mail/Surl.Protocol.Pop3.UnitLibrary, Protocols/Mail/Surl.Protocol.Pop3.UnitTests, Protocols/Mail/Surl.Protocol.Imap.UnitLibrary, Protocols/Mail/Surl.Protocol.Imap.UnitTests, Application/Surl.Cli.Help.UnitLibrary, Application/Surl.Cli.Help.UnitTests, Protocols/Http/Surl.Protocol.HttpProxy.UnitTests, Protocols/Proxy/Surl.Protocol.Socks.UnitTests, Documentation/Planning/Decisions]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3236 — Fix AF-0015: close the security finding in the mail servers' line logging
 
@@ -33,3 +33,4 @@ A SASL exchange now withholds every client line from the line that starts it unt
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. SMTP, POP3 and IMAP logs and proxy tunnels withhold every line of a SASL exchange
