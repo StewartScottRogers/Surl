@@ -8,7 +8,7 @@ depends-on: []
 touches: [Gap/Tools/Measure-SchemeGap.ps1]
 requirement: none
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 ---
 # BL-3229 — Stop a slow first start of surl being measured as a scheme gap
 
@@ -50,3 +50,4 @@ and exits 7. Results: `dict` `match` after 2 starts; `http` `gap`, `exitCode` nu
 
 - 2026-12-31: Created.
 - 2026-12-31: Backlog -> Doing.
+- 2026-12-31: Doing -> Done. Measure-SchemeGap.ps1 starts a timed-out surl once more, so a slow first start is not measured as a gap
