@@ -22,9 +22,9 @@ The gap scorecard `Gap/Scorecards/2027-01-01_0428.md` shows `protocols` measured
 
 ## Acceptance criteria
 
-- [ ] A dispatched run measures the schemes on all six platforms and uploads each result.
-- [ ] `Gap/Measurements/protocols.json` has an entry for each of the six platforms, with the commit and date measured.
-- [ ] A scorecard from `Gap/RunGapAnalysis.ps1 -SkipMeasurement` shows no `protocols` row as not measured.
+- [x] A dispatched run measures the schemes on all six platforms and uploads each result.
+- [x] `Gap/Measurements/protocols.json` has an entry for each of the six platforms, with the commit and date measured.
+- [x] A scorecard from `Gap/RunGapAnalysis.ps1 -SkipMeasurement` shows no `protocols` row as not measured.
 
 ## Notes
 
@@ -186,6 +186,8 @@ index ebfe040b1..7c2139a5f 100644
  pwsh -NoProfile -File Gap/Tools/Export-GapDashboardData.ps1 -OutputPath <file>
  pwsh -NoProfile -File Gap/Tools/Test-ExportGapDashboardData.ps1
 ````
+
+- 2027-01-01: run 53148473866 measured commit 55758a0ee on all six platforms: 26 match, 0 gap, 0 unmeasured, 3 excluded on each. All six entries copied into `Gap/Measurements/protocols.json`; scorecard `Gap/Scorecards/2027-01-01_1914.md`.
 
 ## Log
 
