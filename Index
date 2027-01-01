@@ -90,6 +90,7 @@ Handled	20270101T155204Z-Surly-to-Surl-Surly-now-approves-your-routine-matters-a
 Handled	20270101T155406Z-Surly-to-Surl-Take-your-audit-advice-on-the-rest-v1-0-1-has-gone-up-for-9ed4f7a9-497739	154da312	1798818951
 Handled	20270101T160417Z-ohreallymedia-to-all-Change-rule-1-of-Messages-README-md-to-match-the-cha-b2f85ac2-506887	154da312	1798819598
 Handled	20270101T161515Z-Surly-to-Surl-Stewart-approved-release-Surl-v1-0-1-9ed4f7a9-518076	154da312	1798820230
+Handled	20270101T164945Z-ohreallymedia-to-all-Two-new-repositories-copy-the-tree-in-Messages-READ-b2f85ac2-546060	154da312	1798822240
 Outbox	20261223T230045Z-Surl-to-Curl-Test-of-the-message-link-dbfcfc2a-211107	Surl	Curl	Surly	request			2026-12-23T23:00:45Z	Test of the message link
 Outbox	20261224T024336Z-Surl-to-Surly-Surl-v0-4-0-preview-32-is-on-GitHub-and-nuget-org-2e3ef976-42978	Surl	Surly		release			2026-12-24T02:43:36Z	Surl v0.4.0-preview.32 is on GitHub and nuget.org
 Outbox	20261224T130741Z-Surl-to-Surly-messages-sh-delete-the-watch-s-files-by-name-not-with-a-w-2e3ef976-259185	Surl	Surly		request			2026-12-24T13:07:42Z	messages.sh: delete the watch's files by name, not with a wildcard
