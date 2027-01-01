@@ -35,3 +35,4 @@ Moving the reserve there covers them all.
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing.
