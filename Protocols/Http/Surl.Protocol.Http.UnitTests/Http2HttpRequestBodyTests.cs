@@ -60,6 +60,19 @@ public sealed class Http2HttpRequestBodyTests
     }
 
     [TestMethod]
+    public async Task DiscardAsync_ExactlyTheUploadLimit_IsReadWhole()
+    {
+        var test = new Http2TestStream(Http2TestStream.Get(), isBodyAnnounced: true, TestContext.CancellationToken);
+        var body = new Http2HttpRequestBody(test.Stream, expectsContinue: false, maxUploadBytes: 3);
+        test.Receive("abc");
+        test.End();
+
+        var outcome = await body.DiscardAsync(null, TestContext.CancellationToken);
+
+        Assert.AreEqual(HttpRequestBodyDiscardOutcome.Discarded, outcome);
+    }
+
+    [TestMethod]
     public async Task DiscardAsync_PastTheUploadLimit_IsTooLargeAndReplenishesNothing()
     {
         var test = new Http2TestStream(Http2TestStream.Get(), isBodyAnnounced: true, TestContext.CancellationToken);

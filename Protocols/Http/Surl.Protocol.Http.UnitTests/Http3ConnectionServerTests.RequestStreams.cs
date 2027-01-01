@@ -303,6 +303,20 @@ public sealed partial class Http3ConnectionServerTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_UploadOfExactlyMaxFilesize_IsStored()
+    {
+        using var client = new Http3TestClient();
+        var fileSystem = new InMemoryContentFileSystem(new FixedTimeProvider(HttpServerHarness.Now));
+        fileSystem.CreateDirectory(HttpServerHarness.Root);
+        await client.StartAsync(Token, limits: ExchangeLimits.Default with { MaxUploadBytes = 4 }, fileSystem: fileSystem, allowUploads: true);
+
+        client.Send(0, [.. client.Request("PUT", "/new.bin"), .. Http3TestClient.Frame(Http3FrameType.Data, Ascii("hell"))], fin: true);
+        await client.UntilAsync(() => client.HasEnded(0), Token);
+
+        Assert.AreEqual("201", client.Response(0).Status);
+    }
+
+    [TestMethod]
     public async Task ServeAsync_BytesAnswer_IsSentAsOneDataFrame()
     {
         using var client = new Http3TestClient();
