@@ -28,6 +28,9 @@ The gap scorecard `Gap/Scorecards/2027-01-01_0428.md` shows `protocols` measured
 
 ## Notes
 
+- 2027-01-01: the patch below is now on `factory/phase-1` (commit 55758a0ee) and was dispatched as run
+  53148473866; do not apply or dispatch it again. The two bullets after this one and the patch are history;
+  "When the run completes" is what remains.
 - The `protocols_gap` input and `protocols-gap` job are written and verified (whole build clean, 109 test
   projects passed, format clean; the job's two commands run on win-x64 measured every scheme as match or
   excluded). They are not on GitHub as files: the push was refused, "refusing to allow an OAuth App to create
@@ -191,3 +194,4 @@ index ebfe040b1..7c2139a5f 100644
 - 2027-01-01: Doing -> Blocked. Stewart: this computer's GitHub sign-in lacks the workflow scope, so the ci.yml change cannot be pushed. Grant it (gh auth refresh -h github.com -s workflow, then gh auth setup-git), then move to Backlog; the patch is in Notes.
 - 2027-01-01: Blocked -> Backlog. The gh token now has the workflow scope
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Blocked. Waiting for run:53148473866 (ci)
