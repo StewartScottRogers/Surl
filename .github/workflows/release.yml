@@ -24,6 +24,19 @@
 #     request that touches what it builds or what it checks, is a dry run: the same packages
 #     and checks, uploaded as workflow artifacts only, publishing nothing.
 #
+# The osx-x64 legs of a pull request's dry run run only when it changes a release or build file
+# (Stewart, 2027-01-01; ADR-0085 amendment 1). Those files are:
+#   * .github/workflows/release.yml and .github/actions/**
+#   * Test-AotConsumer.ps1, Test-NativeDebugSession.ps1, Test-NativeSymbols.ps1,
+#     Test-NuGetSymbolPackages.ps1, Test-PublishedSurl.ps1 and Test-SourceLinkInPackages.ps1
+#   * Application/Surl.Api.AotConsumer/** and UpstreamCurlBuilds.json
+#   * every *.csproj, and the root Surl.slnx, global.json, Directory.Build.props,
+#     Directory.Build.targets and Directory.Packages.props
+# The `legs` job holds that list and every matrix's legs. It only chooses legs: which pull requests
+# start this workflow is still the `paths` list below. A tag, the weekly schedule and a run by hand
+# always have the osx-x64 legs, and no other platform's legs are ever left out. A left-out leg makes
+# no job at all, so nothing waits on it; no job of this workflow is a required status check.
+#
 # osx-arm64 is left out for now (Stewart, 2026-12-23): GitHub has too few Apple silicon runners, and one
 # missing leg holds back the GitHub release and the nuget.org push. No osx-arm64 leg runs, and a release
 # carries 26 files (20 archives for 5 platforms, 6 packages), not the 30 described here. osx-x64 has a
@@ -105,18 +118,117 @@ env:
   VSTEST_CONNECTION_TIMEOUT: 300
 
 jobs:
+  # The legs of the publish, fast-tests, conformance and aot-consumer matrices, and which of them
+  # this run has: all of them, except that a pull request changing no release or build file has no
+  # osx-x64 leg (the header says which files count). A matrix cannot drop an `include` entry with
+  # `exclude` or a job `if`, so the legs are listed here and each matrix reads its own from an output.
+  legs:
+    name: Choose the legs of this run
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      publish: ${{ steps.legs.outputs.publish }}
+      fast-tests: ${{ steps.legs.outputs.fast-tests }}
+      conformance: ${{ steps.legs.outputs.conformance }}
+      aot-consumer: ${{ steps.legs.outputs.aot-consumer }}
+    steps:
+      - name: Choose the legs
+        id: legs
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Empty unless the run is a pull request's.
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+        run: |
+          $matrices = [ordered]@{}
+
+          # conformance: the conformance job runs against this leg's binary (ADR-0085, decision 2).
+          $matrices['publish'] = @'
+          [
+            { "rid": "win-x64",     "runner": "windows-latest",   "archive": "zip" },
+            { "rid": "win-arm64",   "runner": "windows-11-arm",   "archive": "zip",    "conformance": true },
+            { "rid": "linux-x64",   "runner": "ubuntu-22.04",     "archive": "tar.gz", "conformance": true },
+            { "rid": "linux-arm64", "runner": "ubuntu-22.04-arm", "archive": "tar.gz", "conformance": true },
+            { "rid": "osx-x64",     "runner": "macos-15-intel",   "archive": "tar.gz", "conformance": true }
+          ]
+          '@
+
+          $matrices['fast-tests'] = @'
+          [
+            { "rid": "win-arm64",   "runner": "windows-11-arm",   "shard": "all" },
+            { "rid": "linux-arm64", "runner": "ubuntu-22.04-arm", "shard": "all" },
+            { "rid": "osx-x64",     "runner": "macos-15-intel",   "shard": "networking" },
+            { "rid": "osx-x64",     "runner": "macos-15-intel",   "shard": "protocols" },
+            { "rid": "osx-x64",     "runner": "macos-15-intel",   "shard": "others" }
+          ]
+          '@
+
+          # upstream-curl-platform and upstream-curl-asset as in ci.yml (ADR-0016); the runner is the
+          # one the binary was published on. The last three are the builds BL-361 pinned, each run on
+          # a runner of its own architecture.
+          $matrices['conformance'] = @'
+          [
+            { "rid": "linux-x64", "runner": "ubuntu-22.04", "upstream-curl-platform": "linux-x64",
+              "upstream-curl-asset": "curl-linux-x86_64-musl-8.21.0.tar.xz", "openldap-upstream-curl": true },
+            { "rid": "linux-arm64", "runner": "ubuntu-22.04-arm", "upstream-curl-platform": "linux-arm64",
+              "upstream-curl-asset": "curl-linux-aarch64-musl-8.21.0.tar.xz" },
+            { "rid": "win-arm64", "runner": "windows-11-arm", "upstream-curl-platform": "win-arm64",
+              "upstream-curl-asset": "curl-windows-aarch64-8.21.0.tar.xz", "executable": "surl.exe" },
+            { "rid": "osx-x64", "runner": "macos-15-intel", "upstream-curl-platform": "osx-x64",
+              "upstream-curl-asset": "curl-macos-x86_64-8.21.0.tar.xz" }
+          ]
+          '@
+
+          $matrices['aot-consumer'] = @'
+          [
+            { "rid": "win-x64",     "runner": "windows-latest" },
+            { "rid": "win-arm64",   "runner": "windows-11-arm" },
+            { "rid": "linux-x64",   "runner": "ubuntu-22.04" },
+            { "rid": "linux-arm64", "runner": "ubuntu-22.04-arm" },
+            { "rid": "osx-x64",     "runner": "macos-15-intel" }
+          ]
+          '@
+
+          $releaseOrBuildFile = @(
+            '^\.github/workflows/release\.yml$'
+            '^\.github/actions/'
+            '^Test-(AotConsumer|NativeDebugSession|NativeSymbols|NuGetSymbolPackages|PublishedSurl|SourceLinkInPackages)\.ps1$'
+            '^Application/Surl\.Api\.AotConsumer/'
+            '^UpstreamCurlBuilds\.json$'
+            '\.csproj$'
+            '^(Surl\.slnx|global\.json|Directory\.Build\.props|Directory\.Build\.targets|Directory\.Packages\.props)$'
+          ) -join '|'
+
+          $withOsxX64 = $true
+          if ($env:PULL_REQUEST) {
+            # The whole pull request's files, as `paths` sees them; a rename counts under both names.
+            $changed = @(gh api --paginate "repos/$env:GITHUB_REPOSITORY/pulls/$env:PULL_REQUEST/files" --jq '.[] | .filename, (.previous_filename // empty)')
+            if ($LASTEXITCODE -ne 0) { throw "Could not list the files of pull request $env:PULL_REQUEST." }
+            $matched = @($changed | Where-Object { $_ -cmatch $releaseOrBuildFile })
+            # GitHub lists at most 3000 files of a pull request, so a list that long may be cut short.
+            $withOsxX64 = $matched.Count -gt 0 -or $changed.Count -ge 3000
+            "$($matched.Count) of $($changed.Count) changed files are release or build files:"
+            $matched
+          }
+          "osx-x64 legs: $(if ($withOsxX64) { 'included' } else { 'left out' })"
+
+          foreach ($name in $matrices.Keys) {
+            $legs = @($matrices[$name] | ConvertFrom-Json | Where-Object { $withOsxX64 -or $_.rid -ne 'osx-x64' })
+            $line = "$name=$(ConvertTo-Json -InputObject $legs -Compress)"
+            $line
+            $line | Add-Content -LiteralPath $env:GITHUB_OUTPUT
+          }
+
   publish:
     name: Publish ${{ matrix.rid }}
+    needs: legs
     strategy:
       fail-fast: false
       matrix:
-        # conformance: the conformance job runs against this leg's binary (decision 2).
-        include:
-          - { rid: win-x64,     runner: windows-latest,    archive: zip }
-          - { rid: win-arm64,   runner: windows-11-arm,    archive: zip,    conformance: true }
-          - { rid: linux-x64,   runner: ubuntu-22.04,      archive: tar.gz, conformance: true }
-          - { rid: linux-arm64, runner: ubuntu-22.04-arm,  archive: tar.gz, conformance: true }
-          - { rid: osx-x64,     runner: macos-15-intel,    archive: tar.gz, conformance: true }
+        include: ${{ fromJSON(needs.legs.outputs.publish) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     env:
@@ -345,15 +457,11 @@ jobs:
   # --no-build.
   fast-tests:
     name: Fast tests ${{ matrix.rid }} (${{ matrix.shard }})
+    needs: legs
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { rid: win-arm64,   runner: windows-11-arm,   shard: all }
-          - { rid: linux-arm64, runner: ubuntu-22.04-arm, shard: all }
-          - { rid: osx-x64,     runner: macos-15-intel,   shard: networking }
-          - { rid: osx-x64,     runner: macos-15-intel,   shard: protocols }
-          - { rid: osx-x64,     runner: macos-15-intel,   shard: others }
+        include: ${{ fromJSON(needs.legs.outputs.fast-tests) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
@@ -401,35 +509,14 @@ jobs:
 
   conformance:
     name: Conformance against the published ${{ matrix.rid }}
-    needs: publish
+    needs: [legs, publish]
     # Runs for whichever legs published, so one broken leg does not hide another's result;
     # a leg that did not publish leaves no artifact, and its conformance job fails.
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.legs.result == 'success' }}
     strategy:
       fail-fast: false
       matrix:
-        # upstream-curl-platform and upstream-curl-asset as in ci.yml (ADR-0016); the runner
-        # is the one the binary was published on.
-        include:
-          - rid: linux-x64
-            runner: ubuntu-22.04
-            upstream-curl-platform: linux-x64
-            upstream-curl-asset: curl-linux-x86_64-musl-8.21.0.tar.xz
-            openldap-upstream-curl: true
-          # The three builds BL-361 pinned, each run on a runner of its own architecture.
-          - rid: linux-arm64
-            runner: ubuntu-22.04-arm
-            upstream-curl-platform: linux-arm64
-            upstream-curl-asset: curl-linux-aarch64-musl-8.21.0.tar.xz
-          - rid: win-arm64
-            runner: windows-11-arm
-            upstream-curl-platform: win-arm64
-            upstream-curl-asset: curl-windows-aarch64-8.21.0.tar.xz
-            executable: surl.exe
-          - rid: osx-x64
-            runner: macos-15-intel
-            upstream-curl-platform: osx-x64
-            upstream-curl-asset: curl-macos-x86_64-8.21.0.tar.xz
+        include: ${{ fromJSON(needs.legs.outputs.conformance) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
@@ -614,16 +701,11 @@ jobs:
   # The release job needs this job, so one failing leg blocks the GitHub release and the nuget.org push.
   aot-consumer:
     name: AOT consumer ${{ matrix.rid }}
-    needs: pack
+    needs: [legs, pack]
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { rid: win-x64,     runner: windows-latest }
-          - { rid: win-arm64,   runner: windows-11-arm }
-          - { rid: linux-x64,   runner: ubuntu-22.04 }
-          - { rid: linux-arm64, runner: ubuntu-22.04-arm }
-          - { rid: osx-x64,     runner: macos-15-intel }
+        include: ${{ fromJSON(needs.legs.outputs.aot-consumer) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
