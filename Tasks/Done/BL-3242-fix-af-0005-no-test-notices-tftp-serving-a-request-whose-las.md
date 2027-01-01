@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/FileTransfer/Surl.Protocol.Tftp.UnitTests]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3242 — Fix AF-0005: No test notices TFTP serving a request whose last byte is not zero
 
@@ -50,3 +50,4 @@ The defect is the missing test, so only `TftpProtocolServerTests` changed; `Tftp
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. A TFTP request whose last byte is not zero is now tested to be answered ERROR 4.
