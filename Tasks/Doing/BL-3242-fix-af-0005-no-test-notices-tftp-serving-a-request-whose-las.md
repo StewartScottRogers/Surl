@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: []
-touches: [Protocols/FileTransfer/Surl.Protocol.Tftp.UnitLibrary/TftpRequest.cs]
+touches: [Protocols/FileTransfer/Surl.Protocol.Tftp.UnitTests]
 requirement: none
 created: 2027-01-01
 completed:
@@ -39,10 +39,12 @@ The finding closes only when a later re-audit by the quality auditor confirms th
 
 ## Acceptance criteria
 
-- [ ] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
+- [x] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
 - [ ] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+The defect is the missing test, so only `TftpProtocolServerTests` changed; `TftpRequest.cs` is untouched and `touches` was corrected to the test project. With `&& datagram[^1] == 0` removed, the new data row and `ServeAsync_LastOptionValueNotZeroTerminated_IsAnsweredWithError4` both fail (2 failed, 180 passed), in this worktree and by the finding's reproduction.
 
 ## Log
 
