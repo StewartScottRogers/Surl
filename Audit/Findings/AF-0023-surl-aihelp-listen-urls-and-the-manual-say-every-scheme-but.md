@@ -3,8 +3,8 @@ id: AF-0023
 title: surl --aihelp listen-urls and the manual say every scheme but tftp listens on TCP; coap, coaps and wireguard are UDP, dns and syslog also UDP
 auditor: truthfulness
 severity: Medium
-status: proposed
-reason:
+status: accepted
+reason: Stewart accepted it on 2027-01-01, on the session's advice.
 key: truthfulness:Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.ListenUrls.cs:every-other-scheme-on-tcp-false-help
 task: none
 tasks:
@@ -43,3 +43,4 @@ Select-String -Path Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpPros
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> accepted. Stewart accepted it on 2027-01-01, on the session's advice.

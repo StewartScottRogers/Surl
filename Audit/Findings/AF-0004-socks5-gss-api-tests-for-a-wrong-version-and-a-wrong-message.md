@@ -3,8 +3,8 @@ id: AF-0004
 title: SOCKS5 GSS-API tests for a wrong version and a wrong message type pass without those checks
 auditor: quality
 severity: Medium
-status: proposed
-reason:
+status: accepted
+reason: Stewart accepted it on 2027-01-01, on the session's advice.
 key: quality:Protocols/Proxy/Surl.Protocol.Socks.UnitLibrary/Socks5GssApiNegotiation.cs:message-version-and-type-untested
 task: none
 tasks:
@@ -43,3 +43,4 @@ $d=Join-Path $env:TEMP 'surl-qa-socks'; git -c core.longpaths=true worktree add 
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> accepted. Stewart accepted it on 2027-01-01, on the session's advice.

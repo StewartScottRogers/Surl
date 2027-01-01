@@ -3,8 +3,8 @@ id: AF-0013
 title: DTLS (coaps) accepts a server-authentication-only certificate as a client certificate under --cacert
 auditor: security
 severity: Critical
-status: proposed
-reason:
+status: accepted
+reason: Stewart accepted it on 2027-01-01, on the session's advice.
 key: security:Cryptography/Surl.Dtls.UnitLibrary/DtlsClientCertificate.cs:chain-check-ignores-client-authentication-eku
 task: none
 tasks:
@@ -43,3 +43,4 @@ dotnet build Cryptography/Surl.Dtls.UnitLibrary -c Release -m:2 -v q | Out-Null;
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> accepted. Stewart accepted it on 2027-01-01, on the session's advice.

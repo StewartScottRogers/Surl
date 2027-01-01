@@ -3,8 +3,8 @@ id: AF-0011
 title: No test reads a config file or mailbox file of exactly 16777216 bytes
 auditor: quality
 severity: Low
-status: proposed
-reason:
+status: accepted
+reason: Stewart accepted it on 2027-01-01, on the session's advice.
 key: quality:Application/Surl.Cli.UnitLibrary:file-of-exactly-the-size-limit-untested
 task: none
 tasks:
@@ -43,3 +43,4 @@ $d=Join-Path $env:TEMP 'surl-qa-cli'; git -c core.longpaths=true worktree add --
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> accepted. Stewart accepted it on 2027-01-01, on the session's advice.

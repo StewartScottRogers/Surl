@@ -3,8 +3,8 @@ id: AF-0006
 title: The Digest test row 'nc of seven digits' passes without the eight-digit rule
 auditor: quality
 severity: Medium
-status: proposed
-reason:
+status: accepted
+reason: Stewart accepted it on 2027-01-01, on the session's advice.
 key: quality:Foundation/Surl.Authentication.UnitLibrary/DigestAnswer.cs:nonce-count-length-untested
 task: none
 tasks:
@@ -43,3 +43,4 @@ $d=Join-Path $env:TEMP 'surl-qa-nc'; git -c core.longpaths=true worktree add --d
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> accepted. Stewart accepted it on 2027-01-01, on the session's advice.

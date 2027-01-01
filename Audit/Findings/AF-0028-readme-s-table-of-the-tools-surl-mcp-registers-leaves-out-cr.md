@@ -3,8 +3,8 @@ id: AF-0028
 title: README's table of the tools surl-mcp registers leaves out create_link, read_link and set_file_owner
 auditor: truthfulness
 severity: Medium
-status: proposed
-reason:
+status: accepted
+reason: Stewart accepted it on 2027-01-01, on the session's advice.
 key: truthfulness:README.md:surl-mcp-tool-table-false-statement
 task: none
 tasks:
@@ -43,3 +43,4 @@ $table = [regex]::Match((Get-Content README.md -Raw), '(?s)registers these tools
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> accepted. Stewart accepted it on 2027-01-01, on the session's advice.

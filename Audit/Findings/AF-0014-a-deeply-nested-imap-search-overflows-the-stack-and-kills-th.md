@@ -3,8 +3,8 @@ id: AF-0014
 title: A deeply nested IMAP SEARCH overflows the stack and kills the whole surl process
 auditor: security
 severity: High
-status: proposed
-reason:
+status: accepted
+reason: Stewart accepted it on 2027-01-01, on the session's advice.
 key: security:Protocols/Mail/Surl.Protocol.Imap.UnitLibrary/ImapSearchParser.cs:read-key-recursion-unbounded
 task: none
 tasks:
@@ -43,3 +43,4 @@ dotnet publish Application/Surl.Console -c Release -p:PublishAot=false -m:2 -o "
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> accepted. Stewart accepted it on 2027-01-01, on the session's advice.

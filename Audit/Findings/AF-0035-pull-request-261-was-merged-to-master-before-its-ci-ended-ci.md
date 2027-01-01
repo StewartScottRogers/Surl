@@ -3,8 +3,8 @@ id: AF-0035
 title: Pull request 261 was merged to master before its CI ended, CI then failed on macOS, and no task was filed for 91 minutes
 auditor: process
 severity: High
-status: proposed
-reason:
+status: accepted
+reason: Stewart accepted it on 2027-01-01, on the session's advice.
 key: process:ci:tls-close-test-merge-ci-red
 task: none
 tasks:
@@ -43,3 +43,4 @@ gh pr view 261 --json mergedAt,headRefOid; gh run view 51714581058 --json conclu
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> accepted. Stewart accepted it on 2027-01-01, on the session's advice.

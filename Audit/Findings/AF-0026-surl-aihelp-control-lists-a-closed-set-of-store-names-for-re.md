@@ -3,8 +3,8 @@ id: AF-0026
 title: surl --aihelp control lists a closed set of store names for reset and snapshot, but the endpoint accepts others
 auditor: truthfulness
 severity: Medium
-status: proposed
-reason:
+status: accepted
+reason: Stewart accepted it on 2027-01-01, on the session's advice.
 key: truthfulness:Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Control.cs:stores-query-names-false-help
 task: none
 tasks:
@@ -43,3 +43,4 @@ $t = Join-Path $env:TEMP ([guid]::NewGuid()); dotnet publish Application/Surl.Co
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> accepted. Stewart accepted it on 2027-01-01, on the session's advice.

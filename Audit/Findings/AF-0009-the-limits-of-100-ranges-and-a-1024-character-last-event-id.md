@@ -3,8 +3,8 @@ id: AF-0009
 title: The limits of 100 ranges and a 1024-character Last-Event-ID are not pinned by any test
 auditor: quality
 severity: Medium
-status: proposed
-reason:
+status: accepted
+reason: Stewart accepted it on 2027-01-01, on the session's advice.
 key: quality:Protocols/Http/Surl.Protocol.Http.UnitLibrary:range-count-and-last-event-id-limits-unpinned
 task: none
 tasks:
@@ -43,3 +43,4 @@ $d=Join-Path $env:TEMP 'surl-qa-bounds'; git -c core.longpaths=true worktree add
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> accepted. Stewart accepted it on 2027-01-01, on the session's advice.

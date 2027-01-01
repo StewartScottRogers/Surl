@@ -3,8 +3,8 @@ id: AF-0020
 title: KafkaGroupCoordinator's comment says it is never reset, but it has a public Reset that the broker state calls
 auditor: truthfulness
 severity: Medium
-status: proposed
-reason:
+status: accepted
+reason: Stewart accepted it on 2027-01-01, on the session's advice.
 key: truthfulness:Protocols/Messaging/Surl.Extended.Protocol.Kafka.UnitLibrary/KafkaGroupCoordinator.cs:never-reset-false-doc-comment
 task: none
 tasks:
@@ -43,3 +43,4 @@ Select-String -Path Protocols/Messaging/Surl.Extended.Protocol.Kafka.UnitLibrary
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> accepted. Stewart accepted it on 2027-01-01, on the session's advice.

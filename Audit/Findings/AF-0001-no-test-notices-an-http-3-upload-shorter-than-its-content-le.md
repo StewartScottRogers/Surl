@@ -3,8 +3,8 @@ id: AF-0001
 title: No test notices an HTTP/3 upload shorter than its content-length being stored
 auditor: quality
 severity: High
-status: proposed
-reason:
+status: accepted
+reason: Stewart accepted it on 2027-01-01, on the session's advice.
 key: quality:Protocols/Http/Surl.Protocol.Http.UnitLibrary/Http3HttpRequestBody.cs:content-length-mismatch-untested
 task: none
 tasks:
@@ -43,3 +43,4 @@ $d=Join-Path $env:TEMP 'surl-qa-h3'; git -c core.longpaths=true worktree add --d
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> accepted. Stewart accepted it on 2027-01-01, on the session's advice.

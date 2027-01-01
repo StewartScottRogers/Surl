@@ -3,8 +3,8 @@ id: AF-0029
 title: Root CLAUDE.md's repository layout lists only Redis under Protocols/DataStore; Memcached is there too
 auditor: truthfulness
 severity: Medium
-status: proposed
-reason:
+status: accepted
+reason: Stewart accepted it on 2027-01-01, on the session's advice.
 key: truthfulness:CLAUDE.md:datastore-layout-false-statement
 task: none
 tasks:
@@ -43,3 +43,4 @@ Select-String -Path CLAUDE.md -Pattern 'DataStore/' | ForEach-Object { $_.Line }
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> accepted. Stewart accepted it on 2027-01-01, on the session's advice.

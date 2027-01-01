@@ -3,8 +3,8 @@ id: AF-0021
 title: TokenCheckResult describes Malformed and WrongType for token type 2 only, though the type 1 checker returns them too
 auditor: truthfulness
 severity: Medium
-status: proposed
-reason:
+status: accepted
+reason: Stewart accepted it on 2027-01-01, on the session's advice.
 key: truthfulness:Protocols/Http/Surl.PrivacyPass.UnitLibrary/TokenCheckResult.cs:type-1-token-false-doc-comment
 task: none
 tasks:
@@ -43,3 +43,4 @@ Select-String -Path Protocols/Http/Surl.PrivacyPass.UnitLibrary/TokenCheckResult
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> accepted. Stewart accepted it on 2027-01-01, on the session's advice.

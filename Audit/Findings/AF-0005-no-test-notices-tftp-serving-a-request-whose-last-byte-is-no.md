@@ -3,8 +3,8 @@ id: AF-0005
 title: No test notices TFTP serving a request whose last byte is not zero
 auditor: quality
 severity: Medium
-status: proposed
-reason:
+status: accepted
+reason: Stewart accepted it on 2027-01-01, on the session's advice.
 key: quality:Protocols/FileTransfer/Surl.Protocol.Tftp.UnitLibrary/TftpRequest.cs:missing-terminator-untested
 task: none
 tasks:
@@ -43,3 +43,4 @@ $d=Join-Path $env:TEMP 'surl-qa-tftp'; git -c core.longpaths=true worktree add -
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> accepted. Stewart accepted it on 2027-01-01, on the session's advice.

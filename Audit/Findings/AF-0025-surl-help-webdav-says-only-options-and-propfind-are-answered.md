@@ -3,8 +3,8 @@ id: AF-0025
 title: surl --help --webdav says only OPTIONS and PROPFIND are answered; surl serves the full set of WebDAV write and lock methods
 auditor: truthfulness
 severity: Medium
-status: proposed
-reason:
+status: accepted
+reason: Stewart accepted it on 2027-01-01, on the session's advice.
 key: truthfulness:Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs:webdav-methods-false-help
 task: none
 tasks:
@@ -43,3 +43,4 @@ $t = Join-Path $env:TEMP ([guid]::NewGuid()); dotnet publish Application/Surl.Co
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> accepted. Stewart accepted it on 2027-01-01, on the session's advice.

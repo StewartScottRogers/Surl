@@ -3,8 +3,8 @@ id: AF-0024
 title: surl --aihelp security accounts for its options with 'the other thirteen' but leaves out 14 options in its own table
 auditor: truthfulness
 severity: Medium
-status: proposed
-reason:
+status: accepted
+reason: Stewart accepted it on 2027-01-01, on the session's advice.
 key: truthfulness:Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Security.cs:other-thirteen-false-help
 task: none
 tasks:
@@ -43,3 +43,4 @@ $o = (dotnet run --project Application/Surl.Console -c Release -p:PublishAot=fal
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> accepted. Stewart accepted it on 2027-01-01, on the session's advice.

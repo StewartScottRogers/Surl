@@ -3,8 +3,8 @@ id: AF-0019
 title: SurlExitCode.MalformedUrl says no URL at all is exit 3, but surl exits 2
 auditor: truthfulness
 severity: High
-status: proposed
-reason:
+status: accepted
+reason: Stewart accepted it on 2027-01-01, on the session's advice.
 key: truthfulness:Foundation/Surl.Protocol.Abstractions.UnitLibrary/SurlExitCode.cs:malformed-url-no-url-false-doc-comment
 task: none
 tasks:
@@ -43,3 +43,4 @@ Select-String -Path Foundation/Surl.Protocol.Abstractions.UnitLibrary/SurlExitCo
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> accepted. Stewart accepted it on 2027-01-01, on the session's advice.

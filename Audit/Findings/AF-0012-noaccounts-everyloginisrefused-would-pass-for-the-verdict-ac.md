@@ -3,8 +3,8 @@ id: AF-0012
 title: NoAccounts_EveryLoginIsRefused would pass for the verdict AcceptedUnchecked
 auditor: quality
 severity: Low
-status: proposed
-reason:
+status: accepted
+reason: Stewart accepted it on 2027-01-01, on the session's advice.
 key: quality:Foundation/Surl.Authentication.UnitTests/PasswordLoginPolicyTests.cs:no-accounts-refused-weak-assertion
 task: none
 tasks:
@@ -43,3 +43,4 @@ Select-String -Path Foundation/Surl.Authentication.UnitTests/PasswordLoginPolicy
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> accepted. Stewart accepted it on 2027-01-01, on the session's advice.

@@ -3,8 +3,8 @@ id: AF-0017
 title: HTTPS file answers end with an empty TLS record, so curl finds the kept-alive connection dead and reconnects for the next URL
 auditor: conformance
 severity: Medium
-status: proposed
-reason:
+status: accepted
+reason: Stewart accepted it on 2027-01-01, on the session's advice.
 key: conformance:Protocols/Http/Surl.HttpServing.UnitLibrary/HttpAnswerBody.cs:empty-epilogue-write-breaks-https-reuse
 task: none
 tasks:
@@ -43,3 +43,4 @@ $t = Join-Path $env:TEMP 'surl-repro-reuse'; New-Item -ItemType Directory -Force
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> accepted. Stewart accepted it on 2027-01-01, on the session's advice.

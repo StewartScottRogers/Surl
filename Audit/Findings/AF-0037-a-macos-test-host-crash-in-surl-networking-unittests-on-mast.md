@@ -3,8 +3,8 @@ id: AF-0037
 title: A macOS test host crash in Surl.Networking.UnitTests on master was never filed
 auditor: process
 severity: Low
-status: proposed
-reason:
+status: accepted
+reason: Stewart accepted it on 2027-01-01, on the session's advice.
 key: process:ci:networking-test-host-crash-ci-red
 task: none
 tasks:
@@ -43,3 +43,4 @@ gh run view 51776144466 --log-failed | Select-String 'test run was aborted'; git
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> accepted. Stewart accepted it on 2027-01-01, on the session's advice.

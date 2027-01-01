@@ -3,8 +3,8 @@ id: AF-0022
 title: surl --aihelp exit-codes misstates how a missing --cacert file is reported
 auditor: truthfulness
 severity: Medium
-status: proposed
-reason:
+status: accepted
+reason: Stewart accepted it on 2027-01-01, on the session's advice.
 key: truthfulness:Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.ExitCodes.cs:missing-cacert-report-false-help
 task: none
 tasks:
@@ -43,3 +43,4 @@ dotnet run --project Application/Surl.Console -c Release -p:PublishAot=false -- 
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> accepted. Stewart accepted it on 2027-01-01, on the session's advice.

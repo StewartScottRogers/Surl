@@ -3,8 +3,8 @@ id: AF-0002
 title: No test notices AWS Signature Version 4 accepting an Authorization header that does not sign host
 auditor: quality
 severity: High
-status: proposed
-reason:
+status: accepted
+reason: Stewart accepted it on 2027-01-01, on the session's advice.
 key: quality:Foundation/Surl.Authentication.UnitLibrary/AwsSigV4AuthenticationMethod.cs:header-form-unsigned-host-untested
 task: none
 tasks:
@@ -43,3 +43,4 @@ $d=Join-Path $env:TEMP 'surl-qa-sig'; git -c core.longpaths=true worktree add --
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> accepted. Stewart accepted it on 2027-01-01, on the session's advice.

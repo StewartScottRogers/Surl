@@ -3,8 +3,8 @@ id: AF-0015
 title: A SASL response sent before the server's prompt is written unmasked to the verbose log
 auditor: security
 severity: Medium
-status: proposed
-reason:
+status: accepted
+reason: Stewart accepted it on 2027-01-01, on the session's advice.
 key: security:Protocols/Mail/Surl.LineProtocol.UnitLibrary/SaslLineRedactionRule.cs:pipelined-response-not-masked
 task: none
 tasks:
@@ -43,3 +43,4 @@ dotnet publish Application/Surl.Console -c Release -p:PublishAot=false -m:2 -o "
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> accepted. Stewart accepted it on 2027-01-01, on the session's advice.

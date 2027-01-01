@@ -3,8 +3,8 @@ id: AF-0030
 title: Measure-IntegrationThroughput.ps1 help says the lock-time median uses the nearest rank; the code averages the two middle values
 auditor: truthfulness
 severity: Low
-status: proposed
-reason:
+status: accepted
+reason: Stewart accepted it on 2027-01-01, on the session's advice.
 key: truthfulness:Measure-IntegrationThroughput.ps1:lock-median-nearest-rank-false-help
 task: none
 tasks:
@@ -43,3 +43,4 @@ Select-String -Path Measure-IntegrationThroughput.ps1 -Pattern 'Median and p90|n
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> accepted. Stewart accepted it on 2027-01-01, on the session's advice.

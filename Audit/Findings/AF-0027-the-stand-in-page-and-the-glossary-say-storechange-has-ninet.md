@@ -3,8 +3,8 @@ id: AF-0027
 title: The stand-in page and the glossary say StoreChange has nineteen members; it has 21
 auditor: truthfulness
 severity: Medium
-status: proposed
-reason:
+status: accepted
+reason: Stewart accepted it on 2027-01-01, on the session's advice.
 key: truthfulness:Documentation/Wiki/Surl-As-A-Stand-In.md:store-change-count-false-statement
 task: none
 tasks:
@@ -43,3 +43,4 @@ Select-String -Path Documentation/Wiki/Surl-As-A-Stand-In.md,Documentation/Wiki/
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> accepted. Stewart accepted it on 2027-01-01, on the session's advice.
