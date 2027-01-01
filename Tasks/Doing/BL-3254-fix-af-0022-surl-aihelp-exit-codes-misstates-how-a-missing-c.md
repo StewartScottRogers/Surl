@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: docs
 depends-on: []
-touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.ExitCodes.cs]
+touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.ExitCodes.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpProse.cs, Application/Surl.Cli.Help.UnitTests/AiHelpTextTests.cs]
 requirement: none
 created: 2027-01-01
 completed:
@@ -39,10 +39,13 @@ The finding closes only when a later re-audit by the truthfulness auditor confir
 
 ## Acceptance criteria
 
-- [ ] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
-- [ ] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
+- [x] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+- The help was wrong, not the behaviour (ADR-0010 records the two-line form as upstream curl's), so the reproduction's output is unchanged: the two lines and exit 2, and nothing with `-s`. The exit-codes page now says exactly that, and the overview no longer says every refusal writes the `try` line.
+- The page quotes the two `--cacert` lines, so they joined the list in `Prose_EverySurlLineQuoted_IsOneTheCodeWrites`.
 
 ## Log
 

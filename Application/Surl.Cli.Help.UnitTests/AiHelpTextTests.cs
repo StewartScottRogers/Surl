@@ -135,8 +135,9 @@ public sealed partial class AiHelpTextTests
             "",
             "A flag whose Allowed values say `--no-<name> turns it off` is turned off with `--no-<name>`, such as `--no-verbose`.",
             "",
-            "An option or argument the command line refuses writes `surl: option --<name>: <reason>` to stderr, then "
-                + "`surl: try 'surl --help' or 'surl --manual' for more information`, and exits 2.",
+            "An option or argument refused as the command line is read mostly writes `surl: option --<name>: <reason>` to stderr, "
+                + "then `surl: try 'surl --help' or 'surl --manual' for more information`, and exits 2; the exit-codes topic says "
+                + "how other failures are written.",
             "",
             "## Conventions",
             "",
@@ -1042,8 +1043,13 @@ public sealed partial class AiHelpTextTests
             "Every exit code surl returns, with what it means and what to do next. The Exit codes section of every other topic lists "
                 + "the codes tied to that topic; this page lists them all.",
             "",
-            "A failure writes a `surl:` line naming what failed to stderr: `surl: (N) <message>` for a failure found once the "
-                + "command line is read, or `surl: option --<name>: <reason>` and the `try` line for a refused command line.",
+            "A failure writes one or more `surl:` lines naming what failed to stderr. A command line refused as it is read often "
+                + "writes `surl: option --<name>: <reason>` or `surl: (N) <message>`, and most option refusals follow theirs with "
+                + "the `try` line.",
+            "",
+            "A failure found once the command line is read writes no `try` line, and usually `surl: (N) <message>`. Some of its "
+                + "lines have no `(N)`: a `--cacert` file that does not exist writes `surl: The file '<path>' provided to --cacert "
+                + "does not exist`, then `surl: option --cacert: is badly used here`, and exits 2.",
             "",
             "With `-s` and without `-S`, a failure found once the command line is read writes nothing, and only the exit code "
                 + "says what failed; a refused command line is always written, except that a listen URL whose scheme is not served (exit 1) counts as a failure found once the command line is read.",
@@ -1237,6 +1243,9 @@ public sealed partial class AiHelpTextTests
             "surl: (N) <message>",
             "surl: (N)",
             "surl: warning:",
+            // Written by Surl.Composition's ServerTlsComposition.DescribeTlsFileFailure, whose tests pin both (BL-3254).
+            "surl: The file '<path>' provided to --cacert does not exist",
+            "surl: option --cacert: is badly used here",
             "surl: (124) Directory <path> is in use by another surl process",
             "surl: (37) Could not open directory <path>",
             // Written by Surl.Composition when it opens a --share folder, whose tests pin it (BL-988).

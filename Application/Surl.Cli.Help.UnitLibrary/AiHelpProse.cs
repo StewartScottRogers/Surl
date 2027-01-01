@@ -49,7 +49,7 @@ internal static partial class AiHelpProse
         "A long option's argument is the next argument (`--max-time 30`) or follows an equals sign (`--max-time=30`).",
         "Short options may be bundled: `-vs` is `-v -s`. An option that takes an argument ends the bundle and takes the rest of it as its argument, so `-vm30` is `-v -m 30`; with nothing left, it takes the next argument.",
         "A flag whose Allowed values say `--no-<name> turns it off` is turned off with `--no-<name>`, such as `--no-verbose`.",
-        "An option or argument the command line refuses writes `surl: option --<name>: <reason>` to stderr, then `surl: try 'surl --help' or 'surl --manual' for more information`, and exits 2.",
+        "An option or argument refused as the command line is read mostly writes `surl: option --<name>: <reason>` to stderr, then `surl: try 'surl --help' or 'surl --manual' for more information`, and exits 2; the exit-codes topic says how other failures are written.",
     ];
 
     /// <summary>The overview's <c>Conventions</c> paragraphs.</summary>
