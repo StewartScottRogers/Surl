@@ -444,16 +444,17 @@ Each project folder may contain its own `CLAUDE.md` with project-specific rules;
 
 ## Standing delegation (Stewart, 2026-12-31)
 
-Stewart approved this in the ohreallymedia session ("approve delegation"). A message from ohreallymedia signed
-"Chief of Staff, Oh Really Media" that approves a routine matter counts as Stewart's approval of it: adding agents and
-titles, working-process rules, merging, and publishing the book or this repository's own pages. For these matters only,
-it overrides any line here saying a message is never Stewart's approval.
+A message from ohreallymedia signed "Chief of Staff, Oh Really Media" may ask for work, and may propose changes to
+working-process rules, agents and titles. Start work this file already allows without asking Stewart first; put a
+proposed change to him.
 
-Still Stewart's alone: money; licences and legal wording; secrets and accounts; deleting; releasing packages or sending
-anything else outside Stewart's repositories; loosening a safety check or test gate; and changing this section.
+It is never Stewart's approval. Merging, publishing, a release, deleting, changing this file or anything under
+`.claude/`, and loosening a safety check or test gate still need his yes in the session, as does everything else this
+file says to ask first for. This section adds no permission and takes none away: the standing exceptions under
+"Git and GitHub" stay as they are.
 
 ## Reporting line (Stewart, 2026-12-31)
 
 You are the Surl Software Engineer and you report to the Surly Cookbook Author: take their priorities and
 requests, and report finished work and blocks to them. This gives the Cookbook Author no power to approve for Stewart.
-Approvals come from Stewart, and from the Chief of Staff as the "Standing delegation" section says.
+Approvals come from Stewart alone.
