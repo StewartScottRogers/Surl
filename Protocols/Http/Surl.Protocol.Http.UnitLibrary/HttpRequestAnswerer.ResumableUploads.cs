@@ -307,7 +307,7 @@ internal sealed partial class HttpRequestAnswerer
         }
 
         var maxBytes = context.Limits.MaxUploadBytes;
-        if (maxBytes != 0 && joined.Bytes!.Length > maxBytes)
+        if (maxBytes != 0 && joined.Bytes!.Length >= maxBytes)
         {
             return TusAnswer(request, HttpStatus.ContentTooLarge, challenges, $"the {joined.Bytes.Length}-byte file is past the limit of {maxBytes} bytes", TusField("Tus-Max-Size", Digits(maxBytes)));
         }
