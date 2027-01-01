@@ -3,8 +3,8 @@ id: GF-0013
 title: The linux-x64 libtests binary is built without libssh2, so SFTP libtest cases 582 and 583 cannot run
 area: behaviour
 severity: Low
-status: open
-reason:
+status: closed
+reason: Run 2027-01-01_0428 measured every item match or excluded.
 platforms: linux-x64
 items: protocol-missing:<name>
 key: behaviour:the-linux-x64-libtests-binary-is-built-without-libssh2-so-sf
@@ -13,7 +13,7 @@ tasks: BL-3225
 found: 2026-12-31
 found-at: 104768ca7e4f06bf6562af59fb239a4dda927faf
 regression: false
-closed:
+closed: 2027-01-01
 ---
 # GF-0013 - The linux-x64 libtests binary is built without libssh2, so SFTP libtest cases 582 and 583 cannot run
 
@@ -34,8 +34,10 @@ The linux-x64 libtests binary is built without libssh2, so SFTP libtest cases 58
 ## Measurements
 
 - 2026-12-31_1615: linux-x64 protocol-missing:<name> unmeasured: 2 cases skipped as protocol-missing:<name>
+- 2027-01-01_0428: linux-x64 protocol-missing:<name> match: 0 cases skipped as protocol-missing:<name>
 
 ## Log
 
 - 2026-12-31: filed open by run 2026-12-31_1615.
 - 2026-12-31: Filed BL-3225.
+- 2027-01-01: open -> closed. Run 2027-01-01_0428 measured every item match or excluded.
