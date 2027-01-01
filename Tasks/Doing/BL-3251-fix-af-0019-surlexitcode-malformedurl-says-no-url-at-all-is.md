@@ -5,7 +5,7 @@ priority: High
 assignee: Claude
 pipeline: docs
 depends-on: []
-touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary/SurlExitCode.cs]
+touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary/SurlExitCode.cs, Documentation/Planning/Decisions/ADR-0005-surls-exit-code-table.md]
 requirement: none
 created: 2027-01-01
 completed:
@@ -39,10 +39,13 @@ The finding closes only when a later re-audit by the truthfulness auditor confir
 
 ## Acceptance criteria
 
-- [ ] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
-- [ ] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
+- [x] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+- The comment now says a command line with no listen URL is FailedInit (2). ADR-0005's MalformedUrl row, which the finding also names, made the same claim and is corrected too (added to touches).
+- Reproduction run 2027-01-01: the comment line no longer claims the case; surl still writes '(2) no URL specified' and exits 2.
 
 ## Log
 
