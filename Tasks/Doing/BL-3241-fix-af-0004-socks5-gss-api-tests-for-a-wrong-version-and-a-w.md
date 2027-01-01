@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: []
-touches: [Protocols/Proxy/Surl.Protocol.Socks.UnitLibrary/Socks5GssApiNegotiation.cs]
+touches: [Protocols/Proxy/Surl.Protocol.Socks.UnitTests/Socks5GssApiTests.cs]
 requirement: none
 created: 2027-01-01
 completed:

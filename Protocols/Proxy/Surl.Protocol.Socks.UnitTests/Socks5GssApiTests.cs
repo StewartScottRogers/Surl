@@ -131,16 +131,32 @@ public sealed class Socks5GssApiTests
 
     [TestMethod]
     [DataRow(new byte[] { }, DisplayName = "no message")]
-    [DataRow(new byte[] { 0x02, 0x01, 0x00, 0x01, 0x60 }, DisplayName = "wrong version")]
-    [DataRow(new byte[] { 0x01, 0x02, 0x00, 0x01, 0x60 }, DisplayName = "wrong message type")]
     [DataRow(new byte[] { 0x01, 0x01, 0x00, 0x00 }, DisplayName = "zero length")]
     [DataRow(new byte[] { 0x01, 0x01, 0x00, 0x05, 0x60 }, DisplayName = "truncated token")]
     public async Task ServeAsync_MalformedContextMessage_AnswersFailure(byte[] message)
     {
-        var (client, _, _) = await ServeAsync(Login(), null, GreetingWithGssApi, message);
+        var (client, _, log) = await ServeAsync(Login(), null, GreetingWithGssApi, message);
 
         CollectionAssert.AreEqual((byte[])[0x05, 0x01, .. Failure], client.WrittenBytes);
         Assert.IsTrue(client.WritesCompleted);
+        Assert.Contains("Answered 01 FF: the GSS-API context message is missing or malformed.", log.Notes);
+    }
+
+    [TestMethod]
+    [DataRow((byte)0x02, (byte)0x01, DisplayName = "wrong version")]
+    [DataRow((byte)0x01, (byte)0x02, DisplayName = "wrong message type")]
+    public async Task ServeAsync_ValidTokenUnderAWrongContextMessageHead_AnswersFailure(byte version, byte type)
+    {
+        var ticket = Ticket(mutualRequired: false);
+        var message = Message(type, ticket.Build());
+        message[0] = version;
+
+        var (client, origin, log) = await ServeAsync(Login(), null, GreetingWithGssApi, message, Message(0x02, [0x01]), ConnectRequest);
+
+        CollectionAssert.AreEqual((byte[])[0x05, 0x01, .. Failure], client.WrittenBytes);
+        Assert.IsTrue(client.WritesCompleted);
+        Assert.IsEmpty(origin.WrittenBytes);
+        Assert.Contains("Answered 01 FF: the GSS-API context message is missing or malformed.", log.Notes);
     }
 
     [TestMethod]
