@@ -17,7 +17,7 @@ Giving up a computer: [Retiring a computer](New-Computer.md#retiring-a-computer)
 | Protocols that do the same job share one store, and one configuration model covers the command line, `-K`, `Surl.Api` and `Surl.Mcp`. Never give a server a private store where a shared one fits. | 2026-11-04 |
 | The Gource video is 4K at most, never 8K. | 2026-10-01 |
 | Anything the tooling speaks aloud says "Surl", because another repository's factory may use the same voice. | 2026-09-29 |
-| The macOS checks stay optional on `master`. They still run on every pull request. Making them required needs a new yes. | 2026-12-23 |
+| `Build and test` and `Upstream test cases` on macOS are required checks on `master`: "yes, make the Surl macOS jobs required". | 2027-01-01 |
 | At most 9 subagents and 64 GB of RAM for Surl on the 128 GB machine it was set for. On a smaller computer use fewer: `task-board.ps1 capacity` gives a limit, and free memory decides. | 2026-12-03 |
 
 ## Working the board with subagents
@@ -51,14 +51,14 @@ Giving up a computer: [Retiring a computer](New-Computer.md#retiring-a-computer)
 
 ## Merging to `master`
 
-`master` is protected: no force push, no deletion, administrators included. It requires `Build and test` and `Upstream test
-cases` on Ubuntu, `Build and test` on Windows, and `VM socket integration tests` on Ubuntu. Renaming one of those jobs in
-`ci.yml` blocks every merge until the protection names the new job. No review is required.
+`master` is protected: no force push, no deletion, administrators included. It requires `Build and test` on Windows, Ubuntu
+and macOS, `Upstream test cases` on Ubuntu and macOS, and `VM socket integration tests` on Ubuntu. Renaming one of those
+jobs in `ci.yml` blocks every merge until the protection names the new job. No review is required.
 
-**The protection is not the rule.** The macOS jobs are not required checks, so GitHub allows a merge while they are still
-running or after they failed. `CLAUDE.md` does not: merge only when the whole `CI` run of the pull request's head commit
-has ended in `success`, which takes in all three systems. Pull request 261 was merged as soon as the required checks
-passed, and its macOS tests then failed on `master` (audit finding AF-0035). Ask, and merge only on `completed success`:
+**The protection is not the whole rule.** `CI` has jobs the protection does not name. Merge only when the whole `CI` run of
+the pull request's head commit has ended in `success`. Before the macOS jobs were required, pull request 261 was merged
+while they still ran, and its macOS tests then failed on `master` (audit finding AF-0035). Ask, and merge only on
+`completed success`:
 
 ```
 gh run list --workflow CI --commit <head sha> --event pull_request --limit 1 --json status,conclusion
@@ -79,8 +79,8 @@ is not a failure: `gh run rerun <run> --failed` asks again. It is not a pass eit
    go lower than the newest version. Stewart confirms the number.
 2. **Add the rows.** Copy the *Current* table's rows, with the new version, into the Releases table of
    `Documentation/Conformance/Upstream-Test-Case-Pass-Rate.md`, and merge that to `master`. Without them the workflow fails.
-3. **Look at the macOS job first.** `Build and test (macos-latest)` is optional for a merge, but `release.yml` runs the same tests on a Mac
-   and publishes nothing when they fail. Tag only once that job has passed on the commit, or on one with the same code.
+3. **Look at the macOS job first.** `release.yml` runs the same tests as `Build and test (macos-latest)` on a Mac and
+   publishes nothing when they fail. Tag only once that job has passed on the commit, or on one with the same code.
 4. **Tag that merge commit** `v<version>` and push the tag. Do not create a draft release first: `release.yml` takes any
    release of that name for a finished one and attaches no files.
 5. **Wait for `release.yml`.** It builds, tests, creates the GitHub release and pushes three packages to nuget.org through

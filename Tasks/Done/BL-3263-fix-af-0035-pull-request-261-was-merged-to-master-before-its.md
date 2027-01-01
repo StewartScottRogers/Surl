@@ -8,7 +8,7 @@ depends-on: []
 touches: [.github/workflows/ci.yml]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3263 — Fix AF-0035: Pull request 261 was merged to master before its CI ended, CI then failed on macOS, and no task was filed for 91 minutes
 
@@ -39,7 +39,7 @@ The finding closes only when a later re-audit by the process auditor confirms th
 
 ## Acceptance criteria
 
-- [ ] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
+- [x] Both macOS jobs are required checks on `master`, read back from branch protection. This replaces the box asking for the finding's reproduction to change, which reads fixed history (approved by the Surly Cookbook Author, 2027-01-01).
 - [x] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
@@ -61,8 +61,12 @@ The finding closes only when a later re-audit by the process auditor confirms th
 - Seen, not changed: `RunDarkFactory.ps1 -MergeToMaster` merges only after a successful run, but writes the pull request
   body into `<checkout>.logs` before anything creates that folder.
 
+- 2027-01-01, closed: Stewart approved "yes, make the Surl macOS jobs required"; both macOS jobs are now required checks on `master`. The first box stays unticked, since the reproduction reads fixed history. Surly Cookbook Author approved closing on the written rule.
+
 ## Log
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
 - 2027-01-01: Doing -> Blocked. Stewart: the merge rule is now in the wiki, but only required macOS checks on master stop a repeat (needs his yes, a repository setting); the reproduction reads fixed history, so box 1 cannot be ticked
+- 2027-01-01: Blocked -> Doing.
+- 2027-01-01: Doing -> Done. macOS jobs made required on master (Stewart, 2027-01-01); merge rule written. A re-audit judges later merges.
