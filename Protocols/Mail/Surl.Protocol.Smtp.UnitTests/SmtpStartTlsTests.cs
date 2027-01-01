@@ -220,6 +220,32 @@ public sealed class SmtpStartTlsTests
             Utf8(connection.WrittenBytes));
     }
 
+    [TestMethod]
+    public async Task ServeAsync_AuthBeforeTheNewEhlo_Answers503SendEhloFirst()
+    {
+        var connection = await ServeStartTlsAsync(new InMemoryConnection(Ascii("EHLO c\r\nSTARTTLS\r\n", "AUTH PLAIN AHVzZXIAc2VjcmV0\r\n")));
+
+        Assert.AreEqual(Greeting + EhloReplyWithStartTls + ReadyToStartTls + "503 5.5.1 Send EHLO first\r\n", Utf8(connection.WrittenBytes));
+    }
+
+    // The login is dropped at STARTTLS, so a fault rule scoped to its account no longer matches.
+    [TestMethod]
+    public async Task ServeAsync_RuleScopedToTheAccountLoggedInBeforeStartTls_DoesNotFireAfterTheUpgrade()
+    {
+        var clock = new ManualTimeProvider();
+        var mailPolicy = new ScriptedMailAuthenticationPolicy(["PLAIN"], null, ScriptedMailAuthenticationPolicy.Ended(SaslLoginOutcome.Accepted));
+        var server = new SmtpProtocolServer(new AnonymousAuthenticationPolicy(), mailPolicy, AnonymousStore(clock), isTlsUpgradeAvailable: true);
+        var faults = new ScriptedFaultPlan(new FaultRule("f1", FaultKind.Error) { Scheme = "smtp", Command = "NOOP", Account = "user" });
+        var events = new RecordingSurlEventPublisher();
+        var connection = new InMemoryConnection(Ascii("EHLO c\r\nAUTH PLAIN AHVzZXIAc2VjcmV0\r\nSTARTTLS\r\n", "NOOP\r\n"));
+
+        await server.ServeAsync(connection, Context(clock, TestContext.CancellationToken) with { Faults = faults, Events = events });
+
+        StringAssert.EndsWith(Utf8(connection.WrittenBytes), ReadyToStartTls + "250 2.0.0 OK\r\n");
+        Assert.IsNull(faults.Points[^1].Account);
+        Assert.IsEmpty(events.Events);
+    }
+
     private async Task<InMemoryConnection> ServeStartTlsAsync(InMemoryConnection connection, IExchangeLog? log = null)
     {
         var clock = new ManualTimeProvider();
