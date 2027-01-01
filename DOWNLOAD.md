@@ -1,8 +1,8 @@
 # Download
 
 Surl's releases are at https://github.com/StewartScottRogers/Surl/releases. The latest on
-2026-12-29 is [v1.0.0](https://github.com/StewartScottRogers/Surl/releases/tag/v1.0.0),
-the first full release. It has no macOS Arm64 files: on an Apple silicon Mac, use
+2027-01-01 is [v1.0.1](https://github.com/StewartScottRogers/Surl/releases/tag/v1.0.1).
+It has no macOS Arm64 files: on an Apple silicon Mac, use
 [v0.4.0-preview.30](https://github.com/StewartScottRogers/Surl/releases/tag/v0.4.0-preview.30), as
 [Installers](#installers) shows.
 `surl` answers `http`, `https` and the other schemes the README lists under
@@ -14,7 +14,7 @@ the first full release. It has no macOS Arm64 files: on an Apple silicon Mac, us
 Pushing a `v*` tag runs `.github/workflows/release.yml`, which publishes the native
 ahead-of-time `surl` and `surl-mcp` binaries for six platforms and attaches their archives,
 with a `SHA256SUMS` file, to a GitHub release. A release can lack a platform's files, as
-v1.0.0 lacks macOS Arm64's:
+v1.0.1 lacks macOS Arm64's:
 
 | Platform | `surl` archive | `surl-mcp` archive |
 | --- | --- | --- |
@@ -109,7 +109,7 @@ irm https://raw.githubusercontent.com/StewartScottRogers/Surl/master/install.ps1
 
 To install another release, set `SURL_VERSION` for `install.sh`, or run `install.ps1` with
 `-Version`, naming the tag. An Apple silicon Mac needs this now, because `install.sh` fails there on
-v1.0.0, which has no macOS Arm64 files:
+v1.0.1, which has no macOS Arm64 files:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/StewartScottRogers/Surl/master/install.sh | SURL_VERSION=v0.4.0-preview.30 sh

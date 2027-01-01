@@ -44,7 +44,7 @@ Where it stands:
   `Documentation/Planning/Decisions` holds 237 architecture decision records.
 - **Gates.** CI builds and runs the fast tests on Windows, Linux and macOS before anything
   merges to `master`.
-- **Releases.** `v0.1.0` was tagged on 2026-11-16. On 2026-12-29 the latest is `v1.0.0`, the first full release, with
+- **Releases.** `v0.1.0` was tagged on 2026-11-16. On 2027-01-01 the latest is `v1.0.1`, with
   three NuGet packages and binaries for five platforms; it has none for macOS on Arm64
   ([download page](DOWNLOAD.md)). The
   [releases page](https://github.com/StewartScottRogers/Surl/releases) lists them all.
