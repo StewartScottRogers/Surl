@@ -184,7 +184,7 @@ public sealed class SmtpProtocolServer : IConnectionProtocolServer, IConnectionR
 
     /// <summary>
     /// Creates the redactor that masks <c>AUTH</c> initial responses and the answers to
-    /// <c>334 </c> continuations as <c>****</c> in the exchange log, and leaves <c>DATA</c>
+    /// the client lines of a SASL exchange as <c>****</c> in the exchange log, and leaves <c>DATA</c>
     /// content as it arrived (ADR-0183).
     /// </summary>
     /// <param name="context">The exchange the redactor is for.</param>

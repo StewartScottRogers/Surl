@@ -54,8 +54,9 @@ implicit TLS apart by `IConnection.TlsSession`, never by the scheme.
   `ImapLineRedactionRule` per exchange in a `LineBytesRedactor`, and the exchange log shows `****`
   for what the rule withholds: the password of `LOGIN` (atom, quoted string or literal, a literal
   masked once for each line it spans) and, through a `SaslLineRedactionRule`, an `AUTHENTICATE`
-  initial response and each client line that answers a `+ ` continuation (a lone `*` and an empty
-  line are logged as sent). Other literals, an `APPEND` message included, are logged unchanged, and
+  initial response and every client line of that SASL exchange, received before or after its `+ `
+  continuation (a lone `*` and an empty line are logged as sent). A `LOGIN` line withheld that way
+  still has the literal it announces followed. Other literals, an `APPEND` message included, are logged unchanged, and
   the `+` that invites a literal does not count as a SASL continuation; after a synchronizing
   literal marker, a first server line that does not start with `+` cancels the literal. A run of
   more than 64 KiB with no CR LF is `****` whatever it holds, because `LineBytesRedactor` holds no

@@ -37,8 +37,10 @@ and for binary logins (amendments 23 and 25):
 - `SaslLineRedactionRule` (BL-1428, ADR-0183) - an `ILineRedactionRule` for `LineBytesRedactor`:
   masks the initial response on `[tag] AUTH mech <b64>` as `****`, however many spaces and tabs
   separate those words (ADR-0183, amendments 2, 4 and 7; on a line with a tab, `"`, `'` or a bare
-  CR (ADR-0182, amendment 33) nothing after `****` is written), and the client line after a server line starting with the
-  continuation prefix (`334 `, `+ `); `*`, empty and unprompted lines pass unchanged. When a
+  CR (ADR-0182, amendment 33) nothing after `****` is written), and every client line of the SASL
+  exchange (ADR-0183, amendment 10): from a line with a mechanism after the command word, or a server
+  line starting with the continuation prefix (`334 `, `+ `), until the server sends any other line or
+  the client sends `*`; `*`, empty lines and lines received with no exchange open pass unchanged. When a
   command word is followed by `AUTH` or `AUTHENTICATE`, the third and fourth words are both masked
   (amendment 5).
 - `TunnelLinesRedactor` (BL-1767, ADR-0182 amendment 20) - the exchange-log redactor for the text a

@@ -223,4 +223,23 @@ public sealed class SaslLineRedactionRuleTests
         Assert.AreEqual("AUTH LOGIN\r\n****\r\n", Wire.Text(output.WrittenSpan));
         Assert.AreEqual("AUTH PLAIN ****\r\n", Chunked(SmtpRule(), "AUTH PLAIN AGFsaWNl\r\n"));
     }
+
+    [TestMethod]
+    public void Redact_LinesReceivedAfterAStartLineBeforeAnyReply_AreAllMaskedUntilTheServerAnswers()
+    {
+        var rule = SmtpRule();
+        Assert.AreEqual("AUTH LOGIN\r\n****\r\n****\r\n", Chunked(rule, "AUTH LOGIN\r\nYWxpY2U=\r\nczNjcmV0\r\n"));
+        rule.ObserveSent("334 VXNlcm5hbWU6\r\n"u8);
+        rule.ObserveSent("235 2.7.0 Authentication successful\r\n"u8);
+        Assert.AreEqual("QUIT", Redact(rule, "QUIT"));
+    }
+
+    [TestMethod]
+    public void Redact_SecondAnswerToOnePrompt_IsMasked()
+    {
+        var rule = SmtpRule();
+        rule.ObserveSent("334 VXNlcm5hbWU6\r\n"u8);
+        Assert.AreEqual("****", Redact(rule, "YWxpY2U="));
+        Assert.AreEqual("****", Redact(rule, "czNjcmV0"));
+    }
 }

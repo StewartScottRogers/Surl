@@ -94,8 +94,12 @@ public sealed class Pop3ExchangeLogRedactionTests
             Run([(true, "RETR 1\r\n"), (false, "+OK 133 octets\r\nFrom: a\r\n.\r\n"), (true, "USER alice\r\n")]));
 
     [TestMethod]
-    public void PassAnsweringAContinuation_IsMaskedAndTheMarkIsConsumed() =>
+    public void PassAnsweringAContinuation_IsMaskedAndTheServersAnswerEndsTheExchange() =>
         Assert.AreEqual(
             "PASS ****\r\nUSER x\r\n",
-            Run([(false, "+ \r\n"), (true, "PASS s3cret\r\n"), (true, "USER x\r\n")]));
+            Run([(false, "+ \r\n"), (true, "PASS s3cret\r\n"), (false, "-ERR refused\r\n"), (true, "USER x\r\n")]));
+
+    [TestMethod]
+    public void AuthLoginAnswersReceivedBeforeAnyPrompt_AreMasked() =>
+        Assert.AreEqual("AUTH LOGIN\r\n****\r\n****\r\n", Logged("AUTH LOGIN\r\nYWxpY2U=\r\nczNjcmV0\r\n"));
 }

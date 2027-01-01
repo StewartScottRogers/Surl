@@ -6,7 +6,7 @@ namespace Surl.Protocol.Smtp;
 
 /// <summary>
 /// The <see cref="ILineRedactionRule"/> of one SMTP exchange: it withholds the <c>AUTH</c> initial
-/// response and every answer to a <c>334 </c> continuation through <see cref="SaslLineRedactionRule"/>,
+/// response and every client line of a SASL exchange through <see cref="SaslLineRedactionRule"/>,
 /// and logs the message lines between a <c>354</c> reply and the terminating <c>.</c> line as they
 /// arrived, because message content is not a credential (ADR-0183).
 /// </summary>

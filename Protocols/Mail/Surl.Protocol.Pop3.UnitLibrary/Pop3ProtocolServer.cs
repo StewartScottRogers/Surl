@@ -139,7 +139,7 @@ public sealed class Pop3ProtocolServer : IConnectionProtocolServer, IConnectionR
 
     /// <summary>
     /// Creates the redactor that writes the argument of <c>PASS</c>, an <c>AUTH</c> initial response
-    /// and every answer to a <c>+ </c> continuation as <c>****</c> in the exchange log (ADR-0182,
+    /// and every client line of a SASL exchange as <c>****</c> in the exchange log (ADR-0182,
     /// decision 6; ADR-0183).
     /// </summary>
     /// <param name="context">The exchange the redactor is for.</param>

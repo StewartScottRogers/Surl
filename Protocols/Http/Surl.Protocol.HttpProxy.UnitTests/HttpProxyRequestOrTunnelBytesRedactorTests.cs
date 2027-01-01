@@ -130,9 +130,9 @@ public sealed class HttpProxyRequestOrTunnelBytesRedactorTests
     }
 
     [TestMethod]
-    [DataRow("AUTH alice \"a b\"\r\nPING\r\n", "AUTH alice ****\r\nPING\r\n")]
-    [DataRow("AUTH alice 'a b'\r\nPING\r\n", "AUTH alice ****\r\nPING\r\n")]
-    [DataRow("AUTH \"al ice\" \"a b\"\r\nPING\r\n", "AUTH \"al ****\r\nPING\r\n")]
+    [DataRow("AUTH alice \"a b\"\r\nPING\r\n", "AUTH alice ****\r\n****\r\n")]
+    [DataRow("AUTH alice 'a b'\r\nPING\r\n", "AUTH alice ****\r\n****\r\n")]
+    [DataRow("AUTH \"al ice\" \"a b\"\r\nPING\r\n", "AUTH \"al ****\r\n****\r\n")]
     public void Redact_TunnelledInlineAuthWithAQuotedArgument_LogsNothingAfterTheMask(string sent, string expected)
     {
         Assert.AreEqual(Connect + expected, LoggedTunnel(sent));

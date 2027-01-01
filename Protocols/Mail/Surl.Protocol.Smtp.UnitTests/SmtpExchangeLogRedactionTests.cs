@@ -50,4 +50,10 @@ public sealed class SmtpExchangeLogRedactionTests
         Assert.AreEqual(
             ".\r\nAUTH PLAIN ****\r\n",
             Logged([("354 go\r\n", ".\r\n"), ("250 ok\r\n", "AUTH PLAIN abc\r\n")]));
+
+    [TestMethod]
+    public void AuthLoginAnswersReceivedBeforeAnyPrompt_AreLoggedMasked() =>
+        Assert.AreEqual(
+            "AUTH LOGIN\r\n****\r\n****\r\n",
+            Logged([("220 hi\r\n", "AUTH LOGIN\r\nYWxpY2U=\r\nczNjcmV0\r\n")]));
 }
