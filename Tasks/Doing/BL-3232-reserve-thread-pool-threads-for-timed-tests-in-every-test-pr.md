@@ -26,11 +26,19 @@ Moving the reserve there covers them all.
 
 ## Acceptance criteria
 
-- [ ] The root `MSTestSettings.cs`, or a file every test project links, raises the thread pool's minimum, and the WireGuard
+- [x] The root `MSTestSettings.cs`, or a file every test project links, raises the thread pool's minimum, and the WireGuard
       project's own copy is gone.
-- [ ] The whole fast suite passes.
+- [x] The whole fast suite passes.
 
 ## Notes
+
+- The reserve is a root file of its own, `TimedTestThreadPoolReserve.cs`, linked by `Directory.Build.props` into every
+  `*UnitTests` project, not a class in `MSTestSettings.cs`: the three Conformance test projects remove the root
+  `MSTestSettings.cs` for their own capped one, and two of them would have had no reserve.
+- It only raises the minimum (`Math.Max`), so `Surl.Conformance.UnitTests`' `ThreadPoolSetup` (512) still wins there.
+- No test was found that depends on the pool's default minimum.
+- `Get-AffectedProjects.ps1` lists the new file as solution-wide, since no project folder holds it.
+- Whole fast suite on Windows: 109 test projects, 43117 passed, 13 skipped, 0 failed.
 
 ## Log
 
