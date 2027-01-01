@@ -81,6 +81,11 @@ is not a failure: `gh run rerun <run> --failed` asks again.
 
 ## Traps
 
+- **Windows Defender.** Do not build, unpack, copy or scan on this computer a file that Defender detects, or a variant of
+  one, unless Stewart has first been told which alerts will appear and has said yes. Use a container or a GitHub runner.
+  Nobody clicks Allow or Restore on a quarantined item or changes Defender's settings. (Chief of Staff's broadcast of
+  2027-01-01, after another repository's testing raised trojan alerts without warning.)
+
 - **"not a git repository: C:\Program Files\Git\cmd".** The shell inherited a wrong `GIT_DIR`. Run
   `Remove-Item env:GIT_DIR` first, or start again from a new terminal.
 - **Conformance tests turn Inconclusive, "is not installed: ...\mingw64\bin\curl.exe".** Git for Windows 2.56 and later
