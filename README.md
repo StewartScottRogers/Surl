@@ -206,8 +206,7 @@ The first five are `--allow-anonymous` (accept most requests and
 logins without checking credentials; `surl --help --allow-anonymous` lists the checks and refusals that
 stay), `--allow-plaintext-auth` (check passwords sent in clear), `--auth <methods>`
 (the HTTP, SASL and SMB methods accepted), `--self-signed` and `--throwaway-hostkey`; the
-others (`--az-plaintext`, `--control`, `--control-token-file`, `--fault`, `--gs-plaintext`,
-`--oci-plaintext`, `--s3-plaintext`) are named in `surl --aihelp security`.
+others are named in `surl --aihelp security`.
 `surl --help testing` says what each loosens and why none is the default.
 
 ## FTP, FTPS, SCP and SFTP

@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: docs
 depends-on: []
-touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Security.cs]
+touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Security.cs, README.md]
 requirement: none
 created: 2027-01-01
 completed:
