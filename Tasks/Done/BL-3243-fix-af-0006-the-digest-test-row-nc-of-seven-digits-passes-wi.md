@@ -5,10 +5,10 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: []
-touches: [Foundation/Surl.Authentication.UnitLibrary/DigestAnswer.cs]
+touches: [Foundation/Surl.Authentication.UnitTests/DigestAuthenticationMethodTests.cs]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3243 — Fix AF-0006: The Digest test row 'nc of seven digits' passes without the eight-digit rule
 
@@ -39,11 +39,17 @@ The finding closes only when a later re-audit by the quality auditor confirms th
 
 ## Acceptance criteria
 
-- [ ] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
-- [ ] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
+- [x] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+The fix is test-only: `DigestAnswer.cs` was right. `Answer_RightResponseOverAnNcNotEightHexDigits_IsRefused` signs each refused nc (seven digits, nine digits, not hex), so only its form can refuse it. The old 'nc not hex' row had the same flaw. With the length rule removed, 2 of 1629 fail (seven and nine digits); with the hex rule removed, 1 fails; the code was restored. The finding's reproduction now fails its test run, as expected.
+
+Follow-up seen, not widened into this task: removing `parameters["qop"] == "auth"` still leaves all 1629 tests passing, because the 'qop=auth-int' row changes qop after the response is computed.
 
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. The Digest nc tests sign the refused nc, so each fails when its rule is removed (AF-0006; re-audit closes it).

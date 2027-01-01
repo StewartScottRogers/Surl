@@ -11,13 +11,18 @@ ohreallymedia  (publisher)
 │   └── Curl   (program)
 ├── Snippy     (book)
 │   └── Snip   (program)
-└── ScOWLy     (book)
-    ├── ScOWL         (program)
-    ├── ScOWL-Nest    (test databases)
-    └── ScOWL-Wisdom  (ontologies)
+├── ScOWLy     (book)
+│   ├── ScOWL         (program)
+│   ├── ScOWL-Nest    (test databases)
+│   └── ScOWL-Wisdom  (ontologies)
+└── AgentJig           (the Engineering Manager; Stewart directs it)
+    ├── AgentJig.Claude    (Claude Code extensions)
+    ├── AgentJiggy.Claude  (its handbook)
+    ├── AgentJig.Herdr     (herdr extensions)
+    └── AgentJiggy.Herdr   (its handbook)
 ```
 
-A repository exchanges messages with its parent and its children. Surl and Curl also write to each other, and Surly gets a copy. [Links.md](Links.md) holds this repository's links. Anything further away goes through the parent, except a [broadcast](#broadcasts).
+A repository exchanges messages with its parent and its children. Surl and Curl also write to each other, and Surly gets a copy. Each AgentJig and its AgentJiggy also write to each other. [Links.md](Links.md) holds this repository's links. Anything further away goes through the parent, except a [broadcast](#broadcasts).
 
 ## Using it
 

@@ -38,9 +38,9 @@ public enum SurlExitCode
     FailedInit = 2,
 
     /// <summary>
-    /// The listen URL cannot be parsed: no host, a bad IPv6 literal, a port outside
-    /// 0-65535, or no URL at all. The same number as upstream curl's
-    /// <c>CURLE_URL_MALFORMAT</c>.
+    /// The listen URL cannot be parsed: no host, a bad IPv6 literal or a port outside
+    /// 0-65535, for example. A command line with no listen URL is <see cref="FailedInit"/>,
+    /// not this. The same number as upstream curl's <c>CURLE_URL_MALFORMAT</c>.
     /// </summary>
     MalformedUrl = 3,
 

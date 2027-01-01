@@ -5,10 +5,10 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: []
-touches: [Protocols/FileTransfer/Surl.Protocol.Tftp.UnitLibrary/TftpRequest.cs]
+touches: [Protocols/FileTransfer/Surl.Protocol.Tftp.UnitTests]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3242 — Fix AF-0005: No test notices TFTP serving a request whose last byte is not zero
 
@@ -39,11 +39,15 @@ The finding closes only when a later re-audit by the quality auditor confirms th
 
 ## Acceptance criteria
 
-- [ ] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
-- [ ] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
+- [x] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+The defect is the missing test, so only `TftpProtocolServerTests` changed; `TftpRequest.cs` is untouched and `touches` was corrected to the test project. With `&& datagram[^1] == 0` removed, the new data row and `ServeAsync_LastOptionValueNotZeroTerminated_IsAnsweredWithError4` both fail (2 failed, 180 passed), in this worktree and by the finding's reproduction.
 
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. A TFTP request whose last byte is not zero is now tested to be answered ERROR 4.

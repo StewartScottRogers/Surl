@@ -5,10 +5,10 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: []
-touches: [Application/Surl.Cli.UnitLibrary/FaultReplyShapes.cs]
+touches: [Application/Surl.Cli.UnitTests/CommandLineParserFaultTests.cs]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3247 — Fix AF-0010: No test notices --fault accepting SMB warning codes as errors
 
@@ -39,11 +39,18 @@ The finding closes only when a later re-audit by the quality auditor confirms th
 
 ## Acceptance criteria
 
-- [ ] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
-- [ ] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
+- [x] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+- Test-only fix: SMB warning-code rows (80000005, BFFFFFFF) refused and C0000000 accepted in CommandLineParserFaultTests. The production code was already right.
+- 2027-01-01 (resumed): reproduction now fails 2 of 2536 Cli tests with the change planted; temporary worktree removed. Build clean, fast suite 43142 passed, 13 skipped, 0 failed across 109 test projects; format clean.
+
+- 2027-01-01, factory closed: stopped while verifying. The work is on origin branch `factory/BL-3247`; its suite result was never reported, so build and test it before integrating.
 
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. Tests now refuse SMB warning codes as --fault error replies; AF-0010's planted change fails 2 tests

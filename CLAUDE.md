@@ -349,6 +349,11 @@ The `Solution Items` and `Scripts` solution folders hold loose files only.
 
 Each project folder may contain its own `CLAUDE.md` with project-specific rules; follow it when working in that folder.
 
+## Tools that plug into another program
+Every hook and MCP server here meets the compatibility standard, `Standards/Compatibility.md` in
+https://github.com/StewartScottRogers/ohreallymedia (Stewart, 2027-01-01): our tool may go off line; it must never take
+its host down.
+
 ## Solution-wide conventions
 - **Say what it does, do what it says.** Every name - project, file, type, member,
   parameter, test, script, task - says exactly what the thing does, and the thing does

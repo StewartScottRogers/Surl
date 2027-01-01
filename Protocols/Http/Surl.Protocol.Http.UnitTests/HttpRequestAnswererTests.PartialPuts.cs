@@ -71,6 +71,20 @@ public sealed partial class HttpRequestAnswererTests
     }
 
     [TestMethod]
+    [DataRow("bytes 5-5/10", "0123456789", "01234X6789", DisplayName = "One byte in the middle")]
+    [DataRow("bytes 9-9/10", "012345678", "012345678X", DisplayName = "The one byte left of a resumed upload")]
+    public async Task AnswerAsync_PartialPutOfASingleByte_PatchesThatByte(string contentRange, string stored, string expected)
+    {
+        var (fileSystem, store) = UploadStore();
+        WriteStored(fileSystem, "p.txt", stored);
+
+        var answer = await UploadAnswerer(store).AnswerAsync(PartialPut(contentRange, "X"), TestContext.CancellationToken);
+
+        Assert.AreEqual(204, answer.Status.Code);
+        Assert.AreEqual(expected, Latin1(ReadStored(fileSystem, "p.txt")));
+    }
+
+    [TestMethod]
     public async Task AnswerAsync_PartialPutOfTheStartOfANewFile_CreatesIt()
     {
         var (fileSystem, store) = UploadStore();

@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Protocol.Http.UnitLibrary/HttpPutContentRange.cs]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3245 — Fix AF-0008: No test sends a partial PUT of a single byte
 
@@ -39,11 +39,18 @@ The finding closes only when a later re-audit by the quality auditor confirms th
 
 ## Acceptance criteria
 
-- [ ] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
-- [ ] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
+- [x] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+- Surl Lane Software Engineer: the code was right and only the test was missing. Added
+  `AnswerAsync_PartialPutOfASingleByte_PatchesThatByte` (two rows). With the finding's mutation
+  and the new test, the reproduction run from a temporary worktree reports Failed 2, Passed 2004,
+  Total 2006. Whole fast suite: 109 test projects passed, 43149 tests, 13 skipped.
 
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. A partial PUT of a single byte is tested; AF-0008's mutation now fails the Http tests
