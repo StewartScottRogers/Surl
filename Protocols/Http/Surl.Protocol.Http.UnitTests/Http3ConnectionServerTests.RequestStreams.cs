@@ -200,6 +200,22 @@ public sealed partial class Http3ConnectionServerTests
     }
 
     [TestMethod]
+    public async Task ServeAsync_PutShorterThanItsContentLength_StoresNothing()
+    {
+        using var client = new Http3TestClient();
+        var fileSystem = new InMemoryContentFileSystem(new FixedTimeProvider(Now));
+        var store = new ContentStore(InMemoryContentFileSystem.RootPath, fileSystem, ContentExposureOptions.ServeEverythingInsideTheRoot with { AllowUploads = true });
+        client.Handler = new HttpRequestAnswerer(Context(client.Log, client.Time, Token), store, new AnonymousAuthenticationPolicy().StartHttpConnection(null));
+        await client.StartAsync(Token);
+
+        client.Send(0, [.. client.Request("PUT", "/short.txt", ("content-length", "8")), .. Http3TestClient.Frame(Http3FrameType.Data, Ascii("abcd"))], fin: true);
+        await client.UntilAsync(() => client.ResetCode(0) is not null && client.StopSendingCode(0) is not null, Token);
+
+        Assert.AreEqual(ContentEntryKind.None, fileSystem.GetEntryKind(Path.Join(InMemoryContentFileSystem.RootPath, "short.txt")));
+        Assert.IsEmpty(fileSystem.EnumerateDirectoryEntryNames(InMemoryContentFileSystem.RootPath).ToList());
+    }
+
+    [TestMethod]
     [DataRow(Http3FrameType.GoAway, H3FrameUnexpected, DisplayName = "GOAWAY in the body")]
     [DataRow(Http3FrameType.Headers, QpackDecompressionFailed, DisplayName = "trailers QPACK cannot decode")]
     public async Task ServeAsync_BodyBreaksARule_ClosesWithItsCode(ulong type, ulong code)
