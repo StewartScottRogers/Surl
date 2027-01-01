@@ -283,6 +283,17 @@ public sealed partial class HttpRequestAnswererTests
     }
 
     [TestMethod]
+    public async Task AnswerAsync_DraftCreationWhoseBodyIsExactlyTheLimit_StagesIt()
+    {
+        var tus = new TusHarness(this) { Limits = ExchangeLimits.Default with { MaxUploadBytes = 3 } };
+
+        var answer = await tus.SendAsync("PUT", "/new.bin", DraftCreation(), new UnitTestCopyingRequestBody(TenBytesOfTus[..3]));
+
+        Assert.AreEqual(201, answer.Status.Code);
+        Assert.AreEqual("3", FieldOf(answer, "Upload-Offset"));
+    }
+
+    [TestMethod]
     public async Task AnswerAsync_DraftCreationAtADestinationThatCouldNeverBeWritten_IsRefusedAsAPutIsWithNoTusField()
     {
         var tus = new TusHarness(this);
@@ -536,6 +547,19 @@ public sealed partial class HttpRequestAnswererTests
         Assert.AreEqual(201, within.Status.Code);
         Assert.AreEqual(413, past.Status.Code);
         Assert.AreEqual("3", FieldOf(await tus.SendAsync("HEAD", FirstUploadUrl), "Upload-Offset"));
+    }
+
+    [TestMethod]
+    public async Task AnswerAsync_DraftPatchReachingExactlyTheMaxFileSize_CompletesTheUpload()
+    {
+        var tus = new TusHarness(this) { Limits = ExchangeLimits.Default with { MaxUploadBytes = 5 } };
+        await tus.SendAsync("PUT", "/new.bin", DraftCreation());
+        await DraftPatchAsync(tus, FirstUploadUrl, "0", "?0", TenBytesOfTus[..3]);
+
+        var answer = await DraftPatchAsync(tus, FirstUploadUrl, "3", "?1", TenBytesOfTus[3..5]);
+
+        Assert.AreEqual(201, answer.Status.Code);
+        CollectionAssert.AreEqual(TenBytesOfTus[..5], ReadStored(tus.FileSystem, "new.bin"));
     }
 
     [TestMethod]

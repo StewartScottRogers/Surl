@@ -297,6 +297,18 @@ public sealed partial class HttpRequestAnswererTests
     }
 
     [TestMethod]
+    public async Task AnswerAsync_FinalUploadOfExactlyTheUploadLimit_IsStored()
+    {
+        var tus = new TusHarness(this) { Limits = ExchangeLimits.Default with { MaxUploadBytes = 8 } };
+        await tus.SendAsync("POST", "/part", Tus(("Upload-Length", "4"), ("Upload-Concat", "partial"), ("Content-Type", OffsetStream)), Body(TenBytesOfTus[..4]));
+
+        var final = await tus.SendAsync("POST", "/new.bin", Tus(("Upload-Concat", $"final;{FirstUploadUrl} {FirstUploadUrl}")));
+
+        Assert.AreEqual(201, final.Status.Code);
+        CollectionAssert.AreEqual((byte[])[.. TenBytesOfTus[..4], .. TenBytesOfTus[..4]], ReadStored(tus.FileSystem, "new.bin"));
+    }
+
+    [TestMethod]
     public async Task AnswerAsync_FinalUploadTheStoreRefusesAsOutOfSpace_Is507AndKeepsThePartialUploads()
     {
         var faults = new ScriptedFaultPlan(new FaultRule("f1", FaultKind.OutOfSpace) { Listener = "http://127.0.0.1:18050/" });
