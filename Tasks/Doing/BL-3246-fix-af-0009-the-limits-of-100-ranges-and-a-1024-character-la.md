@@ -39,10 +39,13 @@ The finding closes only when a later re-audit by the quality auditor confirms th
 
 ## Acceptance criteria
 
-- [ ] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
-- [ ] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
+- [x] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+- Tests only: the range tests now use literal 100/101 instead of MaxRanges, and a new test sends a 1024- and a 1025-character Last-Event-ID.
+- Reproduction on 2027-01-01 (MaxRanges 101, LastEventId 1023): 2 failed of 2008. With 1025 instead of 1023: 2 failed of 2008.
 
 ## Log
 
