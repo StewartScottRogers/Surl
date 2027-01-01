@@ -39,10 +39,14 @@ The finding closes only when a later re-audit by the quality auditor confirms th
 
 ## Acceptance criteria
 
-- [ ] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
-- [ ] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
+- [x] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+- Two tests added to `SmtpStartTlsTests`; no production code changed. Each fails with its line removed: `isExtendedHello = false;` and `accountName = null;`.
+- The reproduction now reports Failed: 1, Passed: 332. Fast suite: 43136 passed, 0 failed, 13 skipped (109 projects).
+- Removing `mailLoginVerdict = null;` or `transaction = null;` from `StartSessionOver` still passes every SMTP test. Outside AF-0003; reported to the coordinator, not filed.
 
 ## Log
 
