@@ -337,10 +337,11 @@ public sealed class HelpTextTests
 
     private static readonly string[] WebDavExplanationLines =
     [
-        "        Lets the http and https servers answer the WebDAV methods built so far",
-        "        (RFC 4918): OPTIONS, with the DAV and Allow fields, and PROPFIND of",
-        "        Depth 0 or 1 on the served folder, answered 207 Multi-Status. A test",
-        "        uses it to list a folder a client treats as a WebDAV collection. It is",
+        "        Lets the http and https servers answer WebDAV (RFC 4918): OPTIONS, GET,",
+        "        HEAD and PROPFIND, and under --allow-uploads also PUT, MKCOL, DELETE,",
+        "        COPY, MOVE, PROPPATCH, LOCK and UNLOCK. PROPFIND takes Depth 0 or 1 on",
+        "        the served folder and is answered 207 Multi-Status. A test uses it to",
+        "        list and change a folder a client treats as a WebDAV collection. It is",
         "        not the default because a PROPFIND of Depth 1 lists a folder's members",
         "        whatever --list-directories says, so a start without --list-directories",
         "        writes a warning.",
@@ -601,7 +602,7 @@ public sealed class HelpTextTests
             Row(38, "-v, --verbose", "Log every exchange event"),
             Row(38, "-V, --version", "Show version number and quit"),
             Row(38, "    --vm-socket <endpoint>", "Listen on a Hyper-V socket or vsock"),
-            Row(38, "    --webdav", "Answer WebDAV PROPFIND (warns)"),
+            Row(38, "    --webdav", "Answer WebDAV requests (warns)"),
             Row(38, "    --wireguard-accept-any-peer", "Accept any WireGuard client (warns)"),
             Row(38, "    --wireguard-address <address>", "WireGuard peer's own tunnel address"),
             Row(38, "    --wireguard-mtu <n>", "WireGuard tunnel MTU"),
@@ -730,7 +731,7 @@ public sealed class HelpTextTests
                 Row(43, "    --sse <path>=<file>", "Serve a file as events (repeatable)"),
                 Row(43, "    --throwaway-ech-key <public-name>", "Throwaway ECH key for a name"),
                 Row(43, "    --throwaway-hostkey", "Throwaway SSH host key (warns)"),
-                Row(43, "    --webdav", "Answer WebDAV PROPFIND (warns)"),
+                Row(43, "    --webdav", "Answer WebDAV requests (warns)"),
                 Row(43, "    --wireguard-accept-any-peer", "Accept any WireGuard client (warns)"),
                 Row(43, "    --wireguard-address <address>", "WireGuard peer's own tunnel address"),
                 Row(43, "    --wireguard-mtu <n>", "WireGuard tunnel MTU"),
@@ -910,7 +911,7 @@ public sealed class HelpTextTests
             Row(41, "-u, --user <user:password>", "Add an account (repeatable)"),
             Row(41, "    --user-file <file>", "Read accounts from a file"),
             Row(41, "    --vary <variant>", "Serve a file by a field (repeatable)"),
-            Row(41, "    --webdav", "Answer WebDAV PROPFIND (warns)"),
+            Row(41, "    --webdav", "Answer WebDAV requests (warns)"),
             Row(41, "    --ws-extended-connect <version>", "WebSocket over h2 or h3 (repeatable)"));
 
     [TestMethod]
@@ -1322,7 +1323,7 @@ public sealed class HelpTextTests
             Row(43, "    --tlsv1.0", "Accept TLS 1.0 or later"),
             Row(43, "    --tlsv1.1", "Accept TLS 1.1 or later"),
             Row(43, "    --vm-socket <endpoint>", "Listen on a Hyper-V socket or vsock"),
-            Row(43, "    --webdav", "Answer WebDAV PROPFIND (warns)"),
+            Row(43, "    --webdav", "Answer WebDAV requests (warns)"),
             Row(43, "    --wireguard-accept-any-peer", "Accept any WireGuard client (warns)"),
             Row(43, "    --wireguard-seed <n>", "Repeatable WireGuard keys (warns)"));
 
