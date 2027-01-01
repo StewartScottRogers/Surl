@@ -22,10 +22,13 @@ Read AF-0014 in `Audit/Findings` of the local `audit` branch, which is not pushe
 
 ## Acceptance criteria
 
-- [ ] A test named for the required behaviour fails without the fix and passes with it.
-- [ ] The finding's reproduction gives its expected result.
+- [x] A test named for the required behaviour fails without the fix and passes with it.
+- [x] The finding's reproduction gives its expected result.
 
 ## Notes
+
+- `SEARCH` keys may lie inside at most 100 others; deeper answers `BAD Invalid arguments` (ADR-0055 Amendment 4).
+- Tests: `ImapSearchTests.ServeAsync_SearchKeysNestedTo.../PastTheMaximumDepth...`.
 
 ## Log
 
