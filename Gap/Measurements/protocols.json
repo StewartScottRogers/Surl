@@ -1,8 +1,8 @@
 {
   "platforms": {
     "win-x64": {
-      "commit": "104768ca7e4f06bf6562af59fb239a4dda927faf",
-      "date": "2026-12-31",
+      "commit": "17b0306ee72741361414f37ffbc88bd998cb28b3",
+      "date": "2027-01-01",
       "items": [
         {
           "item": "dict",

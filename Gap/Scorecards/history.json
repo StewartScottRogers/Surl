@@ -166,5 +166,89 @@
         "excluded": 787
       }
     }
+  },
+  {
+    "stamp": "2027-01-01_0428",
+    "platform": "win-x64",
+    "commit": "17b0306ee72741361414f37ffbc88bd998cb28b3",
+    "areas": {
+      "behaviour": {
+        "match": 1233,
+        "gap": 0,
+        "unmeasured": 0,
+        "excluded": 780
+      },
+      "protocols": {
+        "match": 26,
+        "gap": 0,
+        "unmeasured": 0,
+        "excluded": 3
+      }
+    }
+  },
+  {
+    "stamp": "2027-01-01_0428",
+    "platform": "linux-x64",
+    "commit": "17b0306ee72741361414f37ffbc88bd998cb28b3",
+    "areas": {
+      "behaviour": {
+        "match": 1651,
+        "gap": 0,
+        "unmeasured": 0,
+        "excluded": 362
+      }
+    }
+  },
+  {
+    "stamp": "2027-01-01_0428",
+    "platform": "osx-arm64",
+    "commit": "17b0306ee72741361414f37ffbc88bd998cb28b3",
+    "areas": {
+      "behaviour": {
+        "match": 1337,
+        "gap": 0,
+        "unmeasured": 0,
+        "excluded": 676
+      }
+    }
+  },
+  {
+    "stamp": "2027-01-01_0428",
+    "platform": "osx-x64",
+    "commit": "17b0306ee72741361414f37ffbc88bd998cb28b3",
+    "areas": {
+      "behaviour": {
+        "match": 1337,
+        "gap": 0,
+        "unmeasured": 0,
+        "excluded": 676
+      }
+    }
+  },
+  {
+    "stamp": "2027-01-01_0428",
+    "platform": "linux-arm64",
+    "commit": "17b0306ee72741361414f37ffbc88bd998cb28b3",
+    "areas": {
+      "behaviour": {
+        "match": 1339,
+        "gap": 0,
+        "unmeasured": 0,
+        "excluded": 674
+      }
+    }
+  },
+  {
+    "stamp": "2027-01-01_0428",
+    "platform": "win-arm64",
+    "commit": "17b0306ee72741361414f37ffbc88bd998cb28b3",
+    "areas": {
+      "behaviour": {
+        "match": 1226,
+        "gap": 0,
+        "unmeasured": 0,
+        "excluded": 787
+      }
+    }
   }
 ]
