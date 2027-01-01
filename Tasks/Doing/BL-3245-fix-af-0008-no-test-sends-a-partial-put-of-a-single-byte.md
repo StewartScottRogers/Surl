@@ -39,10 +39,15 @@ The finding closes only when a later re-audit by the quality auditor confirms th
 
 ## Acceptance criteria
 
-- [ ] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
-- [ ] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
+- [x] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+- Surl Lane Software Engineer: the code was right and only the test was missing. Added
+  `AnswerAsync_PartialPutOfASingleByte_PatchesThatByte` (two rows). With the finding's mutation
+  and the new test, the reproduction run from a temporary worktree reports Failed 2, Passed 2004,
+  Total 2006. Whole fast suite: 109 test projects passed, 43149 tests, 13 skipped.
 
 ## Log
 
