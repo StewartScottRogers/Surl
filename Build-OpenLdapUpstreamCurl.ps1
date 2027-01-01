@@ -56,12 +56,31 @@ $sources = @(
 # curl 8.21.0's release date, 2026-06-24T00:00:00Z.
 $sourceDateEpoch = 1782259200
 
+# Tries a download a bounded number of times, so one connection timeout does not fail the build.
+# A loop rather than -MaximumRetryCount, so that a connection that never answers is retried too.
+# The file gets its final name only once a download completes.
+function Save-SourceArchive([string]$Url, [string]$Path, [int]$Attempts = 5, [int]$DelaySeconds = 15) {
+    $partial = "$Path.partial"
+    for ($attempt = 1; ; $attempt++) {
+        try {
+            Invoke-WebRequest -Uri $Url -OutFile $partial -UseBasicParsing
+            Move-Item -LiteralPath $partial -Destination $Path
+            return
+        }
+        catch {
+            if ($attempt -ge $Attempts) { throw }
+            Write-Host "Attempt $attempt of $Attempts to download $Url failed: $($_.Exception.Message) Retrying in $DelaySeconds seconds."
+            Start-Sleep -Seconds $DelaySeconds
+        }
+    }
+}
+
 New-Item -ItemType Directory -Force -Path $WorkDirectory | Out-Null
 foreach ($source in $sources) {
     $path = Join-Path $WorkDirectory $source.Name
     if (-not (Test-Path -LiteralPath $path)) {
         Write-Host "Downloading $($source.Url)"
-        Invoke-WebRequest -Uri $source.Url -OutFile $path -UseBasicParsing
+        Save-SourceArchive -Url $source.Url -Path $path
     }
     $actual = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
     if ($actual -ne $source.Sha256) {
