@@ -8,7 +8,7 @@ depends-on: []
 touches: [MSTestSettings.cs, Protocols/Proxy/Surl.Extended.Protocol.WireGuard.UnitTests]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3232 — Reserve thread-pool threads for timed tests in every test project
 
@@ -44,3 +44,4 @@ Moving the reserve there covers them all.
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. Every test project links TimedTestThreadPoolReserve.cs, which raises the thread pool's minimum
