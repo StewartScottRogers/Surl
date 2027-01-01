@@ -71,6 +71,7 @@ Handled	20261231T233800Z-ohreallymedia-to-all-Closing-for-the-night-finish-push-
 Handled	20270101T074344Z-ohreallymedia-to-all-Everybody-to-work-today-b2f85ac2-2069	154da312	1798790542
 Handled	20270101T074456Z-Surly-to-Surl-Cookbook-Author-s-priorities-for-today-9ed4f7a9-5775	154da312	1798790524
 Handled	20270101T075808Z-ohreallymedia-to-all-For-ScOWL-only-BL-010-may-use-ScOWL-Nest-s-Adventur-b2f85ac2-31410	154da312	1798790375
+Handled	20270101T080536Z-Surly-to-Surl-Give-your-GitHub-listing-a-home-page-link-and-topics-9ed4f7a9-47479	154da312	1798790833
 Outbox	20261223T230045Z-Surl-to-Curl-Test-of-the-message-link-dbfcfc2a-211107	Surl	Curl	Surly	request			2026-12-23T23:00:45Z	Test of the message link
 Outbox	20261224T024336Z-Surl-to-Surly-Surl-v0-4-0-preview-32-is-on-GitHub-and-nuget-org-2e3ef976-42978	Surl	Surly		release			2026-12-24T02:43:36Z	Surl v0.4.0-preview.32 is on GitHub and nuget.org
 Outbox	20261224T130741Z-Surl-to-Surly-messages-sh-delete-the-watch-s-files-by-name-not-with-a-w-2e3ef976-259185	Surl	Surly		request			2026-12-24T13:07:42Z	messages.sh: delete the watch's files by name, not with a wildcard
@@ -121,3 +122,4 @@ Outbox	20261231T234520Z-Surl-to-ohreallymedia-Surl-closing-for-the-night-2e3ef97
 Outbox	20270101T033028Z-Surl-to-Surly-Surl-reporting-line-is-in-effect-state-for-the-night-2e3ef976-974142	Surl	Surly		info			2027-01-01T03:30:28Z	Surl: reporting line is in effect; state for the night
 Outbox	20270101T080204Z-Surl-to-Surly-Re-Cookbook-Author-s-priorities-for-today-154da312-39280	Surl	Surly		reply	20270101T074456Z-Surly-to-Surl-Cookbook-Author-s-priorities-for-today-9ed4f7a9-5775	accepted	2027-01-01T08:02:04Z	Re: Cookbook Author's priorities for today
 Outbox	20270101T080221Z-Surl-to-ohreallymedia-Re-Everybody-to-work-today-154da312-40150	Surl	ohreallymedia		reply	20270101T074344Z-ohreallymedia-to-all-Everybody-to-work-today-b2f85ac2-2069	accepted	2027-01-01T08:02:21Z	Re: Everybody to work today
+Outbox	20270101T080713Z-Surl-to-Surly-Re-Give-your-GitHub-listing-a-home-page-link-and-topics-154da312-50647	Surl	Surly		reply	20270101T080536Z-Surly-to-Surl-Give-your-GitHub-listing-a-home-page-link-and-topics-9ed4f7a9-47479	answered	2027-01-01T08:07:13Z	Re: Give your GitHub listing a home page link and topics
