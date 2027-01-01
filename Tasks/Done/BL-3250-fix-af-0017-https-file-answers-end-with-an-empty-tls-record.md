@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.HttpServing.UnitLibrary/HttpAnswerBody.cs]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3250 — Fix AF-0017: HTTPS file answers end with an empty TLS record, so curl finds the kept-alive connection dead and reconnects for the next URL
 
@@ -53,3 +53,4 @@ The finding closes only when a later re-audit by the conformance auditor confirm
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. A file body's empty preamble and epilogue are no longer written, so curl keeps one HTTPS connection for all its URLs (AF-0017)
