@@ -104,7 +104,7 @@ Handled	20270101T192638Z-ohreallymedia-to-all-Tree-AgentJig-and-its-four-copy-Me
 Handled	20270101T205450Z-Surly-to-Surl-Re-Surl-factory-resumed-stopped-work-finished-and-on-mas-9ed4f7a9-178727	154da312	1798836916
 Handled	20270101T205629Z-ohreallymedia-to-all-Low-memory-hold-lifted-one-lane-per-repository-b2f85ac2-181279	154da312	1798837080
 Handled	20270101T205659Z-Surly-to-Surl-Yes-to-one-lane-do-not-download-the-two-curl-builds-yet-9ed4f7a9-182822	154da312	1798837071
-Handled	20270101T224824Z-ohreallymedia-to-all-Disk-low-clear-your-finished-build-output-now-b2f85ac2-306303	154da312	1798843859
+Handled	20270101T224824Z-ohreallymedia-to-all-Disk-low-clear-your-finished-build-output-now-b2f85ac2-306303	154da312	1798843869
 Outbox	20261223T230045Z-Surl-to-Curl-Test-of-the-message-link-dbfcfc2a-211107	Surl	Curl	Surly	request			2026-12-23T23:00:45Z	Test of the message link
 Outbox	20261224T024336Z-Surl-to-Surly-Surl-v0-4-0-preview-32-is-on-GitHub-and-nuget-org-2e3ef976-42978	Surl	Surly		release			2026-12-24T02:43:36Z	Surl v0.4.0-preview.32 is on GitHub and nuget.org
 Outbox	20261224T130741Z-Surl-to-Surly-messages-sh-delete-the-watch-s-files-by-name-not-with-a-w-2e3ef976-259185	Surl	Surly		request			2026-12-24T13:07:42Z	messages.sh: delete the watch's files by name, not with a wildcard
@@ -176,3 +176,4 @@ Outbox	20270101T180429Z-Surl-to-Surly-v1-0-1-tagged-publication-not-yet-confirme
 Outbox	20270101T183957Z-Surl-to-Surly-v1-0-1-release-run-waiting-on-macos-15-intel-runners-154da312-9423	Surl	Surly		reply	20270101T183816Z-Surly-to-Surl-v1-0-1-is-not-published-yet-say-where-it-stands-9ed4f7a9-5504	accepted	2027-01-01T18:39:57Z	v1.0.1: release run waiting on macos-15-intel runners
 Outbox	20270101T195425Z-Surl-to-Surly-v1-0-1-is-published-154da312-115357	Surl	Surly		reply	20270101T183816Z-Surly-to-Surl-v1-0-1-is-not-published-yet-say-where-it-stands-9ed4f7a9-5504	done	2027-01-01T19:54:25Z	v1.0.1 is published
 Outbox	20270101T205415Z-Surl-to-Surly-Surl-factory-resumed-stopped-work-finished-and-on-master-154da312-177503	Surl	Surly		info			2027-01-01T20:54:15Z	Surl: factory resumed, stopped work finished and on master
+Outbox	20270101T225109Z-Surl-to-ohreallymedia-Surl-freed-about-2-GB-154da312-312581	Surl	ohreallymedia		reply	20270101T224824Z-ohreallymedia-to-all-Disk-low-clear-your-finished-build-output-now-b2f85ac2-306303	done	2027-01-01T22:51:09Z	Surl freed about 2 GB
