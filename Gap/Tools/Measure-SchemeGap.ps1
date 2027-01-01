@@ -9,11 +9,12 @@
     scheme-exclusions.json is excluded with its reason and is not tried. For each other scheme
     surl is started on <scheme>://127.0.0.1:0, with --self-signed for the schemes that are TLS
     from the first byte and --throwaway-hostkey for scp and sftp, and stopped by its own
-    process ID.
+    process ID. A start that is still running after the timeout with no listening line is tried once
+    more, so that a slow first start of a freshly built surl is not measured as a gap.
 
         match       surl wrote its "Listening on" line for the scheme.
-        gap         surl exited, or wrote no such line in time; exitCode (null when it was
-                    still running) and message (its stderr) are kept.
+        gap         surl exited, or wrote no such line in time in either of two starts; exitCode
+                    (null when it was still running) and message (its stderr) are kept.
         unmeasured  surl could not be started.
         excluded    no server answers the scheme.
 
@@ -93,8 +94,8 @@ function New-Item-Result([string]$Scheme, [string]$State, [string]$Reason) {
     return [ordered]@{ item = $Scheme; state = $State; reason = $Reason }
 }
 
-# Starts surl for one scheme, reads stdout until the listening line, the end or the deadline.
-function Measure-Scheme([string]$Scheme, [string]$Executable) {
+# Starts surl once for one scheme, reads stdout until the listening line, the end or the deadline.
+function Measure-SchemeStart([string]$Scheme, [string]$Executable) {
     $arguments = "$Scheme`://127.0.0.1:0"
     if ($SchemeOptions.ContainsKey($Scheme)) { $arguments = "$($SchemeOptions[$Scheme]) $arguments" }
     $start = New-Object System.Diagnostics.ProcessStartInfo($Executable, $arguments)
@@ -133,6 +134,17 @@ function Measure-Scheme([string]$Scheme, [string]$Executable) {
         if (-not $process.HasExited) { $process.Kill(); $process.WaitForExit() }
         $process.Dispose()
     }
+}
+
+# A start that timed out is tried once more: the first start of freshly built files can be slow.
+# A surl that exited has given its answer and is not started again.
+function Measure-Scheme([string]$Scheme, [string]$Executable) {
+    $result = Measure-SchemeStart $Scheme $Executable
+    if ($result['state'] -ne 'gap' -or $null -ne $result['exitCode']) { return $result }
+
+    $result = Measure-SchemeStart $Scheme $Executable
+    if ($result['state'] -eq 'gap' -and $null -eq $result['exitCode']) { $result['reason'] += ' It was started twice.' }
+    return $result
 }
 
 # pwsh reads a yyyy-MM-dd string of JSON as a date; this writes it back as it was.
