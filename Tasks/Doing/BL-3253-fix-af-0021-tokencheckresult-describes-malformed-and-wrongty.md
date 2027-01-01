@@ -44,6 +44,8 @@ The finding closes only when a later re-audit by the truthfulness auditor confir
 
 ## Notes
 
+Surl Lane Software Engineer: reworded the two doc comments in `TokenCheckResult.cs` to cover both token types. The reproduction no longer matches `354-byte` or `is not 2`. Clean `-warnaserror` build; fast tests 43154 passed, 0 failed, 13 skipped; format clean. The finding file was not on `origin/audit`, so the reproduction copied into this task was used.
+
 ## Log
 
 - 2027-01-01: Created.
