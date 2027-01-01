@@ -9,8 +9,18 @@ namespace Surl.Protocol.Imap;
 /// ADR-0055, decision 7): an optional <c>CHARSET</c>, then one or more search keys, all of which
 /// a message must match.
 /// </summary>
+/// <remarks>
+/// A key may lie inside at most <see cref="MaxNesting"/> others (parenthesised groups,
+/// <c>NOT</c> and <c>OR</c>); a search that goes deeper does not parse. The bound holds for
+/// reading the keys and so for matching them, however long a command may be.
+/// </remarks>
 internal sealed class ImapSearchParser
 {
+    /// <summary>
+    /// How many keys a search key may lie inside.
+    /// </summary>
+    public const int MaxNesting = 100;
+
     private static readonly Dictionary<string, Func<ImapSearchCandidate, bool>> KeysWithoutArguments = new(StringComparer.Ordinal)
     {
         ["ALL"] = _ => true,
@@ -63,6 +73,9 @@ internal sealed class ImapSearchParser
     private readonly ImapArguments arguments;
     private readonly uint messageCount;
     private readonly uint highestUid;
+
+    // How many keys the key being read lies inside.
+    private int nesting;
 
     /// <summary>
     /// Starts reading the arguments.
@@ -135,6 +148,19 @@ internal sealed class ImapSearchParser
     }
 
     private Func<ImapSearchCandidate, bool>? ReadKey()
+    {
+        if (nesting > MaxNesting)
+        {
+            return null;
+        }
+
+        nesting++;
+        var key = ReadKeyWithinNesting();
+        nesting--;
+        return key;
+    }
+
+    private Func<ImapSearchCandidate, bool>? ReadKeyWithinNesting()
     {
         if (arguments.TryReadByte((byte)'('))
         {

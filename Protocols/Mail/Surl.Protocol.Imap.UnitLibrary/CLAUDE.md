@@ -80,7 +80,9 @@ implicit TLS apart by `IConnection.TlsSession`, never by the scheme.
   and `ImapFetchResponse`; the RFC 5322 and MIME reader lives here, not in the store:
   `ImapBodyPart` reads a message's header, fields and parts, `ImapStructureWriter` writes
   `ENVELOPE`, `BODY` and `BODYSTRUCTURE`, and `ImapDataWriter` keeps every message byte inside a
-  literal or a quoted string. `ImapSearchParser` reads every RFC 3501 search key.
+  literal or a quoted string. `ImapSearchParser` reads every RFC 3501 search key. A key may lie inside at most 100 others
+  (groups, `NOT`, `OR`; `ImapSearchParser.MaxNesting`); deeper is `BAD Invalid arguments`
+  (ADR-0055 Amendment 4).
 - Changes (decisions 7 and 8): `APPEND` stops `ImapCommandReader` at its message literal
   (`ImapCommandReadOutcome.AppendMessage`), checks the login, the mailbox and `--max-filesize`
   before it sends `+`, and streams the bytes into the store's `PendingMessage`, bounded by the
