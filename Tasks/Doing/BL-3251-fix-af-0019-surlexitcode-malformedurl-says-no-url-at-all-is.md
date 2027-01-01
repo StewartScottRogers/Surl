@@ -5,7 +5,7 @@ priority: High
 assignee: Claude
 pipeline: docs
 depends-on: []
-touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary/SurlExitCode.cs]
+touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary/SurlExitCode.cs, Documentation/Planning/Decisions/ADR-0005-surls-exit-code-table.md]
 requirement: none
 created: 2027-01-01
 completed:
