@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.Protocol.Http.UnitTests]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3244 — Fix AF-0007: No test sends an HTTP/2, HTTP/3 or resumable upload of exactly the upload limit
 
@@ -54,3 +54,4 @@ The finding closes only when a later re-audit by the quality auditor confirms th
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. Tests now send uploads of exactly the upload limit over HTTP/2, HTTP/3 and resumable uploads; the AF-0007 reproduction fails as expected.
