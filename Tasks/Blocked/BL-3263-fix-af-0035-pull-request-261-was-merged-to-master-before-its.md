@@ -65,3 +65,4 @@ The finding closes only when a later re-audit by the process auditor confirms th
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Blocked. Stewart: the merge rule is now in the wiki, but only required macOS checks on master stop a repeat (needs his yes, a repository setting); the reproduction reads fixed history, so box 1 cannot be ticked
