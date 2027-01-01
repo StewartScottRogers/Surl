@@ -195,3 +195,4 @@ index ebfe040b1..7c2139a5f 100644
 - 2027-01-01: Blocked -> Backlog. The gh token now has the workflow scope
 - 2027-01-01: Backlog -> Doing.
 - 2027-01-01: Doing -> Blocked. Waiting for run:53148473866 (ci)
+- 2027-01-01: Blocked -> Backlog. Run 53148473866 completed with success on all six platforms.
