@@ -22,10 +22,13 @@ Read AF-0013 in `Audit/Findings` of the local `audit` branch, which is not pushe
 
 ## Acceptance criteria
 
-- [ ] A test named for the required behaviour fails without the fix and passes with it.
-- [ ] The finding's reproduction gives its expected result.
+- [x] A test named for the required behaviour fails without the fix and passes with it.
+- [x] The finding's reproduction gives its expected result.
 
 ## Notes
+
+- The DTLS client certificate check now requires client authentication in the extended key usage when the certificate carries that extension (ADR-0010 section 5); refused with `unknown_ca` (ADR-0087 decision 10).
+- The reproduction was run against a Release build of the library in a scratch output folder.
 
 ## Log
 
