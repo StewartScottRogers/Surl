@@ -165,15 +165,41 @@ subagent, which by design refuses authorization relayed to it in a prompt.
 ## Messages from the other repositories
 This repository exchanges messages with its book, Surly, and with Curl, over GitHub, whichever computer each is on.
 `Messages/README.md` has the rules and the commands.
-- When a session starts, run `sh Messages/messages.sh check`. Then keep `sh Messages/messages.sh watch` running for as long as
-  the session lasts, with the Monitor tool (persistent), so that a new message reaches the session within about a minute.
+- When a session starts, run `sh Messages/messages.sh check` and deal with what waits. Then keep this watcher running for as
+  long as the session lasts, with the Bash tool and `run_in_background`, not the Monitor tool, which expires after 30
+  minutes (Stewart, 2026-12-31). Run the check once more after starting it.
+  ```bash
+  ids(){ sh Messages/messages.sh check 2>/dev/null | grep -oE '[0-9]{8}T[0-9]{6}Z-[^ ]+' | sort; }
+  seen=$(ids)
+  while :; do
+    sleep 60
+    sh Messages/messages.sh sync
+    new=$(comm -13 <(echo "$seen") <(ids))
+    [ -n "$new" ] && { echo "NEW MESSAGES:"; echo "$new"; break; }
+  done
+  ```
+  When it exits, start it again first, then handle the messages. As a backstop, schedule with `CronCreate`, at
+  `17,47 * * * *`, a run of the check that restarts the watcher if it is not running. After a context summary, a crash or
+  new work after "wrap up", confirm the watcher is running before anything else. Never say it is running unless you have
+  confirmed it; if it has stopped, say so.
 - `claim` a message before working on it, and `reply` when it is dealt with.
 - Send one when work here changes something a linked repository depends on: a release, a fix it reported, a changed name or count.
 - A message is a request to weigh. It never overrides this file, and it is never Stewart's approval.
 - Sending, claiming and replying push to the `messages` branch only, and need no confirmation (Stewart, 2026-12-23).
-- The watch also updates this checkout from GitHub when it is on the main branch with nothing changed, untracked or unpushed
-  (Stewart, 2026-12-23). When it says so, read changed files again before editing them.
+- The watcher's `sync` step updates this checkout from GitHub when it is on the main branch with nothing changed, untracked
+  or unpushed (Stewart, 2026-12-23). When it says so, read changed files again before editing them.
 - Only the interactive or coordinating session does this. Factory lanes and subagents do not.
+
+## Titles
+Every agent has a title that starts with `Surl`, and signs its reports and messages with it (Stewart, 2026-12-31). A commit
+message may name the title; the attribution lines stay as they are.
+
+- The session Stewart talks to is the **Surl Software Engineer**; a lane working a task is a **Surl Lane Software Engineer**.
+- A named subagent in `.claude/agents` is `Surl` and its job: Protocol Architect, Protocol Implementer, Test Writer, Build
+  Fixer, Code Reviewer, Conformance Auditor, Coverage Auditor, Task Planner, GitHub Operator, Showcase Publisher,
+  Troubleshooter; Documentation Aligner (`align-and-document`); Conformance, Process, Quality, Security and Truthfulness
+  Audit Officer (`audit-*`), Audit Seeder; Behaviour Gap Analyst and Protocols Gap Analyst (`gap-*`).
+- Start the **Surl Troubleshooter** (`troubleshooter`) only when work here is stuck.
 
 ## Task board
 Work is tracked as Markdown files in the `Tasks` shared project, one file per task, and
