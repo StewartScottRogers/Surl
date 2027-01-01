@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: docs
 depends-on: []
-touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.ExitCodes.cs]
+touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.ExitCodes.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpProse.cs, Application/Surl.Cli.Help.UnitTests/AiHelpTextTests.cs]
 requirement: none
 created: 2027-01-01
 completed:
