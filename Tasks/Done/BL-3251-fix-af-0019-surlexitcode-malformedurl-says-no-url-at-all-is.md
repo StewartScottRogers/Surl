@@ -8,7 +8,7 @@ depends-on: []
 touches: [Foundation/Surl.Protocol.Abstractions.UnitLibrary/SurlExitCode.cs, Documentation/Planning/Decisions/ADR-0005-surls-exit-code-table.md]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3251 — Fix AF-0019: SurlExitCode.MalformedUrl says no URL at all is exit 3, but surl exits 2
 
@@ -51,3 +51,4 @@ The finding closes only when a later re-audit by the truthfulness auditor confir
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. The MalformedUrl comment and ADR-0005 now say surl with no listen URL exits 2
