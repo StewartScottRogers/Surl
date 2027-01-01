@@ -46,6 +46,16 @@
   </ItemGroup>
 
   <!--
+    Every test project also compiles TimedTestThreadPoolReserve.cs, which raises the thread
+    pool's minimum so that [Timeout] tests do not starve the pool (BL-3232). It is a file of
+    its own because the Conformance projects swap MSTestSettings.cs for their own and still
+    need the reserve.
+  -->
+  <ItemGroup Condition="$(MSBuildProjectName.EndsWith('UnitTests'))">
+    <Compile Include="$(MSBuildThisFileDirectory)TimedTestThreadPoolReserve.cs" Link="TimedTestThreadPoolReserve.cs" />
+  </ItemGroup>
+
+  <!--
     Production projects document every public member (CLAUDE.md) and are held to the
     trim/ahead-of-time analyzers, because Surl.Console publishes native AOT and a
     library that is not AOT-clean would only fail later, further from its cause.

@@ -16,7 +16,8 @@
 
     The full suite is required when a solution-wide file changed (Directory.Build.props,
     Directory.Build.targets, Directory.Packages.props, global.json, Surl.slnx,
-    MSTestSettings.cs, CodeMetricsConfig.txt, .editorconfig, any *.props or *.targets) or
+    MSTestSettings.cs, TimedTestThreadPoolReserve.cs, CodeMetricsConfig.txt, .editorconfig,
+    any *.props or *.targets) or
     when anything in Surl.Protocol.Abstractions changed.
 
     A changed file belongs to the project whose folder is its nearest ancestor folder
@@ -95,7 +96,7 @@ foreach ($file in $projectFiles) {
 }
 
 $solutionWideNames = @('Directory.Build.props', 'Directory.Build.targets', 'Directory.Packages.props',
-    'global.json', 'Surl.slnx', 'MSTestSettings.cs', 'CodeMetricsConfig.txt', '.editorconfig')
+    'global.json', 'Surl.slnx', 'MSTestSettings.cs', 'TimedTestThreadPoolReserve.cs', 'CodeMetricsConfig.txt', '.editorconfig')
 
 $fullSuiteReasons = New-Object System.Collections.Generic.List[string]
 $changedProjects = New-Object System.Collections.Generic.HashSet[string]

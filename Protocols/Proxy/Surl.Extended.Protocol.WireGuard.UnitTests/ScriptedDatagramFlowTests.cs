@@ -7,35 +7,45 @@ namespace Surl.Extended.Protocol.WireGuard;
 [TestClass]
 public sealed class ScriptedDatagramFlowTests
 {
-    private const int DatagramCount = 20000;
+    // Each read copies the whole list, so the count bounds what the test can allocate: a few thousand is enough to grow the list many times.
+    private const int DatagramCount = 2000;
 
-    public TestContext TestContext { get; set; } = null!;
-
+    /// <remarks>
+    /// The sender has a thread of its own and the reader yields when there is nothing new (BL-3231). With the sender queued on the thread
+    /// pool it could wait behind every other test while the reader spun and allocated, and those tests then ran past their timeouts.
+    /// </remarks>
     [TestMethod]
     [Timeout(60000)]
-    public async Task Sent_ReadWhileAnotherThreadSends_TakesEveryDatagramOnceAndInOrder()
+    public void Sent_ReadWhileAnotherThreadSends_TakesEveryDatagramOnceAndInOrder()
     {
         var flow = new ScriptedDatagramFlow([]);
-        var sending = Task.Run(
-            async () =>
+        var sending = new Thread(() =>
+        {
+            for (int number = 0; number < DatagramCount; number++)
             {
-                for (int number = 0; number < DatagramCount; number++)
-                {
-                    await flow.SendAsync(BitConverter.GetBytes(number), CancellationToken.None);
-                }
-            },
-            TestContext.CancellationToken);
+                Assert.IsTrue(flow.SendAsync(BitConverter.GetBytes(number), CancellationToken.None).IsCompletedSuccessfully);
+            }
+        })
+        {
+            IsBackground = true,
+        };
+        sending.Start();
 
         List<int> taken = [];
         int consumed = 0;
         while (consumed < DatagramCount)
         {
             List<byte[]> sentSoFar = flow.Sent;
+            if (sentSoFar.Count == consumed)
+            {
+                Thread.Yield();
+            }
+
             taken.AddRange(sentSoFar.Skip(consumed).Select(datagram => BitConverter.ToInt32(datagram)));
             consumed = sentSoFar.Count;
         }
 
-        await sending;
+        sending.Join();
         CollectionAssert.AreEqual(Enumerable.Range(0, DatagramCount).ToList(), taken);
     }
 }
