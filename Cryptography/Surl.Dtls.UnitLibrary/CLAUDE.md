@@ -104,7 +104,8 @@ decisions 3, 5, 6 and 10, and its BL-738 amendment):
   `Certificate`, then `ClientKeyExchange`, then `CertificateVerify`. `DtlsClientCertificate`
   checks the chain at the `TimeProvider`'s time (`handshake_failure` for none, `bad_certificate`,
   `unsupported_certificate`, `certificate_expired`, `unknown_ca`) and the `CertificateVerify`
-  signature (`decrypt_error`).
+  signature (`decrypt_error`). A certificate that carries an extended key usage extension must
+  allow client authentication (ADR-0010 section 5), or it is refused with `unknown_ca`.
 - `max_fragment_length` codes 1 to 4 are echoed; `DtlsAssociationRecords.MaximumPlaintextLength`
   then cuts every handshake fragment, and `DtlsServerSession.SendAsync` refuses application data
   over `MaximumApplicationDataLength`.

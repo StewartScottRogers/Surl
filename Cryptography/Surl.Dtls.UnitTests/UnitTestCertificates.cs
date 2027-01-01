@@ -53,11 +53,20 @@ internal static class UnitTestCertificates
     /// side of <see cref="ClockStart"/>).
     /// </summary>
     public static byte[] IssueClientCertificate(
-        AsymmetricAlgorithm key, X509Certificate2? issuer = null, DateTimeOffset? notBefore = null, TimeSpan? validFor = null)
+        AsymmetricAlgorithm key,
+        X509Certificate2? issuer = null,
+        DateTimeOffset? notBefore = null,
+        TimeSpan? validFor = null,
+        string? extendedKeyUsage = null)
     {
         var request = key is RSA rsa
             ? new X509CertificateRequest("CN=client", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)
             : new X509CertificateRequest("CN=client", (ECDsa)key, HashAlgorithmName.SHA256);
+        if (extendedKeyUsage is not null)
+        {
+            request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid(extendedKeyUsage)], false));
+        }
+
         return Issue(request, issuer, notBefore, validFor);
     }
 

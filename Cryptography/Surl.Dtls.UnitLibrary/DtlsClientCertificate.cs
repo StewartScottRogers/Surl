@@ -12,6 +12,7 @@ internal sealed class DtlsClientCertificate : IDisposable
 {
     private const byte RsaSign = 1;
     private const byte EcdsaSign = 64;
+    private static readonly Oid ClientAuthentication = new("1.3.6.1.5.5.7.3.2", "Client Authentication");
 
     private readonly AsymmetricAlgorithm key;
 
@@ -51,7 +52,8 @@ internal sealed class DtlsClientCertificate : IDisposable
     /// <c>handshake_failure</c> for an empty list, <c>bad_certificate</c> for one that does not
     /// read, <c>unsupported_certificate</c> for a key neither RSA nor ECDSA,
     /// <c>certificate_expired</c> for one outside its validity, <c>unknown_ca</c> for one that does
-    /// not chain to an anchor.
+    /// not chain to an anchor or whose extended key usage, when it carries one, does not allow
+    /// client authentication (ADR-0010 section 5).
     /// </exception>
     public static DtlsClientCertificate Validate(IReadOnlyList<byte[]> chain, X509Certificate2Collection anchors, DateTimeOffset now)
     {
@@ -129,6 +131,7 @@ internal sealed class DtlsClientCertificate : IDisposable
         chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
         chain.ChainPolicy.DisableCertificateDownloads = true;
         chain.ChainPolicy.VerificationTime = now.UtcDateTime;
+        chain.ChainPolicy.ApplicationPolicy.Add(ClientAuthentication);
         chain.ChainPolicy.ExtraStore.AddRange(certificates.Skip(1).ToArray());
         if (chain.Build(certificates[0]))
         {
@@ -139,6 +142,12 @@ internal sealed class DtlsClientCertificate : IDisposable
         {
             throw new DtlsAlertException(
                 DtlsAlertDescription.CertificateExpired, "A client certificate is expired or not yet valid.");
+        }
+
+        if (chain.ChainStatus.All(status => status.Status == X509ChainStatusFlags.NotValidForUsage))
+        {
+            throw new DtlsAlertException(
+                DtlsAlertDescription.UnknownCa, "The client certificate's extended key usage does not allow client authentication.");
         }
 
         throw new DtlsAlertException(DtlsAlertDescription.UnknownCa, "The client certificate does not chain to a --cacert anchor.");
