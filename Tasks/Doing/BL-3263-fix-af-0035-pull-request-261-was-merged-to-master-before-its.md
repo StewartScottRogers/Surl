@@ -47,3 +47,4 @@ The finding closes only when a later re-audit by the process auditor confirms th
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing.
