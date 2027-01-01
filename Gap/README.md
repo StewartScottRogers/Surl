@@ -65,6 +65,17 @@ dotnet build Application/Surl.Console -o <folder>
 pwsh -NoProfile -File Gap/Tools/Measure-SchemeGap.ps1 -SurlPath <folder>/surl.exe
 ```
 
+That measures the platform it runs on. For all six there is the `protocols-gap` job of
+[ci.yml](../.github/workflows/ci.yml), which runs only on a dispatch with `protocols_gap=true`, and such a
+dispatch skips the other jobs:
+
+```
+gh workflow run ci --ref <branch> -f protocols_gap=true
+```
+
+Each leg uploads an artifact `protocols-gap-<platform>`, a `protocols.json` with that platform's entry only. Copy
+each entry into `Measurements/protocols.json`; the job commits nothing.
+
 ```
 pwsh -NoProfile -File Gap/Tools/Export-GapDashboardData.ps1 -OutputPath <file>
 pwsh -NoProfile -File Gap/Tools/Test-ExportGapDashboardData.ps1

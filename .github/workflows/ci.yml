@@ -34,12 +34,19 @@ on:
           skip every other job.
         type: boolean
         default: false
+      protocols_gap:
+        description: >-
+          BL-3233: run only the protocols-gap job (build surl on a runner of each of the six platforms, run
+          Gap/Tools/Measure-SchemeGap.ps1 against it and upload the result) and skip every other job.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # A protocols_gap dispatch has its own group, so it neither cancels a CI run of the ref nor is cancelled by one.
+  group: ci-${{ github.ref }}${{ inputs.protocols_gap && '-protocols-gap' || '' }}
   cancel-in-progress: true
 
 # A slow runner can take more than the default 90 seconds to start a test host, which loses that
@@ -54,7 +61,7 @@ jobs:
   # attempt number (clamped to 20); Windows still runs once.
   plan-test-matrix:
     name: Plan the test matrix
-    if: ${{ !inputs.native_symbols && !inputs.debug_session }}
+    if: ${{ !inputs.native_symbols && !inputs.debug_session && !inputs.protocols_gap }}
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
@@ -189,7 +196,7 @@ jobs:
   # is installed. The suite has 20 minutes of the job's 30.
   upstream-test-cases:
     name: Upstream test cases (${{ matrix.os }})
-    if: ${{ !inputs.native_symbols && !inputs.debug_session }}
+    if: ${{ !inputs.native_symbols && !inputs.debug_session && !inputs.protocols_gap }}
     strategy:
       fail-fast: false
       matrix:
@@ -251,7 +258,7 @@ jobs:
   # verbosity is detailed so a passing test's TestContext lines reach the log.
   vm-socket-integration:
     name: VM socket integration tests (ubuntu-latest)
-    if: ${{ !inputs.native_symbols && !inputs.debug_session }}
+    if: ${{ !inputs.native_symbols && !inputs.debug_session && !inputs.protocols_gap }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -472,3 +479,60 @@ jobs:
           extra=""
           if [ "$REQUIRE" = "true" ]; then extra="-RequireDebugger"; fi
           pwsh -NoProfile -File ./Test-AotConsumer.ps1 -PackageDirectory artifacts/pack -Version 0.0.0-consumer -RuntimeIdentifier "$RID" $extra
+
+  # BL-3233: dispatched with protocols_gap=true only. Measures on each of the six platforms which of pinned upstream
+  # curl's URL schemes a built surl listens for (ADR-0243). It runs no curl. Each leg uploads a protocols.json holding
+  # its own platform's entry, for Gap/Measurements/protocols.json; nothing is committed here.
+  protocols-gap:
+    name: Protocols gap ${{ matrix.platform }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.protocols_gap }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: win-x64,     runner: windows-latest,   surl: surl.exe }
+          - { platform: win-arm64,   runner: windows-11-arm,   surl: surl.exe }
+          - { platform: linux-x64,   runner: ubuntu-22.04,     surl: surl }
+          - { platform: linux-arm64, runner: ubuntu-22.04-arm, surl: surl }
+          - { platform: osx-x64,     runner: macos-15-intel,   surl: surl }
+          - { platform: osx-arm64,   runner: macos-latest,     surl: surl }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Make sure PowerShell 7 is there
+        shell: bash
+        run: |
+          if ! command -v pwsh >/dev/null; then
+            dotnet tool install --global PowerShell
+            echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+          fi
+
+      - name: Build surl
+        shell: bash
+        run: dotnet build Application/Surl.Console -c Release -o surl-build
+
+      - name: Measure the schemes
+        shell: bash
+        run: >-
+          pwsh -NoProfile -File ./Gap/Tools/Measure-SchemeGap.ps1
+          -SurlPath surl-build/${{ matrix.surl }} -OutputPath protocols-gap/protocols.json
+
+      # The script names the platform it ran on; a runner that is not the one the leg says is a failure.
+      - name: Check the measured platform
+        shell: pwsh
+        run: |
+          $measured = @((Get-Content -Raw protocols-gap/protocols.json | ConvertFrom-Json).platforms.PSObject.Properties.Name)
+          if ("$measured" -cne '${{ matrix.platform }}') { throw "Measured '$measured', not ${{ matrix.platform }}." }
+
+      - name: Publish the measurement
+        uses: actions/upload-artifact@v7
+        with:
+          name: protocols-gap-${{ matrix.platform }}
+          path: protocols-gap/protocols.json
+          if-no-files-found: error

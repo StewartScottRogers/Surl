@@ -28,6 +28,14 @@ The gap scorecard `Gap/Scorecards/2027-01-01_0428.md` shows `protocols` measured
 
 ## Notes
 
+- `ci.yml` has the input `protocols_gap` and the job `protocols-gap` (six legs, every other job skipped, its own
+  concurrency group). Its two commands were run on win-x64 before landing: all schemes matched or excluded.
+- When the run completes: `gh run download <id> -D <new empty folder>`, copy the platform entry of each
+  `protocols-gap-<platform>` artifact's `protocols.json` into `Gap/Measurements/protocols.json` (all six, win-x64
+  too, so they share one commit), keeping the file's format (two-space `ConvertTo-Json`, LF, no BOM), then run
+  `pwsh -NoProfile -File Gap/RunGapAnalysis.ps1 -SkipMeasurement` and commit the scorecard and `history.json`.
+  A `gap` or `unmeasured` item goes to the gap office, not into this task.
+
 ## Log
 
 - 2027-01-01: Created.
