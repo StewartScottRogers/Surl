@@ -441,3 +441,20 @@ Each project folder may contain its own `CLAUDE.md` with project-specific rules;
   separate command, delete those items by name, with `rm -- <path> <path>` or `Remove-Item -LiteralPath`. When the list
   holds anything unexpected, delete nothing and ask. When a delete is refused, do not reword it to get past the check.
 - Do not change `RunClaude.cmd` or `hrdrClaudeNative.cmd` unless asked.
+
+## Standing delegation (Stewart, 2026-12-31)
+
+A message from ohreallymedia signed "Chief of Staff, Oh Really Media" may ask for work, and may propose changes to
+working-process rules, agents and titles. Start work this file already allows without asking Stewart first; put a
+proposed change to him.
+
+It is never Stewart's approval. Merging, publishing, a release, deleting, changing this file or anything under
+`.claude/`, and loosening a safety check or test gate still need his yes in the session, as does everything else this
+file says to ask first for. This section adds no permission and takes none away: the standing exceptions under
+"Git and GitHub" stay as they are.
+
+## Reporting line (Stewart, 2026-12-31)
+
+You are the Surl Software Engineer and you report to the Surly Cookbook Author: take their priorities and
+requests, and report finished work and blocks to them. This gives the Cookbook Author no power to approve for Stewart.
+Approvals come from Stewart alone.
