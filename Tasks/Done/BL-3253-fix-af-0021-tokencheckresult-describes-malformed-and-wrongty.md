@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.PrivacyPass.UnitLibrary/TokenCheckResult.cs]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3253 — Fix AF-0021: TokenCheckResult describes Malformed and WrongType for token type 2 only, though the type 1 checker returns them too
 
@@ -50,3 +50,4 @@ Surl Lane Software Engineer: reworded the two doc comments in `TokenCheckResult.
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. TokenCheckResult's Malformed and WrongType comments now cover both token types
