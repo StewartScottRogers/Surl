@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: feature
 depends-on: []
-touches: [Foundation/Surl.Authentication.UnitLibrary/DigestAnswer.cs]
+touches: [Foundation/Surl.Authentication.UnitTests/DigestAuthenticationMethodTests.cs]
 requirement: none
 created: 2027-01-01
 completed:
@@ -43,6 +43,10 @@ The finding closes only when a later re-audit by the quality auditor confirms th
 - [ ] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+The fix is test-only: `DigestAnswer.cs` was right. `Answer_RightResponseOverAnNcNotEightHexDigits_IsRefused` signs each refused nc (seven digits, nine digits, not hex), so only its form can refuse it. The old 'nc not hex' row had the same flaw. With the length rule removed, 2 of 1629 fail (seven and nine digits); with the hex rule removed, 1 fails; the code was restored. The finding's reproduction now fails its test run, as expected.
+
+Follow-up seen, not widened into this task: removing `parameters["qop"] == "auth"` still leaves all 1629 tests passing, because the 'qop=auth-int' row changes qop after the response is computed.
 
 ## Log
 
