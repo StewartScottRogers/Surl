@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Kafka.UnitLibrary/KafkaGroupCoordinator.cs]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3252 — Fix AF-0020: KafkaGroupCoordinator's comment says it is never reset, but it has a public Reset that the broker state calls
 
@@ -50,3 +50,4 @@ Summary comment now says the groups are never persisted or snapshotted and that 
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. KafkaGroupCoordinator's summary says Reset drops every group (AF-0020)
