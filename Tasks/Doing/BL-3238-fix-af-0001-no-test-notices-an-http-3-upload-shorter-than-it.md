@@ -39,10 +39,14 @@ The finding closes only when a later re-audit by the quality auditor confirms th
 
 ## Acceptance criteria
 
-- [ ] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
-- [ ] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
+- [x] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+- Test-only fix: `Http3ConnectionServerTests.ServeAsync_PutShorterThanItsContentLength_StoresNothing` (an HTTP/3
+  `PUT` announcing `content-length` 8 and sending 4 bytes stores no file). `Http3HttpRequestBody.cs` is unchanged.
+  With `|| stream.HasContentLengthMismatch` removed the finding's reproduction gives 1 failed, 1998 passed.
 
 ## Log
 
