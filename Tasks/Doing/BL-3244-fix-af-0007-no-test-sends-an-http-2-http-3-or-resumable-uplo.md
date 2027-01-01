@@ -44,6 +44,8 @@ The finding closes only when a later re-audit by the quality auditor confirms th
 
 ## Notes
 
+- 2027-01-01, factory closed: stopped before integrating. The work is on origin branch `factory/BL-3244`; the lane reported the fast suite and format check exit 0. Left to do: integrate (.claude/commands/task-run.md, Integration steps).
+
 ## Log
 
 - 2027-01-01: Created.

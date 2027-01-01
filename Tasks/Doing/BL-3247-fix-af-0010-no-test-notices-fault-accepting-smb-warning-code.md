@@ -44,6 +44,8 @@ The finding closes only when a later re-audit by the quality auditor confirms th
 
 ## Notes
 
+- 2027-01-01, factory closed: stopped while verifying. The work is on origin branch `factory/BL-3247`; its suite result was never reported, so build and test it before integrating.
+
 ## Log
 
 - 2027-01-01: Created.

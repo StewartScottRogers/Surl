@@ -33,6 +33,8 @@ Stewart approved this on 2027-01-01. The dry run is in `.github/workflows/releas
 - The `legs` step was run locally with gh stubbed: a source-only change set gives no osx-x64 leg in any matrix, each kind of release or build file gives all six, and a non-pull-request run gives all six.
 - Boxes 1 and 2 wait for a dispatched run that shows GitHub expands the four matrices. The leaving-out half cannot be dispatched (a run by hand always has osx-x64); the local run is its proof.
 
+- 2027-01-01, factory closed: v1.0.1 was tagged on 337d1eb91 (Stewart: "yes, release Surl v1.0.1"); release run 53177458581 was still queued at close. After it ends: check the release files and the three nuget.org packages, update DOWNLOAD.md and README.md, and reply to Surly with the tag, commit and release address. This run's osx-x64 legs and run 53155497062 also bear on this task.
+
 ## Log
 
 - 2027-01-01: Created.
