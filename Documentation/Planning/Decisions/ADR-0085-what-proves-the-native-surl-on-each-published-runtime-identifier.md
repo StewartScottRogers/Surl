@@ -5,6 +5,7 @@
 - **Decided by:** Claude under Stewart's delegation (root `CLAUDE.md`, "Decisions"), 2026-11-04,
   in BL-358. BL-359 builds decision 2's switch in `SurlOnLoopback`, BL-360 wires decisions 1, 2, 3
   and 5 into the workflows, and BL-361 adds decision 4's runs if Stewart approves BL-357.
+- **Amended by:** amendment 1 below (2027-01-01, BL-3237): which pull request dry runs have the `osx-x64` legs.
 - **Amends:** nothing. [ADR-0016](ADR-0016-the-linux-and-macos-upstream-curl-builds-and-how-ci-obtains-them.md)
   (how CI obtains and verifies a pinned build), [ADR-0017](ADR-0017-curl-se-8-22-0-windows-build-as-a-supplementary-build.md)
   (reference and supplementary roles) and [ADR-0003](ADR-0003-upstream-curl-is-surls-only-oracle.md)
@@ -200,3 +201,21 @@ since Rosetta proves less than real x64 hardware but more than nothing).
 - NFR-006 in `Documentation/Product/Requirements.md` names these checks as what proves it.
 - Until BL-357 is approved, the claim that upstream curl completes an exchange with the published
   binary covers `linux-x64` and `osx-arm64` in CI and `win-x64` locally, not the other three.
+
+## Amendment 1: the osx-x64 legs of a pull request's dry run (2027-01-01, BL-3237)
+
+Stewart approved this on 2027-01-01. It narrows decision 5 for `osx-x64` only.
+
+- A pull request's dry run has the `osx-x64` legs (publish, the three fast-test shards, conformance
+  and AOT consumer) only when the pull request changes a release or build file. Which files count is
+  listed in the header comment of `release.yml`; Claude chose the list under Stewart's delegation:
+  the workflow and its actions, the `Test-*.ps1` scripts it runs, `Application/Surl.Api.AotConsumer/**`,
+  `UpstreamCurlBuilds.json`, every `*.csproj`, and the root `Surl.slnx`, `global.json` and
+  `Directory.*` build files. Product source, test source and documents do not count.
+- A tag, the weekly schedule and a run by hand always have the `osx-x64` legs, so the dry run asked
+  for before a release tag still proves all of the runtime identifiers, and the weekly run still finds
+  a source change that breaks the `osx-x64` binary.
+- Every other leg of every run, and which pull requests start the workflow, are as before.
+- The workflow's `legs` job lists the legs of the four matrices and gives each matrix its own, since
+  a matrix cannot drop an `include` entry. A left-out leg makes no job, and no `release.yml` job is a
+  required status check of `master`, so nothing waits on one.

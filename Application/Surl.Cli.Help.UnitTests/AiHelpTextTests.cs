@@ -765,7 +765,7 @@ public sealed partial class AiHelpTextTests
         Assert.DoesNotContain("trailers of a chunked HTTP/1.x request body is logged", page);
         StringAssert.Contains(page, "without `--proxy`, when it does not wait for the `101`; with `--proxy`, when it does not send the exact preface first.");
         Assert.DoesNotContain("later lines end with a bare line feed", page);
-        StringAssert.Contains(page, "A SASL answer sent before the origin's continuation reaches the client is judged without it and logged");
+        StringAssert.Contains(page, "A SASL answer sent ahead of the prompt is withheld too, except one surl judges after the origin's reply to a line before the `AUTH` line and before its continuation, which is logged.");
         Assert.DoesNotContain("Not withheld in a tunnel: SASL", page);
     }
 

@@ -73,6 +73,31 @@ public sealed class DtlsClientCertificateTests
         Assert.AreEqual(DtlsAlertDescription.BadCertificate, alert.Description);
     }
 
+    [TestMethod]
+    public void Validate_ExtendedKeyUsageAllowsClientAuthentication_ReturnsTheLeaf()
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var leaf = UnitTestCertificates.IssueClientCertificate(key, extendedKeyUsage: "1.3.6.1.5.5.7.3.2");
+
+        using var certificate = DtlsClientCertificate.Validate(
+            [leaf], [UnitTestCertificates.ClientAuthority], UnitTestCertificates.ClockStart);
+
+        CollectionAssert.AreEqual(leaf, certificate.Leaf.RawData);
+    }
+
+    [TestMethod]
+    public void Validate_ExtendedKeyUsageWithoutClientAuthentication_RefusesWithUnknownCa()
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var leaf = UnitTestCertificates.IssueClientCertificate(key, extendedKeyUsage: "1.3.6.1.5.5.7.3.1");
+
+        var alert = Assert.ThrowsExactly<DtlsAlertException>(() => DtlsClientCertificate.Validate(
+            [leaf], [UnitTestCertificates.ClientAuthority], UnitTestCertificates.ClockStart));
+
+        Assert.AreEqual(DtlsAlertDescription.UnknownCa, alert.Description);
+        StringAssert.Contains(alert.Message, "client authentication");
+    }
+
     private static DtlsClientCertificate Validate(AsymmetricAlgorithm key) => DtlsClientCertificate.Validate(
         [UnitTestCertificates.IssueClientCertificate(key)],
         new X509Certificate2Collection(UnitTestCertificates.ClientAuthority),

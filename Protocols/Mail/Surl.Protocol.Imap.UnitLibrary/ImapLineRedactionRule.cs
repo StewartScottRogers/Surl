@@ -75,6 +75,10 @@ internal sealed class ImapLineRedactionRule : ILineRedactionRule
         {
             RedactCommandLine(line, output);
         }
+        else
+        {
+            FollowWithheldLogin(line);
+        }
     }
 
     /// <inheritdoc/>
@@ -88,7 +92,8 @@ internal sealed class ImapLineRedactionRule : ILineRedactionRule
                 CancelLiteral();
             }
         }
-        else if (!_inLiteral)
+
+        if (!_inLiteral)
         {
             _saslRule.ObserveSent(sent);
         }
@@ -105,6 +110,16 @@ internal sealed class ImapLineRedactionRule : ILineRedactionRule
 
         output.Write(_saslOutput.WrittenSpan);
         return true;
+    }
+
+    // A LOGIN line the SASL rule withheld is still a command the server may read, so a literal it
+    // announces is followed: the password in it stays withheld after the server ends the exchange.
+    private void FollowWithheldLogin(ReadOnlySpan<byte> line)
+    {
+        if (TryFindLoginArguments(line, out _, out _))
+        {
+            RedactCommandLine(line, new ArrayBufferWriter<byte>());
+        }
     }
 
     private void RedactCommandLine(ReadOnlySpan<byte> line, ArrayBufferWriter<byte> output)

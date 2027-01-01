@@ -249,4 +249,22 @@ public sealed class ImapExchangeLogRedactionTests
     [TestMethod]
     public void Redact_WithNoOutput_Throws() =>
         Assert.ThrowsExactly<ArgumentNullException>(() => new ImapLineRedactionRule().Redact("A1 NOOP"u8, null!));
+
+    [TestMethod]
+    public void Authenticate_AnswersReceivedBeforeAnyPrompt_AreMasked() =>
+        Assert.AreEqual(
+            "A2 AUTHENTICATE LOGIN\r\n****\r\n****\r\n",
+            Logged("A2 AUTHENTICATE LOGIN\r\nYWxpY2U=\r\nczNjcmV0\r\n"));
+
+    [TestMethod]
+    public void Login_WithAPasswordLiteralReceivedWhileASaslExchangeIsOpen_StaysMaskedAfterItCloses() =>
+        Assert.AreEqual(
+            "A1 AUTHENTICATE PLAIN ****\r\n****\r\n****\r\n",
+            Logged("A1 AUTHENTICATE PLAIN eA==\r\nA2 LOGIN alice {6+}\r\n", "<A1 OK done\r\n", "s3cret\r\n"));
+
+    [TestMethod]
+    public void Authenticate_RefusedWhileALiteralIsAwaited_LogsTheNextCommandUnchanged() =>
+        Assert.AreEqual(
+            "A1 AUTHENTICATE PLAIN ****\r\n****\r\nA3 NOOP\r\n",
+            Logged("A1 AUTHENTICATE PLAIN eA==\r\nA2 LOGIN alice {6}\r\n", "<A1 NO refused\r\n", "A3 NOOP\r\n"));
 }

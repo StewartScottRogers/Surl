@@ -104,8 +104,8 @@ implicit TLS apart by `IConnection.TlsSession`, never by the scheme.
   (ADR-0141, BL-901). A client that leaves during a `Delay` hold is sent nothing and the
   session ends (ADR-0141 amendment 3).
 - `SmtpLineRedactionRule` (ADR-0183): wraps `Surl.LineProtocol`'s `SaslLineRedactionRule`, so
-  the `AUTH` initial response and each answer to a `334 ` continuation, other than a lone `*`
-  or an empty line, are logged as `****`. Message lines from a `354` reply to the ending `.`
+  the `AUTH` initial response and every client line of that SASL exchange, received before or after
+  its `334 ` continuation, other than a lone `*` or an empty line, are logged as `****`. Message lines from a `354` reply to the ending `.`
   line are logged as they arrived, except that `LineBytesRedactor` writes any line over 64 KiB
   as `****`.
 - `SmtpLogText`: renders peer bytes for the verbose notes of decision 8.

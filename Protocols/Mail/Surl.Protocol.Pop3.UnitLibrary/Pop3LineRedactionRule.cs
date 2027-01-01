@@ -8,8 +8,8 @@ namespace Surl.Protocol.Pop3;
 /// <summary>
 /// The <see cref="ILineRedactionRule"/> of a POP3 connection: it writes the argument of <c>PASS</c>
 /// as <see cref="LineBytesRedactor.SecretMask"/>, keeping the command word as the client wrote it,
-/// and leaves <c>AUTH</c> initial responses and the client lines that answer a <c>+ </c>
-/// continuation to a <see cref="SaslLineRedactionRule"/> (ADR-0183). Every other line is logged
+/// and leaves <c>AUTH</c> initial responses and the client lines of a SASL exchange to a
+/// <see cref="SaslLineRedactionRule"/> (ADR-0183). Every other line is logged
 /// unchanged: <c>USER</c>, <c>APOP</c> (a digest, not the password; ADR-0182, decision 8) and
 /// every maildrop command.
 /// </summary>
@@ -18,8 +18,8 @@ namespace Surl.Protocol.Pop3;
 /// leading spaces and tabs; those and the separator are logged as received. The server refuses a
 /// line that starts with a space or a tab, or that a tab separates, but the client has already
 /// sent the password. With no argument <c>PASS</c> holds no secret and is logged as it is. A
-/// <c>PASS</c> line that answers a pending continuation is written up to the separator, then the
-/// mask; the continuation counts as answered.
+/// <c>PASS</c> line received while a SASL exchange is open is written up to the separator, then the
+/// mask; the exchange stays open until the server answers.
 /// </remarks>
 internal sealed class Pop3LineRedactionRule : ILineRedactionRule
 {
@@ -36,8 +36,7 @@ internal sealed class Pop3LineRedactionRule : ILineRedactionRule
         var command = line.TrimStart(" \t"u8);
         if (IsPassWithArgument(command))
         {
-            // A pending continuation still has to be consumed by the SASL rule.
-            saslRule.Redact([], output);
+
             var leadingLength = line.Length - command.Length;
             output.Write(line[..(leadingLength + PassWordLength + 1)]);
             output.Write(LineBytesRedactor.SecretMask);

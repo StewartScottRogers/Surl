@@ -186,6 +186,36 @@ public sealed class ImapSearchTests
         Assert.Contains("Mail store: message file unreadable", log.Notes);
     }
 
+    [TestMethod]
+    [DataRow("(", ")")]
+    [DataRow("NOT NOT ", "")]
+    [DataRow("OR NOT ", " SEEN")]
+    public async Task ServeAsync_SearchKeysNestedToTheMaximumDepth_AreRead(string opening, string closing)
+    {
+        // Each row's unit nests one or two keys deeper, and the row repeats it to exactly 100.
+        var units = opening == "(" ? 100 : 50;
+
+        var responses = await AfterSelectAsync($"c SEARCH {Repeat(opening, units)}ALL{Repeat(closing, units)}\r\n", FillWithFiveMessages);
+
+        Assert.EndsWith("c OK SEARCH completed\r\n", responses);
+    }
+
+    [TestMethod]
+    [DataRow("(", ")")]
+    [DataRow("NOT ", "")]
+    [DataRow("OR ", " SEEN")]
+    [DataRow("OR SEEN ", "")]
+    public async Task ServeAsync_SearchKeysNestedPastTheMaximumDepth_AnswersInvalidArguments(string opening, string closing)
+    {
+        var command = $"c SEARCH {Repeat(opening, 101)}ALL{Repeat(closing, 101)}\r\n";
+
+        var responses = await AfterSelectAsync(command + "d SEARCH 1\r\n", FillWithFiveMessages);
+
+        Assert.AreEqual("c BAD Invalid arguments\r\n* SEARCH 1\r\nd OK SEARCH completed\r\n", responses);
+    }
+
+    private static string Repeat(string text, int count) => string.Concat(Enumerable.Repeat(text, count));
+
     private static void FillWithFiveMessages(MailboxStore store)
     {
         var september = new DateTimeOffset(2026, 9, 1, 12, 0, 0, TimeSpan.Zero);

@@ -138,23 +138,28 @@ public sealed class AwsSigV4AuthenticationMethodTests
         AssertAccepted(await VerifyAsync(WithField(GetFixture, "X-Unsigned", "anything")));
     }
 
-    [TestMethod]
-    public async Task VerifyAsync_ASignedSecurityTokenHeader_IsAcceptedAndGrantsNothing()
+    // A request signed by the specification's steps, signing exactly signedNames: curl always signs
+    // host, so no recording can leave it out.
+    private static HttpAuthenticationRequest SignedBySpecification(params string[] signedNames)
     {
-        // x-amz-security-token is one of the signed headers; the key's own account is the whole verdict.
-        string[] names = ["host", "x-amz-content-sha256", "x-amz-date", "x-amz-security-token"];
+        var values = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["host"] = "examplebucket.s3.amazonaws.com",
+            ["x-amz-content-sha256"] = "UNSIGNED-PAYLOAD",
+            ["x-amz-date"] = "20130524T000000Z",
+            ["x-amz-security-token"] = "session-token",
+        };
         var canonicalRequest = string.Join(
             '\n',
-            "GET",
-            "/test.txt",
-            string.Empty,
-            "host:examplebucket.s3.amazonaws.com",
-            "x-amz-content-sha256:UNSIGNED-PAYLOAD",
-            "x-amz-date:20130524T000000Z",
-            "x-amz-security-token:session-token",
-            string.Empty,
-            string.Join(';', names),
-            "UNSIGNED-PAYLOAD");
+            [
+                "GET",
+                "/test.txt",
+                string.Empty,
+                .. signedNames.Select(name => $"{name}:{values[name]}"),
+                string.Empty,
+                string.Join(';', signedNames),
+                "UNSIGNED-PAYLOAD",
+            ]);
         var stringToSign = string.Join(
             '\n',
             "AWS4-HMAC-SHA256",
@@ -168,23 +173,40 @@ public sealed class AwsSigV4AuthenticationMethodTests
         }
 
         var signature = Convert.ToHexStringLower(HMACSHA256.HashData(key, System.Text.Encoding.UTF8.GetBytes(stringToSign)));
-        var request = new HttpAuthenticationRequest(
+
+        return new HttpAuthenticationRequest(
             "GET",
             "/test.txt",
             false,
             [
-                new("Authorization", $"AWS4-HMAC-SHA256 Credential={KeyId}/20130524/us-east-1/s3/aws4_request,SignedHeaders={string.Join(';', names)},Signature={signature}"),
-                new("host", "examplebucket.s3.amazonaws.com"),
-                new("x-amz-content-sha256", "UNSIGNED-PAYLOAD"),
-                new("X-Amz-Date", "20130524T000000Z"),
-                new("x-amz-security-token", "session-token"),
+                new("Authorization", $"AWS4-HMAC-SHA256 Credential={KeyId}/20130524/us-east-1/s3/aws4_request,SignedHeaders={string.Join(';', signedNames)},Signature={signature}"),
+                new("host", values["host"]),
+                new("x-amz-content-sha256", values["x-amz-content-sha256"]),
+                new("X-Amz-Date", values["x-amz-date"]),
+                new("x-amz-security-token", values["x-amz-security-token"]),
             ],
             "s3");
+    }
 
-        var check = await VerifyAsync(request);
+    [TestMethod]
+    public async Task VerifyAsync_ASignedSecurityTokenHeader_IsAcceptedAndGrantsNothing()
+    {
+        // x-amz-security-token is one of the signed headers; the key's own account is the whole verdict.
+        var check = await VerifyAsync(SignedBySpecification("host", "x-amz-content-sha256", "x-amz-date", "x-amz-security-token"));
 
         AssertAccepted(check);
         Assert.IsNull(check.Refusal);
+    }
+
+    [TestMethod]
+    public async Task VerifyAsync_ARightSignatureThatDoesNotSignHost_IsRefusedAsMalformedCredentials()
+    {
+        // The signature matches the headers it names, so only the rule that host be signed refuses it.
+        var check = await VerifyAsync(SignedBySpecification("x-amz-content-sha256", "x-amz-date"));
+
+        AssertRefused(check);
+        Assert.AreEqual(HttpAuthenticationRefusal.MalformedCredentials, check.Refusal);
+        Assert.IsNull(check.SignatureMismatch);
     }
 
     [TestMethod]
@@ -391,7 +413,6 @@ public sealed class AwsSigV4AuthenticationMethodTests
 
     [TestMethod]
     [DataRow("host;x-amz-content-sha256", DisplayName = "date not signed")]
-    [DataRow("x-amz-content-sha256;x-amz-date", DisplayName = "host not signed")]
     [DataRow("host;x--date;x-amz-date", DisplayName = "empty provider in a date name is not the date")]
     [DataRow("host;x-amz-content-sha256;x-amz-date;x-missing", DisplayName = "signed field not in the request")]
     [DataRow("host;x-amz-content-sha256;x-osc-date", DisplayName = "signed date field not in the request")]

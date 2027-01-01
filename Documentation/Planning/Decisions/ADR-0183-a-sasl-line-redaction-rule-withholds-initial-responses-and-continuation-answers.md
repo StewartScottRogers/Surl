@@ -194,3 +194,22 @@ SASL mechanism included, and a `HELLO` line with an `AUTH` word, are masked, whi
 
 Rejected: keeping the user name of a `HELLO` line, which needs Redis's splitter in a rule that cannot know the tunnel
 carries Redis; and masking every one-argument `AUTH`, which would hide the mechanism of every SASL exchange.
+
+## Amendment 10 â€” the whole SASL exchange is withheld (BL-3236)
+
+Decided by Claude under Stewart's delegation, 2027-01-01. Replaces decision 3, and replaces ADR-0182's statements that a
+SASL answer sent before the continuation is judged without it. No upstream curl measurement: curl waits for each prompt,
+so its log is unchanged.
+
+1. **Open.** A SASL exchange is open from a client line with a mechanism after its command word (first, or after an IMAP
+   tag), or from a server line starting with the continuation prefix.
+2. **Withheld.** Every client line received while it is open is `****`, whether or not the server has prompted for it
+   yet. A lone `*` and an empty line are logged as they are.
+3. **Closed.** By the server sending a line that does not start with the continuation prefix, or by the client's `*`.
+4. **IMAP literals.** A `LOGIN` line withheld this way still has the literal it announces followed, so a password in it
+   stays withheld after the exchange closes. A server line that refuses an awaited literal is shown to the SASL rule.
+5. **Accepted cost.** A client that sends ahead may have later lines that are no SASL answers withheld too, which loses
+   log detail only.
+6. **Tunnels.** The SOCKS and HTTP proxy tunnels use the same rule. There, the origin's reply to a line sent before the
+   `AUTH` line can close the exchange before the origin has prompted; an answer judged between that reply and the
+   continuation is logged.

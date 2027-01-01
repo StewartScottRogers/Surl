@@ -892,3 +892,13 @@ against a peer that splits one command into many parts. One clock gives one stat
 | BL-2284 (split from BL-2278) | `Surl.LineProtocol` | `CrlfLineReader` reads a counted run and further lines under the clock of the line before them |
 | BL-2279 | `Surl.Protocol.Imap` | The table above |
 | BL-2242 | `Surl.Cli` | `--aihelp` and the manual say what the head timeout covers, after BL-2279 |
+
+## Amendment 4 â€” Search keys nest at most 100 deep (2027-01-01)
+
+Decided by Claude under Stewart's delegation (BL-3235).
+
+A key of `SEARCH` or `UID SEARCH` may lie inside at most 100 others (parenthesised groups, `NOT`
+and `OR`). A search that goes deeper is answered `BAD Invalid arguments`, as any other search
+that does not parse, and the session goes on. RFC 3501 sets no depth, and no search upstream curl
+is measured sending here comes near it. The bound is fixed rather than tied to `--max-line`, so
+what a search may cost the server does not grow with the line an operator allows.

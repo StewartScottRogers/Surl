@@ -22,7 +22,7 @@ implicit TLS apart by `IConnection.TlsSession`, never by the scheme.
   connection (one past a connection limit) `-ERR surl Too many connections, closing`; a refused
   `pop3s` connection is closed with no reply (ADR-0006, section 5). `CreateRedactor` returns a
   `LineBytesRedactor` over `Pop3LineRedactionRule`, which masks the `PASS` argument, an `AUTH`
-  initial response and the answers to `+ ` continuations in the exchange log (ADR-0182,
+  initial response and every client line of that SASL exchange in the exchange log (ADR-0182,
   ADR-0183). Its constructor takes the `IAuthenticationPolicy`, the
   `IMailAuthenticationPolicy` (`Surl.Composition` passes the `pop3` scheme's one
   `AuthenticationPolicy` as both), the `MailboxStore` the SMTP server delivers into,

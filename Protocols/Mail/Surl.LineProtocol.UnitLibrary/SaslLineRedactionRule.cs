@@ -6,16 +6,17 @@ namespace Surl.LineProtocol;
 
 /// <summary>
 /// The <see cref="ILineRedactionRule"/> the SMTP, IMAP and POP3 servers share: it withholds a SASL
-/// initial response from the <c>AUTH</c> or <c>AUTHENTICATE</c> line and every client line that
-/// answers a server continuation, because SASL PLAIN and LOGIN carry the password as base64
-/// (ADR-0183, decisions 1 to 4).
+/// initial response from the <c>AUTH</c> or <c>AUTHENTICATE</c> line and every client line of the
+/// SASL exchange that line starts, because SASL PLAIN and LOGIN carry the password as base64
+/// (ADR-0183, decisions 1 to 4 and amendment 10).
 /// </summary>
 /// <remarks>
-/// One instance serves one exchange. The server's continuation prefix (<c>334 </c> in SMTP, <c>+ </c>
-/// in IMAP and POP3) seen through <see cref="ObserveSent"/> marks the client's next line a secret;
-/// any other line the server sends clears the mark, so a client line sent with no continuation
-/// pending is logged unchanged. A lone <c>*</c> (the cancel line) and an empty line hold no secret
-/// and are logged as they are.
+/// One instance serves one exchange. A SASL exchange is open from a client line that has a mechanism
+/// after its command word, or from the server's continuation prefix (<c>334 </c> in SMTP, <c>+ </c>
+/// in IMAP and POP3) seen through <see cref="ObserveSent"/>, until the server sends any other line or
+/// the client cancels. Every client line received while it is open is a secret, whether or not the
+/// server has prompted for it yet. A client line received with no exchange open is logged unchanged.
+/// A lone <c>*</c> (the cancel line) and an empty line hold no secret and are logged as they are.
 /// <para>
 /// The words of a client line are separated by runs of spaces and tabs. When a tab or a quote
 /// (<c>"</c> or <c>'</c>) is on a line that holds an initial response, it may have split an argument
@@ -44,7 +45,7 @@ public sealed class SaslLineRedactionRule : ILineRedactionRule
 
     private readonly byte[][] _commandWords;
     private readonly byte[] _continuationPrefix;
-    private bool _continuationPending;
+    private bool _exchangeOpen;
 
     /// <summary>
     /// Creates a rule for one exchange.
@@ -65,10 +66,9 @@ public sealed class SaslLineRedactionRule : ILineRedactionRule
     public void Redact(ReadOnlySpan<byte> line, ArrayBufferWriter<byte> output)
     {
         ArgumentNullException.ThrowIfNull(output);
-        if (_continuationPending)
+        if (_exchangeOpen)
         {
-            _continuationPending = false;
-            output.Write(line.IsEmpty || line.SequenceEqual("*"u8) ? line : LineBytesRedactor.SecretMask);
+            RedactAnswer(line, output);
         }
         else
         {
@@ -87,9 +87,16 @@ public sealed class SaslLineRedactionRule : ILineRedactionRule
             line = line.TrimEnd(CarriageReturn);
             if (!line.IsEmpty)
             {
-                _continuationPending = line.StartsWith(_continuationPrefix);
+                _exchangeOpen = line.StartsWith(_continuationPrefix);
             }
         }
+    }
+
+    private void RedactAnswer(ReadOnlySpan<byte> line, ArrayBufferWriter<byte> output)
+    {
+        var cancels = line.SequenceEqual("*"u8);
+        _exchangeOpen = !cancels;
+        output.Write(cancels || line.IsEmpty ? line : LineBytesRedactor.SecretMask);
     }
 
     private void RedactInitialResponse(ReadOnlySpan<byte> line, ArrayBufferWriter<byte> output)
@@ -98,8 +105,14 @@ public sealed class SaslLineRedactionRule : ILineRedactionRule
         Span<Range> words = stackalloc Range[MostWordsRead];
         var count = SplitIntoWords(line, words);
         ReadOnlySpan<Range> found = words[..count];
+        _exchangeOpen = StartsExchange(line, found);
         WriteWithWordsMasked(line, found[FindInitialResponseWords(line, found)], output);
     }
+
+    // Whether a command word, first or after a tag, has a mechanism after it.
+    private bool StartsExchange(ReadOnlySpan<byte> line, ReadOnlySpan<Range> words) =>
+        (words.Length > 1 && IsCommandWord(line[words[0]]))
+        || (words.Length > 2 && IsCommandWord(line[words[1]]));
 
     // Which of the words may be an initial response: none, one, or one for each reading of the line.
     private Range FindInitialResponseWords(ReadOnlySpan<byte> line, ReadOnlySpan<Range> words)

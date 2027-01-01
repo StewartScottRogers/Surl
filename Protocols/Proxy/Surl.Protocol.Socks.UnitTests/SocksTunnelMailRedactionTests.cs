@@ -133,7 +133,7 @@ public sealed class SocksTunnelMailRedactionTests
     public void Imap_LiteralPasswordOnALoginWithNoTag_IsLoggedMasked() =>
         Assert.AreEqual(
             "LOGIN app {9}\r\n****\r\nb NOOP\r\n",
-            Logged(("* OK ready\r\n", "LOGIN app {9}\r\n"), ("+ Ready\r\n", "s3cret-pw\r\nb NOOP\r\n")));
+            Logged(("* OK ready\r\n", "LOGIN app {9}\r\n"), ("+ Ready\r\n", "s3cret-pw\r\n"), ("OK done\r\n", "b NOOP\r\n")));
 
     [TestMethod]
     [DataRow("{9}")]
