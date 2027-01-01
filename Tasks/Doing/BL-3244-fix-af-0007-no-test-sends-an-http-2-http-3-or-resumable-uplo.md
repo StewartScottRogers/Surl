@@ -40,13 +40,14 @@ The finding closes only when a later re-audit by the quality auditor confirms th
 ## Acceptance criteria
 
 - [x] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
-- [ ] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
 
 - Only tests were missing; no production code changed, so touches now names the test project.
 - Five tests send exactly the limit: HTTP/2 body, HTTP/3 PUT, tus final concatenation, draft creation body and draft PATCH. Each alone fails when its check is changed from > to >=; the finding's reproduction now fails with 5 of 2004 tests.
 - 2027-01-01, factory closed: stopped before integrating. The work is on origin branch `factory/BL-3244`; the lane reported the fast suite and format check exit 0. Left to do: integrate (.claude/commands/task-run.md, Integration steps).
+- 2027-01-01, resumed: rebased on d8746e2f1; reproduction gives a failed run (5 of 2004), build clean, fast suite 43144 passed, 0 failed, 13 skipped in 109 projects, format check exit 0.
 
 
 ## Log
