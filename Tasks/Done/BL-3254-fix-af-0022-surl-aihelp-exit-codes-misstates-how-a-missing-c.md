@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.ExitCodes.cs, Application/Surl.Cli.Help.UnitLibrary/AiHelpProse.cs, Application/Surl.Cli.Help.UnitTests/AiHelpTextTests.cs]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3254 — Fix AF-0022: surl --aihelp exit-codes misstates how a missing --cacert file is reported
 
@@ -51,3 +51,4 @@ The finding closes only when a later re-audit by the truthfulness auditor confir
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. surl --aihelp exit-codes and overview now say how a missing --cacert file is reported
