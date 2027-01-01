@@ -5,9 +5,10 @@ namespace Surl.Extended.Protocol.Kafka;
 /// <summary>
 /// Runs every consumer group of one broker by the classic group protocol (ADR-0145 decisions 0, 3,
 /// 9 and 10): members, generations, the join phase, the leader, the protocol chosen, assignments
-/// and sessions, in memory, never persisted, snapshotted or reset. One coordinator is shared by an
-/// instance's <c>kafka</c> and <c>kafkas</c> listeners, through the JoinGroup, SyncGroup, Heartbeat
-/// and LeaveGroup answerers.
+/// and sessions, in memory, never persisted or snapshotted; <see cref="Reset"/> drops every group,
+/// as a reset or restore of the broker state does (ADR-0159 decision 2). One coordinator is shared
+/// by an instance's <c>kafka</c> and <c>kafkas</c> listeners, through the JoinGroup, SyncGroup,
+/// Heartbeat and LeaveGroup answerers.
 /// </summary>
 /// <remarks>
 /// <para>
