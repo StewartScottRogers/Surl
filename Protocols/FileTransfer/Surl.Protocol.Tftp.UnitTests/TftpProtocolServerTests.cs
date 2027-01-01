@@ -224,6 +224,7 @@ public sealed class TftpProtocolServerTests
     [DataRow(new byte[] { 1 })]
     [DataRow(new byte[] { 0, 9, 0 })]
     [DataRow(new byte[] { 0, 1, 102, 0, 111, 99, 116, 101, 116 })]
+    [DataRow(new byte[] { 0, 1, 102, 0, 111, 99, 116, 101, 116, 33 })]
     [DataRow(new byte[] { 0, 1, 102, 0, 109, 97, 105, 108, 0 })]
     [DataRow(new byte[] { 0, 1, 102, 0, 111, 99, 116, 101, 116, 0, 116, 115, 105, 122, 101, 0 })]
     public async Task ServeAsync_MalformedFirstDatagram_IsAnsweredWithError4(byte[] datagram)
@@ -233,6 +234,14 @@ public sealed class TftpProtocolServerTests
         CollectionAssert.AreEqual(IllegalOperation, flow.Sent.Single().Bytes);
         Assert.AreEqual(ScriptedDatagramFlow.TransferPort, flow.Sent[0].FromPort);
         Assert.AreEqual("The first datagram is not a well-formed read or write request; answered with ERROR 4.", log.Notes.Single());
+    }
+
+    [TestMethod]
+    public async Task ServeAsync_LastOptionValueNotZeroTerminated_IsAnsweredWithError4()
+    {
+        var (flow, _) = await ServeAsync(ReadRequest("file.txt", "blksize", "5120")[..^1], []);
+
+        CollectionAssert.AreEqual(IllegalOperation, flow.Sent.Single().Bytes);
     }
 
     [TestMethod]
