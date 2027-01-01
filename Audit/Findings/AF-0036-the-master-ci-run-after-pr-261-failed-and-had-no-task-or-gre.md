@@ -3,8 +3,8 @@ id: AF-0036
 title: The master CI run after PR 261 failed and had no task or green run for 90 minutes
 auditor: process
 severity: Low
-status: proposed
-reason:
+status: rejected
+reason: Same incident as AF-0035. Surly Cookbook Author approved on 2027-01-01.
 key: process:ci:tls-close-test-master-ci-red
 task: none
 tasks:
@@ -43,3 +43,5 @@ gh run view 51715932069 --json conclusion,headBranch,updatedAt; git log --revers
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> deferred. Same incident as AF-0035. Surly Cookbook Author approved on 2027-01-01.
+- 2027-01-01: deferred -> rejected. Same incident as AF-0035. Surly Cookbook Author approved on 2027-01-01.

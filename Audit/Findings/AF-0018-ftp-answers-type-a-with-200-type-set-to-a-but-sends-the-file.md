@@ -3,8 +3,8 @@ id: AF-0018
 title: FTP answers 'TYPE A' with '200 Type set to A' but sends the file's bare LF line ends unconverted
 auditor: conformance
 severity: Medium
-status: proposed
-reason:
+status: rejected
+reason: ADR-0052 chose unchanged bytes so SIZE and REST stay exact. Surly Cookbook Author approved on 2027-01-01.
 key: conformance:Protocols/FileTransfer/Surl.Protocol.Ftp.UnitLibrary/FtpCommandResponder.cs:type-a-retr-not-converted-to-crlf
 task: none
 tasks:
@@ -43,3 +43,5 @@ $t = Join-Path $env:TEMP 'surl-repro-ascii'; New-Item -ItemType Directory -Force
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> deferred. ADR-0052 chose unchanged bytes so SIZE and REST stay exact. Surly Cookbook Author approved on 2027-01-01.
+- 2027-01-01: deferred -> rejected. ADR-0052 chose unchanged bytes so SIZE and REST stay exact. Surly Cookbook Author approved on 2027-01-01.

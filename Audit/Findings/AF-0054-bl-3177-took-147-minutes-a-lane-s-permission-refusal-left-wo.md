@@ -3,8 +3,8 @@ id: AF-0054
 title: BL-3177 took 147 minutes: a lane's permission refusal left work to the coordinator, and a CI wait
 auditor: process
 severity: Low
-status: proposed
-reason:
+status: rejected
+reason: Waiting on CI or release runs; history with nothing to fix. Surly Cookbook Author approved on 2027-01-01.
 key: process:BL-3177:permission-refusal-and-ci-wait-slow-task
 task: none
 tasks:
@@ -43,3 +43,5 @@ git log --reverse --format='%h %cI %s' HEAD -- 'Tasks/*BL-3177-*'
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> deferred. Waiting on CI or release runs; history with nothing to fix. Surly Cookbook Author approved on 2027-01-01.
+- 2027-01-01: deferred -> rejected. Waiting on CI or release runs; history with nothing to fix. Surly Cookbook Author approved on 2027-01-01.

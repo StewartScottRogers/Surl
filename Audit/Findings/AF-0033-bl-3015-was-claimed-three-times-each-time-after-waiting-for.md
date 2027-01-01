@@ -3,8 +3,8 @@ id: AF-0033
 title: BL-3015 was claimed three times, each time after waiting for a measuring release run
 auditor: process
 severity: Low
-status: proposed
-reason:
+status: rejected
+reason: Claimed again for CI waits or a one-off pin; no work was lost. Surly Cookbook Author approved on 2027-01-01.
 key: process:BL-3015:ci-wait-redone-work
 task: none
 tasks:
@@ -43,3 +43,5 @@ Select-String -Path 'Tasks/Done/2026-12-31_0051/BL-3015-*.md' -Pattern '-> (Doin
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> deferred. Claimed again for CI waits or a one-off pin; no work was lost. Surly Cookbook Author approved on 2027-01-01.
+- 2027-01-01: deferred -> rejected. Claimed again for CI waits or a one-off pin; no work was lost. Surly Cookbook Author approved on 2027-01-01.

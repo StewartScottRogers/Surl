@@ -3,8 +3,8 @@ id: AF-0056
 title: BL-3225 took 124 minutes: blocked on the musl pin for an hour, then a CI wait
 auditor: process
 severity: Low
-status: proposed
-reason:
+status: rejected
+reason: Waiting on CI or release runs; history with nothing to fix. Surly Cookbook Author approved on 2027-01-01.
 key: process:BL-3225:musl-pin-and-ci-wait-slow-task
 task: none
 tasks:
@@ -43,3 +43,5 @@ git log --reverse --format='%h %cI %s' HEAD -- 'Tasks/*BL-3225-*'
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> deferred. Waiting on CI or release runs; history with nothing to fix. Surly Cookbook Author approved on 2027-01-01.
+- 2027-01-01: deferred -> rejected. Waiting on CI or release runs; history with nothing to fix. Surly Cookbook Author approved on 2027-01-01.

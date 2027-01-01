@@ -3,8 +3,8 @@ id: AF-0016
 title: SM2 scalar multiplication branches on the bits of the secret scalar
 auditor: security
 severity: High
-status: proposed
-reason:
+status: deferred
+reason: The library accepts it while the key lasts one handshake. Surly Cookbook Author approved on 2027-01-01.
 key: security:Cryptography/Surl.Cryptography.Sm2.UnitLibrary/Sm2PointArithmetic.cs:multiply-branches-on-secret-scalar
 task: none
 tasks:
@@ -43,3 +43,4 @@ Select-String -Path Cryptography/Surl.Cryptography.Sm2.UnitLibrary/Sm2PointArith
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> deferred. The library accepts it while the key lasts one handshake. Surly Cookbook Author approved on 2027-01-01.

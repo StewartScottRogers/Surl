@@ -3,8 +3,8 @@ id: AF-0039
 title: Master CI run 53092399950 stayed red for two and a half hours before a task named it
 auditor: process
 severity: Low
-status: proposed
-reason:
+status: rejected
+reason: Fixed by BL-3230. Surly Cookbook Author approved on 2027-01-01.
 key: process:ci:http3-stop-sending-late-filing-ci-red
 task: none
 tasks:
@@ -43,3 +43,5 @@ gh run view 53092399950 --json conclusion,headBranch,updatedAt; git log --revers
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> deferred. Fixed by BL-3230. Surly Cookbook Author approved on 2027-01-01.
+- 2027-01-01: deferred -> rejected. Fixed by BL-3230. Surly Cookbook Author approved on 2027-01-01.

@@ -3,8 +3,8 @@ id: AF-0031
 title: BL-3225 was claimed three times: the first lane was stopped by a stale Alpine musl pin it was not allowed to move
 auditor: process
 severity: Medium
-status: proposed
-reason:
+status: rejected
+reason: Claimed again for CI waits or a one-off pin; no work was lost. Surly Cookbook Author approved on 2027-01-01.
 key: process:BL-3225:musl-pin-block-redone-work
 task: none
 tasks:
@@ -43,3 +43,5 @@ Select-String -Path 'Tasks/Done/BL-3225-*.md' -Pattern '-> (Doing|Backlog|Blocke
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> deferred. Claimed again for CI waits or a one-off pin; no work was lost. Surly Cookbook Author approved on 2027-01-01.
+- 2027-01-01: deferred -> rejected. Claimed again for CI waits or a one-off pin; no work was lost. Surly Cookbook Author approved on 2027-01-01.

@@ -3,8 +3,8 @@ id: AF-0032
 title: BL-3183 was claimed three times: started into an overlap with BL-3194, then parked for CI
 auditor: process
 severity: Low
-status: proposed
-reason:
+status: rejected
+reason: Claimed again for CI waits or a one-off pin; no work was lost. Surly Cookbook Author approved on 2027-01-01.
 key: process:BL-3183:overlap-and-ci-wait-redone-work
 task: none
 tasks:
@@ -43,3 +43,5 @@ Select-String -Path 'Tasks/Done/BL-3183-*.md' -Pattern '-> (Doing|Backlog|Blocke
 ## Log
 
 - 2027-01-01: filed proposed.
+- 2027-01-01: proposed -> deferred. Claimed again for CI waits or a one-off pin; no work was lost. Surly Cookbook Author approved on 2027-01-01.
+- 2027-01-01: deferred -> rejected. Claimed again for CI waits or a one-off pin; no work was lost. Surly Cookbook Author approved on 2027-01-01.
