@@ -39,10 +39,15 @@ The finding closes only when a later re-audit by the conformance auditor confirm
 
 ## Acceptance criteria
 
-- [ ] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
-- [ ] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
+- [x] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+- Cause as the finding said: `ContentFileParts.CopyToAsync` wrote a file body's empty preamble and epilogue, each an empty TLS record. Both are now skipped; `HttpAnswerBodyTests` pins the writes.
+- Reproduction (four URLs a run, fixed build published managed, `-p:PublishAot=false`): before, 6 runs with the server up gave 5x `established=4 dead=3` and 1x `established=3 dead=2` (4 more runs started before it listened and connected to nothing); after, 15 of 15 runs gave `established=1 dead=0`.
+- Restoring a file with `Copy-Item` keeps its old timestamp, so MSBuild did not recompile it and the first "after" run measured the old code; it was touched and measured again.
+- Not changed: `Http1AnswerWriter` still writes an `HttpAnswerBody.Bytes` body that is empty, which over TLS would be the same empty record. Whether any answerer gives one was not checked; it is not a file answer, so it is outside this finding.
 
 ## Log
 
