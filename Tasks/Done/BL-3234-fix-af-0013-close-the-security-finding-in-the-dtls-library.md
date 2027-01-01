@@ -8,7 +8,7 @@ depends-on: []
 touches: [Cryptography/Surl.Dtls.UnitLibrary, Cryptography/Surl.Dtls.UnitTests]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3234 — Fix AF-0013: close the security finding in the DTLS library
 
@@ -34,3 +34,4 @@ Read AF-0013 in `Audit/Findings` of the local `audit` branch, which is not pushe
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. DTLS client certificates must allow client authentication when they carry an extended key usage
