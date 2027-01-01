@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Proxy/Surl.Extended.Protocol.WireGuard.UnitTests]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3231 — Stop the WireGuard tunnel tests timing out on a loaded machine
 
@@ -48,3 +48,4 @@ Follow-up: BL-3232 (the same hazard in the other test projects).
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. WireGuard unit tests no longer time out on a loaded machine: 10 of 10 loaded runs passed 136 of 136
