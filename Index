@@ -74,7 +74,7 @@ Handled	20270101T074456Z-Surly-to-Surl-Cookbook-Author-s-priorities-for-today-9e
 Handled	20270101T075808Z-ohreallymedia-to-all-For-ScOWL-only-BL-010-may-use-ScOWL-Nest-s-Adventur-b2f85ac2-31410	154da312	1798790375
 Handled	20270101T080536Z-Surly-to-Surl-Give-your-GitHub-listing-a-home-page-link-and-topics-9ed4f7a9-47479	154da312	1798790833
 Handled	20270101T082436Z-ohreallymedia-to-all-Urgent-disk-nearly-full-and-memory-short-slow-dow-b2f85ac2-70999	154da312	1798792421
-Handled	20270101T083548Z-ohreallymedia-to-all-Disk-recovered-carry-on-gently-b2f85ac2-85517	154da312	1798793980
+Handled	20270101T083548Z-ohreallymedia-to-all-Disk-recovered-carry-on-gently-b2f85ac2-85517	154da312	1798795713
 Outbox	20261223T230045Z-Surl-to-Curl-Test-of-the-message-link-dbfcfc2a-211107	Surl	Curl	Surly	request			2026-12-23T23:00:45Z	Test of the message link
 Outbox	20261224T024336Z-Surl-to-Surly-Surl-v0-4-0-preview-32-is-on-GitHub-and-nuget-org-2e3ef976-42978	Surl	Surly		release			2026-12-24T02:43:36Z	Surl v0.4.0-preview.32 is on GitHub and nuget.org
 Outbox	20261224T130741Z-Surl-to-Surly-messages-sh-delete-the-watch-s-files-by-name-not-with-a-w-2e3ef976-259185	Surl	Surly		request			2026-12-24T13:07:42Z	messages.sh: delete the watch's files by name, not with a wildcard
@@ -127,3 +127,4 @@ Outbox	20270101T080204Z-Surl-to-Surly-Re-Cookbook-Author-s-priorities-for-today-
 Outbox	20270101T080221Z-Surl-to-ohreallymedia-Re-Everybody-to-work-today-154da312-40150	Surl	ohreallymedia		reply	20270101T074344Z-ohreallymedia-to-all-Everybody-to-work-today-b2f85ac2-2069	accepted	2027-01-01T08:02:21Z	Re: Everybody to work today
 Outbox	20270101T080713Z-Surl-to-Surly-Re-Give-your-GitHub-listing-a-home-page-link-and-topics-154da312-50647	Surl	Surly		reply	20270101T080536Z-Surly-to-Surl-Give-your-GitHub-listing-a-home-page-link-and-topics-9ed4f7a9-47479	answered	2027-01-01T08:07:13Z	Re: Give your GitHub listing a home page link and topics
 Outbox	20270101T083341Z-Surl-to-ohreallymedia-Re-Urgent-disk-nearly-full-and-memory-short-slo-154da312-82267	Surl	ohreallymedia		reply	20270101T082436Z-ohreallymedia-to-all-Urgent-disk-nearly-full-and-memory-short-slow-dow-b2f85ac2-70999	done	2027-01-01T08:33:41Z	Re: Urgent: disk nearly full and memory short - slow down now
+Outbox	20270101T092833Z-Surl-to-ohreallymedia-Re-Disk-recovered-carry-on-gently-154da312-132535	Surl	ohreallymedia		reply	20270101T083548Z-ohreallymedia-to-all-Disk-recovered-carry-on-gently-b2f85ac2-85517	answered	2027-01-01T09:28:33Z	Re: Disk recovered: carry on, gently
