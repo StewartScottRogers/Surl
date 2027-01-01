@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Cli.UnitTests/CommandLineParserFaultTests.cs]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3247 — Fix AF-0010: No test notices --fault accepting SMB warning codes as errors
 
@@ -53,3 +53,4 @@ The finding closes only when a later re-audit by the quality auditor confirms th
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. Tests now refuse SMB warning codes as --fault error replies; AF-0010's planted change fails 2 tests
