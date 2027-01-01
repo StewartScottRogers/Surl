@@ -44,6 +44,23 @@ The finding closes only when a later re-audit by the process auditor confirms th
 
 ## Notes
 
+- What happened: pull request 261 was opened 2026-12-25T03:08:14Z and merged 03:18:46Z, 27 seconds after the last of the
+  four required checks passed and 11 seconds after `Build and test (macos-latest)` started. Branch protection allowed it:
+  the macOS jobs are not required on `master` (Stewart, 2026-12-23). The rule in `CLAUDE.md` did not.
+- Today: protection is unchanged (same four checks, admins included, auto-merge off, no rulesets), so nothing mechanical
+  stops a repeat. Of the merges in the last 60, #260 to #265 and most before them went in without a successful run;
+  since #269 only #288 was merged before its run ended (macOS waiting for a runner, passed on rerun), and #289 to #309
+  were all merged after success.
+- Done here: `Documentation/Wiki/Running-The-Repository.md`, "Merging to `master`", now says the protection is not the
+  rule, how to check the whole run, never `--auto`, and to file a task for a red run within 30 minutes. `ci.yml` is
+  unchanged: no edit to it blocks a merge without a protection change.
+- The first box cannot be ticked: the reproduction reads fixed history (PR 261's merge time, that run, the first task),
+  so it gives the recorded result whatever is changed. A re-audit has to judge later merges.
+- Mechanical prevention needs a repository setting and Stewart's new yes: add `Build and test (macos-latest)` and
+  `Upstream test cases (macos-latest)` to the required status checks of `master`.
+- Seen, not changed: `RunDarkFactory.ps1 -MergeToMaster` merges only after a successful run, but writes the pull request
+  body into `<checkout>.logs` before anything creates that folder.
+
 ## Log
 
 - 2027-01-01: Created.

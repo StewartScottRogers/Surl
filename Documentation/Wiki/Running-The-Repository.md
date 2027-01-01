@@ -55,8 +55,21 @@ Giving up a computer: [Retiring a computer](New-Computer.md#retiring-a-computer)
 cases` on Ubuntu, `Build and test` on Windows, and `VM socket integration tests` on Ubuntu. Renaming one of those jobs in
 `ci.yml` blocks every merge until the protection names the new job. No review is required.
 
+**The protection is not the rule.** The macOS jobs are not required checks, so GitHub allows a merge while they are still
+running or after they failed. `CLAUDE.md` does not: merge only when the whole `CI` run of the pull request's head commit
+has ended in `success`, which takes in all three systems. Pull request 261 was merged as soon as the required checks
+passed, and its macOS tests then failed on `master` (audit finding AF-0035). Ask, and merge only on `completed success`:
+
+```
+gh run list --workflow CI --commit <head sha> --event pull_request --limit 1 --json status,conclusion
+gh pr merge <number> --merge --match-head-commit <head sha> --delete-branch
+```
+
+Never use `gh pr merge --auto`, which waits for the required checks only. When a `CI` run on a merge pull request fails,
+file a task for it within 30 minutes of the run ending.
+
 GitHub is often short of Apple silicon Macs. A macOS job that is `cancelled` with "not acquired by Runner" ran nothing and
-is not a failure: `gh run rerun <run> --failed` asks again.
+is not a failure: `gh run rerun <run> --failed` asks again. It is not a pass either: merge after the rerun has passed.
 
 ## Releasing
 
