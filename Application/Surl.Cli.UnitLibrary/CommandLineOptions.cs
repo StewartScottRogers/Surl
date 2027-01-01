@@ -157,10 +157,11 @@ internal static class CommandLineOptions
         + "a server that misbehaves on purpose looks broken to every other client.";
 
     private const string WebDavExplanation =
-        "Lets the http and https servers answer the WebDAV methods built so far (RFC 4918): OPTIONS, with the DAV and Allow "
-        + "fields, and PROPFIND of Depth 0 or 1 on the served folder, answered 207 Multi-Status. A test uses it to list a folder "
-        + "a client treats as a WebDAV collection. It is not the default because a PROPFIND of Depth 1 lists a folder's members "
-        + "whatever --list-directories says, so a start without --list-directories writes a warning.";
+        "Lets the http and https servers answer WebDAV (RFC 4918): OPTIONS, GET, HEAD and PROPFIND, and under --allow-uploads "
+        + "also PUT, MKCOL, DELETE, COPY, MOVE, PROPPATCH, LOCK and UNLOCK. PROPFIND takes Depth 0 or 1 on the served folder and "
+        + "is answered 207 Multi-Status. A test uses it to list and change a folder a client treats as a WebDAV collection. It "
+        + "is not the default because a PROPFIND of Depth 1 lists a folder's members whatever --list-directories says, so a "
+        + "start without --list-directories writes a warning.";
 
     private const string OAuth2SeedExplanation =
         "Makes every OAuth 2.0 token, code and device code, and the signing key made at start, come from the seed, so a test that "
@@ -577,7 +578,7 @@ internal static class CommandLineOptions
         WithArgument<string>(PrivacyPassOptionReader.RequireLongName, null, PrivacyPassOptionReader.Path, (c, v) => c with { RequirePrivateTokenPaths = [.. c.RequirePrivateTokenPaths, v] },
             new("<path>", "Need a Privacy Pass token (repeatable)", ["auth", "http"], IsInShortList: false, Default: "no path needs one")),
         Flag("webdav", null, negatable: false, (c, _) => c with { WebDav = true },
-            new(null, "Answer WebDAV PROPFIND (warns)", ["http", "security", "testing"], IsInShortList: false, Default: "off",
+            new(null, "Answer WebDAV requests (warns)", ["http", "security", "testing"], IsInShortList: false, Default: "off",
                 WebDavExplanation)),
         WithArgument<string>("control", null, OptionArgumentReader.ControlListenUrlText, (c, _) => c,
             new("<listen URL>", "Serve the test control endpoint", ["security", "testing"], IsInShortList: false, Default: "off",
