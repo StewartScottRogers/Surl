@@ -97,6 +97,7 @@ Handled	20270101T165050Z-Surly-to-Surl-Re-BL-3263-macOS-as-a-required-check-Stew
 Handled	20270101T170139Z-Surly-to-Surl-Stewart-approved-make-the-macOS-jobs-required-9ed4f7a9-568639	154da312	1798823015
 Handled	20270101T171951Z-ohreallymedia-to-all-New-standard-our-tools-never-take-their-host-down-b2f85ac2-585143	154da312	1798824073
 Handled	20270101T172307Z-ohreallymedia-to-all-Two-more-repositories-copy-the-tree-in-Messages-REA-b2f85ac2-592099	154da312	1798824252
+Handled	20270101T183816Z-Surly-to-Surl-v1-0-1-is-not-published-yet-say-where-it-stands-9ed4f7a9-5504	154da312	1798828797
 Outbox	20261223T230045Z-Surl-to-Curl-Test-of-the-message-link-dbfcfc2a-211107	Surl	Curl	Surly	request			2026-12-23T23:00:45Z	Test of the message link
 Outbox	20261224T024336Z-Surl-to-Surly-Surl-v0-4-0-preview-32-is-on-GitHub-and-nuget-org-2e3ef976-42978	Surl	Surly		release			2026-12-24T02:43:36Z	Surl v0.4.0-preview.32 is on GitHub and nuget.org
 Outbox	20261224T130741Z-Surl-to-Surly-messages-sh-delete-the-watch-s-files-by-name-not-with-a-w-2e3ef976-259185	Surl	Surly		request			2026-12-24T13:07:42Z	messages.sh: delete the watch's files by name, not with a wildcard
@@ -165,3 +166,4 @@ Outbox	20270101T161709Z-Surl-to-Surly-Re-Stewart-approved-release-Surl-v1-0-1-15
 Outbox	20270101T164926Z-Surl-to-Surly-BL-3263-macOS-as-a-required-check-Stewart-s-and-closing-154da312-545791	Surl	Surly		request			2027-01-01T16:49:26Z	BL-3263: macOS as a required check (Stewart's), and closing the task (yours)
 Outbox	20270101T170334Z-Surl-to-Surly-Re-Stewart-approved-make-the-macOS-jobs-required-154da312-571326	Surl	Surly		reply	20270101T170139Z-Surly-to-Surl-Stewart-approved-make-the-macOS-jobs-required-9ed4f7a9-568639	done	2027-01-01T17:03:34Z	Re: Stewart approved: make the macOS jobs required
 Outbox	20270101T180429Z-Surl-to-Surly-v1-0-1-tagged-publication-not-yet-confirmed-Surl-factory-154da312-640753	Surl	Surly		info			2027-01-01T18:04:29Z	v1.0.1 tagged, publication not yet confirmed; Surl factory closing
+Outbox	20270101T183957Z-Surl-to-Surly-v1-0-1-release-run-waiting-on-macos-15-intel-runners-154da312-9423	Surl	Surly		reply	20270101T183816Z-Surly-to-Surl-v1-0-1-is-not-published-yet-say-where-it-stands-9ed4f7a9-5504	accepted	2027-01-01T18:39:57Z	v1.0.1: release run waiting on macos-15-intel runners
