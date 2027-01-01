@@ -8,7 +8,7 @@ depends-on: []
 touches: [.github/workflows/ci.yml, Gap/Measurements/protocols.json, Gap/Scorecards, Gap/README.md]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3233 — Measure the protocols gap on every platform in a dispatched CI job
 
@@ -199,3 +199,4 @@ index ebfe040b1..7c2139a5f 100644
 - 2027-01-01: Doing -> Blocked. Waiting for run:53148473866 (ci)
 - 2027-01-01: Blocked -> Backlog. Run 53148473866 completed with success on all six platforms.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. Gap/Measurements/protocols.json holds all six platforms from run 53148473866; the scorecard shows no protocols row as not measured
