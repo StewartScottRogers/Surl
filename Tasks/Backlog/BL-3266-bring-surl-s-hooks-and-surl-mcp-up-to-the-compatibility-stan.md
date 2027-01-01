@@ -33,6 +33,8 @@ Nothing has been checked against the standard yet. Seen in `.claude/settings.jso
 
 ## Notes
 
+- 2027-01-01, ohreallymedia broadcast 20270101T191722Z: point 3 of the standard now names the off switch, `%LOCALAPPDATA%\darkfactory\tools-off` (without LOCALAPPDATA, `~/.local/share/darkfactory/tools-off`). Every tool reads it, so check against a later commit of the standard than 4c9629c.
+
 ## Log
 
 - 2027-01-01: Created.
