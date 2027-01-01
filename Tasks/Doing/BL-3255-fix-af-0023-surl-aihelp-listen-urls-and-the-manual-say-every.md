@@ -39,10 +39,14 @@ The finding closes only when a later re-audit by the truthfulness auditor confir
 
 ## Acceptance criteria
 
-- [ ] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
-- [ ] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
+- [x] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+- The listen-urls topic and the manual now name the UDP-only schemes, the ones on both, `mcp+stdio` (no port) and the rest on TCP. The manual and its pinned test in `ManualTextTests.ListenUrls.cs` changed too, beyond `touches`, because the reproduction reads the manual.
+- The build and the fast suite (43154 passed, 13 skipped, 109 projects) were green and format clean.
+- Follow-up filed: BL-3269 (stream endpoint refusals for UDP schemes).
 
 ## Log
 
