@@ -270,8 +270,6 @@ public sealed class DigestAuthenticationMethodTests
     [DataRow(",userhash=true", "", DisplayName = "userhash=true, never offered")]
     [DataRow("", "qop=\"auth\"|qop=\"auth-int\"", DisplayName = "qop=auth-int")]
     [DataRow("", ",qop=\"auth\"|", DisplayName = "no qop")]
-    [DataRow("", "nc=00000001|nc=0000001", DisplayName = "nc of seven digits")]
-    [DataRow("", "nc=00000001|nc=0000000g", DisplayName = "nc not hex")]
     [DataRow("", "algorithm=MD5|algorithm=SHA-1", DisplayName = "an unknown algorithm")]
     [DataRow("", ",cnonce=\"0a1b2c\"|", DisplayName = "no cnonce")]
     [DataRow(",nc=00000009", "", DisplayName = "nc twice")]
@@ -283,6 +281,16 @@ public sealed class DigestAuthenticationMethodTests
         answer = parts.Length == 2 ? answer.Replace(parts[0], parts[1], StringComparison.Ordinal) : answer;
 
         AssertRefused(await VerifyFixtureAsync(answer, GetX));
+    }
+
+    [TestMethod]
+    [DataRow("0000001", DisplayName = "nc of seven digits")]
+    [DataRow("000000001", DisplayName = "nc of nine digits")]
+    [DataRow("0000000g", DisplayName = "nc not hex")]
+    public async Task Answer_RightResponseOverAnNcNotEightHexDigits_IsRefused(string nc)
+    {
+        // The response covers the nc as sent, so only the nc's form can refuse the answer.
+        AssertRefused(await VerifyFixtureAsync(Answer(Nonce, nc: nc), GetX));
     }
 
     [TestMethod]
