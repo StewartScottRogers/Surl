@@ -76,6 +76,8 @@ public sealed class WsStreamClosedBeforeSendTests
         await client.OpenAsync(Token);
         client.Send(0, client.Headers(Connect("https").Select(field => (field.Name, field.Value)).ToArray()));
         await client.UntilAsync(() => client.StreamSent(0).Data.Length > 0, Token);
+        // The answer is sent before the session starts, so there is nothing to send with until it has (BL-3230).
+        await subprotocol.Started.Task.WaitAsync(ExchangeEndTimeout, Token);
         var sentBefore = client.StreamSent(0).Data.Length;
 
         client.StopSending(0);
@@ -147,6 +149,8 @@ public sealed class WsStreamClosedBeforeSendTests
 
         public TaskCompletionSource<WebSocketSendOutcome> Outcome { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+        public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
         public TaskCompletionSource Ended { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public string Name => "sender";
@@ -156,6 +160,7 @@ public sealed class WsStreamClosedBeforeSendTests
         public IWebSocketSubprotocolSession StartSession(WebSocketSubprotocolContext context)
         {
             sender = context.Sender;
+            Started.TrySetResult();
 
             return new Session(this, untilReady);
         }
