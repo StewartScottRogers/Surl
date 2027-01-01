@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Mail/Surl.Protocol.Imap.UnitLibrary, Protocols/Mail/Surl.Protocol.Imap.UnitTests]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3235 — Fix AF-0014: close the security finding in the IMAP server
 
@@ -34,3 +34,4 @@ Read AF-0014 in `Audit/Findings` of the local `audit` branch, which is not pushe
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. IMAP SEARCH keys nest at most 100 deep; deeper is answered BAD and the session goes on
