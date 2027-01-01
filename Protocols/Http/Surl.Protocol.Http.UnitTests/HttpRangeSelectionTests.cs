@@ -51,20 +51,20 @@ public sealed class HttpRangeSelectionTests
     }
 
     [TestMethod]
-    public void Select_ExactlyTheMostRanges_SelectsThemAll()
+    public void Select_OneHundredRanges_SelectsThemAll()
     {
-        var field = "bytes=" + string.Join(',', Enumerable.Range(0, HttpRangeSelection.MaxRanges).Select(index => $"{index * 2}-{index * 2}"));
+        var field = "bytes=" + string.Join(',', Enumerable.Range(0, 100).Select(index => $"{index * 2}-{index * 2}"));
 
         var ranges = HttpRangeSelection.Select(field, 1000);
 
         Assert.IsNotNull(ranges);
-        Assert.HasCount(HttpRangeSelection.MaxRanges, ranges);
+        Assert.HasCount(100, ranges);
     }
 
     [TestMethod]
-    public void Select_MoreThanTheMostRanges_IsNull()
+    public void Select_OneHundredAndOneRanges_IsNull()
     {
-        var field = "bytes=" + string.Join(',', Enumerable.Repeat("0-0", HttpRangeSelection.MaxRanges + 1));
+        var field = "bytes=" + string.Join(',', Enumerable.Repeat("0-0", 101));
 
         Assert.IsNull(HttpRangeSelection.Select(field, 17));
     }

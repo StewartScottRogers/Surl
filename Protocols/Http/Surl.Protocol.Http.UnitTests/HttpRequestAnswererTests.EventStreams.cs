@@ -109,6 +109,19 @@ public sealed partial class HttpRequestAnswererTests
     }
 
     [TestMethod]
+    [DataRow(1024, "id: 2\ndata: two\n\n", DisplayName = "1024 characters are honoured")]
+    [DataRow(1025, null, DisplayName = "1025 characters are treated as none")]
+    public async Task AnswerAsync_GetWithALongLastEventId_HonoursItUpTo1024Characters(int length, string? expected)
+    {
+        var id = new string('a', length);
+        var text = $"id: {id}\ndata: one\n\nid: 2\ndata: two\n\n";
+
+        var answer = await StreamAnswerer(StreamsWith(text)).AnswerAsync(StreamRequest(lastEventId: id), TestContext.CancellationToken);
+
+        Assert.AreEqual(expected ?? text, await BodyTextOfAsync(answer));
+    }
+
+    [TestMethod]
     public async Task AnswerAsync_FiniteStreamTheClientHasReadToItsLastEvent_Is204WithNoContentType()
     {
         var answer = await StreamAnswerer(StreamsWith(TwoEvents)).AnswerAsync(StreamRequest(lastEventId: "2"), TestContext.CancellationToken);
