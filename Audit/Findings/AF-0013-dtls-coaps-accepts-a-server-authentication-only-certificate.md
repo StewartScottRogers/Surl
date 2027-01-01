@@ -6,8 +6,8 @@ severity: Critical
 status: accepted
 reason: Stewart accepted it on 2027-01-01, on the session's advice.
 key: security:Cryptography/Surl.Dtls.UnitLibrary/DtlsClientCertificate.cs:chain-check-ignores-client-authentication-eku
-task: none
-tasks:
+task: BL-3234
+tasks: BL-3234
 found: 2027-01-01
 found-at: c9ba62cb12c41e8bac46b4e9bd8ba702d5790f1c
 scorecard: 2027-01-01_0309.md

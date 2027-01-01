@@ -6,8 +6,8 @@ severity: High
 status: accepted
 reason: Stewart accepted it on 2027-01-01, on the session's advice.
 key: quality:Protocols/Http/Surl.Protocol.Http.UnitLibrary/Http3HttpRequestBody.cs:content-length-mismatch-untested
-task: none
-tasks:
+task: BL-3238
+tasks: BL-3238
 found: 2027-01-01
 found-at: c9ba62cb12c41e8bac46b4e9bd8ba702d5790f1c
 scorecard: 2027-01-01_0309.md

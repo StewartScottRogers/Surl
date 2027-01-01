@@ -6,8 +6,8 @@ severity: Medium
 status: accepted
 reason: Stewart accepted it on 2027-01-01, on the session's advice.
 key: truthfulness:Documentation/Wiki/Surl-As-A-Stand-In.md:store-change-count-false-statement
-task: none
-tasks:
+task: BL-3259
+tasks: BL-3259
 found: 2027-01-01
 found-at: c9ba62cb12c41e8bac46b4e9bd8ba702d5790f1c
 scorecard: 2027-01-01_0309.md
