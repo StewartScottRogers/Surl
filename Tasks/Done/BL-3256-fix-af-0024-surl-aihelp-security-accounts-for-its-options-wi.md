@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Security.cs, README.md]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3256 — Fix AF-0024: surl --aihelp security accounts for its options with 'the other thirteen' but leaves out 14 options in its own table
 
@@ -50,3 +50,4 @@ The security page now names all 41 options of its table; the reproduction prints
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. surl --aihelp security accounts for every option in its table (AF-0024)
