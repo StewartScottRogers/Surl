@@ -97,6 +97,6 @@ try {
     }
 }
 catch {
-    Write-Output "Checkout NOT updated: $($_.Exception.Message)"
+    Write-Output "Checkout NOT updated: update-checkout is off line: $($_.Exception.Message) Claude Code works as normal. Run `"git pull --ff-only`" yourself; to turn this hook off, create darkfactory\tools-off under LOCALAPPDATA."
 }
 exit 0

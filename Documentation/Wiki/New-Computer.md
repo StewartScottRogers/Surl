@@ -115,7 +115,9 @@ Nothing has to be copied from another computer:
   and four hooks. `update-checkout.ps1` brings the checkout up to date from GitHub when a session starts, and only when that
   loses nothing; `refuse-python.ps1` refuses a command that runs Python; `format-cs.ps1` formats an edited C# file;
   `whisper-milestone.ps1` speaks a short phrase, quietly, when a task is done, a commit is made or a branch is deleted
-  (create `%USERPROFILE%\.claude\whisper.off` to silence it).
+  (create `%USERPROFILE%\.claude\whisper.off` to silence it). Each hook entry calls `.claude/hooks/front-door.ps1`, which
+  starts the hook and, when it is broken or does not finish in time, says so and lets the tool call carry on;
+  `.claude/hooks/Test-HookFrontDoor.ps1` checks that.
 - `.claude/agents/`, `.claude/commands/` and `.claude/skills/`.
 - `.mcp.json`, which lists no MCP server.
 

@@ -12,6 +12,7 @@ $ErrorActionPreference = 'Stop'
 
 try {
 $hookInput = [Console]::In.ReadToEnd() | ConvertFrom-Json
+if ($null -eq $hookInput.tool_input.command) { throw 'the payload has no tool_input.command.' }
 $command = [string]$hookInput.tool_input.command
 if ([string]::IsNullOrEmpty($command)) {
     exit 0
