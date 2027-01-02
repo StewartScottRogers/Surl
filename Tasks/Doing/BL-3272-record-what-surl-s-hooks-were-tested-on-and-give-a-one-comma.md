@@ -24,10 +24,14 @@ Rule 4. Nothing records this today. The hooks save no settings, so the versioned
 
 ## Acceptance criteria
 
-- [ ] A committed file names the Claude Code versions the current hooks were tested on, the current release and the two before it.
-- [ ] `Documentation/Wiki/New-Computer.md` states the one command that goes back to the previous hook release, and that command was run in a throwaway worktree.
+- [x] A committed file names the Claude Code versions the current hooks were tested on, the current release and the two before it.
+- [x] `Documentation/Wiki/New-Computer.md` states the one command that goes back to the previous hook release, and that command was run in a throwaway worktree.
 
 ## Notes
+
+- 2027-01-01: The record is `.claude/hooks/tested-claude-code.txt`. Only 2.1.358 is installed on the testing computer and none was downloaded, so the two releases before it are recorded as not tested. Testing them is BL-3275.
+- `Test-HookFrontDoor.ps1`: 27 passed. It runs the scripts directly, not inside a live Claude Code session.
+- The way back, `git restore --overlay --source=969a22d9e -- .claude/hooks .claude/settings.json`, was run in a throwaway worktree: HEAD unchanged, five files modified and equal to 969a22d9e, none deleted, settings.json parsed, the restored scripts answered sample payloads, and `git restore --source=HEAD` undid it.
 
 ## Log
 

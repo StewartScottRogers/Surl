@@ -124,6 +124,27 @@ Nothing has to be copied from another computer:
 Personal plugins, skills, MCP servers and Claude's memory folder are not needed. A `.claude/settings.local.json` is one
 computer's own and is not committed.
 
+## Going back to the previous hook release
+
+When the current hooks misbehave, run this in the root of the checkout, then start Claude Code again:
+
+```powershell
+git restore --overlay --source=969a22d9e -- .claude/hooks .claude/settings.json
+```
+
+It puts the four hook scripts and the whole of `.claude/settings.json` back as they were in the previous hook release
+(`969a22d9e`, BL-3266). It rewrites no history and deletes no file, but it overwrites uncommitted changes to those files.
+`front-door.ps1` and the other newer files stay, and the restored settings do not call the front door, so a broken hook
+is no longer named in a message. The change is not committed: it holds for this checkout until you undo it with
+`git restore --source=HEAD -- .claude/hooks .claude/settings.json`.
+
+The command was run in a throwaway worktree on 2027-01-01, and the restored scripts were then run by hand, not by
+Claude Code. [`tested-claude-code.txt`](../../.claude/hooks/tested-claude-code.txt) says which Claude Code releases the
+current hooks were tested on. A change that makes a new hook release updates that file and the commit named here.
+
+To stop the hooks without going back, create the file `darkfactory\tools-off` under `%LOCALAPPDATA%`; it turns off all
+our tools, not only these hooks.
+
 ## Retiring a computer
 
 Before a computer is given up, settle everything about Surl that is only on it. Do this on the old computer, in its
