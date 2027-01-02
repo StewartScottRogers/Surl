@@ -82,3 +82,8 @@ standard output, and they serve no session.
 Surl.McpServing's in-memory `UnitTestChannelInputStream` and `UnitTestLineOutputStream`, starting servers through
 `Surl.Api`'s `ApiTestSeams` and fake listener factory, so no socket is opened; `SurlMcpCommandLineTests` covers
 the command line.
+
+`Test-SurlMcpInClaudeCode.ps1` here runs a real Claude Code with a published, non-AOT `surl-mcp` and puts faults into
+the front door's child with a .NET startup hook it builds; `.github/workflows/mcp-compatibility.yml` runs it.
+`tested-claude-code.txt` holds the newest Claude Code release tested; record a new one there and in `README.md`,
+"Tested with Claude Code", and only one the test has passed on.

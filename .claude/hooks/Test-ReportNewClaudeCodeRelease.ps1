@@ -34,5 +34,17 @@ Assert-Report 'a newer release is filed once' $newer '[]' 1 '^\s*$'
 Assert-Report 'an issue for another release does not count' $newer '[{"title":"Try Surl''s hooks on Claude Code 0.0.1"}]' 1 '^\s*$'
 Assert-Report 'a release already reported is not filed again' $newer (ConvertTo-Json @(@{ title = $title }) -Compress) 0 'Already reported'
 
+$global:standInAsked = @()
+$global:standInIssues = '[]'
+$mcp = @{ Tool = 'surl-mcp'; TestedFile = 'Application/Surl.Mcp/tested-claude-code.txt'; Workflow = 'MCP compatibility' }
+$mcpTested = [version](Get-Content -LiteralPath (Join-Path $PSScriptRoot "../../$($mcp.TestedFile)") -TotalCount 1).Trim()
+$mcpNewer = "$($mcpTested.Major).$($mcpTested.Minor).$($mcpTested.Build + 1)"
+$null = & $report -Latest $mcpNewer @mcp
+$created = @($global:standInAsked | Where-Object { $_[1] -eq 'create' })
+if ($created.Count -eq 1 -and $created[0] -contains "Try surl-mcp on Claude Code $mcpNewer" -and "$($created[0])".Contains($mcp.TestedFile)) {
+    Write-Output 'pass  a newer release is filed for surl-mcp, by its own record'
+}
+else { $script:failed++; Write-Output "FAIL  a newer release is filed for surl-mcp (gh asked: $($created | ForEach-Object { "$_" }))" }
+
 if ($failed) { Write-Output "$failed check(s) failed."; exit 1 }
 Write-Output 'Every check passed.'

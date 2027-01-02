@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: direct
 depends-on: [BL-3276]
-touches: [Application/Surl.Mcp/README.md, .github/workflows/mcp-compatibility.yml]
+touches: [Application/Surl.Mcp, .claude/hooks, .github/workflows/mcp-compatibility.yml, .github/workflows/hook-compatibility.yml]
 requirement: none
 created: 2027-01-01
 completed:
@@ -24,11 +24,19 @@ Rules 4 and 6. `surl-mcp` saves no settings of its own. Its README names `--vers
 
 ## Acceptance criteria
 
-- [ ] `Application/Surl.Mcp/README.md` names the Claude Code releases tested and the one command that goes back to the previous `surl-mcp`.
+- [x] `Application/Surl.Mcp/README.md` names the Claude Code releases tested and the one command that goes back to the previous `surl-mcp`.
 - [ ] A workflow runs the fault tests on those releases and daily on the newest.
 - [ ] A new Claude Code release creates or reports a task.
 
 ## Notes
+
+- `Application/Surl.Mcp/Test-SurlMcpInClaudeCode.ps1` runs a real Claude Code with this checkout's `surl-mcp` (non-AOT
+  publish) and puts each fault into the front door's child with a .NET startup hook. The model stand-in moved to
+  `.claude/hooks/ClaudeCodeStandInModel.ps1`, used by the hooks test too; release picking to
+  `Select-ClaudeCodeReleases.ps1`, used by both workflows. The hooks tests passed again on 2.1.358.
+- Box 1: rollback seen with `--tool-path` on a temporary folder: 1.0.1 to 1.0.0 refuses without `--allow-downgrade`
+  (exit 1), and with it `surl-mcp --version` then answers 1.0.0. Neither has the front door. No global install.
+- Found: a hung server ties Claude Code's 30 s connect timeout, so the explanation is lost. Filed BL-3283.
 
 ## Log
 
