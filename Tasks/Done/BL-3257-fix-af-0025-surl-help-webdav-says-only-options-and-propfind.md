@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3257 — Fix AF-0025: surl --help --webdav says only OPTIONS and PROPFIND are answered; surl serves the full set of WebDAV write and lock methods
 
@@ -39,11 +39,17 @@ The finding closes only when a later re-audit by the truthfulness auditor confir
 
 ## Acceptance criteria
 
-- [ ] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
-- [ ] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
+- [x] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+- The help, the short line, `--aihelp security` and the doc comments of `SurlCommandLine.WebDav` and `SurlServerOptions.WebDav` now name every method served, and say the writes need `--allow-uploads`.
+- Reproduction on 2027-01-01: Allow lists OPTIONS, GET, HEAD, PUT, MKCOL, DELETE, COPY, MOVE, PROPFIND, PROPPATCH, LOCK, UNLOCK and the help names the same. Its `Start-Sleep 8` was too short here (the non-AOT build answered after about 16 s), so the request was repeated until it answered; the reset calls were not repeated.
+- Verified: whole build with -warnaserror clean, fast tests 43154 passed, 0 failed, 13 skipped (109 projects), format clean.
 
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. surl's --webdav help, short line and --aihelp security name every WebDAV method served (AF-0025)

@@ -685,7 +685,7 @@ public sealed record SurlCommandLine
     public IReadOnlyList<string> RequirePrivateTokenPaths { get; init; } = [];
 
     /// <summary>
-    /// <c>--webdav</c>: lets the HTTP servers answer <c>OPTIONS</c> and <c>PROPFIND</c> on the served folder (ADR-0213
+    /// <c>--webdav</c>: lets the HTTP servers answer WebDAV on the served folder: <c>OPTIONS</c>, <c>GET</c>, <c>HEAD</c> and <c>PROPFIND</c>, and under <c>--allow-uploads</c> also <c>PUT</c>, <c>MKCOL</c>, <c>DELETE</c>, <c>COPY</c>, <c>MOVE</c>, <c>PROPPATCH</c>, <c>LOCK</c> and <c>UNLOCK</c> (ADR-0213
     /// decision 3). A loosening, since a <c>PROPFIND</c> lists folders whatever <c>--list-directories</c> says; off by default.
     /// </summary>
     public bool WebDav { get; init; }

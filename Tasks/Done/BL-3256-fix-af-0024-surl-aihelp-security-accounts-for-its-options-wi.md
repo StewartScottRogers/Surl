@@ -5,10 +5,10 @@ priority: Normal
 assignee: Claude
 pipeline: docs
 depends-on: []
-touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Security.cs]
+touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Security.cs, README.md]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3256 — Fix AF-0024: surl --aihelp security accounts for its options with 'the other thirteen' but leaves out 14 options in its own table
 
@@ -39,11 +39,15 @@ The finding closes only when a later re-audit by the truthfulness auditor confir
 
 ## Acceptance criteria
 
-- [ ] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
-- [ ] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
+- [x] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+The security page now names all 41 options of its table; the reproduction prints nothing. The README paragraph with the same gap now points to `surl --aihelp security` instead of listing part of the others, so `README.md` was added to `touches`. The reasons for each warning claim were checked against the `Write*LooseningWarning` methods in `Surl.Composition`.
 
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. surl --aihelp security accounts for every option in its table (AF-0024)

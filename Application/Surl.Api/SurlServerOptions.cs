@@ -312,9 +312,9 @@ public sealed class SurlServerOptions
     public bool ListDirectories { get; set; }
 
     /// <summary>
-    /// Lets the HTTP servers answer the WebDAV methods <c>OPTIONS</c> and <c>PROPFIND</c> (<c>--webdav</c>, ADR-0213; off by
+    /// Lets the HTTP servers answer WebDAV <c>OPTIONS</c>, <c>GET</c>, <c>HEAD</c> and <c>PROPFIND</c> (<c>--webdav</c>, ADR-0213; off by
     /// default). A loosening: a <c>PROPFIND</c> of <c>Depth: 1</c> lists a folder whatever <see cref="ListDirectories"/> says, so
-    /// a start without <see cref="ListDirectories"/> warns in <see cref="Log"/>. Writes use <see cref="AllowUploads"/>.
+    /// a start without <see cref="ListDirectories"/> warns in <see cref="Log"/>. Under <see cref="AllowUploads"/> they also answer <c>PUT</c>, <c>MKCOL</c>, <c>DELETE</c>, <c>COPY</c>, <c>MOVE</c>, <c>PROPPATCH</c>, <c>LOCK</c> and <c>UNLOCK</c>.
     /// </summary>
     public bool WebDav { get; set; }
 

@@ -1001,7 +1001,10 @@ public sealed partial class AiHelpTextTests
     {
         var page = AiHelpText.Answer("control").Output;
 
-        StringAssert.Contains(page, "take the query key `stores`: store names separated by commas, each one of `accounts`, `bus`, `content`, `directory`, `exchanges`, `keyspace`, `mail`, `producers`, `proxy_accounts`, `sessions`, `tls_srp_accounts`, `uploads` and `zones`");
+        StringAssert.Contains(page, "take the query key `stores`: store names separated by commas. A name is one of the built-in ones, which every instance knows (`accounts`, `bus`, `content`, `directory`, `exchanges`, `keyspace`, `mail`, `producers`, `proxy_accounts`, `sessions`, `tls_srp_accounts`, `uploads` and `zones`), or that of another store the instance holds");
+        StringAssert.Contains(page, "`routes`, `sse` and `compression_dictionaries` on one that serves `http` or `https`, or `webdav` with `--webdav`; `GET /v1/stores` lists each held store that has operations.");
+        StringAssert.Contains(page, "the message for an unknown name lists every name the instance accepts");
+        StringAssert.Contains(page, "A built-in store the instance does not hold, or on a restore one the snapshot does not hold, is answered 409 `conflict`");
         StringAssert.Contains(page, "Without the key every store is acted on");
         StringAssert.Contains(page, "A named store that is on disk refuses as the whole-instance operation does, with 409");
         StringAssert.Contains(page, "Naming one of `mail` and `accounts` but not both keeps the two agreeing");

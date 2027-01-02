@@ -5,19 +5,23 @@ The Oh Really Media repositories send each other messages through GitHub, so it 
 This file, `messages.sh` and the `/message` skill (`.claude/skills/message/SKILL.md`) are the same in every repository: change them in all of them together.
 
 ```
-ohreallymedia  (publisher, Chief of Staff)  <-- peers -->  AgentJig  (Engineering Manager)
-├── Surly      (book)                                       ├── AgentJig.Claude    (Claude Code extensions)
-│   ├── Surl   (program)                                    ├── AgentJiggy.Claude  (its handbook)
-│   └── Curl   (program)                                    ├── AgentJig.Herdr     (herdr extensions)
-├── Snippy     (book)                                       └── AgentJiggy.Herdr   (its handbook)
+ohreallymedia  (publisher)
+├── Surly      (book)
+│   ├── Surl   (program)
+│   └── Curl   (program)
+├── Snippy     (book)
 │   └── Snip   (program)
-└── ScOWLy     (book)
-    ├── ScOWL         (program)
-    ├── ScOWL-Nest    (test databases)
-    └── ScOWL-Wisdom  (ontologies)
+├── ScOWLy     (book)
+│   ├── ScOWL         (program)
+│   ├── ScOWL-Nest    (test databases)
+│   └── ScOWL-Wisdom  (ontologies)
+├── AgentJig.Claude    (Claude Code extensions)
+├── AgentJiggy.Claude  (its handbook)
+├── AgentJig.Herdr     (herdr extensions)
+└── AgentJiggy.Herdr   (its handbook)
 ```
 
-A repository exchanges messages with its parent, its children and its peer. The two peers, ohreallymedia and AgentJig, are equals: each one's broadcasts reach the other and every repository. Surl and Curl also write to each other, and Surly gets a copy. Each AgentJig and its AgentJiggy also write to each other. [Links.md](Links.md) holds this repository's links. Anything further away goes through the parent, except a [broadcast](#broadcasts).
+A repository exchanges messages with its parent and its children. Surl and Curl also write to each other, and Surly gets a copy. Each AgentJig and its AgentJiggy also write to each other. [Links.md](Links.md) holds this repository's links. Anything further away goes through the parent, except a [broadcast](#broadcasts).
 
 ## Using it
 
