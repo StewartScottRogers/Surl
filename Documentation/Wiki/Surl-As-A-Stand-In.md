@@ -141,7 +141,9 @@ await server.RestoreAsync(mailOnly, [StoreKind.Mail]);
 ```
 
 The built-in names are `content`, `mail`, `bus`, `accounts`, `keyspace`, `directory`,
-`zones`, `exchanges`, `sessions`, `producers`, `uploads`, `proxy_accounts` and `tls_srp_accounts`. A name given
+`zones`, `exchanges`, `sessions`, `producers`, `uploads`, `proxy_accounts` and `tls_srp_accounts`. Every other
+store the instance holds is named the same way, such as `routes`, `sse` and `compression_dictionaries` on an HTTP
+instance, `webdav` with `--webdav`, or a store of your own. A name given
 twice counts once, and the order named does not matter. An empty set, an unknown name or the key given twice is
 refused (`400 bad_request` on the endpoint). A store the instance does not hold, or on a restore one the snapshot
 does not hold, is refused before anything changes (`409 conflict` on the endpoint, `isError: true` on `surl-mcp`).
