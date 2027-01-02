@@ -5,7 +5,7 @@ priority: Normal
 assignee: Claude
 pipeline: docs
 depends-on: []
-touches: [Documentation/Wiki/Surl-As-A-Stand-In.md]
+touches: [Documentation/Wiki/Surl-As-A-Stand-In.md, Documentation/Wiki/Glossary.md, Documentation/Product/Requirements.md]
 requirement: none
 created: 2027-01-01
 completed:
