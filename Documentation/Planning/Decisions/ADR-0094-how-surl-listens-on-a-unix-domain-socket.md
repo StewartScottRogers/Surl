@@ -218,3 +218,24 @@ decision 5's `BindFailed` (45) like any other.
 - **Refusing Windows**: rejected by measurement; the reference build and the BCL both work there.
 - **Leaving the file mode to the umask**: rejected as not secure by default; a socket file
   readable by others lets any local user reach the server.
+
+## Amendment 1 - every scheme that listens on UDP is refused, and syslog only while it does (2027-01-01, BL-3269)
+
+Decided by Claude under Stewart's delegation.
+
+Decision 2's list of datagram schemes had fallen behind the servers built since. The stream endpoint options
+(`--unix-socket`, `--abstract-unix-socket`, and `--named-pipe` of ADR-0217 and `--vm-socket` of ADR-0218, which
+share the check, so their "every one but `tftp`, `coap`, `coaps` and `dns`" now reads as this list) are refused
+with `option <option>: <scheme> listens on UDP`, exit 2, as follows:
+
+1. `tftp`, `coap`, `coaps`, `webtransport` and `wireguard`, which listen on UDP only.
+2. `dns`, as before.
+3. `masque`, which binds QUIC on UDP beside TCP and has no option that leaves the UDP listener out. Serving
+   only its TCP half would need such an option; until one exists, binding UDP on the network beside a local
+   endpoint is not what was asked for.
+4. `syslog` while `--syslog-transport` names `udp`, as it does by default. With `--syslog-transport tcp` it
+   binds no UDP listener and is served on the stream endpoint, which is decision 2's rule for a transport
+   list. Refusing it outright would leave out something that works. `syslogs` is TLS over TCP and is served.
+
+`dns` with a `--dns-transport` list that keeps it off UDP is still refused, although decision 2 says it is
+allowed; that is filed as a task of its own.

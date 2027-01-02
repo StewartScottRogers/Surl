@@ -15,13 +15,11 @@ ohreallymedia  (publisher)
 │   ├── ScOWL         (program)
 │   ├── ScOWL-Nest    (test databases)
 │   └── ScOWL-Wisdom  (ontologies)
-├── AgentJig.Claude    (Claude Code extensions)
-├── AgentJiggy.Claude  (its handbook)
-├── AgentJig.Herdr     (herdr extensions)
-└── AgentJiggy.Herdr   (its handbook)
+├── AgentJig.Claude    (Claude Code extensions and their handbook)
+└── AgentJig.Herdr     (herdr extensions and their handbook)
 ```
 
-A repository exchanges messages with its parent and its children. Surl and Curl also write to each other, and Surly gets a copy. Each AgentJig and its AgentJiggy also write to each other. [Links.md](Links.md) holds this repository's links. Anything further away goes through the parent, except a [broadcast](#broadcasts).
+A repository exchanges messages with its parent and its children. Surl and Curl also write to each other, and Surly gets a copy. [Links.md](Links.md) holds this repository's links. Anything further away goes through the parent, except a [broadcast](#broadcasts).
 
 ## Using it
 
