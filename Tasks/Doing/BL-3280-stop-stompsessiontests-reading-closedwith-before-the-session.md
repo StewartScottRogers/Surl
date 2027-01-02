@@ -24,9 +24,15 @@ StompSessionTests.cs line 283, then passed three times alone. The test waits for
 
 ## Acceptance criteria
 
-- [ ] The test waits for the close, not only for the sent frame, before it reads ClosedWith.
+- [x] The test waits for the close, not only for the sent frame, before it reads ClosedWith.
 
 ## Notes
+
+The cause is in the test, not the session: the session sends the ERROR, then closes, and `RecordingSender` signals the send
+before the session's delivery task reaches the close. `RecordingSender.WaitForCloseAsync` now covers that in the failing test and
+in `StompQueueTests.AQueueMessageThatIsNotText_IsAnsweredError_AndStaysOnTheQueue`. The same gap existed for the event
+published after a delivered send (`Subscribe_...ThenEachBusMessageIsAMessageFrame`), which now waits for the delivery task to
+end. The other `ClosedWith` reads follow an awaited receive or a timer callback that closes before it returns. No sleep added.
 
 ## Log
 

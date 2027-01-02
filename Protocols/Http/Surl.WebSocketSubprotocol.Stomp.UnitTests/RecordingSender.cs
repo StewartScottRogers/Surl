@@ -12,6 +12,7 @@ internal sealed class RecordingSender : IWebSocketMessageSender
     private readonly Lock gate = new();
     private readonly List<string> sent = [];
     private readonly SemaphoreSlim sentSignal = new(0);
+    private readonly TaskCompletionSource closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private TaskCompletionSource? hold;
     private TaskCompletionSource? holdEntered;
     private TaskCompletionSource? releaseHeld;
@@ -65,6 +66,10 @@ internal sealed class RecordingSender : IWebSocketMessageSender
         }
     }
 
+    // Waits until the session has decided the close. A send made on the session's own task is seen before the close that
+    // follows it, so a test waits for this before it reads ClosedWith.
+    public Task WaitForCloseAsync(CancellationToken cancellationToken) => closed.Task.WaitAsync(cancellationToken);
+
     public async Task<WebSocketSendOutcome> SendTextAsync(string text)
     {
         if (FailSendsWith is { } failure)
@@ -99,5 +104,6 @@ internal sealed class RecordingSender : IWebSocketMessageSender
     {
         _ = WebSocketFrameEncoder.EncodeClose(closeCode, reason);
         ClosedWith ??= (closeCode, reason);
+        closed.TrySetResult();
     }
 }

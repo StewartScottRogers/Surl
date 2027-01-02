@@ -293,6 +293,7 @@ public sealed class StompQueueTests
 
         await harness.ReceiveAsync(Frame("SUBSCRIBE", "id:s\ndestination:/queue/jobs"), Token);
         await harness.Sender.WaitForSentAsync(1, Token);
+        await harness.Sender.WaitForCloseAsync(Token);
         harness.Dispose();
 
         Assert.AreEqual(((ushort)1011, "Message is not text"), harness.Sender.ClosedWith!.Value);

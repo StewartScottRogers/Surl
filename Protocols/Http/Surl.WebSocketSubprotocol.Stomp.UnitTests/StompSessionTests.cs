@@ -154,6 +154,9 @@ public sealed class StompSessionTests
         await harness.ReceiveAsync(Frame("SUBSCRIBE", "id:sub-0\ndestination:/topic/orders\nreceipt:r1"), Token);
         harness.Bus.Connect(null).Publish(Message("orders", "hello"));
         await harness.Sender.WaitForSentAsync(2, Token);
+        // The MESSAGE is published as sent only after the send returns, so wait for the delivery task to end.
+        harness.Dispose();
+        await ((StompSession)harness.Session).Pump.WaitAsync(Token);
 
         CollectionAssert.AreEqual(
             new[]
@@ -278,6 +281,7 @@ public sealed class StompSessionTests
 
         harness.Bus.Connect(null).Publish(new BusMessage("orders", new byte[] { 0xFF, 0xFE }));
         await harness.Sender.WaitForSentAsync(1, Token);
+        await harness.Sender.WaitForCloseAsync(Token);
 
         Assert.StartsWith("ERROR\nmessage:Message is not text\n", harness.Sender.Sent.Single());
         Assert.AreEqual(((ushort)1011, "Message is not text"), harness.Sender.ClosedWith!.Value);
