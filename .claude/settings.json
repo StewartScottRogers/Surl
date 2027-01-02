@@ -57,7 +57,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/update-checkout.ps1",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/front-door.ps1 -Hook update-checkout -Seconds 230",
             "timeout": 240
           }
         ]
@@ -69,7 +69,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/refuse-python.ps1"
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/front-door.ps1 -Hook refuse-python -Seconds 25 -CanRefuse",
+            "timeout": 30
           }
         ]
       }
@@ -80,7 +81,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/format-cs.ps1"
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/front-door.ps1 -Hook format-cs -Seconds 110",
+            "timeout": 120
           }
         ]
       },
@@ -89,7 +91,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/whisper-milestone.ps1",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/front-door.ps1 -Hook whisper-milestone -Seconds 170",
             "async": true,
             "timeout": 180
           }
