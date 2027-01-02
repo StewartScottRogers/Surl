@@ -11,12 +11,14 @@ namespace Surl.Cli;
 internal static class StreamEndpointCombination
 {
     /// <summary>
-    /// The schemes whose servers listen on UDP, which a local stream endpoint cannot carry: <c>tftp</c>,
-    /// and the extended <c>coap</c>, <c>coaps</c> and <c>dns</c> (whose server answers on UDP
-    /// beside TCP) (ADR-0094, decision 2).
+    /// The schemes whose servers listen on UDP whatever the options say, which a local stream endpoint cannot
+    /// carry: <c>tftp</c>, and the extended <c>coap</c>, <c>coaps</c>, <c>webtransport</c> and <c>wireguard</c>,
+    /// which listen on UDP only, and <c>dns</c> and <c>masque</c>, whose servers answer on UDP beside TCP
+    /// (ADR-0094, decision 2 and amendment 1). <c>syslog</c> is not here, because <c>--syslog-transport</c>
+    /// decides whether it listens on UDP.
     /// </summary>
     public static readonly FrozenSet<string> DatagramSchemes =
-        FrozenSet.Create(StringComparer.Ordinal, "tftp", "coap", "coaps", "dns");
+        FrozenSet.Create(StringComparer.Ordinal, "tftp", "coap", "coaps", "dns", "masque", "webtransport", "wireguard");
 
     /// <summary>
     /// Refuses a stream endpoint given together with another one, with a <c>-x</c>/<c>--proxy</c>
@@ -85,10 +87,14 @@ internal static class StreamEndpointCombination
     private static string UnixSocketOptionName(UnixSocketAddress unixSocket) =>
         unixSocket.IsAbstract ? "--abstract-unix-socket" : "--unix-socket";
 
+    // syslog listens on UDP only while --syslog-transport names udp, which it does by default (ADR-0232, decision 2).
+    private static bool ListensOnUdp(SurlCommandLine commandLine, string scheme) =>
+        DatagramSchemes.Contains(scheme) || (scheme == "syslog" && commandLine.SyslogTransports.Contains("udp"));
+
     // Refuses the one listen URL's scheme, or --http3, where a stream endpoint cannot serve it.
     private static CommandLineFailure? RefuseScheme(SurlCommandLine commandLine, string scheme, string optionName)
     {
-        if (DatagramSchemes.Contains(scheme))
+        if (ListensOnUdp(commandLine, scheme))
         {
             return Refused(optionName, $"{scheme} listens on UDP");
         }

@@ -80,6 +80,51 @@ public sealed class CommandLineParserUnixSocketTests
     }
 
     [TestMethod]
+    [DataRow("--unix-socket", "a.sock", "webtransport")]
+    [DataRow("--unix-socket", "a.sock", "wireguard")]
+    [DataRow("--unix-socket", "a.sock", "masque")]
+    [DataRow("--unix-socket", "a.sock", "syslog")]
+    [DataRow("--named-pipe", "p", "webtransport")]
+    [DataRow("--named-pipe", "p", "wireguard")]
+    [DataRow("--named-pipe", "p", "masque")]
+    [DataRow("--named-pipe", "p", "syslog")]
+    [DataRow("--vm-socket", "vsock:1:1", "webtransport")]
+    [DataRow("--vm-socket", "vsock:1:1", "wireguard")]
+    [DataRow("--vm-socket", "vsock:1:1", "masque")]
+    [DataRow("--vm-socket", "vsock:1:1", "syslog")]
+    public void Parse_StreamEndpointWithASchemeThatListensOnUdp_IsRefused(string option, string argument, string scheme)
+    {
+        // A wireguard line with no client is refused for that first, so its rows accept any peer.
+        string[] peers = scheme == "wireguard" ? ["--wireguard-accept-any-peer"] : [];
+        var failure = Refused([.. peers, option, argument, $"{scheme}://localhost:4000/"], [scheme]);
+
+        Assert.AreEqual($"option {option}: {scheme} listens on UDP", failure.Message);
+    }
+
+    [TestMethod]
+    [DataRow("udp")]
+    [DataRow("TCP,UDP")]
+    public void Parse_UnixSocketWithSyslogTransportNamingUdp_IsRefused(string transports)
+    {
+        var failure = Refused(["--syslog-transport", transports, "--unix-socket", SocketPath, "syslog://localhost/"], ["syslog"]);
+
+        Assert.AreEqual("option --unix-socket: syslog listens on UDP", failure.Message);
+    }
+
+    [TestMethod]
+    [DataRow("syslog", new[] { "--syslog-transport", "tcp" })]
+    [DataRow("syslogs", new string[0])]
+    public void Parse_UnixSocketWithSyslogOverTcpOnly_ServesItOnTheSocket(string scheme, string[] options)
+    {
+        var result = CommandLineParser.Parse(
+            [.. options, "--cacert", "ca.pem", "--self-signed", "--unix-socket", SocketPath, $"{scheme}://localhost/"],
+            ["syslog", "syslogs"]);
+
+        Assert.AreEqual(CommandLineOutcome.Serve, result.Outcome, result.Failure?.Message);
+        Assert.AreEqual(new UnixSocketAddress(SocketPath, isAbstract: false), result.CommandLine!.ListenUrls.Single().UnixSocket);
+    }
+
+    [TestMethod]
     public void Parse_UnixSocketWithHttp3_IsRefusedAsUdp() =>
         AssertRefused(["--http3", "--unix-socket", SocketPath, "https://localhost/"], "option --unix-socket: --http3 listens on UDP");
 

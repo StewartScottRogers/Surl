@@ -22,10 +22,13 @@ Found while doing BL-3255, by reading the code only. `StreamEndpointCombination.
 
 ## Acceptance criteria
 
-- [ ] A test in `Surl.Cli.UnitTests` asserts exit 2 for `--unix-socket`, `--named-pipe` and `--vm-socket` with each of `webtransport` and `wireguard`, and pins the chosen answer for `syslog` and `masque`.
-- [ ] The `listen-urls` topic and the manual name the refused schemes as the code has them, and the manual no longer says `ftp` or `ftps` are refused.
+- [x] A test in `Surl.Cli.UnitTests` asserts exit 2 for `--unix-socket`, `--named-pipe` and `--vm-socket` with each of `webtransport` and `wireguard`, and pins the chosen answer for `syslog` and `masque`.
+- [x] The `listen-urls` topic and the manual name the refused schemes as the code has them, and the manual no longer says `ftp` or `ftps` are refused.
 
 ## Notes
+
+Decided (ADR-0094 amendment 1): `masque` is refused; `syslog` is refused while `--syslog-transport` names `udp` (the default) and served with
+`--syslog-transport tcp`; `syslogs` is served. `dns` with a TCP-only `--dns-transport` is still refused: filed as BL-3279.
 
 ## Log
 

@@ -34,10 +34,12 @@ public sealed partial class ManualTextTests
         "        surl --unix-socket /tmp/surl.sock http://localhost/",
         "        Listening on http://localhost:80/ over unix:///tmp/surl.sock",
         "",
-        "    A second listen URL, a scheme that listens on UDP (tftp), --http3, and",
-        "    ftp or ftps are refused, exit 2. A path that exists already, one longer",
-        "    than the platform allows, and an abstract name off Linux exit 45. The",
-        "    file is made owner-only off Windows and removed when surl stops.",
+        "    A second listen URL, --http3 and a scheme that listens on UDP are",
+        "    refused, exit 2: tftp, coap, coaps, dns, masque, webtransport, wireguard,",
+        "    and syslog unless --syslog-transport tcp keeps it off UDP. A path that",
+        "    exists already, one longer than the platform allows, and an abstract",
+        "    name off Linux exit 45. The file is made owner-only off Windows and",
+        "    removed when surl stops.",
         "",
     ];
 
