@@ -1,0 +1,3 @@
+2.1.358
+# The first line is the newest Claude Code release surl-mcp was tested with; .claude/hooks/Report-NewClaudeCodeRelease.ps1
+# reads only that line, so add nothing above it. README.md, "Tested with Claude Code", says what was tested.

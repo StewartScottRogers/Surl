@@ -1,28 +1,33 @@
-# Reports a task, as a GitHub issue, when a Claude Code release is newer than the one Surl's hooks were tested with
-# (the first line of tested-claude-code.txt), and only once for a release. hook-compatibility.yml runs it daily.
+# Reports a task, as a GitHub issue, when a Claude Code release is newer than the one a tool of Surl's was tested
+# with (the first line of the tool's tested-claude-code.txt), and only once for a release. The tool is Surl's hooks
+# unless -Tool, -TestedFile and -Workflow name another. hook-compatibility.yml and mcp-compatibility.yml run it.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File .claude\hooks\Report-NewClaudeCodeRelease.ps1 -Latest 2.1.359 [-DryRun]
 # It needs gh signed in with the right to write issues, except with -DryRun, which only prints what it would file.
 param(
     # It comes from outside, so nothing but three numbers gets further.
     [Parameter(Mandatory = $true)][ValidatePattern('^\d+\.\d+\.\d+$')][string]$Latest,
-    [switch]$DryRun
+    [switch]$DryRun,
+    # The tool as it reads in the issue, its record from the repository root, and the workflow that tests it.
+    [string]$Tool = "Surl's hooks",
+    [string]$TestedFile = '.claude/hooks/tested-claude-code.txt',
+    [string]$Workflow = 'Hook compatibility'
 )
 
 $ErrorActionPreference = 'Stop'
-$tested = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'tested-claude-code.txt') -TotalCount 1).Trim()
+$tested = (Get-Content -LiteralPath (Join-Path (Join-Path $PSScriptRoot '../..') $TestedFile) -TotalCount 1).Trim()
 if ([version]$Latest -le [version]$tested) {
-    Write-Output "Nothing new: Claude Code $Latest is not newer than $tested, the newest Surl's hooks were tested with."
+    Write-Output "Nothing new: Claude Code $Latest is not newer than $tested, the newest tested for $Tool."
     exit 0
 }
 
-$title = "Try Surl's hooks on Claude Code $Latest"
+$title = "Try $Tool on Claude Code $Latest"
 $body = @"
-Claude Code $Latest is out. Surl's hooks were last recorded as tested with $tested.
+Claude Code $Latest is out. The last recorded test of $Tool was with $tested.
 
 To do, as a task on the board:
 
-- See that the Hook compatibility workflow passes on $Latest, or mend the hooks until it does.
-- Record $Latest in ``.claude/hooks/tested-claude-code.txt``, and close this issue.
+- See that the $Workflow workflow passes on $Latest, or mend $Tool until it does.
+- Record $Latest in ``$TestedFile``, and close this issue.
 
 Filed by ``.claude/hooks/Report-NewClaudeCodeRelease.ps1``.
 "@

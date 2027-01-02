@@ -20,6 +20,35 @@ or after `dotnet tool install --global Surly.Surl.Mcp`, as `surl-mcp`.
 `dotnet tool install`). A release's `surl-mcp-<rid>` archives hold the same server as a native binary
 that needs no .NET runtime.
 
+## Tested with Claude Code
+
+| What was tested | Claude Code releases | How |
+| --- | --- | --- |
+| The source after 1.0.1, front door included (not yet in a release), on Windows, 2027-01-02 | 2.1.358 | `Test-SurlMcpInClaudeCode.ps1`, here and on GitHub |
+| The same | 2.1.357, 2.1.356 | The same test on GitHub's Windows runner only (run 53278890634) |
+
+The test starts a real Claude Code with `surl-mcp` as its MCP server, healthy and with a missing feature, a garbage
+reply, a hang and a crash injected behind the front door, and checks that Claude Code starts and its tool calls carry
+on. It tests the .NET tool build, not the native binaries. The `MCP compatibility` workflow runs it on the newest Claude
+Code release and the two before it for a change to `surl-mcp`, and daily on the newest. The published 1.0.0 and 1.0.1
+have not been tested this way and have no front door.
+
+Claude Code gives an MCP server 30 seconds to connect, as long as the front door gives the server behind it. When that
+server hangs, Claude Code carries on but shows `surl-mcp` as failed, and the front door's explanation reaches it only
+when `MCP_TIMEOUT` is longer (tried with 60000).
+
+## Going back to the previous release
+
+From 1.0.1 to 1.0.0:
+
+```
+dotnet tool update --global Surly.Surl.Mcp --version 1.0.0 --allow-downgrade
+```
+
+From a later release, name the version before it. This command was tried with `--tool-path <folder>` in place of
+`--global`. Neither 1.0.0 nor 1.0.1 has the front door described below. `surl-mcp` saves no settings, so there is
+nothing to convert.
+
 ## Tools
 
 - `start_server` - starts a server from listen URLs and `surl`'s own options, with in-memory files, cookies and

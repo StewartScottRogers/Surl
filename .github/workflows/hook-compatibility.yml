@@ -42,19 +42,14 @@ jobs:
       versions: ${{ steps.pick.outputs.versions }}
       newest: ${{ steps.pick.outputs.newest }}
     steps:
-      # Only asks npm for numbers: nothing from outside is installed or run here.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
       - name: Pick the newest release, and the two before it unless this is the daily run
         id: pick
         shell: pwsh
-        run: |
-          $latest = npm view '@anthropic-ai/claude-code' dist-tags.latest
-          if ($latest -notmatch '^\d+\.\d+\.\d+$') { throw "npm gave no newest release: $latest" }
-          $count = if ($env:GITHUB_EVENT_NAME -eq 'schedule') { 1 } else { 3 }
-          $published = npm view '@anthropic-ai/claude-code' versions --json | ConvertFrom-Json
-          $picked = @($published | Where-Object { $_ -match '^\d+\.\d+\.\d+$' -and [version]$_ -le [version]$latest } |
-            Sort-Object { [version]$_ } | Select-Object -Last $count)
-          "versions=$(ConvertTo-Json -InputObject $picked -Compress)" >> $env:GITHUB_OUTPUT
-          "newest=$latest" >> $env:GITHUB_OUTPUT
+        run: ./.claude/hooks/Select-ClaudeCodeReleases.ps1
 
   hooks:
     name: Claude Code ${{ matrix.version }}
