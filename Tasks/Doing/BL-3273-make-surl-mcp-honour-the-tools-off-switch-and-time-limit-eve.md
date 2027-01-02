@@ -33,3 +33,4 @@ Rule 3 (and rule 5: a helper says it is quiet). The file is `%LOCALAPPDATA%\dark
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing.
