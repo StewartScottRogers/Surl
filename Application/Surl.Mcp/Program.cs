@@ -38,6 +38,12 @@ internal static class Program
         + "stores the other tools do not cover. The servers listen on loopback addresses unless whoever started surl-mcp allowed others. "
         + "The surl://aihelp resources explain the listen URLs and options start_server takes.";
 
+    /// <summary>
+    /// The longest a tool call waits for its tool (compatibility standard, rule 3; ADR-0257): twice the longest
+    /// wait <c>wait_for_event</c> takes, so no wait a caller may ask for is cut short.
+    /// </summary>
+    public static readonly TimeSpan ToolCallTimeLimit = TimeSpan.FromSeconds(120);
+
     /// <summary>Runs <c>surl-mcp</c> on the process's standard streams until its input ends or a signal stops it.</summary>
     /// <param name="args">The command-line arguments, without the program name.</param>
     /// <returns>The exit code <see cref="RunAsync(Stream, Stream, TextWriter, IReadOnlyList{string}, Func{string, string?}, CancellationToken)"/> returns.</returns>
@@ -54,7 +60,7 @@ internal static class Program
     /// <param name="output">Standard output, which carries only MCP messages, or the help or the version.</param>
     /// <param name="error">Standard error, where every log line and refusal goes.</param>
     /// <param name="arguments">The command-line arguments, without the program name.</param>
-    /// <param name="readEnvironmentVariable">Reads an environment variable; <c>SURL_MCP_ROOT</c> is read.</param>
+    /// <param name="readEnvironmentVariable">Reads an environment variable; <c>SURL_MCP_ROOT</c> and <c>LOCALAPPDATA</c> are read.</param>
     /// <param name="cancellationToken">Cancelled to end the session.</param>
     /// <returns>0, or 2 for a refused command line or a root that does not exist.</returns>
     internal static Task<int> RunAsync(
@@ -71,7 +77,7 @@ internal static class Program
     /// <param name="output">Standard output.</param>
     /// <param name="error">Standard error.</param>
     /// <param name="arguments">The command-line arguments, without the program name.</param>
-    /// <param name="readEnvironmentVariable">Reads an environment variable.</param>
+    /// <param name="readEnvironmentVariable">Reads an environment variable; <c>SURL_MCP_ROOT</c> and <c>LOCALAPPDATA</c> are read.</param>
     /// <param name="seams">What the host asks of the process.</param>
     /// <param name="cancellationToken">Cancelled to end the session.</param>
     /// <returns>0, or 2 for a refused command line or a root that does not exist.</returns>
@@ -95,7 +101,11 @@ internal static class Program
             case SurlMcpCommandLineAction.ShowVersion:
                 return await WriteAnswerAsync(output, SurlMcpHelpText.VersionLine, cancellationToken);
             default:
-                return await ServeAsync(input, output, error, commandLine.Settings!, seams, cancellationToken);
+                var toolsOff = new ToolsOffSwitch(
+                    readEnvironmentVariable(ToolsOffSwitch.LocalAppDataEnvironmentVariable),
+                    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                    seams.FileExists);
+                return await ServeAsync(input, output, error, commandLine.Settings!, toolsOff, seams, cancellationToken);
         }
     }
 
@@ -141,7 +151,13 @@ internal static class Program
     }
 
     private static async Task<int> ServeAsync(
-        Stream input, Stream output, TextWriter error, SurlMcpHostSettings settings, SurlMcpHostSeams seams, CancellationToken cancellationToken)
+        Stream input,
+        Stream output,
+        TextWriter error,
+        SurlMcpHostSettings settings,
+        ToolsOffSwitch toolsOff,
+        SurlMcpHostSeams seams,
+        CancellationToken cancellationToken)
     {
         if (settings.Root is not null)
         {
@@ -205,7 +221,13 @@ internal static class Program
         registry.AddTool(ListStoreOperationsTool.Create(servers));
         registry.AddTool(RunStoreOperationTool.Create(servers));
         registry.AddResources(new AiHelpResourceProvider());
-        var options = new McpSessionOptions(new McpServerInfo(ServerName, ServerTitle, SurlMcpHelpText.Version), Instructions, reportHandlerFailure: CreateHandlerFailureReporter(error));
+        var options = new McpSessionOptions(
+            new McpServerInfo(ServerName, ServerTitle, SurlMcpHelpText.Version),
+            Instructions,
+            reportHandlerFailure: CreateHandlerFailureReporter(error),
+            toolCallTimeLimit: ToolCallTimeLimit,
+            timeProvider: servers.TimeProvider,
+            findToolCallRefusal: toolsOff.FindRefusal);
         await McpStreamSession.RunAsync(input, output, registry, options, cancellationToken);
         return (int)SurlExitCode.Ok;
     }

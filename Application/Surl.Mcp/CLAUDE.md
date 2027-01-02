@@ -52,6 +52,9 @@ standard output, and they serve no session.
   grouped by job; a `ProgramTests` test fails, naming the tool, when `tools/list` gives one the text leaves out.
   When the input ends or the token is cancelled, disposing `RunningSurlServers` stops every server it started,
   and it exits 0. Nothing registers a tool or resource by scanning or reflection.
+  The session options carry a 120 s limit on every tool call (`Program.ToolCallTimeLimit`) and the tools-off
+  switch's `FindRefusal` (ADR-0257). `Surl.Mcp.UnitLibrary`'s `ToolsOffSwitch` finds the file from
+  `LOCALAPPDATA`, read through the environment seam, else the home directory.
 - `SurlMcpCommandLine` - `--root <dir>` (else `SURL_MCP_ROOT`; empty is unset), `--allow-non-loopback`,
   `--max-servers <n>` (1 to 64), `--log-level <level>` (surl's five words, any case), `--help`, `--version`. A
   later option overrides an earlier one; `--help` or `--version` answers at once. Any other word, a missing
@@ -60,7 +63,7 @@ standard output, and they serve no session.
 - `SurlMcpHelpText` - the `--help` text, the version and the `--version` line
   (`surl-mcp <version> (<runtime identifier>)`).
 - `SurlMcpHostSeams` - what the host asks of the process: making the `RunningSurlServers`, whether the root
-  exists and setting the current directory. `Process` is the real one.
+  exists, setting the current directory and whether a file exists (the tools-off switch). `Process` is the real one.
 
 ## What it references
 

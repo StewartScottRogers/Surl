@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 
 namespace Surl.McpServing;
@@ -69,7 +70,9 @@ internal static class McpToolMethods
         McpToolResult result;
         try
         {
-            result = await tool!.Tool.Handler(arguments, cancellationToken).ConfigureAwait(false);
+            result = options.ToolCallRefusalFinder?.Invoke() is { } refusal
+                ? McpToolResult.FromFailure(refusal)
+                : await RunWithinTimeLimitAsync(tool!.Tool, arguments, options, cancellationToken).ConfigureAwait(false);
         }
         catch (McpToolFailureException failure)
         {
@@ -89,6 +92,34 @@ internal static class McpToolMethods
         }
 
         return JsonRpcResponseWriter.WriteSuccess(request.Id, writer => WriteResult(writer, result, version));
+    }
+
+    // Runs the handler, waiting at most the session's time limit on its clock. A handler past it is told to stop
+    // through its token and left behind, so one that ignores the token cannot hold the call open. The client's own
+    // cancellation still waits for the handler, as without a limit.
+    private static async Task<McpToolResult> RunWithinTimeLimitAsync(
+        McpTool tool, JsonElement arguments, McpSessionOptions options, CancellationToken cancellationToken)
+    {
+        if (options.ToolCallTimeLimit is not { } limit)
+        {
+            return await tool.Handler(arguments, cancellationToken).ConfigureAwait(false);
+        }
+
+        using CancellationTokenSource handlerCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using CancellationTokenSource timerCancellation = new();
+        Task<McpToolResult> running = tool.Handler(arguments, handlerCancellation.Token);
+        Task elapsed = Task.Delay(limit, options.TimeProvider, timerCancellation.Token);
+        if (await Task.WhenAny(running, elapsed).ConfigureAwait(false) == running)
+        {
+            await timerCancellation.CancelAsync().ConfigureAwait(false);
+            return await running.ConfigureAwait(false);
+        }
+
+        await handlerCancellation.CancelAsync().ConfigureAwait(false);
+        string seconds = limit.TotalSeconds.ToString(CultureInfo.InvariantCulture);
+        options.ReportHandlerFailure(CallMethod, tool.Name, new TimeoutException($"no answer within {seconds} s"));
+        return McpToolResult.FromFailure(
+            $"The tool {tool.Name} did not answer within {seconds} seconds and was told to stop. It may still finish: check what it changed before calling it again.");
     }
 
     // Returns what is wrong with the call's params, or null with the tool and its checked arguments.

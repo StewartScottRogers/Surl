@@ -31,6 +31,9 @@ What it holds, all in namespace `Surl.McpServing`, every type `public`:
   name, exception type and message go to `McpSessionOptions.HandlerFailureReporter` when the host gave one, never
   to the client; `Surl.Mcp` writes each to standard error as `surl-mcp: ...`, BL-2531), and a
   handler cancelled through its token gets no response.
+  A host may give `McpSessionOptions` a refusal asked before each handler (its text is the `isError` result) and
+  a time limit on a `TimeProvider`: past it the handler's token is cancelled, the call is answered `isError` and
+  the handler is left behind (ADR-0257). Both are off unless set.
 - Resources: `McpServerRegistry.AddResources` adds every `McpResource` (uri, name, title, description,
   mimeType) one `IMcpResourceProvider` lists, reading its list once; a URI already registered or listed
   twice throws `ArgumentException` and none of that provider's resources is added. The `initialize` result
