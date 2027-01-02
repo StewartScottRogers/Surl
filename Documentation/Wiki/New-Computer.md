@@ -117,7 +117,10 @@ Nothing has to be copied from another computer:
   `whisper-milestone.ps1` speaks a short phrase, quietly, when a task is done, a commit is made or a branch is deleted
   (create `%USERPROFILE%\.claude\whisper.off` to silence it). Each hook entry calls `.claude/hooks/front-door.ps1`, which
   starts the hook and, when it is broken or does not finish in time, says so and lets the tool call carry on;
-  `.claude/hooks/Test-HookFrontDoor.ps1` checks that. A hook that fails three times in a row is not run again, and the
+  `.claude/hooks/Test-HookFrontDoor.ps1` checks that, and `.claude/hooks/Test-HooksInClaudeCode.ps1` checks it inside a
+  real Claude Code, with no sign-in. The `Hook compatibility` workflow runs both on the newest Claude Code release and
+  the two before it when the hooks change, and on the newest daily, when it also files an issue for a release newer than
+  the tested one. A hook that fails three times in a row is not run again, and the
   front door says so, until its script or Claude Code changes. To reset it at once, delete the file the message names,
   in `darkfactory\surl-hook-failures` under `%LOCALAPPDATA%` (`~/.local/share` without it).
 - `.claude/agents/`, `.claude/commands/` and `.claude/skills/`.
