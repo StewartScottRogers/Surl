@@ -31,3 +31,4 @@ StompSessionTests.cs line 283, then passed three times alone. The test waits for
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-02: Backlog -> Doing.
