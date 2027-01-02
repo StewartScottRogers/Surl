@@ -87,7 +87,8 @@ try {
 
     $source = Join-Path $work 'Spaced.cs'
     Set-Content -LiteralPath $source -Value "class Spaced`r`n{`r`n        int _a;`r`n}"
-    $result = Invoke-FrontDoor 'format-cs' (@{ tool_input = @{ file_path = $source } } | ConvertTo-Json -Compress)
+    # The time settings.json gives it: the first dotnet format on a fresh runner can take longer than the default.
+    $result = Invoke-FrontDoor 'format-cs' (@{ tool_input = @{ file_path = $source } } | ConvertTo-Json -Compress) @('-Seconds', '110')
     Assert-That 'format-cs formats through the front door' ($result.Code -eq 0 -and -not $result.Out -and (Get-Content -LiteralPath $source -Raw) -match '\n    int _a;') $result
 
     $session = '{"hook_event_name":"SessionStart","source":"startup"}'

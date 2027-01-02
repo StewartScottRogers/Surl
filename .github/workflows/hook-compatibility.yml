@@ -1,0 +1,115 @@
+# Proves that Surl's Claude Code hooks never take Claude Code down (the compatibility standard, rule 6, of
+# https://github.com/StewartScottRogers/ohreallymedia): a real Claude Code starts with them, healthy and with a
+# missing feature, a garbage reply, a hang and a crash injected, and its tool calls carry on. It needs no sign-in,
+# key or secret: .claude/hooks/Test-HooksInClaudeCode.ps1 points Claude Code at a stand-in for the model on the runner.
+#
+# Triggers: a pull request, or a push to the shift branch, that changes the hooks, their settings or this file, on the
+# newest Claude Code release and the two before it; daily on the newest alone, with an issue filed when a release is
+# newer than the one the hooks were tested with; and by hand. GitHub runs the daily schedule only from master.
+# The hooks are started with "powershell", so Windows runners.
+name: Hook compatibility
+
+on:
+  pull_request:
+    paths:
+      - '.claude/hooks/**'
+      - '.claude/settings.json'
+      - '.github/workflows/hook-compatibility.yml'
+  push:
+    branches:
+      - factory/phase-1
+    paths:
+      - '.claude/hooks/**'
+      - '.claude/settings.json'
+      - '.github/workflows/hook-compatibility.yml'
+  schedule:
+    - cron: '41 12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hook-compatibility-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  releases:
+    name: Which releases
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      versions: ${{ steps.pick.outputs.versions }}
+      newest: ${{ steps.pick.outputs.newest }}
+    steps:
+      # Only asks npm for numbers: nothing from outside is installed or run here.
+      - name: Pick the newest release, and the two before it unless this is the daily run
+        id: pick
+        shell: pwsh
+        run: |
+          $latest = npm view '@anthropic-ai/claude-code' dist-tags.latest
+          if ($latest -notmatch '^\d+\.\d+\.\d+$') { throw "npm gave no newest release: $latest" }
+          $count = if ($env:GITHUB_EVENT_NAME -eq 'schedule') { 1 } else { 3 }
+          $published = npm view '@anthropic-ai/claude-code' versions --json | ConvertFrom-Json
+          $picked = @($published | Where-Object { $_ -match '^\d+\.\d+\.\d+$' -and [version]$_ -le [version]$latest } |
+            Sort-Object { [version]$_ } | Select-Object -Last $count)
+          "versions=$(ConvertTo-Json -InputObject $picked -Compress)" >> $env:GITHUB_OUTPUT
+          "newest=$latest" >> $env:GITHUB_OUTPUT
+
+  hooks:
+    name: Claude Code ${{ matrix.version }}
+    needs: releases
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(needs.releases.outputs.versions) }}
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # format-cs runs dotnet format.
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Install this Claude Code release
+        shell: pwsh
+        env:
+          VERSION: ${{ matrix.version }}
+        run: npm install -g "@anthropic-ai/claude-code@$env:VERSION" --no-audit --no-fund
+
+      - name: Test the front door
+        shell: powershell
+        run: ./.claude/hooks/Test-HookFrontDoor.ps1
+
+      - name: Test the report of a new release
+        shell: powershell
+        run: ./.claude/hooks/Test-ReportNewClaudeCodeRelease.ps1
+
+      - name: Start Claude Code with the hooks, healthy and with each fault
+        shell: powershell
+        run: ./.claude/hooks/Test-HooksInClaudeCode.ps1 -Claude "$(npm root -g)/@anthropic-ai/claude-code/bin/claude.exe"
+
+  report:
+    name: Task for a new release
+    needs: releases
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write # to file one issue for a new release; no other job has this
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: File an issue when the newest release has not been tried
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEWEST: ${{ needs.releases.outputs.newest }}
+        run: ./.claude/hooks/Report-NewClaudeCodeRelease.ps1 -Latest $env:NEWEST | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
