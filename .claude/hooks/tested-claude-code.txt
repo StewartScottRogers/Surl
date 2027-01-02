@@ -2,8 +2,8 @@
 # The first line is the newest Claude Code release Surl's hooks were tested with. front-door.ps1 and
 # Test-HookFrontDoor.ps1 read only that line, so add nothing above it.
 #
-# Current hook release:  740815150 (BL-3271)
-# Previous hook release: 969a22d9e (BL-3266); Documentation/Wiki/New-Computer.md has the way back to it.
+# Current hook release:  BL-3274
+# Previous hook release: 740815150 (BL-3271); Documentation/Wiki/New-Computer.md has the way back to it.
 #
 # What the current hook release was tested on (compatibility standard, rule 4), as of 2027-01-01:
 #   2.1.358                     Test-HookFrontDoor.ps1 passed on Windows with this release installed.
