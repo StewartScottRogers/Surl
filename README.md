@@ -570,9 +570,9 @@ registers these tools:
 | --- | --- |
 | Run servers | `start_server`, `list_servers`, `stop_server` |
 | Watch what happens | `get_exchanges`, `get_events`, `wait_for_event` |
-| Change the stores | `seed_mail`, `put_file`, `delete_file`, `set_file_read_only`, `publish_message`, `set_key`, `add_ldap_entries`, `add_dns_zone` |
+| Change the stores | `seed_mail`, `put_file`, `delete_file`, `set_file_read_only`, `set_file_owner`, `create_link`, `publish_message`, `set_key`, `add_ldap_entries`, `add_dns_zone` |
 | Any store, by its own operations | `list_store_operations`, `run_store_operation` |
-| Read the stores back | `list_mailboxes`, `list_messages`, `read_message`, `read_file`, `list_files`, `browse_queue`, `read_retained_message`, `read_log`, `read_key`, `list_keys`, `read_directory`, `read_zone` |
+| Read the stores back | `list_mailboxes`, `list_messages`, `read_message`, `read_file`, `read_link`, `list_files`, `browse_queue`, `read_retained_message`, `read_log`, `read_key`, `list_keys`, `read_directory`, `read_zone` |
 | Manage accounts | `add_account`, `remove_account`, `set_account_password`, `add_proxy_account`, `remove_proxy_account`, `set_proxy_account_password`, `add_tls_srp_account`, `remove_tls_srp_account`, `set_tls_srp_account_password` |
 | Reset, snapshot and restore (all stores, or the set named in `stores`) | `reset_server`, `snapshot_server`, `restore_server` |
 | Inject faults | `add_fault`, `list_faults`, `remove_fault` |
