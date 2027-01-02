@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Http/Surl.WebSocketSubprotocol.Stomp.UnitTests]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-02
 ---
 # BL-3280 — Stop StompSessionTests reading ClosedWith before the session has closed
 
@@ -38,3 +38,4 @@ end. The other `ClosedWith` reads follow an awaited receive or a timer callback 
 
 - 2027-01-01: Created.
 - 2027-01-02: Backlog -> Doing.
+- 2027-01-02: Doing -> Done. StompSessionTests and StompQueueTests wait for the session's close before reading ClosedWith
