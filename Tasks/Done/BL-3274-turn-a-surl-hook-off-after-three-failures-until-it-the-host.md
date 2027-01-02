@@ -8,7 +8,7 @@ depends-on: [BL-3271]
 touches: [.claude/hooks, .claude/settings.json]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3274 — Turn a Surl hook off after three failures until it, the host or a reset changes that
 
@@ -38,3 +38,4 @@ Rule 3. The tools-off file and time limits are already in place (BL-3266); no ho
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. A Surl hook that fails three times in a row is not run again, and says so, until it, Claude Code or a reset changes that.
