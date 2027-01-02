@@ -39,10 +39,13 @@ The finding closes only when a later re-audit by the truthfulness auditor confir
 
 ## Acceptance criteria
 
-- [ ] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
-- [ ] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
+- [x] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+- Also corrected the same count in `Documentation/Product/Requirements.md` and stopped calling `StoreChange` frozen: members were added after ADR-0200. ADR-0200's dated text is left as written. `touches` widened to match.
+- Fast suite: 109 test projects, 43154 passed, 0 failed, 13 skipped. Build with `-warnaserror` clean; format check exit 0.
 
 ## Log
 
