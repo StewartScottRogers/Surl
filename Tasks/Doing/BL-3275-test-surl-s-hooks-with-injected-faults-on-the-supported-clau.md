@@ -33,3 +33,4 @@ Rule 6. No hook has a test today. The shared test kit is AgentJig.Claude's to bu
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing.
