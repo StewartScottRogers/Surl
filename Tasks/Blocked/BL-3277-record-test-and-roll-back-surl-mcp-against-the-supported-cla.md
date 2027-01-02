@@ -49,3 +49,4 @@ Rules 4 and 6. `surl-mcp` saves no settings of its own. Its README names `--vers
 - 2027-01-01: Created.
 - 2027-01-02: Backlog -> Doing.
 - 2027-01-02: Doing -> Blocked. Waiting for the first pull_request and scheduled runs of mcp-compatibility.yml: the next factory/merge-* pull request, then the daily run once it is on master (coordinator)
+- 2027-01-02: Parked at the wind down. First on return: check `gh run list --workflow mcp-compatibility.yml --event schedule`; if the daily run passed, tick the last box and move to Done.

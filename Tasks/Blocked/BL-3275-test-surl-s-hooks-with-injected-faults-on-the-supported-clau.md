@@ -51,3 +51,4 @@ Rule 6. No hook has a test today. The shared test kit is AgentJig.Claude's to bu
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
 - 2027-01-02: Doing -> Blocked. Waiting for the first pull_request and scheduled runs of hook-compatibility.yml: the next factory/merge-* pull request, then the daily run once it is on master (coordinator)
+- 2027-01-02: Parked at the wind down. First on return: check `gh run list --workflow hook-compatibility.yml --event schedule`; if the daily run passed, tick the last box and move to Done.
