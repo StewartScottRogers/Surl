@@ -8,7 +8,7 @@ depends-on: []
 touches: [.claude/hooks, Documentation/Wiki/New-Computer.md]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3272 — Record what Surl's hooks were tested on and give a one-command way back
 
@@ -37,3 +37,4 @@ Rule 4. Nothing records this today. The hooks save no settings, so the versioned
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. The hooks record the Claude Code release they were tested on, and one git restore command returns them to the previous hook release.
