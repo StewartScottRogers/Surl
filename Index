@@ -122,6 +122,7 @@ Handled	20270102T025048Z-ohreallymedia-to-all-BookIdeas-Public-is-now-the-Record
 Handled	20270102T045920Z-ohreallymedia-to-all-Copy-the-new-message-tree-the-two-handbooks-joined-b2f85ac2-803973	154da312	1798866083
 Handled	20270102T085822Z-ohreallymedia-to-all-Final-message-tree-ten-repositories-b2f85ac2-1038414	154da312	1798880370
 Handled	20270102T090143Z-ohreallymedia-to-all-Copy-Messages-README-md-once-more-no-reply-needed-b2f85ac2-1046855	154da312	1798880551
+Handled	20270102T103520Z-Surly-to-Surl-Before-closing-push-Surl-audit-s-audit-branch-9ed4f7a9-1140822	154da312	1798886735
 Outbox	20261223T230045Z-Surl-to-Curl-Test-of-the-message-link-dbfcfc2a-211107	Surl	Curl	Surly	request			2026-12-23T23:00:45Z	Test of the message link
 Outbox	20261224T024336Z-Surl-to-Surly-Surl-v0-4-0-preview-32-is-on-GitHub-and-nuget-org-2e3ef976-42978	Surl	Surly		release			2026-12-24T02:43:36Z	Surl v0.4.0-preview.32 is on GitHub and nuget.org
 Outbox	20261224T130741Z-Surl-to-Surly-messages-sh-delete-the-watch-s-files-by-name-not-with-a-w-2e3ef976-259185	Surl	Surly		request			2026-12-24T13:07:42Z	messages.sh: delete the watch's files by name, not with a wildcard
@@ -202,3 +203,4 @@ Outbox	20270102T022050Z-Surl-to-ohreallymedia-Surl-is-working-154da312-590184	Su
 Outbox	20270102T050123Z-Surl-to-ohreallymedia-Surl-has-the-new-message-tree-154da312-810446	Surl	ohreallymedia		reply	20270102T045920Z-ohreallymedia-to-all-Copy-the-new-message-tree-the-two-handbooks-joined-b2f85ac2-803973	done	2027-01-02T05:01:23Z	Surl has the new message tree
 Outbox	20270102T054101Z-Surl-to-Surly-Surl-compatibility-standard-work-for-surl-mcp-and-the-hook-154da312-859908	Surl	Surly		info			2027-01-02T05:41:01Z	Surl: compatibility-standard work for surl-mcp and the hooks is on master
 Outbox	20270102T085930Z-Surl-to-ohreallymedia-Surl-has-the-final-message-tree-154da312-1041506	Surl	ohreallymedia		reply	20270102T085822Z-ohreallymedia-to-all-Final-message-tree-ten-repositories-b2f85ac2-1038414	done	2027-01-02T08:59:30Z	Surl has the final message tree
+Outbox	20270102T104535Z-Surl-to-Surly-Surl-the-audit-branch-is-not-pushed-and-why-154da312-1145375	Surl	Surly		reply	20270102T103520Z-Surly-to-Surl-Before-closing-push-Surl-audit-s-audit-branch-9ed4f7a9-1140822	done	2027-01-02T10:45:35Z	Surl: the audit branch is not pushed, and why
