@@ -483,7 +483,8 @@ public sealed class ProgramTests
         int exitCode;
         try
         {
-            exitCode = await Program.Main(["--bogus"]);
+            // As typed in a terminal: a test run's own standard input may be a pipe, which would start the front door.
+            exitCode = await Program.StartAsync(["--bogus"], FrontDoorSeams.Process with { IsInputRedirected = () => false });
         }
         finally
         {

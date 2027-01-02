@@ -101,6 +101,15 @@ is answered within 120 seconds: a tool that has not finished by then is told to 
 `isError: true`
 ([ADR-0257](https://github.com/StewartScottRogers/Surl/blob/master/Documentation/Planning/Decisions/ADR-0257-surl-mcp-honours-the-tools-off-switch-and-limits-every-tool-call.md)).
 
+## When it cannot run
+
+An MCP client talks to a small front door, which runs the server itself as a child `surl-mcp` process. When the
+server cannot start, does not answer the handshake within 30 seconds or ends badly, the front door answers the
+client: `surl-mcp` is off line, why, and how to update it or turn it off. After three failures in a row it is not
+started again until `surl-mcp`, the client or its options change, or you delete the count file the message names
+([ADR-0258](https://github.com/StewartScottRogers/Surl/blob/master/Documentation/Planning/Decisions/ADR-0258-surl-mcp-talks-to-its-client-through-a-front-door-that-runs-the-real-tool-as-a-child.md)).
+A client asking for a protocol revision newer than `surl-mcp` knows is answered `2025-06-18` with a note.
+
 ## Start-time seeds
 
 Four optional `start_server` properties give a server's stores what they hold from the start (ADR-0158

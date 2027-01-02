@@ -15,9 +15,15 @@ standard output, and they serve no session.
 
 ## What it holds
 
-- `Program` - the composition root. `Main` registers Ctrl+C (SIGINT) and SIGTERM to cancel a token and calls
-  `RunAsync(input, output, error, arguments, readEnvironmentVariable, cancellationToken)` with the process's
-  standard streams; tests call the overload that also takes a `SurlMcpHostSeams`, with in-memory streams.
+- `FrontDoor` and the other `FrontDoor*` files (ADR-0258) - the small piece an MCP client talks to. It starts
+  this program again as a child (`RealToolProcess`, marked `SURL_MCP_BEHIND_FRONT_DOOR`), passes lines through,
+  answers the client itself when the child cannot start, does not answer the handshake or ends badly, and stops
+  starting it after three failures in a row. It uses no tool or session code, so it should seldom change. Tests:
+  `FrontDoorTests` (an in-memory faulty child), `FrontDoorFilesTests`, and `RealToolProcessTests` (`Integration`).
+- `Program` - the composition root. `Main` registers Ctrl+C (SIGINT) and SIGTERM to cancel a token and runs the
+  front door when standard input is redirected and the command line asks for a session or is refused, else (and in
+  the child) `RunAsync(input, output, error, arguments, readEnvironmentVariable, cancellationToken)` with the
+  process's standard streams; tests call the overload that also takes a `SurlMcpHostSeams`, with in-memory streams.
   `RunAsync` reads the command line and, when it asks for a session, makes the root (when there is one) its full
   path and the process's current directory - `PathConfinement` takes a relative path from the current directory,
   so the root must be it. It then registers each tool with one explicit `McpServerRegistry.AddTool` line, in this

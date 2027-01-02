@@ -8,7 +8,7 @@ depends-on: [BL-3273]
 touches: [Application/Surl.Mcp, Application/Surl.Mcp.UnitTests]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3276 — Make surl-mcp go off line politely behind a tiny front door and stop after three failures
 
@@ -24,13 +24,20 @@ Rules 1, 2, 3 and 5. The host starts `surl-mcp` directly; a crash or a start fai
 
 ## Acceptance criteria
 
-- [ ] A start failure or crash of the real tool answers the MCP handshake with a message naming `surl-mcp`, the reason, and how to update or turn it off.
-- [ ] After three failures the front door does not start the real tool and says how to reset it.
-- [ ] A client asking for an unknown newer protocol revision still works, with a note.
-- [ ] Tests show each of these with injected faults.
+- [x] A start failure or crash of the real tool answers the MCP handshake with a message naming `surl-mcp`, the reason, and how to update or turn it off.
+- [x] After three failures the front door does not start the real tool and says how to reset it.
+- [x] A client asking for an unknown newer protocol revision still works, with a note.
+- [x] Tests show each of these with injected faults.
 
 ## Notes
+
+- Shape (ADR-0258): the same executable is the front door and, as a marked child process, the real tool.
+- `FrontDoorTests` injects the faults (cannot start, crash, garbage, hang). `RealToolProcessTests` (Integration)
+  runs the built `surl-mcp` behind the front door. A native AOT `win-x64` publish was tried by hand with a
+  temporary `LOCALAPPDATA`.
 
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. surl-mcp answers its client through a front door when it cannot start or ends badly, and stops starting after three failures (ADR-0258)
