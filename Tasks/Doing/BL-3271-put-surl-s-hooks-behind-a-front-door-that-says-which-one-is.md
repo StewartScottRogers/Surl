@@ -34,3 +34,4 @@ Rules 1, 2 and 5. Today each hook is called directly; `format-cs.ps1` and `whisp
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing.
