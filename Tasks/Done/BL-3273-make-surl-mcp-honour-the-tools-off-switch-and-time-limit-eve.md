@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Mcp, Application/Surl.Mcp.UnitTests, Application/Surl.Mcp.UnitLibrary, Protocols/Http/Surl.McpServing.UnitLibrary, Protocols/Http/Surl.McpServing.UnitTests]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3273 — Make surl-mcp honour the tools-off switch and time limit every tool call
 
@@ -39,3 +39,4 @@ Rule 3 (and rule 5: a helper says it is quiet). The file is `%LOCALAPPDATA%\dark
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. surl-mcp runs no tool while the tools-off file exists and says so, and answers every tool call within 120 s (ADR-0257)
