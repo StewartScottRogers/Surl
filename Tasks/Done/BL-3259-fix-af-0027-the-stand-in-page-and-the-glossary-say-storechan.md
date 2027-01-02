@@ -8,7 +8,7 @@ depends-on: []
 touches: [Documentation/Wiki/Surl-As-A-Stand-In.md, Documentation/Wiki/Glossary.md, Documentation/Product/Requirements.md]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3259 — Fix AF-0027: The stand-in page and the glossary say StoreChange has nineteen members; it has 21
 
@@ -51,3 +51,4 @@ The finding closes only when a later re-audit by the truthfulness auditor confir
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. The stand-in page, glossary and requirements say StoreChange has 21 members (AF-0027)
