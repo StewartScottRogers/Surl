@@ -8,7 +8,7 @@ depends-on: []
 touches: [.claude/hooks, .claude/settings.json, Documentation/Wiki/New-Computer.md]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3271 — Put Surl's hooks behind a front door that says which one is off line and why
 
@@ -39,3 +39,4 @@ Rules 1, 2 and 5. Today each hook is called directly; `format-cs.ps1` and `whisp
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. Every Surl hook entry calls a front door that reports which hook is off line and why without blocking; the Python guard refuses as before.
