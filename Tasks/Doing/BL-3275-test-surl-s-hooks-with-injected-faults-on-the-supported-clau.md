@@ -24,9 +24,9 @@ Rule 6. No hook has a test today. The shared test kit is AgentJig.Claude's to bu
 
 ## Acceptance criteria
 
-- [ ] Tests inject a missing feature, a garbage reply, a hang and a crash, and show Claude Code still starts and the tool call carries on.
+- [x] Tests inject a missing feature, a garbage reply, a hang and a crash, and show Claude Code still starts and the tool call carries on.
 - [ ] A workflow runs them on the current Claude Code release and the two before it on a pull request, and daily on the newest.
-- [ ] The workflow files or reports a task when a new Claude Code release appears.
+- [x] The workflow files or reports a task when a new Claude Code release appears.
 
 ## Notes
 
@@ -37,6 +37,15 @@ Rule 6. No hook has a test today. The shared test kit is AgentJig.Claude's to bu
   sign-in, key or cost. `hang` shortens the front door's `-Seconds` to 8 in the copied settings.
 - A new release is reported as a GitHub issue (`issues: write` on that one job). The daily schedule and
   `workflow_dispatch` need the workflow on master; no release newer than 2.1.358 existed, so no issue has been filed.
+- Shown (box 1): locally on 2.1.358, and in GitHub run 53269216327 on 2.1.356, 2.1.357 and 2.1.358, all five runs
+  passed. A front door made to refuse failed the test, so it can fail. The first run (53263856512) failed on two test
+  faults, since mended: a cancelled async hook judged as a failure, and format-cs given 25 s on a fresh runner.
+- Box 2 is unticked: the jobs ran by push and by hand, but the `pull_request` and `schedule` triggers have not fired.
+  To clear: the next `factory/merge-*` pull request runs the first; the second fires daily once this is on master. Tick
+  it when both have passed.
+- Shown (box 3): the report job ran on GitHub (nothing newer than 2.1.358); `Test-ReportNewClaudeCodeRelease.ps1` shows
+  with a stand-in gh that a newer release is filed once. No issue has ever been filed on GitHub.
+
 ## Log
 
 - 2027-01-01: Created.

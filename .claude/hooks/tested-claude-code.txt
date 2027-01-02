@@ -10,5 +10,5 @@
 #                               It runs the scripts directly.
 #                               Test-HooksInClaudeCode.ps1 passed too: a real Claude Code started with the hooks and
 #                               its tool calls carried on, healthy and with each fault, against a stand-in for the model.
-#   the two releases before it  NOT tested on this computer. Only 2.1.358 is installed, and none was downloaded;
-#                               .github/workflows/hook-compatibility.yml installs and tests them on GitHub.
+#   2.1.357 and 2.1.356         Both tests passed with 2.1.358's, on GitHub's Windows runner (run 53269216327 of
+#                               .github/workflows/hook-compatibility.yml). Neither was installed on this computer.

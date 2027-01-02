@@ -85,6 +85,10 @@ jobs:
         shell: powershell
         run: ./.claude/hooks/Test-HookFrontDoor.ps1
 
+      - name: Test the report of a new release
+        shell: powershell
+        run: ./.claude/hooks/Test-ReportNewClaudeCodeRelease.ps1
+
       - name: Start Claude Code with the hooks, healthy and with each fault
         shell: powershell
         run: ./.claude/hooks/Test-HooksInClaudeCode.ps1 -Claude "$(npm root -g)/@anthropic-ai/claude-code/bin/claude.exe"
