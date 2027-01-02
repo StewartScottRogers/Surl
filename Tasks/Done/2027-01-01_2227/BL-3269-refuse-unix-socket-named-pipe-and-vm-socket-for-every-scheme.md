@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Cli.UnitLibrary/StreamEndpointCombination.cs, Application/Surl.Cli.UnitTests, Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.ListenUrls.cs, Application/Surl.Cli.Help.UnitLibrary/ManualText/ManualText.ListenUrls.cs, Application/Surl.Cli.Help.UnitTests/ManualTextTests/ManualTextTests.ListenUrls.cs]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3269 — Refuse --unix-socket, --named-pipe and --vm-socket for every scheme that listens on UDP, and make the help say what is refused
 
@@ -34,3 +34,4 @@ Decided (ADR-0094 amendment 1): `masque` is refused; `syslog` is refused while `
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. Stream endpoint options refuse every scheme that listens on UDP, and the help and manual name them
