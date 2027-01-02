@@ -32,3 +32,4 @@ Rule 4. Nothing records this today. The hooks save no settings, so the versioned
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing.
