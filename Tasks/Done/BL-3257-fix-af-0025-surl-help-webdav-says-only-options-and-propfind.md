@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Cli.UnitLibrary/CommandLineOptions.cs]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3257 — Fix AF-0025: surl --help --webdav says only OPTIONS and PROPFIND are answered; surl serves the full set of WebDAV write and lock methods
 
@@ -52,3 +52,4 @@ The finding closes only when a later re-audit by the truthfulness auditor confir
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. surl's --webdav help, short line and --aihelp security name every WebDAV method served (AF-0025)
