@@ -24,7 +24,8 @@ that needs no .NET runtime.
 
 | What was tested | Claude Code releases | How |
 | --- | --- | --- |
-| The source after 1.0.1, front door included (not yet in a release), on Windows, 2027-01-02 | 2.1.358 | `Test-SurlMcpInClaudeCode.ps1` |
+| The source after 1.0.1, front door included (not yet in a release), on Windows, 2027-01-02 | 2.1.358 | `Test-SurlMcpInClaudeCode.ps1`, here and on GitHub |
+| The same | 2.1.357, 2.1.356 | The same test on GitHub's Windows runner only (run 53278890634) |
 
 The test starts a real Claude Code with `surl-mcp` as its MCP server, healthy and with a missing feature, a garbage
 reply, a hang and a crash injected behind the front door, and checks that Claude Code starts and its tool calls carry
