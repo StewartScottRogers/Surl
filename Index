@@ -113,6 +113,7 @@ Handled	20270101T231624Z-Surly-to-Surl-Compare-the-10-unpinned-DLLs-with-the-ori
 Handled	20270101T231900Z-ohreallymedia-to-all-Rule-1-the-Engineering-Manager-approves-for-the-Jig-b2f85ac2-368752	154da312	1798845659
 Handled	20270101T233037Z-ohreallymedia-to-all-The-Engineering-Manager-moves-into-ohreallymedia-b2f85ac2-389727	154da312	1798846317
 Handled	20270102T020424Z-Surly-to-Surl-Rule-for-the-tools-off-switch-only-the-user-creates-moves-9ed4f7a9-570391	154da312	1798855537
+Handled	20270102T021930Z-ohreallymedia-to-all-Everyone-to-work-Stewart-2027-01-01-b2f85ac2-584495	154da312	1798856450
 Outbox	20261223T230045Z-Surl-to-Curl-Test-of-the-message-link-dbfcfc2a-211107	Surl	Curl	Surly	request			2026-12-23T23:00:45Z	Test of the message link
 Outbox	20261224T024336Z-Surl-to-Surly-Surl-v0-4-0-preview-32-is-on-GitHub-and-nuget-org-2e3ef976-42978	Surl	Surly		release			2026-12-24T02:43:36Z	Surl v0.4.0-preview.32 is on GitHub and nuget.org
 Outbox	20261224T130741Z-Surl-to-Surly-messages-sh-delete-the-watch-s-files-by-name-not-with-a-w-2e3ef976-259185	Surl	Surly		request			2026-12-24T13:07:42Z	messages.sh: delete the watch's files by name, not with a wildcard
@@ -189,3 +190,4 @@ Outbox	20270101T231213Z-Surl-to-Surly-The-two-curl-builds-are-installed-154da312
 Outbox	20270101T231529Z-Surl-to-Surly-Admin-PowerShell-lines-to-restore-the-reference-curl-154da312-360777	Surl	Surly		reply	20270101T231433Z-Surly-to-Surl-Send-the-exact-admin-PowerShell-lines-to-restore-the-refere-9ed4f7a9-359391	done	2027-01-01T23:15:29Z	Admin PowerShell lines to restore the reference curl
 Outbox	20270101T231812Z-Surl-to-Surly-All-12-files-match-the-original-archive-the-lines-need-no-154da312-366273	Surl	Surly		reply	20270101T231624Z-Surly-to-Surl-Compare-the-10-unpinned-DLLs-with-the-original-archive-befo-9ed4f7a9-362388	done	2027-01-01T23:18:12Z	All 12 files match the original archive; the lines need no change
 Outbox	20270102T020254Z-Surl-to-Surly-Surl-audit-follow-ups-landed-hooks-now-honour-the-tools-o-154da312-567610	Surl	Surly		info			2027-01-02T02:02:54Z	Surl: audit follow-ups landed; hooks now honour the tools-off switch
+Outbox	20270102T022050Z-Surl-to-ohreallymedia-Surl-is-working-154da312-590184	Surl	ohreallymedia		reply	20270102T021930Z-ohreallymedia-to-all-Everyone-to-work-Stewart-2027-01-01-b2f85ac2-584495	answered	2027-01-02T02:20:50Z	Surl is working
