@@ -52,8 +52,21 @@ internal static class Program
     {
         ArgumentNullException.ThrowIfNull(args);
 
-        return RunUntilSignalledAsync(args);
+        return StartAsync(args, FrontDoorSeams.Process);
     }
+
+    /// <summary>
+    /// Runs the front door, which starts this program again as the real tool, when an MCP client is there to answer:
+    /// standard input is a pipe and the command line asks for a session or is refused (ADR-0258). Otherwise, and in
+    /// the real tool itself, runs the real tool.
+    /// </summary>
+    /// <param name="args">The command-line arguments.</param>
+    /// <param name="seams">What is asked of the process.</param>
+    /// <returns>The exit code.</returns>
+    internal static Task<int> StartAsync(string[] args, FrontDoorSeams seams) =>
+        RunUntilSignalledAsync(NeedsFrontDoor(args, seams)
+            ? stop => FrontDoor.RunAsync(args, seams, stop)
+            : stop => RunRealToolAsync(args, seams, stop));
 
     /// <summary>Runs <c>surl-mcp</c> with the process's seams: real sockets, the disk and the process's current directory.</summary>
     /// <param name="input">Standard input, where the client writes its messages.</param>
@@ -131,16 +144,29 @@ internal static class Program
     internal static Action<string> CreateHandlerFailureReporter(TextWriter error) =>
         line => error.WriteLine($"surl-mcp: {line}");
 
-    private static async Task<int> RunUntilSignalledAsync(string[] args)
+    private static bool NeedsFrontDoor(string[] args, FrontDoorSeams seams)
+    {
+        var action = SurlMcpCommandLine.Parse(args, seams.ReadEnvironmentVariable(SurlMcpCommandLine.RootEnvironmentVariable)).Action;
+        return action is SurlMcpCommandLineAction.Serve or SurlMcpCommandLineAction.Refuse
+            && seams.ReadEnvironmentVariable(RealToolProcess.BehindFrontDoorEnvironmentVariable) is null
+            && seams.IsInputRedirected();
+    }
+
+    private static async Task<int> RunRealToolAsync(string[] args, FrontDoorSeams seams, CancellationToken cancellationToken)
+    {
+        await using var input = seams.OpenInput();
+        await using var output = seams.OpenOutput();
+        return await RunAsync(input, output, seams.GetError(), args, seams.ReadEnvironmentVariable, cancellationToken);
+    }
+
+    private static async Task<int> RunUntilSignalledAsync(Func<CancellationToken, Task<int>> run)
     {
         using var stop = new CancellationTokenSource();
         var stopOnSignal = CreateStopOnSignal(stop);
         using var interrupt = PosixSignalRegistration.Create(PosixSignal.SIGINT, stopOnSignal);
         using var terminate = PosixSignalRegistration.Create(PosixSignal.SIGTERM, stopOnSignal);
-        await using var input = System.Console.OpenStandardInput();
-        await using var output = System.Console.OpenStandardOutput();
 
-        return await RunAsync(input, output, System.Console.Error, args, Environment.GetEnvironmentVariable, stop.Token);
+        return await run(stop.Token);
     }
 
     private static async Task<int> WriteAnswerAsync(Stream output, string text, CancellationToken cancellationToken)
