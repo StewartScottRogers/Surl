@@ -34,3 +34,4 @@ Rules 1, 2, 3 and 5. The host starts `surl-mcp` directly; a crash or a start fai
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing.
