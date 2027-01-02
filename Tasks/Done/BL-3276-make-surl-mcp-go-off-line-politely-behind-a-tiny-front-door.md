@@ -8,7 +8,7 @@ depends-on: [BL-3273]
 touches: [Application/Surl.Mcp, Application/Surl.Mcp.UnitTests]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3276 — Make surl-mcp go off line politely behind a tiny front door and stop after three failures
 
@@ -40,3 +40,4 @@ Rules 1, 2, 3 and 5. The host starts `surl-mcp` directly; a crash or a start fai
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. surl-mcp answers its client through a front door when it cannot start or ends badly, and stops starting after three failures (ADR-0258)
