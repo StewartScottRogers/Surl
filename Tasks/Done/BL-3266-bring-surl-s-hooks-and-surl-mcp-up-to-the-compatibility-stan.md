@@ -8,7 +8,7 @@ depends-on: []
 touches: [.claude/hooks, .claude/settings.json, Application/Surl.Mcp, Application/Surl.Mcp.UnitLibrary]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3266 — Bring Surl's hooks and surl-mcp up to the compatibility standard
 
@@ -46,3 +46,4 @@ Nothing has been checked against the standard yet. Seen in `.claude/settings.jso
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. Surl's four hooks honour the tools-off switch and have time limits; each unmet compatibility rule has a task (BL-3271 to BL-3278).
