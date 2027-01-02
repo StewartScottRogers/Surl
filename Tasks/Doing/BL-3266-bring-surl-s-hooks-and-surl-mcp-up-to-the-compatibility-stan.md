@@ -29,7 +29,7 @@ Nothing has been checked against the standard yet. Seen in `.claude/settings.jso
 - [x] The Notes hold one line per hook and for `surl-mcp`, saying for each of the standard's rules 1 to 6 whether it is met, unmet or does not apply, with the evidence.
 - [x] Every hook entry in `.claude/settings.json` has a time limit.
 - [x] Each rule left unmet has a task on the board, named in the Notes.
-- [ ] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
 
