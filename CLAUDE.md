@@ -447,6 +447,9 @@ its host down.
   separate command, delete those items by name, with `rm -- <path> <path>` or `Remove-Item -LiteralPath`. When the list
   holds anything unexpected, delete nothing and ask. When a delete is refused, do not reword it to get past the check.
 - Do not change `RunClaude.cmd` or `hrdrClaudeNative.cmd` unless asked.
+- Do not create, move or delete the tools-off switch (`%LOCALAPPDATA%\darkfactory\tools-off`; without `LOCALAPPDATA`,
+  `~/.local/share/darkfactory/tools-off`): only the user does (Chief of Staff, 2027-01-02). A test uses its own temporary
+  folder instead.
 - Do not build, unpack, copy or scan on Stewart's computer a file that Windows Defender detects, or a variant of one,
   unless Stewart has first been told which alerts will appear and has said yes (Stewart, 2027-01-01). Use a container or
   a GitHub runner. Nobody clicks Allow or Restore on a quarantined item or changes Defender's settings.
