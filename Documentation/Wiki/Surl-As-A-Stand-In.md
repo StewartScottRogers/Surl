@@ -351,7 +351,7 @@ says more. The command line cannot register a store of its own, so a test with i
 
 **6. Name its changes.** A store publishes `StoreChangedEvent(Name, new StoreChangeName("event_added"), name, byteCount,
 exchangeId)` on `services.Events`, and the record, hooks, control endpoint and `surl-mcp` all see it. A change name is
-snake_case like a store name; the nineteen well-known ones (`seeded`, `written`, `deleted`, `reset`, ...) are the
+snake_case like a store name; the twenty-one well-known ones (`seeded`, `written`, `deleted`, `reset`, ...) are the
 `StoreChange` members and convert implicitly. To find them: `SurlEventQuery.StoreName` and `SurlEventQuery.Change`
 (`FindEvents`, `WaitForEventAsync`), the `store`, `name` and `change` query keys of the control endpoint's
 `GET /v1/events` and `GET /v1/events/wait`, and the `change` argument of `surl-mcp`'s `get_events` and `wait_for_event`.
@@ -368,9 +368,10 @@ BL-2519). A save that fails with an I/O error is a log warning and the other sto
 
 **Naming stores in a reset, snapshot or restore.** The `StoreName` overloads of `ResetAsync`, `SnapshotAsync` and
 `RestoreAsync` take any held store, as in the recipe's `server.SnapshotAsync([StoreName.Mail, Calendar])`, and
-`SurlSnapshot.StoreNames` lists every store a snapshot holds. `StoreKind` stays frozen at its thirteen members and
-`StoreChange` at its nineteen: a store of your own never gets a member, `StoreName` converts from a `StoreKind` wherever a
-name is wanted, and `Surl.Api` keeps its `StoreKind` overloads, `SurlSnapshot.Stores` and `SurlEventQuery.Store` beside the
+`SurlSnapshot.StoreNames` lists every store a snapshot holds. `StoreKind` stays frozen at its thirteen members, and
+`StoreChange` has twenty-one, one for each well-known change name. A store of your own never gets a member of
+either; `StoreName` converts from a `StoreKind` wherever a name is
+wanted, and `Surl.Api` keeps its `StoreKind` overloads, `SurlSnapshot.Stores` and `SurlEventQuery.Store` beside the
 `StoreName` ones for the published package. The control endpoint's `stores` query key takes any held store's name;
 `surl-mcp`'s `stores` array and `store` filter take any valid store name, so a test reaches a
 store of its own there as it does through `Surl.Api` or the control endpoint.

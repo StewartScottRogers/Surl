@@ -5,10 +5,10 @@ priority: Normal
 assignee: Claude
 pipeline: docs
 depends-on: []
-touches: [Documentation/Wiki/Surl-As-A-Stand-In.md]
+touches: [Documentation/Wiki/Surl-As-A-Stand-In.md, Documentation/Wiki/Glossary.md, Documentation/Product/Requirements.md]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3259 — Fix AF-0027: The stand-in page and the glossary say StoreChange has nineteen members; it has 21
 
@@ -39,11 +39,16 @@ The finding closes only when a later re-audit by the truthfulness auditor confir
 
 ## Acceptance criteria
 
-- [ ] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
-- [ ] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
+- [x] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+- Also corrected the same count in `Documentation/Product/Requirements.md` and stopped calling `StoreChange` frozen: members were added after ADR-0200. ADR-0200's dated text is left as written. `touches` widened to match.
+- Fast suite: 109 test projects, 43154 passed, 0 failed, 13 skipped. Build with `-warnaserror` clean; format check exit 0.
 
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. The stand-in page, glossary and requirements say StoreChange has 21 members (AF-0027)
