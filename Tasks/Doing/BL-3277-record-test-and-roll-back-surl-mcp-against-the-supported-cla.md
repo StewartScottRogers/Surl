@@ -33,3 +33,4 @@ Rules 4 and 6. `surl-mcp` saves no settings of its own. Its README names `--vers
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-02: Backlog -> Doing.
