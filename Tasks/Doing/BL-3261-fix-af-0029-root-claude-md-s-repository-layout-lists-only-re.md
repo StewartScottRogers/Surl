@@ -39,10 +39,13 @@ The finding closes only when a later re-audit by the truthfulness auditor confir
 
 ## Acceptance criteria
 
-- [ ] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
-- [ ] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
+- [x] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+- CLAUDE.md repository layout: the DataStore/ line now names Surl.Extended.Protocol.Memcached and Surl.Extended.Protocol.Redis; the reproduction shows both. No other line changed.
+- Verified on d837b3f9d: whole-solution build clean, fast tests 43154 passed, 0 failed, 13 skipped (109 projects), format check clean.
 
 ## Log
 
