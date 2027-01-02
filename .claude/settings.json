@@ -69,7 +69,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/refuse-python.ps1"
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/refuse-python.ps1",
+            "timeout": 30
           }
         ]
       }
@@ -80,7 +81,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/format-cs.ps1"
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/format-cs.ps1",
+            "timeout": 120
           }
         ]
       },

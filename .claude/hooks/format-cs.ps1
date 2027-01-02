@@ -9,6 +9,14 @@ try {
     $file = $payload.tool_input.file_path
     if (-not $file -or $file -notmatch '\.cs$') { exit 0 }
 
+    # The off switch of all our tools (compatibility standard, rule 3).
+    $localData = if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { Join-Path $HOME '.local/share' }
+    $toolsOff = Join-Path $localData 'darkfactory/tools-off'
+    if (Test-Path -LiteralPath $toolsOff -PathType Leaf) {
+        Write-Output (@{ systemMessage = "format-cs is off because $toolsOff exists: $file was not formatted." } | ConvertTo-Json -Compress)
+        exit 0
+    }
+
     $root = if ($env:CLAUDE_PROJECT_DIR) { $env:CLAUDE_PROJECT_DIR } else { (Get-Location).Path }
     Set-Location $root
 

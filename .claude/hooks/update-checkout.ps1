@@ -41,6 +41,14 @@ function Get-CommitCount([string]$Range) {
 }
 
 try {
+    # The off switch of all our tools (compatibility standard, rule 3).
+    $localData = if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { Join-Path $HOME '.local/share' }
+    $toolsOff = Join-Path $localData 'darkfactory/tools-off'
+    if (Test-Path -LiteralPath $toolsOff -PathType Leaf) {
+        Write-Output "Checkout NOT updated: update-checkout is off because $toolsOff exists, which turns off all our hooks. Claude Code works as normal. Run `"git pull --ff-only`" yourself, or delete that file to turn the hooks back on."
+        exit 0
+    }
+
     if ((Invoke-Git 'fetch --quiet origin' 45).Code -ne 0) {
         Write-Output 'Checkout NOT updated: GitHub could not be reached. This may be old; run "git pull --ff-only" when it can.'
         exit 0

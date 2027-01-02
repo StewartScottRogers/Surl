@@ -69,6 +69,14 @@ try {
 
     if (-not $phrases.Count) { exit 0 }
 
+    # The off switch of all our tools (compatibility standard, rule 3).
+    $localData = if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { Join-Path $HOME '.local/share' }
+    $toolsOff = Join-Path $localData 'darkfactory/tools-off'
+    if (Test-Path -LiteralPath $toolsOff -PathType Leaf) {
+        Write-Output (@{ systemMessage = "whisper-milestone is off because $toolsOff exists: nothing was spoken." } | ConvertTo-Json -Compress)
+        exit 0
+    }
+
     Add-Type -AssemblyName System.Speech
     $mutex = New-Object System.Threading.Mutex($false, 'Global\SurlWhisper')
     if (-not $mutex.WaitOne(120000)) { exit 0 }
