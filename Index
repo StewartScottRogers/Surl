@@ -111,6 +111,7 @@ Handled	20270101T231433Z-Surly-to-Surl-Send-the-exact-admin-PowerShell-lines-to-
 Handled	20270101T231624Z-Surly-to-Surl-Compare-the-10-unpinned-DLLs-with-the-original-archive-befo-9ed4f7a9-362388	154da312	1798845492
 Handled	20270101T231900Z-ohreallymedia-to-all-Rule-1-the-Engineering-Manager-approves-for-the-Jig-b2f85ac2-368752	154da312	1798845659
 Handled	20270101T233037Z-ohreallymedia-to-all-The-Engineering-Manager-moves-into-ohreallymedia-b2f85ac2-389727	154da312	1798846317
+Handled	20270102T020424Z-Surly-to-Surl-Rule-for-the-tools-off-switch-only-the-user-creates-moves-9ed4f7a9-570391	154da312	1798855537
 Outbox	20261223T230045Z-Surl-to-Curl-Test-of-the-message-link-dbfcfc2a-211107	Surl	Curl	Surly	request			2026-12-23T23:00:45Z	Test of the message link
 Outbox	20261224T024336Z-Surl-to-Surly-Surl-v0-4-0-preview-32-is-on-GitHub-and-nuget-org-2e3ef976-42978	Surl	Surly		release			2026-12-24T02:43:36Z	Surl v0.4.0-preview.32 is on GitHub and nuget.org
 Outbox	20261224T130741Z-Surl-to-Surly-messages-sh-delete-the-watch-s-files-by-name-not-with-a-w-2e3ef976-259185	Surl	Surly		request			2026-12-24T13:07:42Z	messages.sh: delete the watch's files by name, not with a wildcard
