@@ -8,7 +8,7 @@ depends-on: []
 touches: [CLAUDE.md]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3261 — Fix AF-0029: Root CLAUDE.md's repository layout lists only Redis under Protocols/DataStore; Memcached is there too
 
@@ -51,3 +51,4 @@ The finding closes only when a later re-audit by the truthfulness auditor confir
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. CLAUDE.md's repository layout now names both DataStore servers, memcached and Redis (AF-0029).
