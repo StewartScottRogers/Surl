@@ -8,7 +8,7 @@ depends-on: []
 touches: [.claude/hooks/refuse-python.ps1]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-02
 ---
 # BL-3278 — Let the Python guard pass text that only mentions Python, such as a word after a backtick in a quoted string
 
@@ -41,3 +41,4 @@ Rule 5 of `Standards/Compatibility.md` (ohreallymedia): a guard blocks only the 
 
 - 2027-01-01: Created.
 - 2027-01-02: Backlog -> Doing.
+- 2027-01-02: Doing -> Done. The Python guard passes PowerShell that only mentions the interpreter in text, and refuses as before otherwise
