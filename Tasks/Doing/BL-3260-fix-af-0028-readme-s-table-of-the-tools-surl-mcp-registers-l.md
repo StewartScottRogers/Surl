@@ -39,10 +39,12 @@ The finding closes only when a later re-audit by the truthfulness auditor confir
 
 ## Acceptance criteria
 
-- [ ] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
-- [ ] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
+- [x] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+- README's surl-mcp tool table now lists set_file_owner and create_link under `Change the stores` and read_link under `Read the stores back`. The finding's reproduction prints nothing. Whole-solution build with -warnaserror clean; fast suite 109 test projects, 43154 passed, 13 skipped, 0 failed.
 
 ## Log
 
