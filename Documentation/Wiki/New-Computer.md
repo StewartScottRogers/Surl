@@ -117,7 +117,9 @@ Nothing has to be copied from another computer:
   `whisper-milestone.ps1` speaks a short phrase, quietly, when a task is done, a commit is made or a branch is deleted
   (create `%USERPROFILE%\.claude\whisper.off` to silence it). Each hook entry calls `.claude/hooks/front-door.ps1`, which
   starts the hook and, when it is broken or does not finish in time, says so and lets the tool call carry on;
-  `.claude/hooks/Test-HookFrontDoor.ps1` checks that.
+  `.claude/hooks/Test-HookFrontDoor.ps1` checks that. A hook that fails three times in a row is not run again, and the
+  front door says so, until its script or Claude Code changes. To reset it at once, delete the file the message names,
+  in `darkfactory\surl-hook-failures` under `%LOCALAPPDATA%` (`~/.local/share` without it).
 - `.claude/agents/`, `.claude/commands/` and `.claude/skills/`.
 - `.mcp.json`, which lists no MCP server.
 
@@ -129,13 +131,13 @@ computer's own and is not committed.
 When the current hooks misbehave, run this in the root of the checkout, then start Claude Code again:
 
 ```powershell
-git restore --overlay --source=969a22d9e -- .claude/hooks .claude/settings.json
+git restore --overlay --source=740815150 -- .claude/hooks .claude/settings.json
 ```
 
-It puts the four hook scripts and the whole of `.claude/settings.json` back as they were in the previous hook release
-(`969a22d9e`, BL-3266). It rewrites no history and deletes no file, but it overwrites uncommitted changes to those files.
-`front-door.ps1` and the other newer files stay, and the restored settings do not call the front door, so a broken hook
-is no longer named in a message. The change is not committed: it holds for this checkout until you undo it with
+It puts the hook scripts, the front door among them, and the whole of `.claude/settings.json` back as they were in the
+previous hook release (`740815150`, BL-3271). It rewrites no history and deletes no file, but it overwrites uncommitted
+changes to those files. The restored front door still names a broken hook, but turns none off after three failures and
+reads no failure file. The change is not committed: it holds for this checkout until you undo it with
 `git restore --source=HEAD -- .claude/hooks .claude/settings.json`.
 
 The command was run in a throwaway worktree on 2027-01-01, and the restored scripts were then run by hand, not by
