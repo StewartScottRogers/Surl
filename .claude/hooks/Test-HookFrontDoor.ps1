@@ -1,4 +1,5 @@
-# Shows what front-door.ps1 does when a hook is broken, and that the Python guard still refuses through it.
+# Shows what front-door.ps1 does when a hook is broken, that three failures in a row turn a hook off until it,
+# Claude Code or a reset changes that, and that the Python guard still refuses through it.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File .claude\hooks\Test-HookFrontDoor.ps1
 # Every hook runs as a child process from a copy in a new temporary folder, with LOCALAPPDATA and the home
 # folder pointed there, so the real off switch and whisper.off are neither read nor touched.
@@ -111,8 +112,72 @@ try {
     $result = Invoke-FrontDoor 'refuse-python' $payload @('-CanRefuse')
     Assert-That 'guard refuses through the front door' ($result.Code -eq 2 -and $result.Err -match '^Refused:') $result
 
-    $null = New-Item -ItemType Directory -Path (Split-Path $toolsOff -Parent)
+    # Three failures in a row. Each run of the hook adds a line to runs.log, so a run that did not happen shows.
+    $runLog = Join-Path $work 'runs.log'
+    $counted = Join-Path $work 'counted.ps1'
+    $mended = Join-Path $work 'mended'
+    $broken = "Add-Content -LiteralPath (Join-Path `$PSScriptRoot 'runs.log') -Value run`r`nif (Test-Path -LiteralPath (Join-Path `$PSScriptRoot 'mended')) { exit 0 }`r`nthrow 'boom'"
+    Set-Content -LiteralPath $counted -Value $broken
+    function Get-RunCount { if (Test-Path -LiteralPath $runLog) { return @(Get-Content -LiteralPath $runLog).Count } return 0 }
+    function Invoke-Counted([string]$Agent = 'claude-code_1-0-0_agent') { return Invoke-FrontDoor 'counted' $tool -Agent $Agent }
+
+    foreach ($call in 1..3) { Assert-OffLine "failure $call is reported" 'counted' 'boom' (Invoke-Counted) }
+    $result = Invoke-Counted
+    $message = Get-Message $result
+    Assert-That 'the fourth call does not run the hook and says it is off and how to reset it' ($result.Code -eq 0 -and (Get-RunCount) -eq 3 -and $message.StartsWith('counted is off:') -and $message -match 'delete the file .+\.json' -and $message -match 'Claude Code works as normal') $result
+    $failureFile = if ($message -match 'delete the file (.+?\.json)') { $Matches[1] } else { '' }
+    $saved = if ($failureFile) { Get-Content -LiteralPath $failureFile -Raw | ConvertFrom-Json }
+    Assert-That 'the failure count has a version number and is under LOCALAPPDATA, outside the repository' ($saved.version -eq 1 -and $saved.failures -eq 3 -and $failureFile.StartsWith($work)) $result
+
+    $result = Invoke-Counted 'claude-code_1-0-1_agent'
+    Assert-That 'another Claude Code release runs it again' ((Get-RunCount) -eq 4 -and (Get-Message $result) -match 'is off line') $result
+
+    Add-Content -LiteralPath $counted -Value '# changed'
+    $result = Invoke-Counted
+    Assert-That 'a changed hook file runs it again' ((Get-RunCount) -eq 5 -and (Get-Message $result) -match 'is off line') $result
+
+    Set-Content -LiteralPath $counted -Value $broken
+    $result = Invoke-Counted
+    Assert-That 'with the hook file and release as before, it is still off' ((Get-RunCount) -eq 5 -and (Get-Message $result) -match '^counted is off:') $result
+    [System.IO.File]::Delete($failureFile)
+    $result = Invoke-Counted
+    Assert-That 'deleting the failure file runs it again' ((Get-RunCount) -eq 6 -and (Get-Message $result) -match 'is off line') $result
+
+    $null = Invoke-Counted
+    $null = New-Item -ItemType File -Path $mended
+    $result = Invoke-Counted
+    Assert-That 'a run that succeeds forgets the earlier failures' ((Get-RunCount) -eq 8 -and -not (Test-Path -LiteralPath $failureFile)) $result
+    [System.IO.File]::Delete($mended)
+
+    foreach ($corrupt in 'garbage', '', '{"version":1,"failures":"many"}', '{"version":99,"failures":99}') {
+        [System.IO.File]::WriteAllText($failureFile, $corrupt)
+        $before = Get-RunCount
+        $result = Invoke-Counted
+        Assert-That "a failure file holding '$corrupt' does not stop the hook running" ($result.Code -eq 0 -and (Get-RunCount) -eq ($before + 1) -and (Get-Message $result) -match 'is off line') $result
+    }
+
+    # A folder where the file should be: the count can be neither read nor saved.
+    [System.IO.File]::Delete($failureFile)
+    $null = [System.IO.Directory]::CreateDirectory($failureFile)
+    $before = Get-RunCount
+    foreach ($call in 1..4) { $result = Invoke-Counted }
+    Assert-OffLine 'a failure count that cannot be saved does not block' 'counted' 'boom' $result
+    Assert-That 'and the hook keeps being run' ((Get-RunCount) -eq ($before + 4)) $result
+
+    # The guard reports its own failures and exits 0; they count too.
+    foreach ($call in 1..3) { $null = Invoke-FrontDoor 'refuse-python' $empty @('-CanRefuse') 'claude-code_2-0-0_agent' }
+    $result = Invoke-FrontDoor 'refuse-python' $payload @('-CanRefuse') 'claude-code_2-0-0_agent'
+    Assert-That 'a guard that is off says so and refuses nothing' ($result.Code -eq 0 -and -not $result.Err -and (Get-Message $result) -match '^refuse-python is off:.*was not checked') $result
+    foreach ($call in 1..4) { $result = Invoke-FrontDoor 'refuse-python' $payload @('-CanRefuse') 'claude-code_3-0-0_agent' }
+    Assert-That 'refusing is no failure: the guard still refuses the fourth time' ($result.Code -eq 2 -and $result.Err -match '^Refused:') $result
+
+    foreach ($call in 1..4) { $result = Invoke-FrontDoor 'gone' $session }
+    Assert-That 'a session-start hook that is off also tells Claude' ($result.Code -eq 0 -and $result.Out -match 'additionalContext' -and (Get-Message $result) -match '^gone is off:.*may NOT be updated') $result
+
+    $null = New-Item -ItemType Directory -Path (Split-Path $toolsOff -Parent) -Force
     $null = New-Item -ItemType File -Path $toolsOff
+    $result = Invoke-FrontDoor 'gone' $session
+    Assert-That 'with the off switch a hook that is off is silent' ($result.Code -eq 0 -and -not $result.Out -and -not $result.Err) $result
     $result = Invoke-FrontDoor 'throws' $tool
     Assert-That 'with the off switch a broken hook is silent' ($result.Code -eq 0 -and -not $result.Out -and -not $result.Err) $result
     $result = Invoke-FrontDoor 'refuse-python' $payload @('-CanRefuse')
