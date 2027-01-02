@@ -38,3 +38,4 @@ Nothing has been checked against the standard yet. Seen in `.claude/settings.jso
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing.
