@@ -8,7 +8,7 @@ depends-on: []
 touches: [README.md]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3260 — Fix AF-0028: README's table of the tools surl-mcp registers leaves out create_link, read_link and set_file_owner
 
@@ -50,3 +50,4 @@ The finding closes only when a later re-audit by the truthfulness auditor confir
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. README's surl-mcp tool table names create_link, read_link and set_file_owner; AF-0028's reproduction prints nothing.
