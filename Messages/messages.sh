@@ -36,14 +36,14 @@ die() { echo "messages: $*" >&2; exit 1; }
 # Rows of Links.md: relation|repository|branch|address|copy to
 rows=$(tr -d '\r' < "$here/Links.md" | awk -F'|' '
     { for (i = 1; i <= NF; i++) gsub(/^[ \t]+|[ \t]+$/, "", $i) }
-    $2 ~ /^(self|parent|child|sibling|ancestor|descendant)$/ { print $2 "|" $3 "|" $4 "|" $5 "|" $6 }')
+    $2 ~ /^(self|parent|child|peer|sibling|ancestor|descendant)$/ { print $2 "|" $3 "|" $4 "|" $5 "|" $6 }')
 self= ; self_branch= ; self_address=
 above=" " ; far=" " ; below=   # who may broadcast to this repository; who is linked only for broadcasts; who gets one from here
 while IFS='|' read -r relation name branch address copies; do
     [ "$relation" != self ] || { self=$name; self_branch=$branch; self_address=$address; }
-    case $relation in parent | ancestor) above="$above$name " ;; esac
+    case $relation in parent | ancestor | peer) above="$above$name " ;; esac
     case $relation in ancestor | descendant) far="$far$name " ;; esac
-    case $relation in child | descendant) below="$below${below:+, }$name" ;; esac
+    case $relation in child | descendant | peer) below="$below${below:+, }$name" ;; esac
 done <<END
 $rows
 END
@@ -211,7 +211,6 @@ END
 # list <tree>: what the message board reads instead of asking GitHub for each file. A line for each file, with tabs between:
 #   Outbox|id|from|to|copy|type|reply-to|status|date|subject    Claims|id|computer|seconds    Handled|id|computer|seconds
 list() {
-    # Each git writes to a file, so that its failure is not lost in a pipeline and no short list is published.
     git -C "$store" ls-tree -r "$1" Outbox/ Claims/ Handled/ > "$work/tree" || return 1
     awk '$2 == "blob" { print $3 " " $4 }' "$work/tree" |
     git -C "$store" cat-file --batch='%(objectsize) %(rest)' > "$work/blobs" || return 1
@@ -313,7 +312,6 @@ END
         done < "$work/files"
         tree=$(
             export GIT_INDEX_FILE="$work/index"
-            # Without the parent's files the commit would take every earlier message off the branch.
             [ -z "$parent" ] || git -C "$store" read-tree "$parent" || exit 1
             git -C "$store" update-index --add --index-info < "$work/entries" && tree=$(git -C "$store" write-tree) &&
                 split_list "$tree" && blob=$(git -C "$store" hash-object -w --no-filters "$work/list") &&

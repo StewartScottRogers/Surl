@@ -8,7 +8,7 @@ depends-on: []
 touches: [Protocols/Messaging/Surl.Extended.Protocol.Kafka.UnitLibrary/KafkaGroupCoordinator.cs]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3252 — Fix AF-0020: KafkaGroupCoordinator's comment says it is never reset, but it has a public Reset that the broker state calls
 
@@ -39,12 +39,15 @@ The finding closes only when a later re-audit by the truthfulness auditor confir
 
 ## Acceptance criteria
 
-- [ ] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
-- [ ] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
+- [x] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+Summary comment now says the groups are never persisted or snapshotted and that Reset drops them (ADR-0159 decision 2). Reproduction no longer shows the never-reset statement. Build clean; fast tests 43154 passed, 0 failed, 13 skipped; format clean. ADR-0145 decision 0 still carries the older wording (a record amended by ADR-0159; outside this task's touches).
 
 ## Log
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. KafkaGroupCoordinator's summary says Reset drops every group (AF-0020)
