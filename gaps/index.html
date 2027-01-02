@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<!--
+  Surl gap dashboard: the gap analysis office's measurement of Surl against upstream curl
+  (ADR-0243), drawn in the viewer's browser from the data.json beside this page. One
+  self-contained file: no build step, no framework, no external script, stylesheet or font.
+  The data shape is ADR-0243 decision 5, schema 1; any other schema is refused.
+
+  It shows the lowest platform's score as the headline with the areas it covers, each area
+  per platform with its match, gap, unmeasured and excluded counts, a trend per area on one
+  platform (only when "history" holds a run) and the open gap findings. A score is match out
+  of match + gap + unmeasured, and what is not measured is said to be so, never drawn as
+  zero. With no data.json (404) it says "No gap analysis has been published yet." and
+  nothing else.
+
+  Query overrides (optional):
+    ?data=url   read this data file instead of ./data.json; honoured only when the url is on
+                the page's own origin
+
+  Local preview: dotnet run --file .github/gource/serve.cs -- .github/gaps 8000
+  then open http://localhost:8000/site/index.html?data=../fixtures/data.json
+  (../fixtures/empty.json and ../fixtures/unknown-schema.json preview the other states).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surl gap dashboard</title>
+<style>
+  :root { color-scheme: light dark; --line: #8884; --card: #8881; --warn: #c60; --bad: #c33; }
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 0; padding: 12px 16px; }
+  header { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; }
+  h1 { font-size: 18px; margin: 0; }
+  h2 { font-size: 15px; margin: 16px 0 6px; }
+  .muted { opacity: .7; }
+  a { color: inherit; }
+  nav { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  nav a[aria-current="page"] { font-weight: 600; }
+  .notice { margin-top: 12px; padding: 8px 10px; border-radius: 4px; border: 1px solid var(--warn); }
+  .score { margin-top: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; background: var(--card); }
+  .score .pct { font-size: 32px; font-weight: 600; }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .chart-card { border: 1px solid var(--line); border-radius: 6px; background: var(--card); padding: 10px 12px; }
+  .chart-card svg { display: block; width: 100%; height: auto; }
+  .grid { stroke: var(--line); stroke-width: 1; }
+  .tick { fill: currentColor; fill-opacity: .65; font-size: 11px; }
+  .series { fill: none; stroke-width: 2; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; }
+  .legend i { display: inline-block; width: 10px; height: 3px; margin-right: 6px; vertical-align: middle; }
+  .gap { padding: 6px 8px; margin-bottom: 6px; border-radius: 4px; background: var(--card); overflow-wrap: anywhere; }
+  .gap .id { font-weight: 600; margin-right: 6px; }
+  .gap .facts { display: block; font-size: 12px; }
+  .gap summary { cursor: pointer; }
+  .gap ul { margin: 4px 0 0; padding-left: 18px; font-size: 12px; }
+  .sev-Critical, .sev-High, .regression { color: var(--bad); font-weight: 600; }
+  .sev-Medium { color: var(--warn); font-weight: 600; }
+  footer { margin-top: 16px; font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Surl gap dashboard</h1>
+  <span id="release" class="muted"></span>
+  <span id="generated" class="muted">Loading…</span>
+</header>
+<nav>
+  <a href="../" target="_top">Gource</a>
+  <a href="../board/" target="_top">Board</a>
+  <a href="./" aria-current="page">Gaps</a>
+  <a href="../coverage/" target="_top">Coverage: Surl's own quality gates, not a comparison with curl</a>
+</nav>
+<main id="dashboard"></main>
+<footer class="muted">Surl measured against upstream curl (ADR-0243). A match in the protocols area says Surl listens for the scheme, not that it behaves.</footer>
+<script>
+'use strict';
+
+const COUNTS = ['match', 'gap', 'unmeasured', 'excluded'];
+// A colour-blind-safe set (Tableau 10) that reads on both the light and the dark scheme.
+const palette = ['#5b8def', '#f28e2b', '#59a14f', '#e15759', '#76b7b2', '#edc948', '#b07aa1'];
+const NOT_PUBLISHED = 'No gap analysis has been published yet.';
+
+// ?data= is honoured only on the page's own origin, so a crafted link cannot make the page
+// read and render someone else's file.
+function dataUrl() {
+  const value = new URLSearchParams(location.search).get('data');
+  if (!value) return new URL('data.json', location.href).href;
+  const url = new URL(value, location.href);
+  if (url.origin !== location.origin) throw new Error(`?data= must be on ${location.origin}; ignored ${url.href}`);
+  return url.href;
+}
+
+function element(tag, attributes, ...children) {
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes || {})) {
+    if (value === null || value === undefined || value === false) continue;
+    if (name === 'text') node.textContent = value; else node.setAttribute(name, value);
+  }
+  for (const child of children) if (child !== null && child !== undefined) node.append(child);
+  return node;
+}
+
+function svg(tag, attributes, text) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [name, value] of Object.entries(attributes || {})) node.setAttribute(name, value);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+// Match out of match + gap + unmeasured, as a percentage; excluded counts in neither.
+// Null when there is nothing to score.
+function percent(counts) {
+  if (!counts) return null;
+  const total = counts.match + counts.gap + counts.unmeasured;
+  return total > 0 ? 100 * counts.match / total : null;
+}
+
+function percentText(counts) {
+  const value = percent(counts);
+  return value === null ? 'not measured' : `${value.toFixed(1)}%`;
+}
+
+function commitLink(commit) {
+  return element('a', { href: `https://github.com/StewartScottRogers/Surl/commit/${encodeURIComponent(commit)}`, text: commit.slice(0, 9) });
+}
+
+function renderHeadline(lowest) {
+  if (!lowest) return element('p', { class: 'notice', text: 'Nothing has been measured yet, so there is no score.' });
+  return element('section', { class: 'score', id: 'headline' },
+    element('div', { class: 'muted', text: `Lowest platform: ${lowest.platform}` }),
+    element('div', { class: 'pct', text: percentText(lowest) }),
+    element('div', { text: `${lowest.match} match, ${lowest.gap} gap, ${lowest.unmeasured} unmeasured, ${lowest.excluded} excluded` }),
+    element('div', { class: 'muted', text: `Areas covered: ${lowest.areas.join(', ')}` }));
+}
+
+// One row per area and platform. A platform an area has no measurement for is said to be
+// not measured.
+function renderAreas(areas) {
+  const platforms = [...new Set(Object.values(areas).flatMap(area => Object.keys(area.platforms)))];
+  const head = element('tr', {},
+    ...['Area', 'Platform'].map(text => element('th', { text })),
+    ...['Score', 'Match', 'Gap', 'Unmeasured', 'Excluded'].map(text => element('th', { class: 'num', text })),
+    element('th', { text: 'Measured at' }));
+  const rows = Object.entries(areas).flatMap(([name, area]) => platforms.map(platform => {
+    const measured = area.platforms[platform];
+    const start = [element('td', { text: name }), element('td', { text: platform })];
+    if (!measured) return element('tr', {}, ...start, element('td', { class: 'muted', colspan: '6', text: 'not measured' }));
+    return element('tr', {}, ...start,
+      element('td', { class: 'num', text: percentText(measured) }),
+      ...COUNTS.map(key => element('td', { class: 'num', text: String(measured[key]) })),
+      element('td', {}, commitLink(measured.commit), ` ${measured.date}`));
+  }));
+  return element('section', { id: 'areas' }, element('h2', { text: 'Areas' }),
+    element('div', { class: 'table-wrap' }, element('table', {}, element('thead', {}, head), element('tbody', {}, ...rows))));
+}
+
+// A run's stamp, yyyy-MM-dd_HHmm, read as UTC milliseconds.
+function stampTime(stamp) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})_(\d{2})(\d{2})$/.exec(stamp);
+  if (!m) throw new Error(`"${stamp}" is not a history stamp`);
+  return Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+}
+
+// The score of each area over one platform's runs, on a time axis from 0% to 100%.
+function drawChart(runs, names) {
+  const width = 800, height = 260, left = 40, right = 40, top = 10, bottom = 24;
+  const times = runs.map(run => stampTime(run.stamp));
+  const from = times[0], to = times[times.length - 1];
+  const x = time => to === from ? (left + width - right) / 2 : left + (time - from) * (width - left - right) / (to - from);
+  const y = value => top + (100 - value) * (height - top - bottom) / 100;
+  const chart = svg('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': `Scores over ${runs.length} run(s)` });
+  for (let value = 0; value <= 100; value += 25) {
+    chart.append(svg('line', { class: 'grid', x1: left, x2: width - right, y1: y(value), y2: y(value) }),
+      svg('text', { class: 'tick', x: left - 6, y: y(value) + 4, 'text-anchor': 'end' }, `${value}%`));
+  }
+  for (const i of new Set([0, runs.length - 1])) {
+    chart.append(svg('text', { class: 'tick', x: x(times[i]), y: height - 6, 'text-anchor': 'middle' }, runs[i].stamp.slice(0, 10)));
+  }
+  names.forEach((name, index) => {
+    const colour = palette[index % palette.length];
+    let path = '', pen = 'M';
+    const dots = [];
+    runs.forEach((run, i) => {
+      const value = percent(run.areas[name]);
+      if (value === null) { pen = 'M'; return; }
+      const point = [x(times[i]).toFixed(1), y(value).toFixed(1)];
+      path += `${pen}${point.join(',')}`;
+      pen = 'L';
+      const dot = svg('circle', { cx: point[0], cy: point[1], r: 3, fill: colour });
+      dot.append(svg('title', {}, `${name} ${value.toFixed(1)}% at ${run.stamp}, commit ${run.commit.slice(0, 9)}`));
+      dots.push(dot);
+    });
+    if (path) chart.append(svg('path', { class: 'series', stroke: colour, d: path }), ...dots);
+  });
+  return chart;
+}
+
+// The trend of one platform at a time, the lowest platform first; nothing with no runs.
+function renderTrend(history, lowest) {
+  if (!history.length) return null;
+  const platforms = [...new Set(history.map(run => run.platform))];
+  const chosen = lowest && platforms.includes(lowest.platform) ? lowest.platform : platforms[0];
+  const select = element('select', { name: 'platform' },
+    ...platforms.map(name => element('option', { value: name, text: name, selected: name === chosen ? 'selected' : null })));
+  const holder = element('div', { class: 'chart-card' });
+  const draw = () => {
+    const runs = history.filter(run => run.platform === select.value).sort((a, b) => stampTime(a.stamp) - stampTime(b.stamp));
+    const names = [...new Set(runs.flatMap(run => Object.keys(run.areas)))].sort();
+    const legend = element('div', { class: 'legend' }, ...names.map((name, index) => {
+      const latest = runs.map(run => run.areas[name]).filter(Boolean).pop();
+      return element('span', {}, element('i', { style: `background: ${palette[index % palette.length]}` }), `${name} ${percentText(latest)}`);
+    }));
+    holder.replaceChildren(drawChart(runs, names), legend);
+  };
+  select.addEventListener('change', draw);
+  draw();
+  return element('section', { id: 'trend' }, element('h2', { text: 'Trend' }), element('label', {}, 'Platform ', select), holder);
+}
+
+function renderFinding(finding) {
+  const facts = [finding.area, finding.platforms.join(', '), `${finding.items.length} item(s)`, finding.task || 'no task'];
+  return element('div', { class: 'gap' },
+    element('span', { class: 'id', text: finding.id }),
+    element('span', { text: finding.title }),
+    element('span', { class: 'facts' },
+      element('span', { class: `sev-${finding.severity}`, text: finding.severity }),
+      ` · ${facts.join(' · ')}`,
+      finding.regression ? element('span', { class: 'regression', text: ' · regression' }) : null),
+    element('details', {}, element('summary', { text: 'Items' }),
+      element('ul', {}, ...finding.items.map(item => element('li', { text: item })))));
+}
+
+function renderOpen(open) {
+  return element('section', { id: 'open' }, element('h2', { text: 'Open gap findings' }),
+    ...(open.length ? open.map(renderFinding) : [element('p', { class: 'muted', text: 'No gap findings have been recorded yet.' })]));
+}
+
+function show(...parts) {
+  document.getElementById('dashboard').replaceChildren(...parts.filter(Boolean));
+}
+
+function showNotice(text) {
+  document.getElementById('generated').textContent = '';
+  document.getElementById('release').textContent = '';
+  show(element('p', { class: 'notice', text }));
+}
+
+function render(data) {
+  if (data.schema !== 1) {
+    showNotice(`This page cannot read the gap data: it is schema ${data.schema}, and the page reads schema 1.`);
+    return;
+  }
+  document.getElementById('release').textContent = `upstream curl ${data.release}`;
+  document.getElementById('generated').textContent = `Generated ${data.generated}`;
+  show(renderHeadline(data.lowest), renderAreas(data.areas), renderTrend(data.history, data.lowest), renderOpen(data.open));
+}
+
+async function load() {
+  try {
+    const response = await fetch(dataUrl(), { cache: 'no-cache' });
+    if (response.status === 404) {
+      showNotice(NOT_PUBLISHED);
+      return;
+    }
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    render(await response.json());
+  } catch (error) {
+    showNotice(`Could not read the gap data: ${error.message || error}`);
+  }
+}
+
+load();
+</script>
+</body>
+</html>

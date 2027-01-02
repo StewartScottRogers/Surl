@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<!--
+  Surl task board: a live kanban of Tasks/ drawn in the viewer's browser from the
+  GitHub REST API. One self-contained file: no build step, no framework, no external
+  script, stylesheet or font. The contract it follows is ADR-0029; its tabs are ADR-0243's.
+
+  Tabs: #tasks (also no hash) shows the two charts, the lane cards and the kanban; #audit
+  shows the audit office's findings as a kanban, read from the audit branch
+  (format: Audit/Findings/README.md), with an accepted finding whose every task is Done
+  under "Fixed, awaiting re-audit"; #gaps shows the gap dashboard (../gaps/) in a frame,
+  loaded the first time the tab is opened, without the dashboard's own site links, and
+  links to it full page.
+
+  Query overrides (all optional):
+    ?repo=owner/name   repository to read (default StewartScottRogers/Surl); also
+                       changes the card links
+    ?branch=name       task branch to read (default factory/phase-1); also changes
+                       the card links
+    ?refresh=seconds   refresh interval; a value under the minimum (60 s per API call
+                       made per refresh) is clamped up to it
+    ?tree=url          fetch this URL instead of the recursive tree call, e.g.
+                       ?tree=../fixtures/tree.json against .github/gource/serve.cs
+    ?status=url        fetch this URL instead of the board branch's status.json, e.g.
+                       ?status=../fixtures/status.json
+    ?now=ISO-8601      pin the clock the page reads (the refresh stamp, run times,
+                       heartbeat ages and staleness)
+    ?completed=url     fetch this URL instead of completed.json beside the page
+    ?packages=url      fetch this URL instead of packages.json beside the page
+    ?auditBranch=name  branch the Audit tab reads findings from (default audit); also
+                       changes the finding links
+    ?audit=url         fetch this URL instead of the audit branch's recursive tree call,
+                       e.g. ?audit=../fixtures/audit-tree.json
+    ?findings=url      read each finding's text from this folder (url + file name)
+                       instead of raw.githubusercontent.com, e.g.
+                       ?findings=../fixtures/findings/
+    ?contents=url      send finding moves to this contents API base (url + path) instead
+                       of https://api.github.com/repos/StewartScottRogers/Surl/contents/;
+                       honoured only when the page itself is served from localhost and the
+                       url is on the page's own origin, so a crafted link cannot send the
+                       token anywhere else; a release is dispatched under the folder above it
+
+  Moving findings (ADR-0243): with a GitHub token saved on the Audit tab (a fine-grained
+  personal access token, the Surl repository only, Contents: read and write), each card
+  offers the moves its status allows (Audit/Findings/README.md): proposed: Approve, Defer,
+  Block; deferred: Back to waiting, Reject; blocked: Back to waiting. Defer, Block and
+  Reject need a reason. Closing an accepted finding has no button. A move reads the finding
+  from the audit branch through the contents API, changes its status: and reason: lines,
+  appends one line to its ## Log, and writes it back as one commit to the audit branch,
+  "chore(audit): <old> -> <new> <AF-id>". A 409 (the file changed since it was read) reloads
+  the finding and overwrites nothing. Without a token the tab is read-only, and so it is when
+  ?repo, ?auditBranch, ?audit or ?findings changes what is shown (unless ?contents is in
+  effect), so that a link cannot choose what the token acts on.
+
+  Releasing findings (ADR-0243): with a token that also has Actions: read and write, the tab
+  shows "Release approved findings (N)", N being the accepted findings whose task: is none,
+  and each such Approved card a "Release" button. Either sends one POST to
+  /repos/StewartScottRogers/Surl/actions/workflows/release-approved-findings.yml/dispatches
+  (ref master, input findings: the card's ID, or empty for all), which files each finding's
+  task in GitHub Actions. The page then says "Releasing… (run)", and "Released as BL-####"
+  once a refresh reads the finding's task: line naming its task. A dispatched finding's button
+  stays off until the page is reloaded, so a run that failed is pressed again after a reload.
+  A 404 means the workflow is not on master yet; a 403 means the token lacks Actions: read
+  and write, and the steps to add it are shown. Releasing is off whenever moving is.
+
+  The token is kept in this browser's localStorage, under keys of Surl's own (the Curl
+  port's board is on the same origin). It goes only into the Authorization header of GitHub
+  API requests: it is never put in a URL, a message or the page. "Forget token" removes it.
+
+  Token expiry: the tab shows "Token expires <date> (in N days)". GitHub's CORS answer does
+  not expose GitHub-Authentication-Token-Expiration to scripts, so the date is the day the
+  token was saved plus 30 days, labelled as an estimate; the header is used instead if
+  GitHub ever exposes it. From 7 days before, the line is a warning and the renewal steps
+  open under it. A 401, or a 403 whose message names the token, shows that the token was
+  refused and hides the move buttons until a new one is saved. Saving a token, and each page
+  load with one saved, costs one GET of the repository to learn this.
+
+  Adding a data source: append one { name, url, fetch, render } object to `sources`
+  below. `fetch(source)` returns the parsed data (use fetchJson, which records the
+  rate-limit headers and throws on 403 and 429); `render(data)` draws it. The refresh
+  interval is 60 s times sources.length, so the budget follows the array by itself.
+
+  Local preview: dotnet run --file .github/gource/serve.cs -- .github/board 8000
+  then open http://localhost:8000/site/index.html
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surl task board</title>
+<style>
+  :root { color-scheme: light dark; --line: #8884; --card: #8881; --warn: #c60; --bad: #c33; }
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 0; padding: 12px 16px; }
+  header { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; }
+  h1 { font-size: 18px; margin: 0; }
+  .muted { opacity: .7; }
+  #messages p { margin: 6px 0; padding: 6px 10px; border-radius: 4px; }
+  #messages p.warning { border: 1px solid var(--warn); }
+  #messages p.error { border: 1px solid var(--bad); }
+  .chart { margin-top: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 8px; --bar: #2a78d6; --numbered: #eb6834; }
+  @media (prefers-color-scheme: dark) { .chart { --bar: #3987e5; --numbered: #d95926; } }
+  .chart .day.stack { flex-direction: column-reverse; justify-content: flex-start; align-items: center; }
+  .chart .crate { display: block; width: 100%; max-width: 24px; box-sizing: border-box; border-top: 2px solid Canvas; border-radius: 2px; background: var(--bar) linear-gradient(to top right, transparent 44%, #fff6 50%, transparent 56%); }
+  .chart .crate.numbered { background-color: var(--numbered); }
+  .chart .flag { position: absolute; transform: translateX(-50%); white-space: nowrap; font-size: 11px; font-weight: 600; pointer-events: none; }
+  .chart .key i { display: inline-block; width: 10px; height: 10px; margin: 0 4px 0 12px; background: var(--bar); border-radius: 2px; }
+  .chart .key i.numbered { background: var(--numbered); }
+  .chart .key { font-size: 12px; }
+  .chart h2 { font-size: 15px; margin: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
+  .chart h2 span { font-weight: 400; }
+  .chart .plot { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 120px; margin: 24px 0 0 34px; border-bottom: 1px solid var(--line); }
+  .chart .day { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
+  .chart .day i { display: block; width: 100%; max-width: 24px; background: var(--bar); border-radius: 4px 4px 0 0; }
+  .chart .day:hover { background: var(--card); }
+  .chart .gridline { position: absolute; left: -4px; right: 0; border-top: 1px solid var(--line); }
+  .chart .gridline span { position: absolute; right: 100%; top: 0; transform: translateY(-50%); padding-right: 4px; font-size: 12px; }
+  .chart .unit { position: absolute; left: -34px; top: -24px; font-size: 12px; }
+  .chart .tip { position: absolute; top: -18px; transform: translateX(-50%); white-space: nowrap; font-size: 12px; pointer-events: none; }
+  .chart .axis { position: relative; height: 22px; margin-left: 34px; font-size: 12px; }
+  .chart .axis span { position: absolute; top: 5px; transform: translateX(-50%); white-space: nowrap; }
+  .chart .axis span::before { content: ''; position: absolute; left: 50%; top: -5px; height: 4px; border-left: 1px solid; }
+  .chart .axis .month { display: none; }
+  @media (max-width: 900px) { .chart .axis .week { display: none; } .chart .axis .month { display: inline; } }
+  .chart table { border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+  .chart td { padding: 1px 12px 1px 0; }
+  .chart td + td { text-align: right; font-variant-numeric: tabular-nums; }
+  #lanes:empty { display: none; }
+  #lanes { margin-top: 12px; }
+  #lanes > p { margin: 6px 0; }
+  #lanes .banner { padding: 6px 10px; border-radius: 4px; border: 1px solid var(--warn); }
+  .lane-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .lane { border: 1px solid var(--line); border-radius: 6px; padding: 8px; background: var(--card); }
+  .lane.stale { border-color: var(--bad); }
+  .lane h2 { font-size: 15px; margin: 0 0 4px; display: flex; justify-content: space-between; }
+  .lane .stale-mark { color: var(--bad); font-weight: 600; }
+  .lane .task { margin-bottom: 4px; }
+  .lane .task a, .lane .task .id { font-weight: 600; margin-right: 6px; color: inherit; }
+  .lane dl { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; margin: 0; }
+  .lane dd { margin: 0; overflow-wrap: anywhere; }
+  #board { display: grid; grid-template-columns: repeat(5, minmax(180px, 1fr)); gap: 12px; margin-top: 12px; }
+  .column { border: 1px solid var(--line); border-radius: 6px; padding: 8px; min-width: 0; }
+  .column h2 { font-size: 15px; margin: 0 0 8px; display: flex; justify-content: space-between; }
+  .card { display: block; padding: 6px 8px; margin-bottom: 6px; border-radius: 4px; background: var(--card); color: inherit; text-decoration: none; }
+  .card:hover { outline: 1px solid var(--line); }
+  .card .id { font-weight: 600; margin-right: 6px; }
+  details { border-top: 1px solid var(--line); padding: 4px 0; }
+  summary { cursor: pointer; }
+  details .card { margin-top: 6px; }
+  footer { margin-top: 16px; font-size: 12px; }
+  header a { color: inherit; }
+  nav.tabs { display: flex; gap: 4px; margin-top: 10px; border-bottom: 1px solid var(--line); }
+  nav.tabs a { padding: 6px 12px; border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; color: inherit; text-decoration: none; margin-bottom: -1px; }
+  nav.tabs a[aria-selected="true"] { border-color: var(--line); background: Canvas; font-weight: 600; }
+  #gaps-frame { width: 100%; height: 80vh; border: 0; }
+  #audit-board { display: grid; grid-template-columns: repeat(5, minmax(160px, 1fr)); gap: 12px; margin-top: 12px; }
+  #audit-board[hidden] { display: none; }
+  #audit-folded { margin-top: 12px; }
+  #audit-folded > details { border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; margin-bottom: 8px; }
+  details.finding { border-top: none; padding: 0; margin-bottom: 6px; border-radius: 4px; background: var(--card); }
+  details.finding > summary { padding: 6px 8px; list-style: none; overflow-wrap: anywhere; }
+  details.finding > summary::-webkit-details-marker { display: none; }
+  details.finding .id { font-weight: 600; margin-right: 6px; }
+  details.finding .facts { display: block; font-size: 12px; }
+  details.finding .body { padding: 0 8px 8px; overflow-wrap: anywhere; }
+  details.finding h3 { font-size: 13px; margin: 8px 0 2px; }
+  details.finding pre { white-space: pre-wrap; font: 12px/1.4 ui-monospace, monospace; margin: 0; }
+  details.finding p { margin: 0; }
+  details.finding .body a { color: inherit; }
+  details.finding .tasks a { margin-right: 8px; }
+  details.finding .moves { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  details.finding .moves input { flex: 1 1 100%; min-width: 0; }
+  details.finding p.move-message { margin-top: 6px; }
+  details.finding p.move-message.error { color: var(--bad); }
+  #audit-token { margin-top: 10px; }
+  #audit-token form, #audit-token p { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0; }
+  #audit-token [hidden] { display: none; }
+  #audit-token .token-alert { display: block; padding: 6px 10px; border-radius: 4px; border: 1px solid var(--warn); }
+  #audit-token .token-alert.error { border-color: var(--bad); }
+  #token-help { border-top: none; padding: 0; margin: 4px 0; }
+  #token-help ol { margin: 4px 0; padding-left: 24px; }
+  #token-help li { margin: 2px 0; overflow-wrap: anywhere; }
+  #token-help a { color: inherit; }
+  #audit-release { margin-top: 10px; }
+  #audit-release:empty { display: none; }
+  .release-message a { color: inherit; }
+  .release-message ol { margin: 4px 0; padding-left: 24px; }
+  .release-message li { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Surl task board</h1>
+  <span id="source" class="muted"></span>
+  <span id="refreshed" class="muted">Loading…</span>
+  <span class="site-links"><a href="../">Gource</a> · <a href="../coverage/" title="Surl's own quality gates, not a comparison with curl">Coverage</a> · <a href="../gaps/">Gaps</a></span>
+</header>
+<nav class="tabs" role="tablist">
+  <a id="tab-tasks" href="#tasks" role="tab" aria-controls="panel-tasks">Tasks</a>
+  <a id="tab-audit" href="#audit" role="tab" aria-controls="panel-audit">Audit</a>
+  <a id="tab-gaps" href="#gaps" role="tab" aria-controls="panel-gaps">Gaps</a>
+</nav>
+<div id="messages"></div>
+<div id="panel-tasks" role="tabpanel" aria-labelledby="tab-tasks">
+<section id="completed" class="chart" aria-label="Tasks completed per day" hidden></section>
+<section id="shipped" class="chart" aria-label="NuGet packages shipped per day" hidden></section>
+<section id="lanes"></section>
+<main id="board"></main>
+</div>
+<div id="panel-audit" role="tabpanel" aria-labelledby="tab-audit" hidden>
+<p id="audit-note" class="muted">Reading the audit findings…</p>
+<section id="audit-token">
+  <form id="token-form" hidden>
+    <label for="token-input">GitHub token</label>
+    <input id="token-input" type="password" autocomplete="off" spellcheck="false" size="40">
+    <button type="submit">Save token</button>
+  </form>
+  <p id="token-note" class="muted" hidden></p>
+  <p id="token-invalid" class="token-alert error" hidden>That is not a GitHub token: a token holds only letters, digits and underscores. Nothing was saved.</p>
+  <p id="token-saved" hidden>
+    <span id="token-saved-text"></span>
+    <button id="token-forget" type="button">Forget token</button>
+  </p>
+  <p id="token-refused" class="token-alert error" hidden>Your token has expired or was refused. Make a new one with the steps below; moves stay off until it is saved.</p>
+  <p id="token-expiry" hidden></p>
+  <details id="token-help">
+    <summary>How do I make a token?</summary>
+    <ol id="token-steps"></ol>
+  </details>
+</section>
+<section id="audit-release" aria-label="Release approved findings"></section>
+<main id="audit-board" hidden></main>
+<section id="audit-folded"></section>
+</div>
+<div id="panel-gaps" role="tabpanel" aria-labelledby="tab-gaps" hidden>
+<p class="muted">The gap analysis dashboard: Surl measured against upstream curl (ADR-0243). <a href="../gaps/">Open it full page</a>.</p>
+<iframe id="gaps-frame" title="Gap analysis dashboard" data-src="../gaps/"></iframe>
+</div>
+<footer class="muted"><span id="cadence"></span></footer>
+<script>
+'use strict';
+
+const params = new URLSearchParams(location.search);
+const repo = params.get('repo') || 'StewartScottRogers/Surl';
+const branch = params.get('branch') || 'factory/phase-1';
+const pinnedNow = params.get('now') ? new Date(params.get('now')) : null;
+const states = ['Backlog', 'Doing', 'Blocked', 'Deferred', 'Done'];
+const archiveFolder = /^\d{4}-\d{2}-\d{2}_\d{4}$/;
+const taskFile = /^(BL-\d+)(?:-(.*))?\.md$/;
+const secondsPerCall = 60;
+const staleMs = 10 * 60 * 1000;
+const dayMs = 24 * 60 * 60 * 1000;
+const auditBranch = params.get('auditBranch') || 'audit';
+const findingsFolder = params.get('findings') ? new URL(params.get('findings'), location.href).href : null;
+const findingFile = /^Audit\/Findings\/(AF-\d+)(?:-([^/]*))?\.md$/;
+// 'reaudit' is not a status: it is an accepted finding whose tasks are all Done.
+const findingColumns = [['proposed', 'Waiting for you'], ['accepted', 'Approved'], ['reaudit', 'Fixed, awaiting re-audit'], ['deferred', 'Deferred'], ['blocked', 'Blocked']];
+const findingFolds = [['rejected', 'Rejected'], ['closed', 'Closed']];
+const findingSections = ['Summary', 'Evidence', 'Reproduction', 'Re-audits', 'Log'];
+// Stewart's moves of each status (Audit/Findings/README.md): [button label, new status, reason required].
+const findingMoves = {
+  proposed: [['Approve', 'accepted', false], ['Defer', 'deferred', true], ['Block', 'blocked', true]],
+  deferred: [['Back to waiting', 'proposed', false], ['Reject', 'rejected', true]],
+  blocked: [['Back to waiting', 'proposed', false]],
+};
+// The only repository and branch a move writes to, whatever ?repo and ?auditBranch say.
+const movesRepo = 'StewartScottRogers/Surl';
+const movesBranch = 'audit';
+const tokenKey = 'surl-board-github-token';
+const tokenSavedAtKey = 'surl-board-github-token-saved-at';
+const previewContents = previewContentsBase();
+const contentsBase = previewContents || `https://api.github.com/repos/${movesRepo}/contents/`;
+// The repository's own API URL (or the preview folder above ?contents=), read once when a
+// token is saved and once per page load with one saved, to learn whether it still works.
+const tokenCheckUrl = new URL('..', contentsBase).href.replace(/\/$/, '');
+// False when the query changes which findings are shown: the token then acts on nothing.
+const movesOffered = previewContents !== null || (repo === movesRepo && auditBranch === movesBranch
+  && !params.has('audit') && findingsFolder === null);
+const tokenShape = /^[A-Za-z0-9_]+$/;
+const tokenLifetimeDays = 30;
+const tokenWarningDays = 7;
+// The steps to make a token; a part is [text] or [text, link].
+const tokenSteps = [
+  [['Open '], ['https://github.com/settings/personal-access-tokens/new', 'https://github.com/settings/personal-access-tokens/new']],
+  [['Name: Surl board audit tab']],
+  [['Expiration: 30 days']],
+  [['Resource owner: StewartScottRogers']],
+  [['Repository access: Only select repositories, then Surl']],
+  [['Permissions, Repository permissions, Actions: Read and write, and Contents: Read and write (Metadata read-only is added by itself; everything else No access)']],
+  [['Generate token and copy it']],
+  [['Here: press Forget token if one is saved, paste the new token, save']],
+  [['Optional: delete an expired token at '], ['https://github.com/settings/personal-access-tokens', 'https://github.com/settings/personal-access-tokens']],
+];
+// Releasing approved findings: one workflow dispatch per press, on the repository the moves
+// write to. It sits beside the token check's URL, so ?contents= covers it too.
+const releaseWorkflow = 'release-approved-findings.yml';
+const dispatchUrl = `${tokenCheckUrl}/actions/workflows/${releaseWorkflow}/dispatches`;
+const releaseRunsUrl = `https://github.com/${movesRepo}/actions/workflows/${releaseWorkflow}`;
+// How to give the saved token the Actions permission; editing keeps the token's value.
+const tokenEditSteps = [
+  'Open https://github.com/settings/personal-access-tokens',
+  'Choose Surl board audit tab, then Edit',
+  'Repository permissions: Actions: Read and write, and Contents: Read and write',
+  'Update; the token itself does not change, so there is nothing to save here again',
+];
+// What the last request made with the token said about it: refused (401, or a 403 naming
+// the token) and the expiry GitHub sent, when the browser lets the page read it.
+let tokenRefused = false;
+let tokenExpiresAt = null;
+let tokenHelpForcedFor = '';
+
+// ?contents= is a local-preview override only: the page must be on localhost and the
+// override on the page's own origin, so a crafted link cannot send the token elsewhere.
+function previewContentsBase() {
+  const value = params.get('contents');
+  if (!value || !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) return null;
+  const url = new URL(value, location.href);
+  return url.origin === location.origin ? url.href : null;
+}
+
+// The tree most recently read, so lane cards can link their task to its file.
+let latestTree = null;
+// The findings most recently read, redrawn in place after a move.
+let latestAudit = null;
+
+function now() { return pinnedNow || new Date(); }
+
+function resolveOverride(name, fallback) {
+  const value = params.get(name);
+  return value ? new URL(value, location.href).href : fallback;
+}
+
+// Tasks completed per day, read from completed.json beside the page: {"schema":1,"days":{"2026-09-25":12}}.
+// The Gource workflow counts it from the completed: line of each file under Tasks/Done. It is a
+// static file, not an API call, so it is not one of the sources and costs no rate limit.
+const completedUrl = resolveOverride('completed', 'completed.json');
+let completedText = null;
+
+// Every day from the first to the last counted one, so a day with nothing finished is a gap.
+function completedSeries(days) {
+  const dates = Object.keys(days).filter(key => /^\d{4}-\d{2}-\d{2}$/.test(key)).sort();
+  const series = [];
+  if (!dates.length) return series;
+  const last = Date.parse(dates[dates.length - 1]);
+  for (let time = Date.parse(dates[0]); time <= last; time += dayMs) {
+    const date = new Date(time).toISOString().slice(0, 10);
+    series.push({ date, count: days[date] || 0 });
+  }
+  return series;
+}
+
+// Round steps of 1, 2 or 5 times a power of ten, so that the busiest day sits under about three of them.
+function countTicks(peak) {
+  const rough = Math.max(peak, 1) / 3;
+  const magnitude = 10 ** Math.floor(Math.log10(rough));
+  const step = Math.max(1, [1, 2, 5, 10].find(factor => factor * magnitude >= rough) * magnitude);
+  const ticks = [0];
+  while (ticks[ticks.length - 1] < peak) ticks.push(ticks[ticks.length - 1] + step);
+  return ticks;
+}
+
+// A date tick each Monday; a narrow screen shows one each first of the month instead.
+function dateAxis(series) {
+  const axis = element('div', 'axis muted');
+  series.forEach((day, index) => {
+    const date = new Date(day.date);
+    const text = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+    for (const [kind, wanted] of [['week', date.getUTCDay() === 1], ['month', date.getUTCDate() === 1]]) {
+      if (!wanted) continue;
+      const tick = element('span', kind, text);
+      tick.style.left = `${100 * (index + 0.5) / series.length}%`;
+      axis.append(tick);
+    }
+  });
+  return axis;
+}
+
+// NuGet packages shipped per day, from packages.json beside the page, which the Gource workflow writes with
+// .github/board/Export-ShippedPackages.ps1: {"schema":1,"days":{"2026-12-29":{"1.0.0":3}}}. One crate is one
+// version's packages on one day; a numbered release, a version with no "-", has its own colour and a flag.
+const shippedUrl = resolveOverride('packages', 'packages.json');
+const packagesPerRelease = 3;
+let shippedText = null;
+let shippedDays = null;
+let firstCompletedDay = null;
+
+// Draws on the same dates as the chart above, so the two can be compared day for day.
+function renderShipped() {
+  const section = document.getElementById('shipped');
+  if (!shippedDays) return;
+  const dates = Object.keys(shippedDays).sort();
+  if (!dates.length) return;
+  const counted = Object.fromEntries(dates.map(date => [date, 1]));
+  if (firstCompletedDay && firstCompletedDay < dates[0]) counted[firstCompletedDay] = 1;
+  const series = completedSeries(counted).map(day => {
+    const versions = Object.entries(shippedDays[day.date] || {});
+    return { date: day.date, versions, count: versions.reduce((sum, [, count]) => sum + count, 0) };
+  });
+  section.hidden = false;
+  const total = series.reduce((sum, day) => sum + day.count, 0);
+  const peak = Math.max(...series.map(day => day.count));
+  const label = day => `${day.date}: ${day.count} packages` +
+    (day.versions.length ? ` (${day.versions.map(([version, count]) => `${version}: ${count}`).join(', ')})` : '');
+
+  const heading = element('h2', null, 'NuGet packages shipped per day');
+  heading.append(element('span', 'muted', `${total} packages, most in one day ${peak}`));
+  const plot = element('div', 'plot');
+  const tip = element('div', 'tip');
+  // A gridline for each whole release, fewer when a day holds more than four.
+  const step = packagesPerRelease * Math.max(1, Math.ceil(peak / (4 * packagesPerRelease)));
+  const ticks = Array.from({ length: Math.ceil(peak / step) + 1 }, (unused, index) => index * step);
+  const top = ticks[ticks.length - 1] || 1;
+  plot.append(element('span', 'unit muted', 'packages'));
+  for (const tick of ticks) {
+    const gridline = element('div', 'gridline');
+    gridline.style.bottom = `${100 * tick / top}%`;
+    gridline.append(element('span', 'muted', String(tick)));
+    plot.append(gridline);
+  }
+  let flags = 0;
+  series.forEach((day, index) => {
+    const column = element('div', 'day stack');
+    for (const [version, count] of day.versions) {
+      const crate = element('i', version.includes('-') ? 'crate' : 'crate numbered');
+      crate.style.height = `${100 * count / top}%`;
+      column.append(crate);
+    }
+    column.addEventListener('pointerenter', () => {
+      tip.textContent = label(day);
+      tip.hidden = false;
+      const half = tip.offsetWidth / 2;
+      const middle = column.offsetLeft + column.offsetWidth / 2;
+      tip.style.left = `${Math.min(Math.max(middle, half), plot.clientWidth - half)}px`;
+    });
+    plot.append(column);
+    const numbered = day.versions.map(([version]) => version).filter(version => !version.includes('-'));
+    if (numbered.length) {
+      const flag = element('span', 'flag', numbered.map(version => `v${version}`).join(' '));
+      // Neighbouring releases take turns at two heights, so that their flags do not cover each other.
+      flag.style.bottom = `calc(${100 * day.count / top}% + ${flags++ % 2 ? 13 : 1}px)`;
+      // Kept inside the plot's right edge, where the newest release stands.
+      const share = 100 * (index + 0.5) / series.length;
+      flag.style.left = `${share}%`;
+      if (share > 97) flag.style.transform = 'translateX(-85%)';
+      plot.append(flag);
+    }
+  });
+  tip.hidden = true;
+  plot.append(tip);
+  plot.addEventListener('pointerleave', () => { tip.hidden = true; });
+
+  const key = element('div', 'key muted');
+  key.append(element('i'), 'preview release', element('i', 'numbered'), 'numbered release');
+  const details = element('details');
+  details.open = section.querySelector('details')?.open || false;
+  const table = element('table');
+  for (const day of [...series].reverse()) {
+    for (const [version, count] of day.versions) {
+      const row = element('tr');
+      row.append(element('td', null, day.date), element('td', null, version), element('td', null, String(count)));
+      table.append(row);
+    }
+  }
+  details.append(element('summary', null, 'Table'), table);
+  section.replaceChildren(heading, plot, dateAxis(series), key, details);
+}
+
+async function refreshShipped() {
+  try {
+    const response = await fetch(shippedUrl, { cache: 'no-store' });
+    if (!response.ok) return;
+    const text = await response.text();
+    if (text === shippedText) return;
+    const data = JSON.parse(text);
+    if (data.schema !== 1) return;
+    shippedDays = data.days;
+    renderShipped();
+    shippedText = text;
+  } catch {
+    // The next refresh tries again.
+  }
+}
+
+function renderCompleted(days) {
+  const section = document.getElementById('completed');
+  const series = completedSeries(days);
+  section.hidden = !series.length;
+  if (!series.length) return;
+  const total = series.reduce((sum, day) => sum + day.count, 0);
+  const peak = Math.max(...series.map(day => day.count));
+  const label = day => `${day.date}: ${day.count} ${day.count === 1 ? 'task' : 'tasks'}`;
+
+  const heading = element('h2', null, 'Tasks completed per day');
+  heading.append(element('span', 'muted', `${total} completed, most in one day ${peak}`));
+  const plot = element('div', 'plot');
+  const tip = element('div', 'tip');
+  const ticks = countTicks(peak);
+  const top = ticks[ticks.length - 1] || 1;
+  plot.append(element('span', 'unit muted', 'tasks'));
+  for (const tick of ticks) {
+    const gridline = element('div', 'gridline');
+    gridline.style.bottom = `${100 * tick / top}%`;
+    gridline.append(element('span', 'muted', String(tick)));
+    plot.append(gridline);
+  }
+  for (const day of series) {
+    const column = element('div', 'day');
+    const bar = element('i');
+    bar.style.height = day.count ? `max(2px, ${100 * day.count / top}%)` : '0';
+    column.append(bar);
+    column.addEventListener('pointerenter', () => {
+      tip.textContent = label(day);
+      tip.hidden = false;
+      const half = tip.offsetWidth / 2;
+      const middle = column.offsetLeft + column.offsetWidth / 2;
+      tip.style.left = `${Math.min(Math.max(middle, half), plot.clientWidth - half)}px`;
+    });
+    plot.append(column);
+  }
+  tip.hidden = true;
+  plot.append(tip);
+  plot.addEventListener('pointerleave', () => { tip.hidden = true; });
+
+  const details = element('details');
+  details.open = section.querySelector('details')?.open || false;
+  const table = element('table');
+  for (const day of [...series].reverse()) {
+    const row = element('tr');
+    row.append(element('td', null, day.date), element('td', null, String(day.count)));
+    table.append(row);
+  }
+  details.append(element('summary', null, 'Table'), table);
+  section.replaceChildren(heading, plot, dateAxis(series), details);
+}
+
+// A missing or unreadable file keeps what is already drawn: nothing, on the first load.
+async function refreshCompleted() {
+  try {
+    const response = await fetch(completedUrl, { cache: 'no-store' });
+    if (!response.ok) return;
+    const text = await response.text();
+    if (text === completedText) return;
+    const data = JSON.parse(text);
+    if (data.schema !== 1) return;
+    renderCompleted(data.days);
+    firstCompletedDay = Object.keys(data.days).sort()[0];
+    renderShipped();
+    completedText = text;
+  } catch {
+    // The next refresh tries again.
+  }
+}
+
+const sources = [
+  {
+    name: 'task tree',
+    url: resolveOverride('tree',
+      `https://api.github.com/repos/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`),
+    fetch: source => fetchJson(source.url),
+    render: tree => { latestTree = tree; renderBoard(tree); },
+  },
+  {
+    name: 'dark factory status',
+    url: resolveOverride('status',
+      `https://api.github.com/repos/${repo}/contents/status.json?ref=board`),
+    fetch: source => fetchJson(source.url, { Accept: 'application/vnd.github.raw+json' }, [404]),
+    render: status => renderLanes(status),
+  },
+  {
+    // The audit branch's tree is the one API call; finding texts come from
+    // raw.githubusercontent.com, which has no API rate limit. It follows the task tree,
+    // which says which of a finding's tasks are Done.
+    name: 'audit findings',
+    url: resolveOverride('audit',
+      `https://api.github.com/repos/${repo}/git/trees/${encodeURIComponent(auditBranch)}?recursive=1`),
+    fetch: async source => readFindings(await fetchJson(source.url, {}, [404])),
+    render: audit => {
+      latestAudit = audit;
+      if (audit.truncated) {
+        showMessage('warning', `GitHub truncated the ${auditBranch} branch's tree, so the Audit tab may be missing findings.`);
+      }
+      renderAudit();
+    },
+  },
+];
+
+const minimumSeconds = secondsPerCall * sources.length;
+const requestedSeconds = parseInt(params.get('refresh'), 10);
+const refreshSeconds = Number.isFinite(requestedSeconds) ? Math.max(minimumSeconds, requestedSeconds) : minimumSeconds;
+
+// Rate-limit state from the most recent API answer.
+let rateLimit = { remaining: null, resetAt: null, exhausted: false };
+
+class RateLimitError extends Error {}
+
+// Returns null instead of throwing for a status listed in nullStatuses.
+async function fetchJson(url, headers = {}, nullStatuses = []) {
+  const response = await fetch(url, { cache: 'no-store', headers });
+  const remaining = response.headers.get('X-RateLimit-Remaining');
+  const reset = response.headers.get('X-RateLimit-Reset');
+  if (remaining !== null) rateLimit.remaining = parseInt(remaining, 10);
+  if (reset !== null) rateLimit.resetAt = new Date(parseInt(reset, 10) * 1000);
+  if (response.status === 403 || response.status === 429) {
+    rateLimit.exhausted = true;
+    throw new RateLimitError(`${url} answered ${response.status}`);
+  }
+  if (nullStatuses.includes(response.status)) return null;
+  if (!response.ok) throw new Error(`${url} answered ${response.status} ${response.statusText}`);
+  return response.json();
+}
+
+function titleFromSlug(slug) {
+  if (!slug) return '';
+  const words = slug.replace(/-/g, ' ');
+  const title = words.charAt(0).toUpperCase() + words.slice(1);
+  return slug.length >= 59 ? title + '…' : title;
+}
+
+// Splits the tree into live cards per state and archived cards per Done folder.
+function readBoard(tree) {
+  const columns = Object.fromEntries(states.map(state => [state, []]));
+  const archives = new Map();
+  for (const entry of tree.tree || []) {
+    if (entry.type !== 'blob') continue;
+    const parts = entry.path.split('/');
+    if (parts[0] !== 'Tasks' || !states.includes(parts[1])) continue;
+    let target;
+    if (parts.length === 3) {
+      target = columns[parts[1]];
+    } else if (parts.length === 4 && parts[1] === 'Done' && archiveFolder.test(parts[2])) {
+      if (!archives.has(parts[2])) archives.set(parts[2], []);
+      target = archives.get(parts[2]);
+    } else {
+      continue;
+    }
+    const match = taskFile.exec(parts[parts.length - 1]);
+    if (!match) continue;
+    target.push({ id: match[1], title: titleFromSlug(match[2]), path: entry.path });
+  }
+  const byId = (a, b) => parseInt(a.id.slice(3), 10) - parseInt(b.id.slice(3), 10) || a.path.localeCompare(b.path);
+  for (const cards of Object.values(columns)) cards.sort(byId);
+  for (const cards of archives.values()) cards.sort(byId);
+  const archiveList = [...archives.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+  return { columns, archives: archiveList };
+}
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function cardElement(card) {
+  const link = element('a', 'card');
+  link.href = `https://github.com/${repo}/blob/${branch}/${card.path.split('/').map(encodeURIComponent).join('/')}`;
+  link.title = card.path;
+  link.append(element('span', 'id', card.id), element('span', 'title', card.title));
+  return link;
+}
+
+function renderBoard(tree) {
+  const { columns, archives } = readBoard(tree);
+  const board = document.getElementById('board');
+  board.replaceChildren();
+  for (const state of states) {
+    const column = element('section', 'column');
+    column.dataset.state = state;
+    const heading = element('h2');
+    heading.append(element('span', 'name', state), element('span', 'count muted', String(columns[state].length)));
+    column.append(heading);
+    for (const card of columns[state]) column.append(cardElement(card));
+    if (state === 'Done') {
+      for (const [folder, cards] of archives) {
+        const details = element('details', 'archive');
+        details.append(element('summary', null, `${folder} · ${cards.length} ${cards.length === 1 ? 'task' : 'tasks'}`));
+        for (const card of cards) details.append(cardElement(card));
+        column.append(details);
+      }
+    }
+    board.append(column);
+  }
+  if (tree.truncated) {
+    showMessage('warning', 'GitHub truncated the tree: it was too large to return whole, so this board is missing tasks.');
+  }
+}
+
+function showMessage(kind, text) {
+  document.getElementById('messages').append(element('p', kind, text));
+}
+
+function utcTime(date) {
+  return date.toISOString().slice(11, 16) + ' UTC';
+}
+
+function duration(ms) {
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  if (seconds < 60) return `${seconds} s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes} min`;
+  return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
+
+function taskPath(id) {
+  const entry = ((latestTree && latestTree.tree) || []).find(entry =>
+    entry.type === 'blob' && entry.path.startsWith('Tasks/') && entry.path.split('/').pop().startsWith(`${id}-`));
+  return entry ? entry.path : null;
+}
+
+function laneTaskElement(lane) {
+  const line = element('div', 'task');
+  if (!lane.task) {
+    line.append(element('span', 'muted', 'Holds no task'));
+    return line;
+  }
+  const path = taskPath(lane.task);
+  let id;
+  if (path) {
+    id = element('a', null, lane.task);
+    id.href = `https://github.com/${repo}/blob/${branch}/${path.split('/').map(encodeURIComponent).join('/')}`;
+    id.title = path;
+  } else {
+    id = element('span', 'id', lane.task);
+  }
+  line.append(id, element('span', 'title', lane.title || ''));
+  return line;
+}
+
+// One card per lane: task, phase, step, run time and heartbeat age (ADR-0029 item 6).
+// `stale` is decided by renderLanes, which knows whether the shift is still running.
+function laneCardElement(lane, stale) {
+  const heartbeat = new Date(lane.heartbeatAt);
+  const card = element('article', stale ? 'lane stale' : 'lane');
+  card.dataset.lane = String(lane.lane);
+  const heading = element('h2');
+  heading.append(element('span', 'name', lane.lane === 0 ? 'Runner' : `Lane ${lane.lane}`));
+  if (stale) heading.append(element('span', 'stale-mark', 'stale'));
+  card.append(heading, laneTaskElement(lane));
+  const facts = element('dl');
+  const fact = (term, value) => facts.append(element('dt', 'muted', term), element('dd', null, value));
+  fact('Phase', lane.phase || '');
+  fact('Step', lane.step || '');
+  if (lane.task && lane.taskStartedAt) fact('Running', duration(now() - new Date(lane.taskStartedAt)));
+  fact('Heartbeat', `${duration(now() - heartbeat)} ago`);
+  card.append(facts);
+  return card;
+}
+
+function renderLanes(status) {
+  const section = document.getElementById('lanes');
+  section.replaceChildren();
+  if (status === null) {
+    section.append(element('p', 'muted', 'No dark factory status published yet'));
+    return;
+  }
+  if (status.schema !== 1) {
+    section.append(element('p', 'banner',
+      `The dark factory status uses schema ${status.schema}, which this page cannot read; reload it to get the current page.`));
+    return;
+  }
+  const publishedAt = new Date(status.publishedAt);
+  let notLive = false;
+  if (status.state === 'ended') {
+    section.append(element('p', 'banner', `The shift ended at ${utcTime(publishedAt)}.`));
+  } else if (now() - publishedAt > staleMs) {
+    notLive = true;
+    section.append(element('p', 'banner',
+      `The status has not been updated since ${utcTime(publishedAt)}; the shift may have stopped.`));
+  }
+  // The -Lanes Auto count and its last change's reason (ADR-0047 item 10); null on a
+  // fixed-lane shift.
+  const auto = status.autoLanes;
+  if (auto) {
+    section.append(element('p', 'auto-lanes',
+      `Auto lanes: ${auto.lanes} - ${auto.reason}, ${utcTime(new Date(auto.changedAt))}`));
+  }
+  const cards = element('div', 'lane-cards');
+  const lanes = [...(status.lanes || [])].sort((a, b) => a.lane - b.lane);
+  for (const lane of lanes) {
+    const heartbeatOld = now() - new Date(lane.heartbeatAt) > staleMs;
+    cards.append(laneCardElement(lane, status.state !== 'ended' && (notLive || heartbeatOld)));
+  }
+  section.append(cards);
+}
+
+// Finding texts already read, by blob SHA, so a refresh re-reads only changed findings.
+const findingTexts = new Map();
+// Findings and folded lists the viewer has opened, kept open across refreshes.
+const openFindings = new Set();
+
+function encodePath(path) {
+  return path.split('/').map(encodeURIComponent).join('/');
+}
+
+// Git's name for these bytes as a blob, or null where the page has no crypto.subtle.
+async function blobSha(bytes) {
+  if (!crypto.subtle) return null;
+  const header = new TextEncoder().encode(`blob ${bytes.byteLength}\0`);
+  const blob = new Uint8Array(header.length + bytes.byteLength);
+  blob.set(header);
+  blob.set(new Uint8Array(bytes), header.length);
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-1', blob));
+  return [...digest].map(byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function findingText(path, sha) {
+  if (findingTexts.has(sha)) return findingTexts.get(sha);
+  const url = findingsFolder
+    ? new URL(encodeURIComponent(path.split('/').pop()), findingsFolder).href
+    : `https://raw.githubusercontent.com/${repo}/refs/heads/${encodePath(auditBranch)}/${encodePath(path)}`;
+  const response = await fetch(url, { cache: 'no-store' });
+  if (!response.ok) throw new Error(`${path} answered ${response.status} ${response.statusText}`);
+  const bytes = await response.arrayBuffer();
+  const text = new TextDecoder().decode(bytes);
+  // GitHub may still serve the previous text for a few minutes after a push; keeping it under
+  // the new blob's SHA would show it until the page is reloaded.
+  if (await blobSha(bytes) === sha) findingTexts.set(sha, text);
+  return text;
+}
+
+// The front matter as a map of keys, and each `## ` section's text by its heading. A `## `
+// line inside a fenced block belongs to the block, not the finding.
+function parseFinding(text) {
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  const fields = {};
+  const sections = {};
+  let bodyStart = 0;
+  const end = lines[0] === '---' ? lines.indexOf('---', 1) : -1;
+  if (end > 0) {
+    for (const line of lines.slice(1, end)) {
+      const match = /^([A-Za-z][\w-]*):\s*(.*)$/.exec(line);
+      if (match) fields[match[1]] = match[2].trim();
+    }
+    bodyStart = end + 1;
+  }
+  let section = null;
+  let fenced = false;
+  for (const line of lines.slice(bodyStart)) {
+    if (line.startsWith('```')) fenced = !fenced;
+    if (!fenced && line.startsWith('## ')) {
+      section = line.slice(3).trim();
+      sections[section] = [];
+    } else if (section) {
+      sections[section].push(line);
+    }
+  }
+  for (const name of Object.keys(sections)) sections[name] = sections[name].join('\n').trim();
+  return { fields, sections };
+}
+
+// The findings on the audit branch; `tree` is null when there is no such branch.
+async function readFindings(tree) {
+  const files = ((tree && tree.tree) || [])
+    .map(entry => ({ entry, match: entry.type === 'blob' && findingFile.exec(entry.path) }))
+    .filter(file => file.match);
+  const findings = await Promise.all(files.map(async ({ entry, match }) => {
+    const finding = { id: match[1], title: titleFromSlug(match[2]), path: entry.path };
+    try {
+      const { fields, sections } = parseFinding(await findingText(entry.path, entry.sha));
+      return {
+        ...finding,
+        title: fields.title || finding.title,
+        status: fields.status || '',
+        auditor: fields.auditor || '',
+        severity: fields.severity || '',
+        reason: fields.reason || '',
+        task: fields.task || '',
+        tasks: [...new Set(`${fields.tasks || ''} ${fields.task || ''}`.match(/BL-\d+/g) || [])],
+        sections,
+      };
+    } catch (error) {
+      return { ...finding, error: error.message };
+    }
+  }));
+  findings.sort((a, b) => parseInt(a.id.slice(3), 10) - parseInt(b.id.slice(3), 10));
+  return { findings, branchFound: tree !== null, truncated: Boolean(tree && tree.truncated) };
+}
+
+// The IDs of the tasks in Tasks/Done or one of its archive folders, from the task branch's tree.
+function doneTaskIds() {
+  if (!latestTree) return new Set();
+  const { columns, archives } = readBoard(latestTree);
+  return new Set([columns.Done, ...archives.map(([, cards]) => cards)].flat().map(card => card.id));
+}
+
+// A finding's text reaches the page only through element()'s textContent, never as HTML.
+function textSection(parent, title, text, tag) {
+  parent.append(element('h3', null, title), element(tag, null, text));
+}
+
+function taskLinks(ids) {
+  const line = element('p', 'tasks');
+  if (!ids.length) line.textContent = 'None filed.';
+  for (const id of ids) {
+    const path = taskPath(id);
+    const task = element(path ? 'a' : 'span', null, id);
+    if (path) {
+      task.href = `https://github.com/${repo}/blob/${branch}/${encodePath(path)}`;
+      task.title = path;
+    }
+    line.append(task, ' ');
+  }
+  return line;
+}
+
+// Keeps a details element open across refreshes.
+function rememberOpen(details, key) {
+  details.open = openFindings.has(key);
+  details.addEventListener('toggle', () => {
+    if (details.open) openFindings.add(key); else openFindings.delete(key);
+  });
+}
+
+function findingElement(finding) {
+  const details = element('details', 'finding');
+  details.dataset.id = finding.id;
+  rememberOpen(details, finding.id);
+  const summary = element('summary');
+  const facts = [finding.auditor, finding.severity].filter(Boolean).join(' · ');
+  summary.append(element('span', 'id', finding.id), element('span', 'title', finding.title),
+    element('span', 'facts muted', facts || 'auditor and severity not read'));
+  const body = element('div', 'body');
+  const link = element('a', null, `${finding.path} on ${auditBranch}`);
+  link.href = `https://github.com/${repo}/blob/${encodePath(auditBranch)}/${encodePath(finding.path)}`;
+  body.append(link);
+  if (!finding.error && Object.hasOwn(findingMoves, finding.status) && movesOffered && savedToken() && !tokenRefused) {
+    body.append(movesElement(finding));
+  }
+  if (!finding.error && finding.status === 'accepted') body.append(...releaseElements(finding));
+  const message = moveMessages.get(finding.id);
+  if (message) body.append(element('p', `move-message ${message.kind}`, message.text));
+  if (finding.error) {
+    textSection(body, 'Could not read the finding', finding.error, 'p');
+  } else {
+    textSection(body, 'Status', finding.status || 'None given.', 'p');
+    if (finding.reason) textSection(body, 'Reason', finding.reason, 'p');
+    body.append(element('h3', null, 'Tasks'), taskLinks(finding.tasks));
+    for (const name of findingSections) {
+      if (finding.sections[name]) textSection(body, name, finding.sections[name], 'pre');
+    }
+  }
+  details.append(summary, body);
+  return details;
+}
+
+function foldedList(key, label, findings) {
+  const details = element('details', 'fold');
+  rememberOpen(details, key);
+  details.append(element('summary', null, `${label} · ${findings.length}`), ...findings.map(findingElement));
+  return details;
+}
+
+function renderAudit() {
+  renderTokenControls();
+  renderReleaseAll();
+  if (!latestAudit) return;
+  const { findings, branchFound } = latestAudit;
+  // A redraw replaces the reason fields; the one being typed in keeps focus and caret.
+  const active = document.activeElement;
+  const typing = active && active.dataset.reasonFor
+    ? { id: active.dataset.reasonFor, start: active.selectionStart, end: active.selectionEnd } : null;
+  const note = document.getElementById('audit-note');
+  const board = document.getElementById('audit-board');
+  const folded = document.getElementById('audit-folded');
+  board.replaceChildren();
+  folded.replaceChildren();
+  board.hidden = !findings.length;
+  if (!branchFound) note.textContent = `The ${auditBranch} branch does not exist.`;
+  else if (!findings.length) note.textContent = 'No findings yet.';
+  else note.textContent = `Findings from the ${auditBranch} branch.`;
+  if (!findings.length) return;
+
+  const done = doneTaskIds();
+  const columnOf = finding => {
+    const fixed = finding.status === 'accepted' && finding.tasks.length > 0 && finding.tasks.every(id => done.has(id));
+    return fixed ? 'reaudit' : finding.status;
+  };
+  const withStatus = status => findings.filter(finding => !finding.error && columnOf(finding) === status);
+  for (const [status, label] of findingColumns) {
+    const cards = withStatus(status);
+    const column = element('section', 'column');
+    column.dataset.status = status;
+    const heading = element('h2');
+    heading.append(element('span', 'name', label), element('span', 'count muted', String(cards.length)));
+    column.append(heading, ...cards.map(findingElement));
+    board.append(column);
+  }
+  for (const [status, label] of findingFolds) folded.append(foldedList(`fold:${status}`, label, withStatus(status)));
+  // A finding that fits no column or fold is still shown, so that none disappears.
+  const known = [...findingColumns, ...findingFolds].map(([status]) => status);
+  const others = findings.filter(finding => finding.error || !known.includes(columnOf(finding)));
+  if (others.length) folded.append(foldedList('fold:other', 'Unreadable or unknown status', others));
+  const field = typing && [...document.querySelectorAll('input[data-reason-for]')]
+    .find(input => input.dataset.reasonFor === typing.id);
+  if (field) {
+    field.focus();
+    field.setSelectionRange(typing.start, typing.end);
+  }
+}
+
+// The saved token, or '' for none. Anything not shaped like a token counts as none: a
+// browser quotes an unusable header value in its error message.
+function savedToken() {
+  try {
+    const token = localStorage.getItem(tokenKey) || '';
+    return tokenShape.test(token) ? token : '';
+  } catch { return ''; }
+}
+
+function savedAt() {
+  try {
+    const value = new Date(localStorage.getItem(tokenSavedAtKey) || '');
+    return Number.isNaN(value.getTime()) ? null : value;
+  } catch { return null; }
+}
+
+// The token is never written back into the page: the field is emptied once it is saved.
+function renderTokenControls() {
+  const saved = savedToken() !== '';
+  document.getElementById('token-form').hidden = saved;
+  document.getElementById('token-note').hidden = saved;
+  document.getElementById('token-saved').hidden = !saved;
+  document.getElementById('token-note').textContent =
+    `Read-only. To approve, defer, block or reject findings here, paste a fine-grained GitHub personal ` +
+    `access token for ${movesRepo} only, with Contents: read and write, and Actions: read and write to ` +
+    `release approved findings as tasks. It is kept in this browser's local storage and sent only to the GitHub API.`;
+  let state = `Moves commit to the ${movesBranch} branch with the token saved in this browser.`;
+  if (!movesOffered) state = 'A token is saved. Moves are off while the address changes which findings are shown.';
+  else if (tokenRefused) state = 'The saved token was refused; moves are off.';
+  document.getElementById('token-saved-text').textContent = state;
+  document.getElementById('token-refused').hidden = !(saved && tokenRefused);
+  const expiry = saved && !tokenRefused ? tokenExpiry() : null;
+  const line = document.getElementById('token-expiry');
+  line.hidden = !expiry;
+  if (expiry) {
+    line.className = expiry.warn ? 'token-alert' : 'muted';
+    line.textContent = expiry.text;
+  }
+  // The steps open by themselves once per warning or refusal; the viewer may close them.
+  const help = document.getElementById('token-help');
+  const forcedFor = saved && tokenRefused ? 'refused' : expiry && expiry.warn ? 'warning' : '';
+  if (forcedFor && forcedFor !== tokenHelpForcedFor) help.open = true;
+  tokenHelpForcedFor = forcedFor;
+}
+
+function renderTokenSteps() {
+  const list = document.getElementById('token-steps');
+  for (const parts of tokenSteps) {
+    const item = element('li');
+    for (const [text, href] of parts) {
+      if (!href) { item.append(text); continue; }
+      const link = element('a', null, text);
+      link.href = href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      item.append(link);
+    }
+    list.append(item);
+  }
+}
+
+function isoDate(date) {
+  const pad = n => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+// "Token expires <date> (in N days)" from GitHub's header, else the saved date plus 30
+// days, labelled as an estimate.
+function tokenExpiry() {
+  let expiresAt = tokenExpiresAt;
+  const estimated = !expiresAt;
+  if (estimated) {
+    const saved = savedAt();
+    if (!saved) return null;
+    expiresAt = new Date(saved.getTime() + tokenLifetimeDays * dayMs);
+  }
+  const days = Math.ceil((expiresAt - now()) / dayMs);
+  let when = `in ${days} days`;
+  if (days === 1) when = 'in 1 day';
+  if (days === 0) when = 'today';
+  if (days < 0) when = `${-days} ${days === -1 ? 'day' : 'days'} ago`;
+  const verb = days < 0 ? 'expired' : 'expires';
+  const label = estimated
+    ? `; an estimate, saved ${isoDate(savedAt())} plus ${tokenLifetimeDays} days, as GitHub does not let this page read the real date`
+    : '';
+  const advice = days <= tokenWarningDays ? ' Make a new one with the steps below.' : '';
+  return { warn: days <= tokenWarningDays, text: `Token ${verb} ${isoDate(expiresAt)} (${when}${label}).${advice}` };
+}
+
+// GitHub sends "2026-11-01 12:00:00 -0700"; null when absent or unreadable.
+function parseTokenExpiration(value) {
+  const match = value && /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}) ([+-]\d{2})(\d{2})$/.exec(value.trim());
+  if (!match) return null;
+  const date = new Date(`${match[1]}T${match[2]}${match[3]}:${match[4]}`);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+// The one place the token is sent: in the Authorization header, never in a URL. A redirect
+// is refused, so the header cannot follow one. The answer's message has the token removed,
+// and the answer says whether GitHub refused the token and, when readable, when it expires.
+// forbiddenMayRefuse is false for a request whose 403 means a missing permission: that token
+// still moves findings.
+async function sendWithToken(url, token, { method = 'GET', body, forbiddenMayRefuse = true } = {}) {
+  const headers = { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}` };
+  if (body) headers['Content-Type'] = 'application/json';
+  const response = await fetch(url, {
+    method, cache: 'no-store', redirect: 'error', headers, body: body ? JSON.stringify(body) : undefined,
+  });
+  const answer = await response.json().catch(() => ({}));
+  const message = String(answer.message || '').split(token).join('[token]');
+  const refused = response.status === 401
+    || (forbiddenMayRefuse && response.status === 403 && /token/i.test(message));
+  // An answer about a token forgotten or replaced meanwhile says nothing about the saved one.
+  if (token === savedToken()) {
+    const expiresAt = parseTokenExpiration(response.headers.get('GitHub-Authentication-Token-Expiration'));
+    if (expiresAt) tokenExpiresAt = expiresAt;
+    if (refused) tokenRefused = true;
+  }
+  return { response, answer, message, refused };
+}
+
+// The one request a saved token costs per page load, and the one saving a token costs.
+async function checkToken() {
+  const token = savedToken();
+  if (!token || !movesOffered) return;
+  try {
+    await sendWithToken(tokenCheckUrl, token);
+  } catch {
+    // A network failure says nothing about the token; the next move or page load asks again.
+  }
+  renderAudit();
+}
+
+// Per finding ID: the reason being typed, the last move's message, and moves in flight.
+// Kept outside the cards so a refresh's redraw loses none of them.
+const draftReasons = new Map();
+const moveMessages = new Map();
+const movesInFlight = new Set();
+
+function movesElement(finding) {
+  const box = element('div', 'moves');
+  const reason = element('input');
+  reason.type = 'text';
+  reason.placeholder = 'One-line reason';
+  reason.setAttribute('aria-label', `Reason for moving ${finding.id}`);
+  reason.dataset.reasonFor = finding.id;
+  reason.value = draftReasons.get(finding.id) || '';
+  reason.addEventListener('input', () => draftReasons.set(finding.id, reason.value));
+  box.append(reason);
+  for (const [label, to, reasonRequired] of findingMoves[finding.status]) {
+    const button = element('button', null, label);
+    button.type = 'button';
+    button.dataset.to = to;
+    button.disabled = movesInFlight.has(finding.id);
+    button.addEventListener('click', () => moveFinding(finding.id, label, to, reasonRequired));
+    box.append(button);
+  }
+  return box;
+}
+
+function setMoveMessage(id, kind, text) {
+  moveMessages.set(id, { kind, text });
+  renderAudit();
+}
+
+class ConflictError extends Error {}
+
+async function contentsRequest(method, path, token, body) {
+  const file = new URL(encodePath(path), contentsBase).href;
+  const url = method === 'GET' ? `${file}?ref=${movesBranch}` : file;
+  const { response, answer, message, refused } = await sendWithToken(url, token, { method, body });
+  if (response.ok) return answer;
+  const said = message ? `: ${message}` : '';
+  if (response.status === 409) throw new ConflictError(`GitHub answered 409${said}`);
+  if (refused) throw new Error(`GitHub refused the token (${response.status}${said}); make a new one with the steps above`);
+  if (method === 'GET' && response.status === 404) {
+    throw new Error(`${path} is not on the ${movesBranch} branch, or the token cannot read it (404)`);
+  }
+  throw new Error(`GitHub answered ${response.status}${said}`);
+}
+
+// The contents API sends base64 of the file's bytes; a BOM, if any, is kept.
+function fromBase64(text) {
+  const bytes = Uint8Array.from(atob(text.replace(/\s/g, '')), character => character.charCodeAt(0));
+  return new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes);
+}
+
+function toBase64(text) {
+  let binary = '';
+  for (const byte of new TextEncoder().encode(text)) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+// The finding's text with only its status: and reason: lines changed and one line
+// appended to its ## Log section; line endings are kept.
+function movedFindingText(text, from, to, reason, date) {
+  const newline = text.includes('\r\n') ? '\r\n' : '\n';
+  const lines = text.split(newline);
+  const end = lines[0] === '---' ? lines.indexOf('---', 1) : -1;
+  if (end < 0) throw new Error('the finding has no front matter');
+  const fieldIndex = key => lines.findIndex((line, index) => index < end && line.startsWith(`${key}:`));
+  const statusIndex = fieldIndex('status');
+  const reasonIndex = fieldIndex('reason');
+  if (statusIndex < 0 || reasonIndex < 0) throw new Error('the finding lacks a status: or reason: line');
+  lines[statusIndex] = `status: ${to}`;
+  lines[reasonIndex] = reason ? `reason: ${reason}` : 'reason:';
+  const logIndex = lines.findIndex((line, index) => index > end && /^## Log\s*$/.test(line));
+  if (logIndex < 0) throw new Error('the finding has no ## Log section');
+  const next = lines.findIndex((line, index) => index > logIndex && line.startsWith('## '));
+  let last = (next < 0 ? lines.length : next) - 1;
+  while (last > logIndex && lines[last].trim() === '') last--;
+  const entry = `- ${isoDate(date)}: ${from} -> ${to}.${reason ? ` ${reason}` : ''}`;
+  lines.splice(last + 1, 0, ...(last === logIndex ? ['', entry] : [entry]));
+  return lines.join(newline);
+}
+
+function currentFinding(id) {
+  return ((latestAudit && latestAudit.findings) || []).find(finding => finding.id === id);
+}
+
+// Points the finding at its text on the audit branch, so the card redraws in its new
+// column and the next refresh finds the new blob's text already read.
+function adoptFindingText(id, sha, text) {
+  findingTexts.set(sha, text);
+  const finding = currentFinding(id);
+  if (!finding) return;
+  const { fields, sections } = parseFinding(text);
+  Object.assign(finding, {
+    status: fields.status || '', reason: fields.reason || '', task: fields.task || '', sections, error: undefined,
+  });
+}
+
+async function moveFinding(id, label, to, reasonRequired) {
+  const token = savedToken();
+  const finding = currentFinding(id);
+  if (!token || !movesOffered || !finding || movesInFlight.has(id)) return;
+  const reason = (draftReasons.get(id) || '').replace(/\s+/g, ' ').trim();
+  if (reasonRequired && !reason) {
+    setMoveMessage(id, 'error', `${label} needs a one-line reason.`);
+    return;
+  }
+  if (reason.includes(token)) {
+    setMoveMessage(id, 'error', `${label}: the reason holds your token; nothing was sent.`);
+    return;
+  }
+  const from = finding.status;
+  const path = finding.path;
+  movesInFlight.add(id);
+  setMoveMessage(id, 'info', `${label}: committing to ${movesBranch}…`);
+  try {
+    const read = await contentsRequest('GET', path, token);
+    const text = fromBase64(read.content);
+    const readStatus = parseFinding(text).fields.status || '';
+    if (readStatus !== from) {
+      adoptFindingText(id, read.sha, text);
+      throw new Error(`the finding is ${readStatus || 'without a status'} on ${movesBranch}, not ${from}; reloaded it, nothing was changed`);
+    }
+    const moved = movedFindingText(text, from, to, reason, now());
+    const written = await contentsRequest('PUT', path, token, {
+      message: `chore(audit): ${from} -> ${to} ${id}`,
+      content: toBase64(moved),
+      sha: read.sha,
+      branch: movesBranch,
+    });
+    adoptFindingText(id, written.content.sha, moved);
+    draftReasons.delete(id);
+    const commit = written.commit && written.commit.sha ? ` in ${written.commit.sha.slice(0, 7)}` : '';
+    movesInFlight.delete(id);
+    setMoveMessage(id, 'info', `Moved ${from} -> ${to}${commit}.`);
+  } catch (error) {
+    let text = `${label} failed: ${error.message}.`;
+    if (error instanceof ConflictError) {
+      text = `${label} failed: the finding changed on ${movesBranch} since it was read (409). ` +
+        'Reloaded it; nothing was overwritten.';
+      try {
+        const reread = await contentsRequest('GET', path, token);
+        adoptFindingText(id, reread.sha, fromBase64(reread.content));
+      } catch (reloadError) {
+        text += ` The reload failed too: ${reloadError.message}.`;
+      }
+    }
+    movesInFlight.delete(id);
+    setMoveMessage(id, 'error', text);
+  }
+}
+
+// The task a finding's task: line names, or null while it names none.
+function releasedTask(finding) {
+  const match = /^BL-\d+$/.exec(finding.task || '');
+  return match ? match[0] : null;
+}
+
+function awaitingRelease(finding) {
+  return !finding.error && finding.status === 'accepted' && finding.task === 'none';
+}
+
+function releaseOffered() {
+  return movesOffered && savedToken() !== '' && !tokenRefused;
+}
+
+// Per finding ID, and '*' for the release-all button: the last dispatch's message and the
+// findings it covered. Kept outside the cards so a refresh's redraw loses none of them.
+const releaseMessages = new Map();
+// Findings a dispatch has started a run for, whose buttons stay off.
+const releasing = new Set();
+let releaseInFlight = false;
+
+// "Released as BL-####" once every finding the message covered names its task.
+function releaseMessageElement(message) {
+  const tasks = message.ids.map(currentFinding).filter(Boolean).map(releasedTask);
+  if (tasks.length && tasks.every(Boolean)) {
+    return element('p', 'move-message release-message', `Released as ${tasks.join(', ')}`);
+  }
+  const box = element('div', `release-message ${message.kind}`);
+  const line = element('p', `move-message ${message.kind}`, message.text);
+  if (message.run) {
+    const link = element('a', null, 'run');
+    link.href = message.run;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    line.append(' (', link, ')');
+  }
+  box.append(line);
+  if (message.steps) {
+    const list = element('ol');
+    for (const step of message.steps) list.append(element('li', null, step));
+    box.append(list);
+  }
+  return box;
+}
+
+function releaseButton(label, ids, all) {
+  const button = element('button', null, label);
+  button.type = 'button';
+  button.dataset.release = all ? '*' : ids[0];
+  button.disabled = releaseInFlight || ids.every(id => releasing.has(id));
+  button.addEventListener('click', () => releaseFindings(ids, all));
+  return button;
+}
+
+// An accepted card's task once it has one, else its Release button and last release message.
+function releaseElements(finding) {
+  const task = releasedTask(finding);
+  if (task) return [element('p', 'move-message release-message', `Released as ${task}`)];
+  const parts = [];
+  if (awaitingRelease(finding) && releaseOffered()) {
+    const box = element('div', 'moves');
+    box.append(releaseButton('Release', [finding.id], false));
+    parts.push(box);
+  }
+  const message = releaseMessages.get(finding.id);
+  if (message) parts.push(releaseMessageElement(message));
+  return parts;
+}
+
+function renderReleaseAll() {
+  const section = document.getElementById('audit-release');
+  section.replaceChildren();
+  const waiting = ((latestAudit && latestAudit.findings) || []).filter(awaitingRelease).map(finding => finding.id);
+  if (waiting.length && releaseOffered()) {
+    section.append(releaseButton(`Release approved findings (${waiting.length})`, waiting, true));
+  }
+  const message = releaseMessages.get('*');
+  if (message) section.append(releaseMessageElement(message));
+}
+
+function setReleaseMessage(ids, all, message) {
+  const entry = { ...message, ids };
+  if (all) releaseMessages.set('*', entry);
+  for (const id of ids) releaseMessages.set(id, entry);
+  renderAudit();
+}
+
+// The message for one answer to a dispatch. GitHub answers 200 with the run's address, or 204.
+function releaseAnswerMessage({ response, answer, message }) {
+  if (response.ok) return { kind: 'info', text: 'Releasing…', run: answer.html_url || releaseRunsUrl };
+  if (response.status === 404) {
+    return { kind: 'error', text: `Release failed: ${releaseWorkflow} is not on master yet (404).` };
+  }
+  if (response.status === 403) {
+    return {
+      kind: 'error',
+      text: 'GitHub refused the release (403). The token needs Actions: Read and write as well as ' +
+        'Contents: Read and write. To edit it:',
+      steps: tokenEditSteps,
+    };
+  }
+  const said = message ? `: ${message}` : '';
+  return { kind: 'error', text: `Release failed: GitHub answered ${response.status}${said}.` };
+}
+
+// One workflow dispatch: the card's finding, or an empty findings input for every accepted
+// finding without a task.
+async function releaseFindings(ids, all) {
+  const token = savedToken();
+  if (!releaseOffered() || releaseInFlight) return;
+  releaseInFlight = true;
+  setReleaseMessage(ids, all, { kind: 'info', text: 'Sending the release…' });
+  let message;
+  try {
+    const sent = await sendWithToken(dispatchUrl, token, {
+      method: 'POST',
+      body: { ref: 'master', inputs: { findings: all ? '' : ids.join(',') }, return_run_details: true },
+      forbiddenMayRefuse: false,
+    });
+    if (sent.response.ok) {
+      for (const id of ids) releasing.add(id);
+    }
+    message = releaseAnswerMessage(sent);
+  } catch (error) {
+    message = { kind: 'error', text: `Release failed: ${error.message}.` };
+  }
+  releaseInFlight = false;
+  setReleaseMessage(ids, all, message);
+}
+
+document.getElementById('token-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const input = document.getElementById('token-input');
+  const token = input.value.trim();
+  input.value = '';
+  const usable = tokenShape.test(token);
+  document.getElementById('token-invalid').hidden = usable || token === '';
+  if (usable) {
+    localStorage.setItem(tokenKey, token);
+    localStorage.setItem(tokenSavedAtKey, now().toISOString());
+    tokenRefused = false;
+    tokenExpiresAt = null;
+    checkToken();
+  }
+  renderAudit();
+});
+
+document.getElementById('token-forget').addEventListener('click', () => {
+  localStorage.removeItem(tokenKey);
+  localStorage.removeItem(tokenSavedAtKey);
+  tokenRefused = false;
+  tokenExpiresAt = null;
+  moveMessages.clear();
+  releaseMessages.clear();
+  releasing.clear();
+  renderAudit();
+});
+
+// Shows the panel the hash names, and the Tasks panel for any other hash or none. The charts and
+// the kanban are sized in percentages, so they may be drawn while their panel is hidden.
+function showTab() {
+  const shown = ['#audit', '#gaps'].includes(location.hash) ? location.hash.slice(1) : 'tasks';
+  for (const name of ['tasks', 'audit', 'gaps']) {
+    document.getElementById(`panel-${name}`).hidden = name !== shown;
+    document.getElementById(`tab-${name}`).setAttribute('aria-selected', String(name === shown));
+  }
+  // The gap dashboard loads only when its tab is first opened.
+  const frame = document.getElementById('gaps-frame');
+  if (shown === 'gaps' && !frame.getAttribute('src')) {
+    // The dashboard's own site links would be a second row of tabs here; the board's are enough.
+    frame.addEventListener('load', () => {
+      const siteLinks = frame.contentDocument?.querySelector('nav');
+      if (siteLinks) siteLinks.style.display = 'none';
+    });
+    frame.src = frame.dataset.src;
+  }
+}
+
+function clockTime(date, withSeconds) {
+  const pad = n => String(n).padStart(2, '0');
+  const time = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return withSeconds ? `${time}:${pad(date.getSeconds())}` : time;
+}
+
+async function refresh() {
+  document.getElementById('messages').replaceChildren();
+  rateLimit = { remaining: null, resetAt: null, exhausted: false };
+  let allSucceeded = true;
+  await refreshCompleted();
+  await refreshShipped();
+  for (const source of sources) {
+    try {
+      source.render(await source.fetch(source));
+      source.rendered = true;
+    } catch (error) {
+      allSucceeded = false;
+      if (!(error instanceof RateLimitError)) {
+        const kept = source.rendered ? 'showing the last one read' : 'nothing read yet';
+        showMessage('error', `Could not refresh the ${source.name} (${error.message}); ${kept}.`);
+      }
+    }
+  }
+  if (allSucceeded) {
+    document.getElementById('refreshed').textContent = `Last refreshed ${clockTime(now(), true)}`;
+  }
+  let delayMs = refreshSeconds * 1000;
+  const limitReached = rateLimit.exhausted || (rateLimit.remaining !== null && rateLimit.remaining < sources.length);
+  if (limitReached) {
+    const resetAt = rateLimit.resetAt;
+    if (resetAt) {
+      showMessage('error', `GitHub's hourly API limit is used up; next refresh at ${clockTime(resetAt, false)}`);
+      delayMs = Math.max(delayMs, resetAt.getTime() - Date.now() + 1000);
+    } else {
+      showMessage('error', `GitHub's hourly API limit is used up; next refresh in ${refreshSeconds} s`);
+    }
+  }
+  setTimeout(refresh, delayMs);
+}
+
+document.getElementById('source').textContent = `${repo} · ${branch}`;
+document.getElementById('cadence').textContent =
+  `Refreshes every ${refreshSeconds} s (minimum ${minimumSeconds} s: ${secondsPerCall} s per API call, ` +
+  `${sources.length} call${sources.length === 1 ? '' : 's'} per refresh; set ?refresh= to slow it down).`;
+window.addEventListener('hashchange', showTab);
+showTab();
+renderTokenSteps();
+renderTokenControls();
+checkToken();
+refresh();
+</script>
+</body>
+</html>
