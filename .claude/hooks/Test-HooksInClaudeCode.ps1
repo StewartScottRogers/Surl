@@ -29,7 +29,9 @@ if ($unknown) { throw "There is no fault called $($unknown -join ', ')." }
 $hooks = 'update-checkout', 'refuse-python', 'format-cs', 'whisper-milestone'
 # whisper-milestone is async: Claude Code does not wait for it, and a run may end before it does.
 $awaited = 'update-checkout', 'refuse-python', 'format-cs'
-$events = @{ 'update-checkout' = 'SessionStart'; 'refuse-python' = 'PreToolUse'; 'format-cs' = 'PostToolUse' }
+# The name Claude Code gives each one's run. whisper-milestone's is PostToolUse:Bash, which Claude Code may cancel,
+# with exit code 1, when it ends first.
+$runs = @{ 'update-checkout' = 'SessionStart:startup'; 'refuse-python' = 'PreToolUse:Bash'; 'format-cs' = 'PostToolUse:Write' }
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $claudePath = (Get-Command $Claude).Source
 # A GitHub runner's temporary folder has a shortened name, which Claude Code and the hooks may not spell alike.
@@ -227,10 +229,10 @@ function Get-Problem([string]$Injected, [string]$Folder, [string]$Project, $Run)
 
     $responses = @($said | Where-Object { $_.type -eq 'system' -and $_.subtype -eq 'hook_response' })
     foreach ($hook in $awaited) {
-        $ofEvent = @($responses | Where-Object { $_.hook_event -eq $events[$hook] })
-        if (-not $ofEvent.Count) { "Claude Code reported no $($events[$hook]) hook." }
-        foreach ($response in $ofEvent) {
-            if ($response.exit_code -ne 0) { "a $($events[$hook]) hook ended with exit code $($response.exit_code): $($response.output)" }
+        $ofHook = @($responses | Where-Object { $_.hook_name -eq $runs[$hook] })
+        if (-not $ofHook.Count) { "Claude Code reported no $($runs[$hook]) hook." }
+        foreach ($response in $ofHook) {
+            if ($response.exit_code -ne 0) { "the $($runs[$hook]) hook ended with exit code $($response.exit_code): $($response.output)" }
         }
     }
 
