@@ -30,3 +30,4 @@ Rule 5 of `Standards/Compatibility.md` (ohreallymedia): a guard blocks only the 
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-02: Backlog -> Doing.
