@@ -30,6 +30,13 @@ Rule 6. No hook has a test today. The shared test kit is AgentJig.Claude's to bu
 
 ## Notes
 
+- 2027-01-01: AgentJig.Claude has the shared kit (`compat/kit.js`). It drives only Node hooks behind its own `door.js`, so
+  it cannot test Surl's PowerShell hooks; not used. Its signed-out run shows only that a session starts.
+- `Test-HooksInClaudeCode.ps1` runs a real Claude Code against a stand-in for the model on loopback
+  (`ANTHROPIC_BASE_URL`, a made-up token, temporary home and settings), so tool calls and their hooks run with no
+  sign-in, key or cost. `hang` shortens the front door's `-Seconds` to 8 in the copied settings.
+- A new release is reported as a GitHub issue (`issues: write` on that one job). The daily schedule and
+  `workflow_dispatch` need the workflow on master; no release newer than 2.1.358 existed, so no issue has been filed.
 ## Log
 
 - 2027-01-01: Created.
