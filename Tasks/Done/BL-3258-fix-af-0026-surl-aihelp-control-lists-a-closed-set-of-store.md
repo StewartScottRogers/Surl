@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Cli.Help.UnitLibrary/AiHelpProse/AiHelpProse.Control.cs]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3258 — Fix AF-0026: surl --aihelp control lists a closed set of store names for reset and snapshot, but the endpoint accepts others
 
@@ -39,12 +39,21 @@ The finding closes only when a later re-audit by the truthfulness auditor confir
 
 ## Acceptance criteria
 
-- [ ] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
-- [ ] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
+- [x] The finding's reproduction, run from the repository root, gives the expected result, not the actual one it recorded.
+- [x] `dotnet build` and the fast tests (`dotnet test --filter "TestCategory!=Integration"`) pass.
 
 ## Notes
+
+- The endpoint was right; the page was wrong. `surl --aihelp control` now says the `stores` key takes the thirteen
+  built-in names or the name of any other store the instance holds, naming `memcached`, `routes`, `sse`,
+  `compression_dictionaries` and `webdav`, and that a built-in store not held is a 409.
+- The reproduction still answers 204 for the four names; it now meets the other branch of "Expected" (the page names
+  them). Measured on a published surl: a plain http instance also holds `routes`, `sse` and `compression_dictionaries`.
+- Also changed, beyond `touches`: the page's test in `AiHelpTextTests` and one sentence of
+  `Documentation/Wiki/Surl-As-A-Stand-In.md`, which the finding quotes.
 
 ## Log
 
 - 2027-01-01: Created.
 - 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. surl --aihelp control now says the stores key takes any store the instance holds, not a closed set (AF-0026).
