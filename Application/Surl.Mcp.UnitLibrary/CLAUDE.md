@@ -11,6 +11,8 @@ with one `McpServerRegistry.AddTool` line and holds nothing else of the tools.
   each through `Surl.Api`'s `SurlServer.StartAsync`, refuses a start past `SurlMcpHostSettings.MaxServers`
   (counting starts in progress), lists them in start order, stops one by ID, and stops every one still running,
   all at once, when disposed.
+- `ToolsOffSwitch` - the file `darkfactory/tools-off` that turns off all our tools, looked for on each tool call;
+  the host gives its `FindRefusal` to `McpSessionOptions` (ADR-0257).
 - `SurlMcpHostSettings` - what the person starting the host decides and an agent cannot change: `Root`,
   `AllowNonLoopback`, `MaxServers` (8 by default) and `LogLevel`.
 - The tools, each a static class whose `Create(RunningSurlServers)` returns an `McpTool` with its hand-written

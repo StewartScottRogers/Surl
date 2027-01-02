@@ -428,7 +428,7 @@ public sealed class ProgramTests
     {
         using var output = new MemoryStream();
         using var error = new StringWriter();
-        var seams = new SurlMcpHostSeams((_, _) => throw new AssertFailedException("Nothing is served."), _ => false, _ => throw new AssertFailedException("No directory is set."));
+        var seams = new SurlMcpHostSeams((_, _) => throw new AssertFailedException("Nothing is served."), _ => false, _ => throw new AssertFailedException("No directory is set."), _ => false);
 
         var exitCode = await Program.RunAsync(Stream.Null, output, error, ["--root", "missing"], NoEnvironment, seams, TestContext.CancellationToken);
 
@@ -448,7 +448,8 @@ public sealed class ProgramTests
                 return new RunningSurlServers(settings, error, TimeProvider.System);
             },
             _ => true,
-            directoriesSet.Add);
+            directoriesSet.Add,
+            _ => false);
 
         var exitCode = await Program.RunAsync(
             Stream.Null, Stream.Null, TextWriter.Null, [], name => name == "SURL_MCP_ROOT" ? "served" : null, seams, TestContext.CancellationToken);
@@ -523,6 +524,49 @@ public sealed class ProgramTests
         Assert.AreEqual("surl-mcp: tools/call t failed: System.IO.IOException: gone\n", error.ToString());
     }
 
+    [TestMethod]
+    public async Task RunAsync_ToolsOffFilePresent_RefusesToStartAServerUntilTheFileIsDeleted()
+    {
+        var localAppData = Directory.CreateTempSubdirectory("surl-mcp-tools-off-").FullName;
+        var switchDirectory = Directory.CreateDirectory(Path.Combine(localAppData, "darkfactory")).FullName;
+        var switchFile = Path.Combine(switchDirectory, "tools-off");
+        await File.WriteAllTextAsync(switchFile, string.Empty, TestContext.CancellationToken);
+        try
+        {
+            await using var host = new ProgramTestHost(TestContext.CancellationToken, localAppData);
+            await host.CallAsync(InitializeRequest);
+            var start = StartServerCall("""["http://127.0.0.1:0"]""", "[]");
+
+            var refused = await host.CallAsync(start);
+            var listedWhileOff = await host.CallAsync("""{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"list_servers"}}""");
+
+            Assert.IsTrue(refused.GetProperty("isError").GetBoolean());
+            var text = refused.GetProperty("content")[0].GetProperty("text").GetString()!;
+            StringAssert.Contains(text, switchFile);
+            StringAssert.Contains(text, "Delete that file to turn the tools back on.");
+            Assert.IsTrue(listedWhileOff.GetProperty("isError").GetBoolean());
+
+            File.Delete(switchFile);
+            var listed = await host.CallAsync("""{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"list_servers"}}""");
+
+            Assert.IsFalse(listed.GetProperty("isError").GetBoolean());
+            Assert.AreEqual(0, listed.GetProperty("structuredContent").GetProperty("servers").GetArrayLength());
+        }
+        finally
+        {
+            File.Delete(switchFile);
+            Directory.Delete(switchDirectory);
+            Directory.Delete(localAppData);
+        }
+    }
+
+    [TestMethod]
+    public void ToolCallTimeLimit_IsLongerThanTheLongestWaitForEvent()
+    {
+        Assert.AreEqual(TimeSpan.FromSeconds(120), Program.ToolCallTimeLimit);
+        Assert.IsGreaterThan(TimeSpan.FromMilliseconds(WaitForEventTool.MaxTimeoutMilliseconds), Program.ToolCallTimeLimit);
+    }
+
     private static string StartServerCall(string listenUrlsJson, string argumentsJson) =>
         """{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"start_server","arguments":{"listen_urls":"""
         + listenUrlsJson + ""","arguments":""" + argumentsJson + "}}}";
@@ -534,7 +578,7 @@ public sealed class ProgramTests
             error,
             arguments,
             NoEnvironment,
-            new SurlMcpHostSeams((_, _) => throw new AssertFailedException("Nothing is served."), _ => true, _ => { }),
+            new SurlMcpHostSeams((_, _) => throw new AssertFailedException("Nothing is served."), _ => true, _ => { }, _ => false),
             TestContext.CancellationToken);
 
     /// <summary>
@@ -548,15 +592,17 @@ public sealed class ProgramTests
         private readonly CancellationTokenSource stop;
         private readonly Task<int> running;
 
-        public ProgramTestHost(CancellationToken testCancellation)
+        public ProgramTestHost(CancellationToken testCancellation, string? localAppData = null)
         {
             stop = CancellationTokenSource.CreateLinkedTokenSource(testCancellation);
             var seams = new SurlMcpHostSeams(
                 (settings, error) => new RunningSurlServers(
                     settings, error, TimeProvider.System, (options, token) => SurlServer.StartAsync(options, Seams.Host, token)),
                 _ => true,
-                _ => { });
-            running = Program.RunAsync(input, Output, TextWriter.Synchronized(errorText), [], NoEnvironment, seams, stop.Token);
+                _ => { },
+                localAppData is null ? _ => false : File.Exists);
+            Func<string, string?> environment = name => name == "LOCALAPPDATA" ? localAppData : null;
+            running = Program.RunAsync(input, Output, TextWriter.Synchronized(errorText), [], environment, seams, stop.Token);
         }
 
         public ApiTestSeams Seams { get; } = new();

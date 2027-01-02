@@ -92,6 +92,15 @@ that needs no .NET runtime.
 
 The `surl://aihelp` resources carry `surl --aihelp`'s topics.
 
+## Turning it off, and the time limit
+
+While the file `%LOCALAPPDATA%\darkfactory\tools-off` (without `LOCALAPPDATA`,
+`~/.local/share/darkfactory/tools-off`) exists, no tool runs: each call is answered `isError: true`, naming the
+file; delete it to turn the tools back on. Servers already running stay up until the session ends. Every tool call
+is answered within 120 seconds: a tool that has not finished by then is told to stop and the call is answered
+`isError: true`
+([ADR-0257](https://github.com/StewartScottRogers/Surl/blob/master/Documentation/Planning/Decisions/ADR-0257-surl-mcp-honours-the-tools-off-switch-and-limits-every-tool-call.md)).
+
 ## Start-time seeds
 
 Four optional `start_server` properties give a server's stores what they hold from the start (ADR-0158

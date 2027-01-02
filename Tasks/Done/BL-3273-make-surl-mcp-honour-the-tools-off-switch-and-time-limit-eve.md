@@ -8,7 +8,7 @@ depends-on: []
 touches: [Application/Surl.Mcp, Application/Surl.Mcp.UnitTests, Application/Surl.Mcp.UnitLibrary, Protocols/Http/Surl.McpServing.UnitLibrary, Protocols/Http/Surl.McpServing.UnitTests]
 requirement: none
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 ---
 # BL-3273 — Make surl-mcp honour the tools-off switch and time limit every tool call
 
@@ -24,12 +24,19 @@ Rule 3 (and rule 5: a helper says it is quiet). The file is `%LOCALAPPDATA%\dark
 
 ## Acceptance criteria
 
-- [ ] With the file present, a tool call returns an `isError` result that names the file and says how to turn the tools back on, and no server starts.
-- [ ] A tool handler that never completes is answered with an `isError` result after the limit, shown by a test using a fake `TimeProvider`.
-- [ ] The build is clean and the fast tests pass on the touched projects with 100% line and branch coverage.
+- [x] With the file present, a tool call returns an `isError` result that names the file and says how to turn the tools back on, and no server starts.
+- [x] A tool handler that never completes is answered with an `isError` result after the limit, shown by a test using a fake `TimeProvider`.
+- [x] The build is clean and the fast tests pass on the touched projects with 100% line and branch coverage.
 
 ## Notes
+
+- Decided in ADR-0257. `ToolsOffSwitch` (`Surl.Mcp.UnitLibrary`) refuses every `tools/call` while the file exists, `stop_server` and the read tools included; running servers stay up until the session ends.
+- Every tool call is limited to 120 s by `McpSessionOptions.ToolCallTimeLimit`; the extended MCP server sets no limit and no refusal.
+- Tests point `LOCALAPPDATA` at a temporary folder through the environment seam; the real switch was never touched.
+- Fast suite: 109 of 109 test projects, 43169 passed, 13 skipped. Coverage 100% line and branch on `Surl.Mcp`, `Surl.Mcp.UnitLibrary` and `Surl.McpServing.UnitLibrary`.
 
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing.
+- 2027-01-01: Doing -> Done. surl-mcp runs no tool while the tools-off file exists and says so, and answers every tool call within 120 s (ADR-0257)
