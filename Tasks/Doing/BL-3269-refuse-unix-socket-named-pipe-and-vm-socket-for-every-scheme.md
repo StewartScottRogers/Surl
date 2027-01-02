@@ -30,3 +30,4 @@ Found while doing BL-3255, by reading the code only. `StreamEndpointCombination.
 ## Log
 
 - 2027-01-01: Created.
+- 2027-01-01: Backlog -> Doing.
