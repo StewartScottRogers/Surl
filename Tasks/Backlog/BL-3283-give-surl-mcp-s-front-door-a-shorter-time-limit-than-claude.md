@@ -27,6 +27,8 @@ Found by BL-3277 on Claude Code 2.1.358: `FrontDoor.TimeLimit` is 30 s (ADR-0258
 
 ## Notes
 
+Seen on 2027-01-02: three `surl-mcp-claude-test-*` folders of about 29 MB each stayed in the temporary folder; the script's cleanup ignores its own errors. Find why and remove them.
+
 ## Log
 
 - 2027-01-02: Created.
